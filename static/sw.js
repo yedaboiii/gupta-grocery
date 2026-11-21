@@ -1,7 +1,9 @@
-const CACHE_NAME = 'swaraj-grocery-v2';
+const CACHE_NAME = 'swaraj-grocery-v3';
 const STATIC_ASSETS = [
   '/',
-  '/static/manifest.json'
+  '/static/manifest.json',
+  '/static/icon-192.png',
+  '/static/icon-512.png'
 ];
 
 self.addEventListener('install', function (event) {
@@ -40,8 +42,8 @@ function offlineFallbackResponse() {
     body {
       margin: 0;
       font-family: system-ui, -apple-system, sans-serif;
-      background: #f1f5f9;
-      color: #0f172a;
+      background: linear-gradient(180deg, #FBF8F3 0%, #F4EFE6 100%);
+      color: #0F172A;
       display: flex;
       min-height: 100vh;
       align-items: center;
@@ -50,23 +52,39 @@ function offlineFallbackResponse() {
       text-align: center;
     }
     .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: #FFFFFF;
+      border: 1px solid #E7E2D8;
       border-radius: 24px;
       padding: 32px 24px;
       max-width: 380px;
       width: 100%;
       box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
     }
+    .icon-wrap {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid #0F766E;
+      background: #0F766E;
+    }
+    .icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
     .badge {
       display: inline-block;
-      background: #ecfdf5;
-      color: #047857;
+      background: #FFF7ED;
+      color: #EA580C;
+      border: 1px solid #FED7AA;
       font-weight: 800;
       font-size: 11px;
       padding: 4px 12px;
       border-radius: 999px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     h1 {
       margin: 0 0 8px;
@@ -80,8 +98,8 @@ function offlineFallbackResponse() {
       line-height: 1.5;
     }
     button {
-      background: #059669;
-      color: #ffffff;
+      background: #0F766E;
+      color: #FFFFFF;
       border: 0;
       border-radius: 14px;
       padding: 12px 20px;
@@ -91,12 +109,15 @@ function offlineFallbackResponse() {
       width: 100%;
     }
     button:hover {
-      background: #047857;
+      background: #115E59;
     }
   </style>
 </head>
 <body>
   <div class="card">
+    <div class="icon-wrap">
+      <img src="/static/icon-192.png" alt="Swaraj Grocery">
+    </div>
     <div class="badge">SWARAJ GROCERY • KATOL</div>
     <h1>No Internet Connection</h1>
     <p>Check your mobile data or Wi-Fi connection to browse fresh groceries, pack variants, and place your order.</p>
