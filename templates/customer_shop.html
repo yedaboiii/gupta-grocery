@@ -12,7 +12,10 @@
     <title>Swaraj Grocery - Online Store</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { background-color: #F4F7F5; }
+        body {
+            background: linear-gradient(180deg, #FBF8F3 0%, #F4EFE6 100%);
+            min-height: 100vh;
+        }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @media (display-mode: standalone) {
@@ -449,7 +452,7 @@
 
                 if (canReorder) {
                     itemRowsHtml =
-                        '<div class="bg-[#F4F7F5] border border-slate-200/80 rounded-2xl divide-y divide-slate-200/70 overflow-hidden">' +
+                        '<div class="bg-[#F8F5EE] border border-stone-200/80 rounded-2xl divide-y divide-stone-200/70 overflow-hidden">' +
                         o.rawItems.map(function (it) {
                             const qty = parseInt(it.qty || 1, 10);
                             const unitPrice = parseFloat(it.price || 0);
@@ -468,7 +471,7 @@
                 } else {
                     const parts = String(o.items || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
                     itemRowsHtml =
-                        '<div class="bg-[#F4F7F5] border border-slate-200/80 rounded-2xl divide-y divide-slate-200/70 overflow-hidden">' +
+                        '<div class="bg-[#F8F5EE] border border-stone-200/80 rounded-2xl divide-y divide-stone-200/70 overflow-hidden">' +
                         parts.map(function (line) {
                             return '<div class="px-3.5 py-2 text-xs font-bold text-slate-800">' + line + '</div>';
                         }).join('') +
@@ -560,7 +563,7 @@
                 totalCount += qtyNum;
 
                 const rowEl = document.createElement('div');
-                rowEl.className = 'flex justify-between items-center bg-[#F4F7F5] p-3 rounded-2xl border border-slate-200/80 text-xs mb-2 shadow-2xs';
+                rowEl.className = 'flex justify-between items-center bg-[#F8F5EE] p-3 rounded-2xl border border-stone-200/80 text-xs mb-2 shadow-2xs';
 
                 const infoDiv = document.createElement('div');
                 infoDiv.className = 'pr-2';
@@ -787,7 +790,7 @@
         <div class="w-full md:flex-1 md:max-w-xl md:mx-6">
             <div class="relative">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">🔍</span>
-                <input type="text" id="search-input" onkeyup="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2.5 bg-[#EDF2EF] border border-slate-200/90 focus:border-teal-600 focus:bg-white rounded-2xl text-xs outline-none transition shadow-2xs">
+                <input type="text" id="search-input" onkeyup="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2.5 bg-[#F5F1E8] border border-stone-200/90 focus:border-teal-600 focus:bg-white rounded-2xl text-xs outline-none transition shadow-2xs">
                 <button type="button" id="clear-search-btn" onclick="clearSearchQuery()" title="Clear search" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 text-xs font-black">✕</button>
             </div>
         </div>
@@ -862,7 +865,7 @@
                      data-savings="{{ '%.2f'|format(v0.savings) }}"
                      data-best-deal="{{ '1' if has_deal0 else '0' }}">
                     <div>
-                        <div class="h-32 md:h-36 bg-[#F4F7F5] rounded-2xl mb-3 overflow-hidden flex items-center justify-center border border-slate-200/60 p-2.5 relative">
+                        <div class="h-32 md:h-36 bg-[#F8F5EE] rounded-2xl mb-3 overflow-hidden flex items-center justify-center border border-stone-200/60 p-2.5 relative">
                             {% if group.image_url %}
                             <img src="{{ group.image_url }}" alt="{{ group.name }}" class="card-image w-full h-full object-contain transform hover:scale-105 transition duration-300">
                             {% else %}
@@ -965,32 +968,32 @@
                     <span class="text-[10px] text-rose-700">Your favorite groceries</span>
                 </button>
                 <button type="button" onclick="pickCategoryFromGrid('Grains & Flour')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F4F7F5] border border-slate-200/60 flex items-center justify-center text-2xl mb-3">🌾</span>
+                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">🌾</span>
                     <span class="text-xs font-black text-slate-900 block">Grains & Flour</span>
                     <span class="text-[10px] text-slate-500">Atta, rice, rava & grains</span>
                 </button>
                 <button type="button" onclick="pickCategoryFromGrid('Essentials')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F4F7F5] border border-slate-200/60 flex items-center justify-center text-2xl mb-3">🧂</span>
+                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">🧂</span>
                     <span class="text-xs font-black text-slate-900 block">Daily Essentials</span>
                     <span class="text-[10px] text-slate-500">Salt, sugar, spices & more</span>
                 </button>
                 <button type="button" onclick="pickCategoryFromGrid('Oils & Ghee')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F4F7F5] border border-slate-200/60 flex items-center justify-center text-2xl mb-3">🌻</span>
+                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">🌻</span>
                     <span class="text-xs font-black text-slate-900 block">Oils & Ghee</span>
                     <span class="text-[10px] text-slate-500">Cooking oils & pure ghee</span>
                 </button>
                 <button type="button" onclick="pickCategoryFromGrid('Pulses & Dal')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F4F7F5] border border-slate-200/60 flex items-center justify-center text-2xl mb-3">🫘</span>
+                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">🫘</span>
                     <span class="text-xs font-black text-slate-900 block">Pulses & Dal</span>
                     <span class="text-[10px] text-slate-500">Toor, moong, chana & masoor</span>
                 </button>
                 <button type="button" onclick="pickCategoryFromGrid('Beverages')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F4F7F5] border border-slate-200/60 flex items-center justify-center text-2xl mb-3">☕</span>
+                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">☕</span>
                     <span class="text-xs font-black text-slate-900 block">Beverages</span>
                     <span class="text-[10px] text-slate-500">Tea, coffee & health drinks</span>
                 </button>
                 <button type="button" onclick="pickCategoryFromGrid('Cosmetics')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F4F7F5] border border-slate-200/60 flex items-center justify-center text-2xl mb-3">💄</span>
+                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">💄</span>
                     <span class="text-xs font-black text-slate-900 block">Personal Care</span>
                     <span class="text-[10px] text-slate-500">Soaps, creams & cosmetics</span>
                 </button>
@@ -1052,11 +1055,11 @@
                 <input type="hidden" name="cart_data" id="cart_data_input">
                 <div>
                     <label class="block text-[10px] font-bold text-slate-700 mb-1">Your Full Name:</label>
-                    <input type="text" id="customer_name_input" name="customer_name" placeholder="Enter name" required class="w-full p-2.5 border border-slate-200 rounded-2xl text-xs bg-[#F4F7F5] focus:bg-white focus:border-teal-600 outline-none transition">
+                    <input type="text" id="customer_name_input" name="customer_name" placeholder="Enter name" required class="w-full p-2.5 border border-slate-200 rounded-2xl text-xs bg-[#F8F5EE] focus:bg-white focus:border-teal-600 outline-none transition">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-slate-700 mb-1">WhatsApp / Phone Number:</label>
-                    <input type="tel" id="customer_phone_input" name="customer_phone" placeholder="10-digit number" required class="w-full p-2.5 border border-slate-200 rounded-2xl text-xs bg-[#F4F7F5] focus:bg-white focus:border-teal-600 outline-none transition">
+                    <input type="tel" id="customer_phone_input" name="customer_phone" placeholder="10-digit number" required class="w-full p-2.5 border border-slate-200 rounded-2xl text-xs bg-[#F8F5EE] focus:bg-white focus:border-teal-600 outline-none transition">
                 </div>
 
                 <!-- Delivery Location Bar -->
@@ -1068,24 +1071,24 @@
 
                     <div>
                         <label for="area_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">Area*</label>
-                        <input type="text" id="area_input" name="area" required oninput="syncHeaderLocation()" placeholder="e.g., Ambedkar Chowk" class="w-full p-2 border border-slate-200 rounded-xl text-xs bg-[#F4F7F5] focus:bg-white focus:border-teal-600 outline-none transition">
+                        <input type="text" id="area_input" name="area" required oninput="syncHeaderLocation()" placeholder="e.g., Ambedkar Chowk" class="w-full p-2 border border-slate-200 rounded-xl text-xs bg-[#F8F5EE] focus:bg-white focus:border-teal-600 outline-none transition">
                     </div>
 
                     <div>
                         <label for="house_no_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">House Number / Tower / Block*</label>
-                        <input type="text" id="house_no_input" name="house_no" required placeholder="e.g., Jaising Lay Out" class="w-full p-2 border border-slate-200 rounded-xl text-xs bg-[#F4F7F5] focus:bg-white focus:border-teal-600 outline-none transition">
+                        <input type="text" id="house_no_input" name="house_no" required placeholder="e.g., Jaising Lay Out" class="w-full p-2 border border-slate-200 rounded-xl text-xs bg-[#F8F5EE] focus:bg-white focus:border-teal-600 outline-none transition">
                         <p class="text-[10px] text-orange-700 font-semibold mt-0.5">*House Number will allow a doorstep delivery</p>
                     </div>
 
                     <div>
                         <label for="locality_town_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">Locality / Town*</label>
-                        <input type="text" id="locality_town_input" name="locality_town" value="Katol" required oninput="syncHeaderLocation()" class="w-full p-2 border border-slate-200 rounded-xl text-xs bg-[#F4F7F5] focus:bg-white focus:border-teal-600 outline-none transition">
+                        <input type="text" id="locality_town_input" name="locality_town" value="Katol" required oninput="syncHeaderLocation()" class="w-full p-2 border border-slate-200 rounded-xl text-xs bg-[#F8F5EE] focus:bg-white focus:border-teal-600 outline-none transition">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-[10px] font-bold text-slate-700 mb-1">Payment Method:</label>
-                    <select id="payment_mode_input" name="payment_mode" required class="w-full p-2.5 border border-slate-200 rounded-2xl text-xs bg-[#F4F7F5] font-semibold focus:bg-white focus:border-teal-600 outline-none transition">
+                    <select id="payment_mode_input" name="payment_mode" required class="w-full p-2.5 border border-slate-200 rounded-2xl text-xs bg-[#F8F5EE] font-semibold focus:bg-white focus:border-teal-600 outline-none transition">
                         <option value="Online UPI">📱 Online UPI / QR</option>
                         <option value="Cash">💵 Cash on Delivery (COD)</option>
                     </select>
