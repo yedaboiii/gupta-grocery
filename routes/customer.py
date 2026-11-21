@@ -123,6 +123,7 @@ def assetlinks_json():
         "namespace": "android_app",
         "package_name": "com.onrender.swaraj_grocery.twa",
         "sha256_cert_fingerprints": [
+          "F2:F0:C4:28:B9:C1:57:26:5E:AD:39:C1:D8:C8:E2:52:DD:30:81:73:55:57:C9:11:38:AA:21:4F:F4:29:ED:19",
           "0F:3F:39:8A:A1:B5:1D:6A:FD:2F:03:7F:C5:24:C4:EC:CF:F1:B5:48:F7:84:F6:47:5E:A9:1C:14:C6:08:C9:5D"
         ]
       }
