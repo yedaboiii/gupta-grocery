@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.onrender.swaraj_grocery.twa",
+      "sha256_cert_fingerprints": [
+        "F2:F0:C4:28:B9:C1:57:26:5E:AD:39:C1:D8:C8:E2:52:DD:30:81:73:55:57:C9:11:38:AA:21:4F:F4:29:ED:19"
+      ]
+    }
+  }
+]
