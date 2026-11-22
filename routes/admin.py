@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 import json
 import csv
 import io
-from database import db
+from database import db, DEFAULT_CATEGORIES, ensure_categories_table, sync_category_name
 from firebase_admin import firestore
 
 NAGPUR_IST = ZoneInfo("Asia/Kolkata")
@@ -264,6 +264,164 @@ def latest_inventory_tracks():
 
     conn.close()
     return {"max_id": max_id, "total_count": total_count}
+
+@admin_bp.route("/categories", methods=["GET", "POST"])
+@admin_required
+def manage_categories():
+    conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    ensure_categories_table(cursor, conn)
+
+    if request.method == "POST":
+        action = (request.form.get("action") or "add").strip().lower()
+        name = (request.form.get("name") or "").strip()
+        emoji = (request.form.get("emoji") or "🛒").strip() or "🛒"
+        sort_order = int(float(request.form.get("sort_order") or 0))
+
+        if action == "add":
+            if not name:
+                flash("❌ Category name is required.")
+            else:
+                try:
+                    next_order = sort_order if sort_order > 0 else (
+                        cursor.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM categories").fetchone()[0] or 1
+                    )
+                    cursor.execute("""
+                        INSERT INTO categories (name, emoji, sort_order, is_active)
+                        VALUES (?, ?, ?, 1)
+                        ON CONFLICT(name) DO UPDATE SET
+                            emoji = excluded.emoji,
+                            sort_order = excluded.sort_order,
+                            is_active = 1
+                    """, (name, emoji, next_order))
+                    conn.commit()
+                    flash(f"✅ Category '{name}' saved and synced to storefront & APK!")
+                except Exception as e:
+                    flash(f"❌ Category Error: {str(e)}")
+
+        elif action == "edit":
+            cat_id = int(request.form.get("cat_id") or 0)
+            if not name:
+                flash("❌ Category name cannot be empty.")
+            elif cat_id > 0:
+                try:
+                    cursor.execute("SELECT name FROM categories WHERE id = ?", (cat_id,))
+                    existing = cursor.fetchone()
+                    if existing:
+                        old_name = existing["name"]
+                        cursor.execute("""
+                            UPDATE categories
+                            SET name = ?, emoji = ?, sort_order = ?, is_active = 1
+                            WHERE id = ?
+                        """, (name, emoji, sort_order, cat_id))
+                        if old_name != name:
+                            sync_category_name(cursor, conn, old_name=old_name, new_name=name, new_emoji=emoji)
+                        else:
+                            conn.commit()
+                        flash(f"✅ Category updated to '{name}' and synced to storefront & APK!")
+                except sqlite3.IntegrityError:
+                    flash(f"❌ Another category already uses the name '{name}'.")
+                except Exception as e:
+                    flash(f"❌ Update Error: {str(e)}")
+
+        elif action == "delete":
+            cat_id = int(request.form.get("cat_id") or 0)
+            if cat_id > 0:
+                try:
+                    cursor.execute("SELECT name FROM categories WHERE id = ?", (cat_id,))
+                    existing = cursor.fetchone()
+                    if existing:
+                        cat_name = existing["name"]
+                        cursor.execute("DELETE FROM categories WHERE id = ?", (cat_id,))
+                        if cat_name != "Essentials":
+                            cursor.execute("UPDATE products SET category = 'Essentials' WHERE category = ?", (cat_name,))
+                        conn.commit()
+                        flash(f"🗑️ Category '{cat_name}' removed and linked products moved to Essentials.")
+                except Exception as e:
+                    flash(f"❌ Delete Error: {str(e)}")
+
+        conn.close()
+        return redirect(url_for("admin.manage_categories"))
+
+    cursor.execute("""
+        SELECT c.id, c.name, COALESCE(c.emoji, '🛒') AS emoji, COALESCE(c.sort_order, 0) AS sort_order,
+               COUNT(p.id) AS item_count
+        FROM categories c
+        LEFT JOIN products p ON LOWER(TRIM(p.category)) = LOWER(TRIM(c.name))
+        WHERE COALESCE(c.is_active, 1) = 1
+        GROUP BY c.id, c.name, c.emoji, c.sort_order
+        ORDER BY c.sort_order ASC, c.id ASC
+    """)
+    categories = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+    return render_template("admin_categories.html", categories=categories, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+
+@admin_bp.route("/categories/edit/<int:cat_id>", methods=["POST"])
+@admin_required
+def edit_category_route(cat_id):
+    conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    ensure_categories_table(cursor, conn)
+
+    name = (request.form.get("name") or "").strip()
+    emoji = (request.form.get("emoji") or "🛒").strip() or "🛒"
+    sort_order = int(float(request.form.get("sort_order") or 0))
+
+    if not name:
+        flash("❌ Category name cannot be empty.")
+        conn.close()
+        return redirect(url_for("admin.manage_categories"))
+
+    try:
+        cursor.execute("SELECT name FROM categories WHERE id = ?", (cat_id,))
+        existing = cursor.fetchone()
+        if existing:
+            old_name = existing["name"]
+            cursor.execute("""
+                UPDATE categories
+                SET name = ?, emoji = ?, sort_order = CASE WHEN ? > 0 THEN ? ELSE sort_order END, is_active = 1
+                WHERE id = ?
+            """, (name, emoji, sort_order, sort_order, cat_id))
+            if old_name != name:
+                sync_category_name(cursor, conn, old_name=old_name, new_name=name, new_emoji=emoji)
+            else:
+                conn.commit()
+            flash(f"✅ Category '{name}' updated and synced to storefront & APK!")
+    except sqlite3.IntegrityError:
+        flash(f"❌ Category '{name}' already exists.")
+    except Exception as e:
+        flash(f"❌ Category Edit Error: {str(e)}")
+    finally:
+        conn.close()
+
+    return redirect(url_for("admin.manage_categories"))
+
+@admin_bp.route("/categories/delete/<int:cat_id>", methods=["POST"])
+@admin_required
+def delete_category_route(cat_id):
+    conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    ensure_categories_table(cursor, conn)
+
+    try:
+        cursor.execute("SELECT name FROM categories WHERE id = ?", (cat_id,))
+        existing = cursor.fetchone()
+        if existing:
+            cat_name = existing["name"]
+            cursor.execute("DELETE FROM categories WHERE id = ?", (cat_id,))
+            if cat_name != "Essentials":
+                cursor.execute("UPDATE products SET category = 'Essentials' WHERE category = ?", (cat_name,))
+            conn.commit()
+            flash(f"🗑️ Category '{cat_name}' deleted and synced to storefront & APK!")
+    except Exception as e:
+        flash(f"❌ Category Delete Error: {str(e)}")
+    finally:
+        conn.close()
+
+    return redirect(url_for("admin.manage_categories"))
 
 @admin_bp.route("/online_orders")
 @admin_required
@@ -1060,6 +1218,7 @@ ADMIN_NAVBAR_SNIPPET = """
         <a href="/online_orders" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition shadow-sm flex items-center gap-1">
             🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
+        <a href="/categories" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">🏷️ Categories</a>
         <a href="/item_master" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">🗂️ Item Master</a>
         <a href="/inventory" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition shadow-sm">📦 Inventory</a>
         <a href="/product_images" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition shadow-sm">🖼️ Online Images</a>
