@@ -349,10 +349,14 @@
 
             const stockEl = card.querySelector('.card-stock');
             if (stockEl) {
-                stockEl.innerText = stock <= 5 ? 'Only ' + stock + ' left!' : 'In Stock: ' + stock;
-                stockEl.classList.toggle('text-amber-700', stock <= 5);
-                stockEl.classList.toggle('font-bold', stock <= 5);
-                stockEl.classList.toggle('text-slate-400', stock > 5);
+                if (stock < 10) {
+                    stockEl.innerText = 'Only ' + stock + ' left!';
+                    stockEl.classList.remove('hidden');
+                    stockEl.classList.add('text-amber-700', 'font-bold');
+                } else {
+                    stockEl.innerText = '';
+                    stockEl.classList.add('hidden');
+                }
             }
 
             const priceEl = card.querySelector('.card-price');
@@ -1200,9 +1204,13 @@
                         </span>
                         {% endif %}
 
-                        <p class="card-stock text-[10px] {% if v0.stock <= 5 %}text-amber-700 font-bold{% else %}text-slate-400 font-medium{% endif %} mt-1.5">
-                            {% if v0.stock <= 5 %}Only {{ v0.stock }} left!{% else %}In Stock: {{ v0.stock }}{% endif %}
+                        {% if v0.stock < 10 %}
+                        <p class="card-stock text-[10px] text-amber-700 font-bold mt-1.5">
+                            Only {{ v0.stock }} left!
                         </p>
+                        {% else %}
+                        <p class="card-stock hidden text-[10px] text-amber-700 font-bold mt-1.5"></p>
+                        {% endif %}
                     </div>
 
                     <div class="mt-3.5 flex items-end justify-between gap-2 pt-2.5 border-t border-slate-100">
