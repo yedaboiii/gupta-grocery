@@ -14,7 +14,9 @@
     <style>
         body {
             background-color: #F6FAF8;
-            background-image: linear-gradient(180deg, #F6FAF8 0%, #ECF4F0 100%);
+            background-image:
+                radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.09) 0%, transparent 42%),
+                linear-gradient(180deg, #F6FAF8 0%, #ECF4F0 100%);
             min-height: 100vh;
             color: #0F172A;
         }
@@ -1056,10 +1058,10 @@
 
     <main class="max-w-7xl mx-auto px-4 md:px-8 py-4 md:py-6 overflow-x-hidden">
 
-        <!-- TAB 1: MAIN SHOP VIEW -->
+        <!-- TAB 1: MARKET HALL SHOP VIEW -->
         <section id="tab-view-shop">
             <!-- 4-Slide Interactive Hero Banner Carousel -->
-            <div id="hero-slider-wrapper" class="relative w-full rounded-3xl overflow-hidden shadow-sm mb-5 border border-emerald-200/70">
+            <div id="hero-slider-wrapper" class="relative w-full rounded-3xl overflow-hidden shadow-sm mb-4 border border-emerald-200/70">
                 <div id="hero-slider-track" class="flex w-full transition-transform duration-500 ease-out">
                     <!-- Slide 1 -->
                     <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-emerald-800 via-emerald-600 to-teal-500 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
@@ -1115,12 +1117,14 @@
                 </div>
             </div>
 
-            <!-- Horizontal Category Pills (Synced Dynamically from SQLite categories table) -->
-            <div class="flex gap-2 overflow-x-auto pb-3 mb-3 no-scrollbar">
-                <button type="button" data-cat="All" onclick="filterCategory('All', this)" class="cat-btn px-3.5 py-2 bg-gradient-to-r from-emerald-700 to-emerald-500 text-white border border-emerald-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs active:scale-95 transition">🌿 All Items</button>
-                {% for c in categories %}
-                <button type="button" data-cat="{{ c.name | e }}" onclick="filterCategory('{{ c.name | e }}', this)" class="cat-btn px-3.5 py-2 bg-white border border-emerald-100 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-emerald-300 active:scale-95 transition">{{ c.emoji }} {{ c.name }}</button>
-                {% endfor %}
+            <!-- Distinct Market Aisle Strip (Horizontal Category Pills from SQLite categories table) -->
+            <div class="bg-white/85 backdrop-blur-xs border border-emerald-200/70 rounded-2xl p-2 mb-4 shadow-2xs">
+                <div class="flex gap-2 overflow-x-auto no-scrollbar items-center">
+                    <button type="button" data-cat="All" onclick="filterCategory('All', this)" class="cat-btn px-3.5 py-2 bg-gradient-to-r from-emerald-700 to-emerald-500 text-white border border-emerald-700 rounded-xl text-xs font-extrabold whitespace-nowrap shadow-2xs active:scale-95 transition">🌿 All Items</button>
+                    {% for c in categories %}
+                    <button type="button" data-cat="{{ c.name | e }}" onclick="filterCategory('{{ c.name | e }}', this)" class="cat-btn px-3.5 py-2 bg-white border border-emerald-100 text-slate-700 rounded-xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-emerald-300 active:scale-95 transition">{{ c.emoji }} {{ c.name }}</button>
+                    {% endfor %}
+                </div>
             </div>
 
             <!-- Active Filter Bar -->
@@ -1385,16 +1389,16 @@
         </div>
     </div>
 
-    <!-- Terracotta Coral Gradient Floating Cart Pill -->
-    <div id="floating-cart-bar" style="background: linear-gradient(135deg, #E11D48 0%, #F97316 100%); border-color: rgba(255, 255, 255, 0.72); box-shadow: 0 14px 28px -8px rgba(225, 29, 72, 0.38);" class="translate-y-36 opacity-0 pointer-events-none fixed bottom-24 md:bottom-6 left-4 right-4 md:left-auto md:right-8 md:w-96 text-white px-4 py-3 z-40 flex justify-between items-center rounded-full border-2 transition-all duration-300 ease-in-out">
+    <!-- Distinct Floating Cart Capsule -->
+    <div id="floating-cart-bar" style="background: linear-gradient(135deg, #064E3B 0%, #047857 100%); border-color: rgba(255, 255, 255, 0.35); box-shadow: 0 14px 28px -8px rgba(4, 120, 87, 0.42);" class="translate-y-36 opacity-0 pointer-events-none fixed bottom-24 md:bottom-6 left-4 right-4 md:left-auto md:right-8 md:w-96 text-white px-4 py-3 z-40 flex justify-between items-center rounded-2xl border transition-all duration-300 ease-in-out">
         <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 bg-white/20 border border-white/30 rounded-full flex items-center justify-center text-base font-black shadow-2xs shrink-0">🛒</div>
+            <div class="w-10 h-10 bg-white/15 border border-white/25 rounded-xl flex items-center justify-center text-base font-black shadow-2xs shrink-0">🛒</div>
             <div class="min-w-0 leading-tight">
-                <span id="floating-item-count" class="text-[10px] font-extrabold uppercase tracking-widest text-rose-100 block">0 items</span>
+                <span id="floating-item-count" class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-200 block">0 items</span>
                 <span id="floating-total-amt" class="text-sm font-black tracking-tight tabular-nums text-white block mt-0.5">₹0.00</span>
             </div>
         </div>
-        <button type="button" onclick="toggleCartDrawer()" class="shrink-0 bg-white hover:bg-rose-50 text-rose-700 px-4 py-2 rounded-full font-black text-xs shadow-2xs active:scale-95 transition tracking-wide">
+        <button type="button" onclick="toggleCartDrawer()" class="shrink-0 bg-gradient-to-r from-rose-600 to-orange-500 hover:from-rose-500 hover:to-orange-400 text-white px-4 py-2 rounded-xl font-black text-xs shadow-2xs active:scale-95 transition tracking-wide">
             View Cart →
         </button>
     </div>
