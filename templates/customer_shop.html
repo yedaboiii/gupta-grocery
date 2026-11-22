@@ -21,16 +21,34 @@
         @media (display-mode: standalone) {
             .admin-only-link { display: none !important; }
         }
+        @keyframes cardPop {
+            0% { opacity: 0; transform: translateY(8px) scale(0.985); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .card-animate-in {
+            animation: cardPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @keyframes pillPulse {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+        .pill-bump {
+            animation: pillPulse 0.28s ease-out;
+        }
     </style>
     <script>
         const CART_STORAGE_KEY = 'swaraj_grocery_cart_v1';
         const PROFILE_STORAGE_KEY = 'swaraj_grocery_profile_v1';
         const ORDERS_STORAGE_KEY = 'swaraj_grocery_orders_v1';
         const WISHLIST_STORAGE_KEY = 'swaraj_grocery_wishlist_v1';
+        const FREE_DELIVERY_THRESHOLD = 499;
 
         let cart = {};
         let wishlist = [];
         let currentCategory = 'All';
+        let currentSort = 'default';
+        let searchDebounceTimer = null;
         let deferredInstallPrompt = null;
         let toastTimer = null;
 
@@ -63,6 +81,64 @@
             try {
                 localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist));
             } catch (e) {}
+        }
+
+        function updateNetworkStatusBanner() {
+            const banner = document.getElementById('offline-status-banner');
+            const dot = document.getElementById('store-live-dot');
+            const statusText = document.getElementById('store-live-text');
+            const online = navigator.onLine;
+
+            if (banner) {
+                banner.classList.toggle('hidden', online);
+            }
+            if (dot && statusText) {
+                if (online) {
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                    statusText.innerText = 'Katol Store Open';
+                } else {
+                    dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                    statusText.innerText = 'Offline Mode';
+                }
+            }
+        }
+
+        async function refreshCatalogLive(btnEl) {
+            if (!navigator.onLine) {
+                showAddedToast('Offline: showing cached items');
+                return;
+            }
+            const iconEl = btnEl ? btnEl.querySelector('.sync-icon') : null;
+            if (iconEl) iconEl.classList.add('animate-spin');
+
+            try {
+                const res = await fetch(window.location.pathname + '?t=' + Date.now(), {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!res.ok) throw new Error('Network response not ok');
+                const htmlText = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(htmlText, 'text/html');
+                const freshGrid = doc.getElementById('product-grid');
+                const currentGrid = document.getElementById('product-grid');
+
+                if (freshGrid && currentGrid) {
+                    currentGrid.innerHTML = freshGrid.innerHTML;
+                    if (currentSort !== 'default') {
+                        sortProducts(currentSort, false);
+                    }
+                    syncWishlistButtons();
+                    updateUI();
+                    applyAllFilters();
+                    showAddedToast('Catalog & stock refreshed');
+                }
+            } catch (err) {
+                showAddedToast('Could not refresh catalog');
+            } finally {
+                if (iconEl) {
+                    setTimeout(function () { iconEl.classList.remove('animate-spin'); }, 350);
+                }
+            }
         }
 
         function goToHeroSlide(index) {
@@ -112,7 +188,9 @@
             const toast = document.getElementById('added-toast');
             const label = document.getElementById('added-toast-text');
             if (!toast || !label) return;
-            label.innerText = 'Added ' + itemName;
+            label.innerText = itemName.startsWith('Added ') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline')
+                ? itemName
+                : 'Added ' + itemName;
             toast.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
             toast.classList.add('opacity-100', 'translate-y-0');
 
@@ -120,7 +198,7 @@
             toastTimer = setTimeout(function () {
                 toast.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
                 toast.classList.remove('opacity-100', 'translate-y-0');
-            }, 1400);
+            }, 1500);
         }
 
         window.addEventListener('beforeinstallprompt', function (e) {
@@ -193,10 +271,11 @@
 
         function toggleWishlist(productKey, btnEl) {
             const idx = wishlist.indexOf(productKey);
-            if (idx >= 0) {
-                wishlist.splice(idx, 1);
-            } else {
+            const adding = idx < 0;
+            if (adding) {
                 wishlist.push(productKey);
+            } else {
+                wishlist.splice(idx, 1);
             }
             saveWishlistToStorage();
             syncWishlistButtons();
@@ -207,6 +286,7 @@
                 btnEl.classList.add('scale-110');
                 setTimeout(function () { btnEl.classList.remove('scale-110'); }, 150);
             }
+            showAddedToast(adding ? 'Saved to favorites' : 'Removed from saved');
         }
 
         function syncWishlistButtons() {
@@ -241,7 +321,7 @@
                 }
             }
             saveCartToStorage();
-            updateUI();
+            updateUI(true);
             if (showToastFlag !== false) {
                 showAddedToast(name);
             }
@@ -255,13 +335,13 @@
                 }
             }
             saveCartToStorage();
-            updateUI();
+            updateUI(false);
         }
 
         function clearCart() {
             cart = {};
             saveCartToStorage();
-            updateUI();
+            updateUI(false);
         }
 
         function addProdFromEl(btn) {
@@ -359,17 +439,30 @@
                 actionContainer.setAttribute('data-gst', gst);
             }
 
-            updateUI();
+            updateUI(false);
             if (currentCategory === 'Deals') {
                 applyAllFilters();
             }
         }
 
-        function toggleCartDrawer() {
+        function setCartDrawerOpen(open) {
             const drawer = document.getElementById('cart-drawer');
             const backdrop = document.getElementById('drawer-backdrop');
-            drawer.classList.toggle('translate-x-full');
-            backdrop.classList.toggle('hidden');
+            if (!drawer || !backdrop) return;
+            if (open) {
+                drawer.classList.remove('translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                drawer.classList.add('translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function toggleCartDrawer() {
+            const drawer = document.getElementById('cart-drawer');
+            if (!drawer) return;
+            const willOpen = drawer.classList.contains('translate-x-full');
+            setCartDrawerOpen(willOpen);
         }
 
         function syncHeaderLocation() {
@@ -470,8 +563,9 @@
                     }
                 });
                 saveCartToStorage();
-                updateUI();
-                toggleCartDrawer();
+                updateUI(true);
+                setCartDrawerOpen(true);
+                showAddedToast('Previous order items added');
             } catch (e) {}
         }
 
@@ -557,7 +651,34 @@
             }).join('');
         }
 
-        function updateUI() {
+        function updateDeliveryProgress(subtotal, totalCount) {
+            const box = document.getElementById('delivery-progress-box');
+            const msg = document.getElementById('delivery-progress-text');
+            const bar = document.getElementById('delivery-progress-bar');
+            if (!box || !msg || !bar) return;
+
+            if (totalCount === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+            box.classList.remove('hidden');
+
+            const remaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
+            const pct = Math.min(100, Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100));
+            bar.style.width = pct + '%';
+
+            if (remaining === 0) {
+                msg.innerText = '🎉 Priority Katol doorstep delivery unlocked!';
+                bar.classList.remove('from-orange-500', 'to-amber-400');
+                bar.classList.add('from-teal-600', 'to-emerald-500');
+            } else {
+                msg.innerText = 'Add ₹' + remaining.toFixed(0) + ' more for ₹' + FREE_DELIVERY_THRESHOLD + ' super-saver basket';
+                bar.classList.remove('from-teal-600', 'to-emerald-500');
+                bar.classList.add('from-orange-500', 'to-amber-400');
+            }
+        }
+
+        function updateUI(bumpPill) {
             let subtotal = 0;
             let gstTotal = 0;
             let savingsTotal = 0;
@@ -662,6 +783,8 @@
             document.getElementById('basket-count').innerText = totalCount + ' Items';
             document.getElementById('cart_data_input').value = JSON.stringify(cart);
 
+            updateDeliveryProgress(subtotal, totalCount);
+
             const savingsBanner = document.getElementById('cart-savings-banner');
             const savingsVal = document.getElementById('basket-savings-amount');
             if (savingsBanner && savingsVal) {
@@ -689,6 +812,11 @@
                     floatingBar.classList.remove('translate-y-36', 'opacity-0', 'pointer-events-none');
                     document.getElementById('floating-item-count').innerText = totalCount + (totalCount === 1 ? ' item' : ' items');
                     document.getElementById('floating-total-amt').innerText = '₹' + grandTotal.toFixed(2);
+                    if (bumpPill) {
+                        floatingBar.classList.remove('pill-bump');
+                        void floatingBar.offsetWidth;
+                        floatingBar.classList.add('pill-bump');
+                    }
                 }
             }
         }
@@ -716,7 +844,7 @@
                 else if (cat === 'Saved') heading.innerText = '❤️ Saved Essentials';
                 else heading.innerText = cat;
             }
-            applyAllFilters();
+            applyAllFilters(true);
         }
 
         function pickCategoryFromGrid(cat) {
@@ -724,19 +852,41 @@
             filterCategory(cat, null);
         }
 
+        function quickSearchTerm(term) {
+            const input = document.getElementById('search-input');
+            if (!input) return;
+            switchAppTab('shop');
+            input.value = term;
+            applyAllFilters(true);
+        }
+
         function clearSearchQuery() {
             const input = document.getElementById('search-input');
             if (!input) return;
             input.value = '';
-            applyAllFilters();
+            applyAllFilters(true);
             input.focus();
         }
 
-        function searchProducts() {
-            applyAllFilters();
+        function resetAllFilters() {
+            const input = document.getElementById('search-input');
+            if (input) input.value = '';
+            const sortSelect = document.getElementById('sort-select');
+            if (sortSelect) sortSelect.value = 'default';
+            currentSort = 'default';
+            sortProducts('default', false);
+            filterCategory('All', null);
         }
 
-        function sortProducts(mode) {
+        function searchProducts() {
+            if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(function () {
+                applyAllFilters(true);
+            }, 90);
+        }
+
+        function sortProducts(mode, animate) {
+            currentSort = mode || 'default';
             const grid = document.getElementById('product-grid');
             if (!grid) return;
             const cards = Array.from(grid.getElementsByClassName('product-card'));
@@ -753,10 +903,17 @@
                 if (mode === 'savings_desc') return saveB - saveA;
                 return idxA - idxB;
             });
-            cards.forEach(function (card) { grid.appendChild(card); });
+            cards.forEach(function (card) {
+                grid.appendChild(card);
+                if (animate && card.style.display !== 'none') {
+                    card.classList.remove('card-animate-in');
+                    void card.offsetWidth;
+                    card.classList.add('card-animate-in');
+                }
+            });
         }
 
-        function applyAllFilters() {
+        function applyAllFilters(animateVisible) {
             const inputEl = document.getElementById('search-input');
             const clearBtn = document.getElementById('clear-search-btn');
             const rawQuery = inputEl?.value || '';
@@ -784,7 +941,13 @@
                     cat === currentCategory;
 
                 if (matchesSearch && matchesCat) {
+                    const wasHidden = card.style.display === 'none';
                     card.style.display = 'flex';
+                    if (animateVisible && (wasHidden || query.length > 0)) {
+                        card.classList.remove('card-animate-in');
+                        void card.offsetWidth;
+                        card.classList.add('card-animate-in');
+                    }
                     visibleCount++;
                 } else {
                     card.style.display = 'none';
@@ -796,26 +959,55 @@
                 countPill.innerText = visibleCount + (visibleCount === 1 ? ' item' : ' items');
             }
 
+            const activeFilterBar = document.getElementById('active-filter-bar');
+            const activeFilterLabel = document.getElementById('active-filter-label');
+            const hasActiveFilter = currentCategory !== 'All' || query.length > 0;
+            if (activeFilterBar && activeFilterLabel) {
+                activeFilterBar.classList.toggle('hidden', !hasActiveFilter);
+                const parts = [];
+                if (currentCategory !== 'All') {
+                    parts.push(currentCategory === 'Deals' ? 'Best Deals' : currentCategory);
+                }
+                if (query) {
+                    parts.push('"' + rawQuery.trim() + '"');
+                }
+                activeFilterLabel.innerText = 'Filtered by: ' + parts.join(' • ');
+            }
+
             const emptyState = document.getElementById('empty-search-state');
             if (emptyState) {
                 emptyState.classList.toggle('hidden', visibleCount > 0);
             }
         }
 
+        window.addEventListener('online', updateNetworkStatusBanner);
+        window.addEventListener('offline', updateNetworkStatusBanner);
+        window.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                setCartDrawerOpen(false);
+            }
+        });
+
         window.addEventListener('DOMContentLoaded', function () {
+            updateNetworkStatusBanner();
             initHeroSlider();
             loadSavedCustomerProfile();
             syncWishlistButtons();
-            updateUI();
-            applyAllFilters();
+            updateUI(false);
+            applyAllFilters(false);
         });
     </script>
 </head>
 <body class="font-sans pb-36 md:pb-16 text-slate-900 select-none">
+    <!-- Offline Status Banner -->
+    <div id="offline-status-banner" class="hidden bg-amber-600 text-white text-[11px] font-bold px-4 py-2 text-center flex items-center justify-center gap-2">
+        <span>📡 You are offline — showing saved catalog. Cart & checkout resume once reconnected.</span>
+    </div>
+
     <!-- Subtle Top Toast Pill when Adding Items -->
     <div id="added-toast" class="opacity-0 -translate-y-3 pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2 rounded-full shadow-xl border border-teal-400/40 flex items-center gap-2 text-xs font-extrabold transition-all duration-200">
         <span class="w-4 h-4 rounded-full bg-emerald-400 text-slate-950 flex items-center justify-center text-[10px] font-black">✓</span>
-        <span id="added-toast-text" class="truncate max-w-[220px]">Added to basket</span>
+        <span id="added-toast-text" class="truncate max-w-[240px]">Added to basket</span>
     </div>
 
     <!-- Top Navbar -->
@@ -823,13 +1015,19 @@
         <div class="flex justify-between items-center w-full md:w-auto">
             <div class="flex items-center gap-2">
                 <a href="/" onclick="pickCategoryFromGrid('All'); return false;" class="text-xl md:text-2xl font-black italic tracking-tighter bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">Swaraj Grocery's</a>
-                <span class="bg-teal-50 text-teal-800 border border-teal-200/80 text-[10px] font-extrabold px-2 py-0.5 rounded-full">⚡ Katol</span>
+                <span class="inline-flex items-center gap-1.5 bg-teal-50 text-teal-800 border border-teal-200/80 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+                    <span id="store-live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="store-live-text">Katol Store Open</span>
+                </span>
             </div>
             <div onclick="toggleCartDrawer()" class="hidden md:flex flex-col border-l pl-4 border-slate-200 cursor-pointer">
                 <span id="header-delivery-city" class="text-xs font-black text-slate-800 uppercase tracking-wide">Home Delivery in Katol</span>
                 <span id="header-delivery-area" class="text-[11px] text-slate-500 font-medium">Ambedkar Chowk ▾</span>
             </div>
             <div class="flex items-center gap-2 md:hidden">
+                <button type="button" onclick="refreshCatalogLive(this)" title="Refresh catalog" class="bg-slate-100 hover:bg-slate-200/80 text-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold active:scale-95 transition">
+                    <span class="sync-icon inline-block">↻</span>
+                </button>
                 <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-extrabold shadow-2xs active:scale-95 transition">
                     📲 Install
                 </button>
@@ -839,11 +1037,14 @@
         <div class="w-full md:flex-1 md:max-w-xl md:mx-6">
             <div class="relative">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">🔍</span>
-                <input type="text" id="search-input" onkeyup="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2.5 bg-[#F5F1E8] border border-stone-200/90 focus:border-teal-600 focus:bg-white rounded-2xl text-xs outline-none transition shadow-2xs">
+                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2.5 bg-[#F5F1E8] border border-stone-200/90 focus:border-teal-600 focus:bg-white rounded-2xl text-xs outline-none transition shadow-2xs">
                 <button type="button" id="clear-search-btn" onclick="clearSearchQuery()" title="Clear search" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 text-xs font-black">✕</button>
             </div>
         </div>
-        <div class="hidden md:flex items-center space-x-3">
+        <div class="hidden md:flex items-center space-x-2.5">
+            <button type="button" onclick="refreshCatalogLive(this)" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-extrabold active:scale-95 transition">
+                <span class="sync-icon inline-block">↻</span> Sync
+            </button>
             <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-extrabold active:scale-95 transition">❤️ Saved (<span id="saved-count-pill">0</span>)</button>
             <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-extrabold active:scale-95 transition">📦 My Orders</button>
             <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-teal-50 hover:bg-teal-700 text-teal-800 hover:text-white border border-teal-300 px-3.5 py-2 rounded-2xl font-extrabold text-xs active:scale-95 transition shadow-2xs">
@@ -919,7 +1120,7 @@
             </div>
 
             <!-- Horizontal Category Pills -->
-            <div class="flex gap-2 overflow-x-auto pb-3 mb-4 no-scrollbar">
+            <div class="flex gap-2 overflow-x-auto pb-2.5 mb-2.5 no-scrollbar">
                 <button type="button" data-cat="All" onclick="filterCategory('All', this)" class="cat-btn px-3.5 py-2 bg-gradient-to-r from-teal-700 to-emerald-600 text-white border border-teal-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs active:scale-95 transition">🌿 All Items</button>
                 <button type="button" data-cat="Deals" onclick="filterCategory('Deals', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-orange-300 active:scale-95 transition">🔥 Best Deals</button>
                 <button type="button" data-cat="Saved" onclick="filterCategory('Saved', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">❤️ Saved</button>
@@ -931,13 +1132,29 @@
                 <button type="button" data-cat="Cosmetics" onclick="filterCategory('Cosmetics', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">💄 Cosmetics</button>
             </div>
 
+            <!-- Quick Popular Search Chips -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-3 mb-3 no-scrollbar text-[11px]">
+                <span class="text-slate-400 font-bold shrink-0">Quick:</span>
+                <button type="button" onclick="quickSearchTerm('Atta')" class="px-2.5 py-1 rounded-full bg-white/80 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-stone-200/90 font-bold shrink-0 active:scale-95 transition">Atta</button>
+                <button type="button" onclick="quickSearchTerm('Sugar')" class="px-2.5 py-1 rounded-full bg-white/80 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-stone-200/90 font-bold shrink-0 active:scale-95 transition">Sugar</button>
+                <button type="button" onclick="quickSearchTerm('Oil')" class="px-2.5 py-1 rounded-full bg-white/80 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-stone-200/90 font-bold shrink-0 active:scale-95 transition">Oil</button>
+                <button type="button" onclick="quickSearchTerm('Dal')" class="px-2.5 py-1 rounded-full bg-white/80 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-stone-200/90 font-bold shrink-0 active:scale-95 transition">Dal</button>
+                <button type="button" onclick="quickSearchTerm('Salt')" class="px-2.5 py-1 rounded-full bg-white/80 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-stone-200/90 font-bold shrink-0 active:scale-95 transition">Salt</button>
+            </div>
+
+            <!-- Active Filter Bar -->
+            <div id="active-filter-bar" class="hidden mb-3 bg-teal-50/90 border border-teal-200/80 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+                <span id="active-filter-label" class="font-extrabold text-teal-900 truncate">Filtered by: All</span>
+                <button type="button" onclick="resetAllFilters()" class="shrink-0 text-[11px] font-black text-teal-800 hover:text-teal-950 underline">Reset</button>
+            </div>
+
             <!-- Section Header + Live Count + Sort Bar -->
             <div class="flex items-center justify-between gap-2 mb-4">
                 <div class="flex items-center gap-2 min-w-0">
                     <h2 id="products-heading" class="text-base font-black text-slate-900 tracking-tight truncate">Explore Products</h2>
                     <span id="live-count-pill" class="shrink-0 text-[10px] font-extrabold text-teal-800 bg-teal-50 border border-teal-200/80 px-2 py-0.5 rounded-full tabular-nums">{{ grouped_products|length }} items</span>
                 </div>
-                <select onchange="sortProducts(this.value)" class="shrink-0 bg-white border border-slate-200 text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-xl shadow-2xs outline-none focus:border-teal-600">
+                <select id="sort-select" onchange="sortProducts(this.value, true)" class="shrink-0 bg-white border border-slate-200 text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-xl shadow-2xs outline-none focus:border-teal-600">
                     <option value="default">Sort: Featured</option>
                     <option value="price_asc">Price: Low to High</option>
                     <option value="price_desc">Price: High to Low</option>
@@ -1037,7 +1254,7 @@
             <div id="empty-search-state" class="hidden bg-white rounded-3xl p-8 text-center border border-slate-200 mt-4">
                 <div class="text-3xl mb-2">🔍</div>
                 <p class="text-xs font-bold text-slate-700">No items match your current filter.</p>
-                <button type="button" onclick="document.getElementById('search-input').value=''; pickCategoryFromGrid('All');" class="mt-3 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-black shadow-2xs active:scale-95 transition">Show All Items</button>
+                <button type="button" onclick="resetAllFilters()" class="mt-3 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-black shadow-2xs active:scale-95 transition">Show All Items</button>
             </div>
         </section>
 
@@ -1116,7 +1333,7 @@
     </main>
 
     <!-- Slide-Over Cart Drawer -->
-    <div id="drawer-backdrop" onclick="toggleCartDrawer()" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-2xs z-50 transition-opacity"></div>
+    <div id="drawer-backdrop" onclick="setCartDrawerOpen(false)" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-2xs z-50 transition-opacity"></div>
     <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col justify-between p-6 border-l border-slate-200 overflow-y-auto">
         <div>
             <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
@@ -1124,8 +1341,19 @@
                     <h2 class="text-lg font-black text-slate-900">🛒 My Basket</h2>
                     <button type="button" onclick="clearCart()" class="text-[10px] font-extrabold text-rose-600 bg-rose-50 hover:bg-rose-100 active:scale-95 px-2.5 py-1 rounded-xl transition">Clear</button>
                 </div>
-                <button type="button" onclick="toggleCartDrawer()" class="text-slate-500 hover:text-slate-800 font-bold text-base bg-slate-100 hover:bg-slate-200 active:scale-90 w-8 h-8 rounded-full flex items-center justify-center transition">✕</button>
+                <button type="button" onclick="setCartDrawerOpen(false)" class="text-slate-500 hover:text-slate-800 font-bold text-base bg-slate-100 hover:bg-slate-200 active:scale-90 w-8 h-8 rounded-full flex items-center justify-center transition">✕</button>
             </div>
+
+            <!-- Live Basket Goal Progress -->
+            <div id="delivery-progress-box" class="hidden mb-3 bg-[#F8F5EE] border border-stone-200/80 rounded-2xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-800">
+                    <span id="delivery-progress-text">Add items to unlock super-saver basket</span>
+                </div>
+                <div class="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
+                    <div id="delivery-progress-bar" class="h-full w-0 bg-gradient-to-r from-orange-500 to-amber-400 rounded-full transition-all duration-300"></div>
+                </div>
+            </div>
+
             <div id="cart-savings-banner" class="hidden mb-3 bg-orange-50 border border-orange-200/80 text-orange-900 rounded-2xl px-3.5 py-2 text-xs font-extrabold flex justify-between items-center">
                 <span>🎉 Total MRP Savings in Basket</span>
                 <span id="basket-savings-amount" class="tabular-nums">₹0.00</span>
