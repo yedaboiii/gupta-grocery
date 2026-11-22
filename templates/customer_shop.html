@@ -1050,17 +1050,14 @@
                 </div>
             </div>
 
-            <!-- Horizontal Category Pills -->
+            <!-- Horizontal Category Pills (Synced Dynamically from SQLite categories table) -->
             <div class="flex gap-2 overflow-x-auto pb-3 mb-3 no-scrollbar">
                 <button type="button" data-cat="All" onclick="filterCategory('All', this)" class="cat-btn px-3.5 py-2 bg-gradient-to-r from-teal-700 to-emerald-600 text-white border border-teal-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs active:scale-95 transition">🌿 All Items</button>
                 <button type="button" data-cat="Deals" onclick="filterCategory('Deals', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-orange-300 active:scale-95 transition">🔥 Best Deals</button>
                 <button type="button" data-cat="Saved" onclick="filterCategory('Saved', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">❤️ Saved</button>
-                <button type="button" data-cat="Grains & Flour" onclick="filterCategory('Grains & Flour', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">🌾 Grains & Flour</button>
-                <button type="button" data-cat="Essentials" onclick="filterCategory('Essentials', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">🧂 Essentials</button>
-                <button type="button" data-cat="Oils & Ghee" onclick="filterCategory('Oils & Ghee', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">🌻 Oils & Ghee</button>
-                <button type="button" data-cat="Pulses & Dal" onclick="filterCategory('Pulses & Dal', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">🫘 Pulses & Dal</button>
-                <button type="button" data-cat="Beverages" onclick="filterCategory('Beverages', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">☕ Beverages</button>
-                <button type="button" data-cat="Cosmetics" onclick="filterCategory('Cosmetics', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">💄 Cosmetics</button>
+                {% for c in categories %}
+                <button type="button" data-cat="{{ c.name | e }}" onclick="filterCategory('{{ c.name | e }}', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">{{ c.emoji }} {{ c.name }}</button>
+                {% endfor %}
             </div>
 
             <!-- Active Filter Bar -->
@@ -1179,7 +1176,7 @@
             </div>
         </section>
 
-        <!-- TAB 2: VISUAL CATEGORIES GRID -->
+        <!-- TAB 2: VISUAL CATEGORIES GRID (Synced Dynamically from SQLite categories table) -->
         <section id="tab-view-categories" class="hidden space-y-4">
             <div>
                 <h2 class="text-lg font-black text-slate-900">Shop by Category</h2>
@@ -1201,36 +1198,13 @@
                     <span class="text-xs font-black text-rose-950 block">Saved Items</span>
                     <span class="text-[10px] text-rose-700">Your favorite groceries</span>
                 </button>
-                <button type="button" onclick="pickCategoryFromGrid('Grains & Flour')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">🌾</span>
-                    <span class="text-xs font-black text-slate-900 block">Grains & Flour</span>
-                    <span class="text-[10px] text-slate-500">Atta, rice, rava & grains</span>
+                {% for c in categories %}
+                <button type="button" onclick="pickCategoryFromGrid('{{ c.name | e }}')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
+                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">{{ c.emoji }}</span>
+                    <span class="text-xs font-black text-slate-900 block">{{ c.name }}</span>
+                    <span class="text-[10px] text-slate-500">Browse {{ c.name }}</span>
                 </button>
-                <button type="button" onclick="pickCategoryFromGrid('Essentials')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">🧂</span>
-                    <span class="text-xs font-black text-slate-900 block">Daily Essentials</span>
-                    <span class="text-[10px] text-slate-500">Salt, sugar, spices & more</span>
-                </button>
-                <button type="button" onclick="pickCategoryFromGrid('Oils & Ghee')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">🌻</span>
-                    <span class="text-xs font-black text-slate-900 block">Oils & Ghee</span>
-                    <span class="text-[10px] text-slate-500">Cooking oils & pure ghee</span>
-                </button>
-                <button type="button" onclick="pickCategoryFromGrid('Pulses & Dal')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">🫘</span>
-                    <span class="text-xs font-black text-slate-900 block">Pulses & Dal</span>
-                    <span class="text-[10px] text-slate-500">Toor, moong, chana & masoor</span>
-                </button>
-                <button type="button" onclick="pickCategoryFromGrid('Beverages')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">☕</span>
-                    <span class="text-xs font-black text-slate-900 block">Beverages</span>
-                    <span class="text-[10px] text-slate-500">Tea, coffee & health drinks</span>
-                </button>
-                <button type="button" onclick="pickCategoryFromGrid('Cosmetics')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-11 h-11 rounded-2xl bg-[#F8F5EE] border border-stone-200/60 flex items-center justify-center text-2xl mb-3">💄</span>
-                    <span class="text-xs font-black text-slate-900 block">Personal Care</span>
-                    <span class="text-[10px] text-slate-500">Soaps, creams & cosmetics</span>
-                </button>
+                {% endfor %}
             </div>
         </section>
 
