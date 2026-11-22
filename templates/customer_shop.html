@@ -41,6 +41,35 @@
         .pill-bump {
             animation: pillPulse 0.28s ease-out;
         }
+        .brand-shine-text {
+            position: relative;
+            display: inline-block;
+            color: #FCD34D;
+            background: linear-gradient(
+                110deg,
+                #FBBF24 0%,
+                #FBBF24 34%,
+                #FFFFFF 50%,
+                #FEF08A 56%,
+                #F59E0B 68%,
+                #FBBF24 100%
+            );
+            background-size: 240% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            animation: brandShineSweep 1s linear infinite;
+        }
+        @keyframes brandShineSweep {
+            0% { background-position: 120% 50%; }
+            100% { background-position: -120% 50%; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .brand-shine-text {
+                animation: none;
+                background: none;
+                color: #FBBF24;
+            }
+        }
     </style>
     <script>
         const CART_STORAGE_KEY = 'swaraj_grocery_cart_v1';
@@ -1017,11 +1046,11 @@
         <span id="added-toast-text" class="truncate max-w-[240px]">Added to basket</span>
     </div>
 
-    <!-- Editorial Pantry Header -->
+    <!-- Editorial Pantry Header with 1s Brand Shine Sweep -->
     <header style="background: linear-gradient(135deg, #0F172A 0%, #115E59 60%, #0F766E 100%); border-color: rgba(255, 255, 255, 0.14);" class="text-white shadow-md sticky top-0 z-40 px-4 md:px-6 lg:px-8 py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2.5">
         <div class="flex justify-between items-center w-full md:w-auto shrink-0">
             <div class="flex items-center gap-2 shrink-0">
-                <a href="/" onclick="pickCategoryFromGrid('All'); return false;" class="text-xl lg:text-2xl font-black italic tracking-tighter text-amber-300 drop-shadow-2xs whitespace-nowrap">Swaraj Grocery's</a>
+                <a href="/" onclick="pickCategoryFromGrid('All'); return false;" id="brand-shine-title" class="brand-shine-text text-xl lg:text-2xl font-black italic tracking-tighter whitespace-nowrap">Swaraj Grocery's</a>
             </div>
             <div onclick="toggleCartDrawer()" class="hidden lg:flex flex-col border-l pl-3.5 ml-3.5 border-white/20 cursor-pointer shrink-0">
                 <span id="header-delivery-city" class="text-[11px] font-black text-amber-200 uppercase tracking-wide whitespace-nowrap">Home Delivery in Katol</span>
@@ -1062,6 +1091,20 @@
 
         <!-- TAB 1: EDITORIAL PANTRY SHOP VIEW -->
         <section id="tab-view-shop">
+            <!-- Katol Live Store Strip -->
+            <div id="katol-live-strip" class="mb-3.5 bg-[#FFFDF9]/90 border border-stone-200/90 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-[11px] shadow-2xs">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                    <span class="font-extrabold text-slate-800 truncate">Katol Doorstep Delivery</span>
+                    <span class="hidden sm:inline text-stone-300">•</span>
+                    <span class="hidden sm:inline text-slate-500 font-medium truncate">Fresh staples & daily essentials</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-2.5 py-1 rounded-lg bg-amber-100/90 hover:bg-amber-200 text-amber-950 font-extrabold text-[10px] transition">✨ Deals</button>
+                    <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 font-extrabold text-[10px] transition">❤️ Saved</button>
+                </div>
+            </div>
+
             <!-- 4-Slide Interactive Hero Banner Carousel -->
             <div id="hero-slider-wrapper" class="relative w-full rounded-3xl overflow-hidden shadow-sm mb-4 border border-stone-200/90">
                 <div id="hero-slider-track" class="flex w-full transition-transform duration-500 ease-out">
