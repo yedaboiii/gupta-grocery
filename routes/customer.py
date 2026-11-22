@@ -5,6 +5,48 @@ import sqlite3
 from flask import Blueprint, Response, flash, redirect, render_template, request, send_from_directory, url_for
 
 try:
+  from database import DEFAULT_CATEGORIES, ensure_categories_table
+except ImportError:
+  DEFAULT_CATEGORIES = [
+      ("Grains & Flour", "🌾", 1),
+      ("Essentials", "🧂", 2),
+      ("Oils & Ghee", "🌻", 3),
+      ("Pulses & Dal", "🫘", 4),
+      ("Beverages", "☕", 5),
+      ("Cosmetics", "💄", 6),
+  ]
+
+  def ensure_categories_table(cursor, conn):
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            emoji TEXT DEFAULT '🛒',
+            sort_order INTEGER DEFAULT 0,
+            is_active INTEGER DEFAULT 1
+        )
+    """)
+    for col, def_sql in [
+        ("emoji", "TEXT DEFAULT '🛒'"),
+        ("sort_order", "INTEGER DEFAULT 0"),
+        ("is_active", "INTEGER DEFAULT 1"),
+    ]:
+      try:
+        cursor.execute(f"ALTER TABLE categories ADD COLUMN {col} {def_sql}")
+      except Exception:
+        pass
+    cursor.execute("SELECT COUNT(*) FROM categories")
+    if cursor.fetchone()[0] == 0:
+      cursor.executemany(
+          """
+          INSERT OR IGNORE INTO categories (name, emoji, sort_order, is_active)
+          VALUES (?, ?, ?, 1)
+          """,
+          DEFAULT_CATEGORIES,
+      )
+    conn.commit()
+
+try:
   from inventory_tracker import ensure_inventory_track_table, record_inventory_track
 except ImportError:
   IST = ZoneInfo("Asia/Kolkata")
@@ -177,6 +219,15 @@ def customer_shop():
   conn.row_factory = sqlite3.Row
   cursor = conn.cursor()
   _ensure_storefront_columns(cursor, conn)
+  ensure_categories_table(cursor, conn)
+
+  cursor.execute(
+      "SELECT id, name, COALESCE(emoji, '🛒') AS emoji"
+      " FROM categories"
+      " WHERE COALESCE(is_active, 1) = 1"
+      " ORDER BY sort_order ASC, id ASC"
+  )
+  categories = [dict(row) for row in cursor.fetchall()]
 
   cursor.execute(
       "SELECT id, barcode, name, pack_size, mrp, price, stock, gst_rate,"
@@ -241,6 +292,7 @@ def customer_shop():
       "customer_shop.html",
       products=products,
       grouped_products=grouped_products,
+      categories=categories,
   )
 
 
