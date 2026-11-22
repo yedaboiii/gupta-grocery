@@ -15,12 +15,11 @@
         body {
             background-color: #F7F5EE;
             background-image:
-                radial-gradient(circle at 88% 4%, rgba(15, 118, 110, 0.13) 0%, transparent 40%),
-                radial-gradient(circle at 12% 20%, rgba(234, 88, 12, 0.11) 0%, transparent 36%),
-                radial-gradient(circle at 50% 62%, rgba(2, 132, 199, 0.07) 0%, transparent 45%),
+                radial-gradient(circle at 88% 4%, rgba(15, 118, 110, 0.11) 0%, transparent 40%),
+                radial-gradient(circle at 12% 20%, rgba(217, 119, 6, 0.08) 0%, transparent 36%),
                 radial-gradient(rgba(15, 118, 110, 0.065) 1px, transparent 1px),
                 linear-gradient(180deg, #F8F6F0 0%, #EFECE2 100%);
-            background-size: 100% 100%, 100% 100%, 100% 100%, 22px 22px, 100% 100%;
+            background-size: 100% 100%, 100% 100%, 22px 22px, 100% 100%;
             min-height: 100vh;
             color: #0F172A;
         }
@@ -79,11 +78,6 @@
                 0 4px 12px -4px rgba(15, 118, 110, 0.14),
                 inset 0 1px 0 rgba(255, 255, 255, 0.9);
         }
-        .cat-tint-0 { background-color: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
-        .cat-tint-1 { background-color: #FFF7ED; border-color: #FED7AA; color: #9A3412; }
-        .cat-tint-2 { background-color: #F0F9FF; border-color: #BAE6FD; color: #075985; }
-        .cat-tint-3 { background-color: #FDF2F8; border-color: #FBCFE8; color: #9D174D; }
-        .cat-tint-4 { background-color: #FEFCE8; border-color: #FEF08A; color: #854D0E; }
     </style>
     <script>
         const CART_STORAGE_KEY = 'swaraj_grocery_cart_v1';
@@ -347,9 +341,9 @@
 
             card.querySelectorAll('.variant-pill').forEach(function (btn) {
                 btn.classList.remove('bg-gradient-to-r', 'from-teal-700', 'to-emerald-600', 'text-white', 'border-teal-700', 'shadow-2xs');
-                btn.classList.add('bg-amber-50/80', 'text-slate-800', 'border-amber-200/80');
+                btn.classList.add('bg-stone-100', 'text-slate-700', 'border-stone-200');
             });
-            pillBtn.classList.remove('bg-amber-50/80', 'text-slate-800', 'border-amber-200/80');
+            pillBtn.classList.remove('bg-stone-100', 'text-slate-700', 'border-stone-200');
             pillBtn.classList.add('bg-gradient-to-r', 'from-teal-700', 'to-emerald-600', 'text-white', 'border-teal-700', 'shadow-2xs');
 
             const id = pillBtn.getAttribute('data-id');
@@ -735,7 +729,7 @@
                         '</div>';
                 } else {
                     container.innerHTML =
-                        '<button type="button" onclick="addProdFromEl(this)" class="w-full bg-gradient-to-r from-teal-50 to-emerald-50 hover:from-teal-700 hover:to-emerald-600 active:scale-95 text-teal-900 hover:text-white border border-teal-200/90 hover:border-teal-700 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black transition-all shadow-2xs tracking-wider">' +
+                        '<button type="button" onclick="addProdFromEl(this)" class="w-full bg-teal-50 hover:bg-gradient-to-r hover:from-teal-700 hover:to-emerald-600 active:scale-95 text-teal-900 hover:text-white border border-teal-200/90 hover:border-teal-700 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black transition-all shadow-2xs tracking-wider">' +
                         '+ ADD' +
                         '</button>';
                 }
@@ -862,7 +856,9 @@
                 b.classList.toggle('text-white', matches);
                 b.classList.toggle('border-teal-700', matches);
                 b.classList.toggle('shadow-2xs', matches);
-                b.classList.toggle('opacity-90', !matches);
+                b.classList.toggle('bg-white', !matches);
+                b.classList.toggle('border-stone-200', !matches);
+                b.classList.toggle('text-slate-700', !matches);
             });
 
             const heading = document.getElementById('products-heading');
@@ -1031,35 +1027,35 @@
         <span id="added-toast-text" class="truncate max-w-[240px]">Added to basket</span>
     </div>
 
-    <!-- Colorful Multi-Stop Header with 1s Brand Shine Sweep -->
-    <header style="background: linear-gradient(125deg, #0F172A 0%, #0F766E 52%, #0284C7 100%); border-color: rgba(255, 255, 255, 0.18);" class="text-white shadow-md sticky top-0 z-40 px-4 md:px-6 lg:px-8 py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2.5">
+    <!-- Editorial Pantry Header with 1s Brand Shine Sweep -->
+    <header style="background: linear-gradient(135deg, #0F172A 0%, #115E59 60%, #0F766E 100%); border-color: rgba(255, 255, 255, 0.14);" class="text-white shadow-md sticky top-0 z-40 px-4 md:px-6 lg:px-8 py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2.5">
         <div class="flex justify-between items-center w-full md:w-auto shrink-0">
             <div class="flex items-center gap-2 shrink-0">
                 <a href="/" onclick="pickCategoryFromGrid('All'); return false;" id="brand-shine-title" class="brand-shine-text text-xl lg:text-2xl font-black italic tracking-tighter whitespace-nowrap">Swaraj Grocery's</a>
             </div>
             <div onclick="toggleCartDrawer()" class="hidden lg:flex flex-col border-l pl-3.5 ml-3.5 border-white/20 cursor-pointer shrink-0">
                 <span id="header-delivery-city" class="text-[11px] font-black text-amber-200 uppercase tracking-wide whitespace-nowrap">Home Delivery in Katol</span>
-                <span id="header-delivery-area" class="text-[11px] text-sky-100/90 font-medium whitespace-nowrap">Ambedkar Chowk ▾</span>
+                <span id="header-delivery-area" class="text-[11px] text-teal-100/90 font-medium whitespace-nowrap">Ambedkar Chowk ▾</span>
             </div>
             <div class="flex items-center gap-1.5 md:hidden shrink-0">
-                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-200 to-orange-100 hover:from-amber-100 hover:to-orange-50 text-orange-800 border border-amber-300/80 text-[10px] font-black active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
-                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-100 to-pink-50 hover:from-rose-50 hover:to-white text-rose-800 border border-rose-200 text-[10px] font-black active:scale-95 transition whitespace-nowrap shadow-2xs">❤️ Wishlist (<span id="saved-count-pill-mobile">0</span>)</button>
-                <a href="/admin_login" class="admin-only-link text-[11px] font-bold text-sky-100 hover:text-white px-1 transition whitespace-nowrap">Admin</a>
+                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
+                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">❤️ Wishlist (<span id="saved-count-pill-mobile">0</span>)</button>
+                <a href="/admin_login" class="admin-only-link text-[11px] font-bold text-teal-100 hover:text-white px-1 transition whitespace-nowrap">Admin</a>
             </div>
         </div>
         <div class="w-full md:w-56 lg:w-72 xl:w-96 min-w-0">
             <div class="relative">
-                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-sky-700">🔍</span>
-                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2 bg-[#FFFDF9] text-slate-900 placeholder:text-slate-400 border border-sky-200/70 focus:border-amber-300 rounded-2xl text-xs outline-none transition shadow-2xs">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-teal-700">🔍</span>
+                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2 bg-[#FFFDF9] text-slate-900 placeholder:text-slate-400 border border-white/30 focus:border-amber-300 rounded-2xl text-xs outline-none transition shadow-2xs">
                 <button type="button" id="clear-search-btn" onclick="clearSearchQuery()" title="Clear search" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 text-xs font-black">✕</button>
             </div>
         </div>
         <div class="hidden md:flex items-center gap-2 shrink-0">
-            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-3 py-2 rounded-2xl bg-gradient-to-r from-amber-200 to-orange-100 hover:from-amber-100 hover:to-orange-50 text-orange-800 border border-amber-300/80 text-xs font-black active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
-            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-gradient-to-r from-rose-100 to-pink-50 hover:from-rose-50 hover:to-white text-rose-800 border border-rose-200 text-xs font-black active:scale-95 transition whitespace-nowrap shadow-2xs">❤️ Wishlist (<span id="saved-count-pill">0</span>)</button>
-            <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-sky-900/50 hover:bg-sky-800/60 text-sky-100 border border-sky-300/25 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">📦 Orders</button>
-            <a href="/admin_login" class="admin-only-link px-2.5 py-2 text-xs font-bold text-sky-100 hover:text-white transition whitespace-nowrap">Admin</a>
-            <button type="button" onclick="toggleCartDrawer()" class="bg-gradient-to-r from-amber-300 to-yellow-300 hover:from-amber-200 hover:to-yellow-200 text-slate-950 px-4 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition whitespace-nowrap">
+            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-3 py-2 rounded-2xl bg-white hover:bg-orange-50 text-orange-700 border border-orange-200 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
+            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">❤️ Wishlist (<span id="saved-count-pill">0</span>)</button>
+            <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">📦 Orders</button>
+            <a href="/admin_login" class="admin-only-link px-2.5 py-2 text-xs font-bold text-teal-100 hover:text-white transition whitespace-nowrap">Admin</a>
+            <button type="button" onclick="toggleCartDrawer()" class="bg-amber-300 hover:bg-amber-200 text-slate-950 px-4 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition whitespace-nowrap">
                 <span>🛒 Basket</span>
                 <span id="basket-count" class="bg-slate-950/15 px-2 py-0.5 rounded-lg text-[10px] font-mono">0 Items</span>
             </button>
@@ -1085,29 +1081,29 @@
                     </div>
 
                     <!-- Slide 2 -->
-                    <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-rose-600 via-orange-600 to-amber-500 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                    <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-orange-700 via-orange-600 to-amber-500 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
                             <span class="bg-white/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-white/30">🔥 Super Saver Offers</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Save more on today's Best Deals.</h2>
                             <p class="text-xs md:text-sm text-orange-50 mt-1 font-medium">Special discounted MRP prices on daily household favorites</p>
-                            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="mt-3 bg-[#FFFDF9] text-rose-800 hover:bg-orange-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">View Latest Deals →</button>
+                            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="mt-3 bg-[#FFFDF9] text-orange-900 hover:bg-orange-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">View Latest Deals →</button>
                         </div>
                         <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/15 border border-white/25 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 shadow-inner">🏷️</div>
                     </div>
 
                     <!-- Slide 3 -->
-                    <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-sky-900 via-sky-700 to-teal-600 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                    <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-slate-900 via-teal-800 to-emerald-700 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
-                            <span class="bg-sky-300/20 text-sky-100 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-sky-200/30">🌾 Kitchen Staples</span>
+                            <span class="bg-amber-300/20 text-amber-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-amber-200/30">🌾 Kitchen Staples</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Fresh Atta, Rice & Pure Pulses.</h2>
-                            <p class="text-xs md:text-sm text-sky-50 mt-1 font-medium">Available in 250g, 500g, 1kg, 2kg & 5kg family packs</p>
-                            <button type="button" onclick="pickCategoryFromGrid('Grains & Flour')" class="mt-3 bg-[#FFFDF9] text-sky-950 hover:bg-sky-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">Browse Staples →</button>
+                            <p class="text-xs md:text-sm text-teal-50 mt-1 font-medium">Available in 250g, 500g, 1kg, 2kg & 5kg family packs</p>
+                            <button type="button" onclick="pickCategoryFromGrid('Grains & Flour')" class="mt-3 bg-[#FFFDF9] text-teal-950 hover:bg-amber-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">Browse Staples →</button>
                         </div>
                         <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/20 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 shadow-inner">🌾</div>
                     </div>
 
                     <!-- Slide 4 -->
-                    <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-slate-900 via-emerald-900 to-teal-800 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                    <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-teal-950 via-slate-900 to-teal-800 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
                             <span class="bg-amber-400/20 text-amber-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-amber-300/30">🌻 Cooking Essentials</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Pure Oils, Ghee & Daily Needs.</h2>
@@ -1127,19 +1123,18 @@
                 </div>
             </div>
 
-            <!-- Floating Island Category Dock with Colorful Tinted Pills -->
+            <!-- Floating Island Category Dock (Synced Dynamically from SQLite categories table) -->
             <div class="bg-[#FFFDF9]/90 backdrop-blur-xs border border-stone-200/90 rounded-2xl p-2 mb-4 shadow-2xs">
                 <div class="flex gap-2 overflow-x-auto no-scrollbar items-center">
                     <button type="button" data-cat="All" onclick="filterCategory('All', this)" class="cat-btn px-3.5 py-2 bg-gradient-to-r from-teal-700 to-emerald-600 text-white border border-teal-700 rounded-xl text-xs font-extrabold whitespace-nowrap shadow-2xs active:scale-95 transition">🌿 All Items</button>
                     {% for c in categories %}
-                    {% set tint_idx = loop.index0 % 5 %}
-                    <button type="button" data-cat="{{ c.name | e }}" onclick="filterCategory('{{ c.name | e }}', this)" class="cat-btn cat-tint-{{ tint_idx }} px-3.5 py-2 border rounded-xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:brightness-95 active:scale-95 transition">{{ c.emoji }} {{ c.name }}</button>
+                    <button type="button" data-cat="{{ c.name | e }}" onclick="filterCategory('{{ c.name | e }}', this)" class="cat-btn px-3.5 py-2 bg-white border border-stone-200 text-slate-700 rounded-xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-400 active:scale-95 transition">{{ c.emoji }} {{ c.name }}</button>
                     {% endfor %}
                 </div>
             </div>
 
             <!-- Active Filter Bar -->
-            <div id="active-filter-bar" class="hidden mb-3 bg-gradient-to-r from-teal-50 to-sky-50 border border-teal-200/80 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+            <div id="active-filter-bar" class="hidden mb-3 bg-teal-50/90 border border-teal-200/80 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
                 <span id="active-filter-label" class="font-extrabold text-teal-950 truncate">Filtered by: All</span>
                 <button type="button" onclick="resetAllFilters()" class="shrink-0 text-[11px] font-black text-teal-800 hover:text-teal-950 underline">Reset</button>
             </div>
@@ -1148,9 +1143,9 @@
             <div class="flex items-center justify-between gap-2 mb-4">
                 <div class="flex items-center gap-2 min-w-0">
                     <h2 id="products-heading" class="text-base font-black text-slate-900 tracking-tight truncate">Explore Products</h2>
-                    <span id="live-count-pill" class="shrink-0 text-[10px] font-extrabold text-sky-950 bg-sky-100/90 border border-sky-200/80 px-2 py-0.5 rounded-full tabular-nums">{{ grouped_products|length }} items</span>
+                    <span id="live-count-pill" class="shrink-0 text-[10px] font-extrabold text-teal-900 bg-amber-100/80 border border-amber-300/70 px-2 py-0.5 rounded-full tabular-nums">{{ grouped_products|length }} items</span>
                 </div>
-                <button type="button" id="sort-trigger-btn" onclick="openSortSheet()" class="shrink-0 inline-flex items-center gap-1.5 bg-[#FFFDF9] hover:bg-amber-50/70 border border-amber-200/80 text-slate-800 text-[11px] font-extrabold px-3 py-1.5 rounded-xl shadow-2xs active:scale-95 transition">
+                <button type="button" id="sort-trigger-btn" onclick="openSortSheet()" class="shrink-0 inline-flex items-center gap-1.5 bg-[#FFFDF9] hover:bg-teal-50/60 border border-stone-200 text-slate-800 text-[11px] font-extrabold px-3 py-1.5 rounded-xl shadow-2xs active:scale-95 transition">
                     <span>⇅</span>
                     <span id="sort-trigger-label">Sort: Featured</span>
                     <span class="text-slate-400 text-[10px]">▾</span>
@@ -1173,13 +1168,13 @@
                      data-savings="{{ '%.2f'|format(v0.savings) }}"
                      data-best-deal="{{ '1' if has_deal0 else '0' }}">
                     <div>
-                        <div class="h-24 sm:h-32 md:h-36 bg-gradient-to-br from-[#F3EFE4] to-[#EBF5F2] rounded-xl sm:rounded-2xl mb-2 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 p-1.5 sm:p-2.5 relative">
+                        <div class="h-24 sm:h-32 md:h-36 bg-[#F3EFE4] rounded-xl sm:rounded-2xl mb-2 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 p-1.5 sm:p-2.5 relative">
                             {% if group.image_url %}
                             <img src="{{ group.image_url }}" alt="{{ group.name }}" class="card-image w-full h-full object-contain transform hover:scale-105 transition duration-300">
                             {% else %}
                             <span class="text-2xl sm:text-3xl">📦</span>
                             {% endif %}
-                            <span class="card-save-badge {% if not has_deal0 %}hidden{% endif %} absolute top-1.5 left-1.5 sm:top-2 sm:left-2 bg-gradient-to-r from-rose-600 to-orange-500 text-white text-[8px] sm:text-[9px] font-black px-1.5 sm:px-2 py-0.5 rounded-full shadow-2xs">
+                            <span class="card-save-badge {% if not has_deal0 %}hidden{% endif %} absolute top-1.5 left-1.5 sm:top-2 sm:left-2 bg-gradient-to-r from-orange-600 to-amber-500 text-white text-[8px] sm:text-[9px] font-black px-1.5 sm:px-2 py-0.5 rounded-full shadow-2xs">
                                 {% if v0.savings > 0 %}{% if pct0 > 0 %}{{ pct0 }}% OFF • {% endif %}Save ₹{{ "%.0f"|format(v0.savings) }}{% else %}✨ DEAL{% endif %}
                             </span>
                             <button type="button"
@@ -1190,7 +1185,7 @@
                                 🤍
                             </button>
                         </div>
-                        <span class="text-[8px] sm:text-[9px] bg-sky-50 text-sky-900 border border-sky-200/80 px-1.5 sm:px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wider inline-block max-w-full truncate">{{ group.category }}</span>
+                        <span class="text-[8px] sm:text-[9px] bg-teal-50 text-teal-900 border border-teal-200/80 px-1.5 sm:px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wider inline-block max-w-full truncate">{{ group.category }}</span>
                         <h3 class="font-bold text-[11px] sm:text-xs text-slate-900 mt-1 sm:mt-1.5 line-clamp-2 leading-snug">{{ group.name }}</h3>
 
                         {% if group.variants|length > 1 %}
@@ -1207,13 +1202,13 @@
                                     data-stock="{{ v.stock }}"
                                     data-gst="{{ v.gst }}"
                                     data-image="{{ v.image_url }}"
-                                    class="variant-pill px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold border active:scale-95 transition {% if loop.first %}bg-gradient-to-r from-teal-700 to-emerald-600 text-white border-teal-700 shadow-2xs{% else %}bg-amber-50/80 text-slate-800 border-amber-200/80 hover:border-teal-400{% endif %}">
+                                    class="variant-pill px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold border active:scale-95 transition {% if loop.first %}bg-gradient-to-r from-teal-700 to-emerald-600 text-white border-teal-700 shadow-2xs{% else %}bg-stone-100 text-slate-700 border-stone-200 hover:border-teal-400{% endif %}">
                                 {{ v.pack_size }}
                             </button>
                             {% endfor %}
                         </div>
                         {% elif v0.has_pack %}
-                        <span class="inline-block mt-1 sm:mt-1.5 text-[9px] sm:text-[10px] font-bold text-amber-950 bg-amber-50/90 border border-amber-200/70 px-1.5 sm:px-2 py-0.5 rounded-md">
+                        <span class="inline-block mt-1 sm:mt-1.5 text-[9px] sm:text-[10px] font-bold text-slate-700 bg-stone-100 border border-stone-200/70 px-1.5 sm:px-2 py-0.5 rounded-md">
                             {{ v0.pack_size }}
                         </span>
                         {% endif %}
@@ -1240,7 +1235,7 @@
                              data-price="{{ '%.2f'|format(v0.price) }}"
                              data-mrp="{{ '%.2f'|format(v0.mrp) }}"
                              data-gst="{{ v0.gst }}">
-                            <button type="button" onclick="addProdFromEl(this)" class="w-full bg-gradient-to-r from-teal-50 to-emerald-50 hover:from-teal-700 hover:to-emerald-600 active:scale-95 text-teal-900 hover:text-white border border-teal-200/90 hover:border-teal-700 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black transition-all shadow-2xs tracking-wider">
+                            <button type="button" onclick="addProdFromEl(this)" class="w-full bg-teal-50 hover:bg-gradient-to-r hover:from-teal-700 hover:to-emerald-600 active:scale-95 text-teal-900 hover:text-white border border-teal-200/90 hover:border-teal-700 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black transition-all shadow-2xs tracking-wider">
                                 + ADD
                             </button>
                         </div>
@@ -1264,24 +1259,24 @@
                 <p class="text-xs text-slate-500">Tap a section to browse daily essentials</p>
             </div>
             <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
-                <button type="button" onclick="pickCategoryFromGrid('All')" class="bg-gradient-to-br from-emerald-50 to-teal-50 p-4 sm:p-5 rounded-3xl border border-emerald-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white border border-emerald-200 flex items-center justify-center text-xl sm:text-2xl mb-2.5">🌿</span>
-                    <span class="text-xs font-black text-emerald-950 block">All Groceries</span>
-                    <span class="text-[10px] text-emerald-800 hidden sm:block">Complete store catalog</span>
+                <button type="button" onclick="pickCategoryFromGrid('All')" class="bg-[#FFFDF9] p-4 sm:p-5 rounded-3xl border border-stone-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
+                    <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-teal-50 flex items-center justify-center text-xl sm:text-2xl mb-2.5">🌿</span>
+                    <span class="text-xs font-black text-slate-900 block">All Groceries</span>
+                    <span class="text-[10px] text-slate-500 hidden sm:block">Complete store catalog</span>
                 </button>
-                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="bg-gradient-to-br from-orange-50 to-amber-50 p-4 sm:p-5 rounded-3xl border border-orange-200/90 shadow-2xs hover:border-orange-400 active:scale-[0.98] text-left transition">
-                    <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white border border-orange-200 flex items-center justify-center text-xl sm:text-2xl mb-2.5">🔥</span>
+                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="bg-orange-50/80 p-4 sm:p-5 rounded-3xl border border-orange-200/90 shadow-2xs hover:border-orange-400 active:scale-[0.98] text-left transition">
+                    <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-orange-100 flex items-center justify-center text-xl sm:text-2xl mb-2.5">🔥</span>
                     <span class="text-xs font-black text-orange-950 block">Latest Deals</span>
-                    <span class="text-[10px] text-orange-800 hidden sm:block">Discounted MRP items</span>
+                    <span class="text-[10px] text-orange-700 hidden sm:block">Discounted MRP items</span>
                 </button>
-                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="bg-gradient-to-br from-rose-50 to-pink-50 p-4 sm:p-5 rounded-3xl border border-rose-200/90 shadow-2xs hover:border-rose-400 active:scale-[0.98] text-left transition">
-                    <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white border border-rose-200 flex items-center justify-center text-xl sm:text-2xl mb-2.5">❤️</span>
-                    <span class="text-xs font-black text-rose-950 block">Wishlist</span>
-                    <span class="text-[10px] text-rose-800 hidden sm:block">Your saved groceries</span>
+                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="bg-[#FFFDF9] p-4 sm:p-5 rounded-3xl border border-stone-200/90 shadow-2xs hover:border-rose-300 active:scale-[0.98] text-left transition">
+                    <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-rose-50 flex items-center justify-center text-xl sm:text-2xl mb-2.5">❤️</span>
+                    <span class="text-xs font-black text-slate-900 block">Wishlist</span>
+                    <span class="text-[10px] text-slate-500 hidden sm:block">Your saved groceries</span>
                 </button>
                 {% for c in categories %}
                 <button type="button" onclick="pickCategoryFromGrid('{{ c.name | e }}')" class="bg-[#FFFDF9] p-4 sm:p-5 rounded-3xl border border-stone-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
-                    <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-sky-50 border border-sky-200/70 flex items-center justify-center text-xl sm:text-2xl mb-2.5">{{ c.emoji }}</span>
+                    <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#F3EFE4] border border-stone-200/70 flex items-center justify-center text-xl sm:text-2xl mb-2.5">{{ c.emoji }}</span>
                     <span class="text-xs font-black text-slate-900 block truncate">{{ c.name }}</span>
                     <span class="text-[10px] text-slate-500 hidden sm:block">Browse {{ c.name }}</span>
                 </button>
@@ -1302,9 +1297,9 @@
         </section>
 
         <!-- Detailed Storefront Footer -->
-        <footer class="mt-10 bg-gradient-to-r from-[#FFFDF9] via-teal-50/40 to-sky-50/40 border border-stone-200/90 rounded-3xl px-4 py-3.5 shadow-2xs flex flex-wrap justify-between items-center gap-3 text-[11px] text-slate-600">
+        <footer class="mt-10 bg-[#FFFDF9]/95 border border-stone-200/90 rounded-3xl px-4 py-3.5 shadow-2xs flex flex-wrap justify-between items-center gap-3 text-[11px] text-slate-600">
             <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+                <span class="w-2 h-2 rounded-full bg-teal-600 shrink-0"></span>
                 <span class="font-extrabold text-slate-900 truncate">Swaraj Grocery • Katol</span>
                 <span class="hidden sm:inline text-stone-300">•</span>
                 <span class="hidden sm:inline text-slate-500 truncate">Daily Essentials & Doorstep Delivery</span>
