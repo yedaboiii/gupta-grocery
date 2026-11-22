@@ -203,12 +203,12 @@
                 const pill = btn.querySelector('.nav-icon-pill');
                 const label = btn.querySelector('.nav-label');
 
-                btn.classList.toggle('text-teal-700', isActive);
+                btn.classList.toggle('text-teal-800', isActive);
                 btn.classList.toggle('text-slate-500', !isActive);
 
                 if (pill) {
-                    pill.classList.toggle('bg-teal-100', isActive);
-                    pill.classList.toggle('text-teal-800', isActive);
+                    pill.classList.toggle('bg-teal-700', isActive);
+                    pill.classList.toggle('text-white', isActive);
                     pill.classList.toggle('shadow-2xs', isActive);
                     pill.classList.toggle('bg-transparent', !isActive);
                     pill.classList.toggle('text-slate-500', !isActive);
@@ -1010,43 +1010,43 @@
         <span id="added-toast-text" class="truncate max-w-[240px]">Added to basket</span>
     </div>
 
-    <!-- Top Navbar -->
-    <header style="background-color: rgba(255, 253, 249, 0.96); border-color: rgba(214, 211, 209, 0.85);" class="bg-[#FFFDF9]/95 backdrop-blur-md shadow-2xs sticky top-0 z-40 px-4 md:px-6 lg:px-8 py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2.5">
+    <!-- Bold Teal Top Navbar -->
+    <header style="background: linear-gradient(135deg, #0F766E 0%, #0D655E 55%, #065F46 100%); border-color: rgba(255, 255, 255, 0.14);" class="text-white shadow-md sticky top-0 z-40 px-4 md:px-6 lg:px-8 py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2.5">
         <div class="flex justify-between items-center w-full md:w-auto shrink-0">
             <div class="flex items-center gap-2 shrink-0">
-                <a href="/" onclick="pickCategoryFromGrid('All'); return false;" class="text-xl lg:text-2xl font-black italic tracking-tighter text-orange-600 whitespace-nowrap">Swaraj Grocery's</a>
+                <a href="/" onclick="pickCategoryFromGrid('All'); return false;" class="text-xl lg:text-2xl font-black italic tracking-tighter text-white drop-shadow-2xs whitespace-nowrap">Swaraj Grocery's</a>
             </div>
-            <div onclick="toggleCartDrawer()" class="hidden lg:flex flex-col border-l pl-3.5 ml-3.5 border-slate-200 cursor-pointer shrink-0">
-                <span id="header-delivery-city" class="text-[11px] font-black text-slate-800 uppercase tracking-wide whitespace-nowrap">Home Delivery in Katol</span>
-                <span id="header-delivery-area" class="text-[11px] text-slate-500 font-medium whitespace-nowrap">Ambedkar Chowk ▾</span>
+            <div onclick="toggleCartDrawer()" class="hidden lg:flex flex-col border-l pl-3.5 ml-3.5 border-white/20 cursor-pointer shrink-0">
+                <span id="header-delivery-city" class="text-[11px] font-black text-amber-200 uppercase tracking-wide whitespace-nowrap">Home Delivery in Katol</span>
+                <span id="header-delivery-area" class="text-[11px] text-teal-100/90 font-medium whitespace-nowrap">Ambedkar Chowk ▾</span>
             </div>
             <div class="flex items-center gap-1.5 md:hidden shrink-0">
-                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-2.5 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200/90 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">🔥 Latest Deals</button>
-                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/90 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">❤️ Wishlist (<span id="saved-count-pill-mobile">0</span>)</button>
-                <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold shadow-2xs active:scale-95 transition whitespace-nowrap">
+                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-2.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white border border-orange-300/40 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
+                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">❤️ Wishlist (<span id="saved-count-pill-mobile">0</span>)</button>
+                <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-amber-400 text-slate-950 px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold shadow-2xs active:scale-95 transition whitespace-nowrap">
                     📲 Install
                 </button>
-                <a href="/admin_login" class="admin-only-link text-[11px] font-bold text-slate-600 hover:text-teal-700 px-1 transition whitespace-nowrap">Admin</a>
+                <a href="/admin_login" class="admin-only-link text-[11px] font-bold text-teal-100 hover:text-white px-1 transition whitespace-nowrap">Admin</a>
             </div>
         </div>
         <div class="w-full md:w-56 lg:w-72 xl:w-96 min-w-0">
             <div class="relative">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">🔍</span>
-                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2 bg-[#F5F1E8] border border-stone-200/90 focus:border-teal-600 focus:bg-white rounded-2xl text-xs outline-none transition shadow-2xs">
+                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2 bg-[#FFFDF9] text-slate-900 placeholder:text-slate-400 border border-white/30 focus:border-amber-300 rounded-2xl text-xs outline-none transition shadow-2xs">
                 <button type="button" id="clear-search-btn" onclick="clearSearchQuery()" title="Clear search" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 text-xs font-black">✕</button>
             </div>
         </div>
         <div class="hidden md:flex items-center gap-2 shrink-0">
-            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-3 py-2 rounded-2xl bg-orange-50/90 hover:bg-orange-100 text-orange-800 border border-orange-200/90 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">🔥 Latest Deals</button>
-            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">❤️ Wishlist (<span id="saved-count-pill">0</span>)</button>
-            <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">📦 Orders</button>
-            <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-teal-50 hover:bg-teal-700 text-teal-800 hover:text-white border border-teal-300 px-3 py-2 rounded-2xl font-extrabold text-xs active:scale-95 transition shadow-2xs whitespace-nowrap">
+            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-3 py-2 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white border border-orange-300/40 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
+            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">❤️ Wishlist (<span id="saved-count-pill">0</span>)</button>
+            <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">📦 Orders</button>
+            <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-2 rounded-2xl font-extrabold text-xs active:scale-95 transition shadow-2xs whitespace-nowrap">
                 📲 Install
             </button>
-            <a href="/admin_login" class="admin-only-link px-2.5 py-2 text-xs font-bold text-slate-600 hover:text-teal-700 transition whitespace-nowrap">Admin</a>
-            <button type="button" onclick="toggleCartDrawer()" class="bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white px-4 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition whitespace-nowrap">
+            <a href="/admin_login" class="admin-only-link px-2.5 py-2 text-xs font-bold text-teal-100 hover:text-white transition whitespace-nowrap">Admin</a>
+            <button type="button" onclick="toggleCartDrawer()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-4 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition whitespace-nowrap">
                 <span>🛒 Basket</span>
-                <span id="basket-count" class="bg-black/20 px-2 py-0.5 rounded-lg text-[10px] font-mono">0 Items</span>
+                <span id="basket-count" class="bg-slate-950/15 px-2 py-0.5 rounded-lg text-[10px] font-mono">0 Items</span>
             </button>
         </div>
     </header>
@@ -1379,7 +1379,7 @@
     </div>
 
     <!-- Floating Cart Pill -->
-    <div id="floating-cart-bar" class="translate-y-36 opacity-0 pointer-events-none fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-8 md:w-96 bg-slate-900/95 backdrop-blur-md text-white p-3.5 shadow-2xl z-40 flex justify-between items-center rounded-3xl border border-slate-700 transition-all duration-300 ease-in-out">
+    <div id="floating-cart-bar" class="translate-y-36 opacity-0 pointer-events-none fixed bottom-24 md:bottom-6 left-4 right-4 md:left-auto md:right-8 md:w-96 bg-slate-900/95 backdrop-blur-md text-white p-3.5 shadow-2xl z-40 flex justify-between items-center rounded-3xl border border-slate-700 transition-all duration-300 ease-in-out">
         <div class="flex items-center space-x-3">
             <div class="w-10 h-10 bg-gradient-to-br from-teal-600 to-emerald-500 rounded-2xl flex items-center justify-center font-black shadow-2xs">🛒</div>
             <div>
@@ -1422,24 +1422,24 @@
         </div>
     </div>
 
-    <!-- Native Android Bottom Tab Bar (Mobile Only) -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/90 z-40 px-2 py-1.5 flex justify-around items-center shadow-lg">
-        <button type="button" data-tab="shop" onclick="switchAppTab('shop')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-teal-700 active:scale-95 transition">
-            <span class="nav-icon-pill w-10 h-7 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center text-base leading-none shadow-2xs transition">🏠</span>
-            <span class="nav-label text-[10px] font-black mt-0.5">Shop</span>
+    <!-- Instagram-Style Floating Pill Bottom Bar (Mobile Only) -->
+    <nav class="md:hidden fixed bottom-3 inset-x-3 bg-[#FFFDF9]/95 backdrop-blur-md border border-stone-300/80 z-40 px-2 py-1.5 flex justify-around items-center shadow-xl rounded-full">
+        <button type="button" data-tab="shop" onclick="switchAppTab('shop')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-teal-800 active:scale-90 transition">
+            <span class="nav-icon-pill w-10 h-8 rounded-2xl bg-teal-700 text-white flex items-center justify-center text-base leading-none shadow-2xs transition">🏠</span>
+            <span class="nav-label text-[9px] font-black mt-0.5">Shop</span>
         </button>
-        <button type="button" data-tab="categories" onclick="switchAppTab('categories')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-slate-500 active:scale-95 transition">
-            <span class="nav-icon-pill w-10 h-7 rounded-2xl flex items-center justify-center text-base leading-none transition">🗂️</span>
-            <span class="nav-label text-[10px] font-semibold mt-0.5">Categories</span>
+        <button type="button" data-tab="categories" onclick="switchAppTab('categories')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-slate-500 active:scale-90 transition">
+            <span class="nav-icon-pill w-10 h-8 rounded-2xl flex items-center justify-center text-base leading-none transition">🗂️</span>
+            <span class="nav-label text-[9px] font-semibold mt-0.5">Categories</span>
         </button>
-        <button type="button" data-tab="orders" onclick="switchAppTab('orders')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-slate-500 active:scale-95 transition">
-            <span class="nav-icon-pill w-10 h-7 rounded-2xl flex items-center justify-center text-base leading-none transition">📦</span>
-            <span class="nav-label text-[10px] font-semibold mt-0.5">Orders</span>
+        <button type="button" data-tab="orders" onclick="switchAppTab('orders')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-slate-500 active:scale-90 transition">
+            <span class="nav-icon-pill w-10 h-8 rounded-2xl flex items-center justify-center text-base leading-none transition">📦</span>
+            <span class="nav-label text-[9px] font-semibold mt-0.5">Orders</span>
         </button>
-        <button type="button" onclick="toggleCartDrawer()" class="relative flex flex-col items-center justify-center py-0.5 px-3 text-slate-600 active:scale-95 transition">
-            <span class="w-10 h-7 rounded-2xl flex items-center justify-center text-base leading-none">🛒</span>
+        <button type="button" onclick="toggleCartDrawer()" class="relative flex flex-col items-center justify-center py-0.5 px-3 text-slate-600 active:scale-90 transition">
+            <span class="w-10 h-8 rounded-2xl flex items-center justify-center text-base leading-none">🛒</span>
             <span id="nav-basket-badge" class="hidden absolute top-0 right-1.5 bg-orange-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none shadow-2xs">0</span>
-            <span class="text-[10px] font-semibold mt-0.5">Basket</span>
+            <span class="text-[9px] font-semibold mt-0.5">Basket</span>
         </button>
     </nav>
 </body>
