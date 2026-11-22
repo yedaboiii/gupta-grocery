@@ -242,7 +242,7 @@
                 btnEl.classList.add('scale-110');
                 setTimeout(function () { btnEl.classList.remove('scale-110'); }, 150);
             }
-            showAddedToast(adding ? 'Saved to favorites' : 'Removed from saved');
+            showAddedToast(adding ? 'Added to Wishlist' : 'Removed from Wishlist');
         }
 
         function syncWishlistButtons() {
@@ -256,6 +256,10 @@
             const savedCountEl = document.getElementById('saved-count-pill');
             if (savedCountEl) {
                 savedCountEl.innerText = wishlist.length;
+            }
+            const savedCountMobileEl = document.getElementById('saved-count-pill-mobile');
+            if (savedCountMobileEl) {
+                savedCountMobileEl.innerText = wishlist.length;
             }
         }
 
@@ -843,8 +847,8 @@
             const heading = document.getElementById('products-heading');
             if (heading) {
                 if (cat === 'All') heading.innerText = 'Explore Products';
-                else if (cat === 'Deals') heading.innerText = "🔥 Today's Best Deals";
-                else if (cat === 'Saved') heading.innerText = '❤️ Saved Essentials';
+                else if (cat === 'Deals') heading.innerText = '🔥 Latest Deals';
+                else if (cat === 'Saved') heading.innerText = '❤️ Wishlist';
                 else heading.innerText = cat;
             }
             applyAllFilters(true);
@@ -960,7 +964,7 @@
                 activeFilterBar.classList.toggle('hidden', !hasActiveFilter);
                 const parts = [];
                 if (currentCategory !== 'All') {
-                    parts.push(currentCategory === 'Deals' ? 'Best Deals' : currentCategory);
+                    parts.push(currentCategory === 'Deals' ? 'Latest Deals' : (currentCategory === 'Saved' ? 'Wishlist' : currentCategory));
                 }
                 if (query) {
                     parts.push('"' + rawQuery.trim() + '"');
@@ -1016,11 +1020,13 @@
                 <span id="header-delivery-city" class="text-[11px] font-black text-slate-800 uppercase tracking-wide whitespace-nowrap">Home Delivery in Katol</span>
                 <span id="header-delivery-area" class="text-[11px] text-slate-500 font-medium whitespace-nowrap">Ambedkar Chowk ▾</span>
             </div>
-            <div class="flex items-center gap-2 md:hidden shrink-0">
-                <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-extrabold shadow-2xs active:scale-95 transition">
+            <div class="flex items-center gap-1.5 md:hidden shrink-0">
+                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-2.5 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200/90 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">🔥 Latest Deals</button>
+                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/90 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">❤️ Wishlist (<span id="saved-count-pill-mobile">0</span>)</button>
+                <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold shadow-2xs active:scale-95 transition whitespace-nowrap">
                     📲 Install
                 </button>
-                <a href="/admin_login" class="admin-only-link text-xs font-bold text-slate-600 hover:text-teal-700 transition">Admin</a>
+                <a href="/admin_login" class="admin-only-link text-[11px] font-bold text-slate-600 hover:text-teal-700 px-1 transition whitespace-nowrap">Admin</a>
             </div>
         </div>
         <div class="w-full md:w-56 lg:w-72 xl:w-96 min-w-0">
@@ -1031,7 +1037,8 @@
             </div>
         </div>
         <div class="hidden md:flex items-center gap-2 shrink-0">
-            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">❤️ Saved (<span id="saved-count-pill">0</span>)</button>
+            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-3 py-2 rounded-2xl bg-orange-50/90 hover:bg-orange-100 text-orange-800 border border-orange-200/90 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">🔥 Latest Deals</button>
+            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">❤️ Wishlist (<span id="saved-count-pill">0</span>)</button>
             <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">📦 Orders</button>
             <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-teal-50 hover:bg-teal-700 text-teal-800 hover:text-white border border-teal-300 px-3 py-2 rounded-2xl font-extrabold text-xs active:scale-95 transition shadow-2xs whitespace-nowrap">
                 📲 Install
@@ -1108,8 +1115,6 @@
             <!-- Horizontal Category Pills (Synced Dynamically from SQLite categories table) -->
             <div class="flex gap-2 overflow-x-auto pb-3 mb-3 no-scrollbar">
                 <button type="button" data-cat="All" onclick="filterCategory('All', this)" class="cat-btn px-3.5 py-2 bg-gradient-to-r from-teal-700 to-emerald-600 text-white border border-teal-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs active:scale-95 transition">🌿 All Items</button>
-                <button type="button" data-cat="Deals" onclick="filterCategory('Deals', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-orange-300 active:scale-95 transition">🔥 Best Deals</button>
-                <button type="button" data-cat="Saved" onclick="filterCategory('Saved', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">❤️ Saved</button>
                 {% for c in categories %}
                 <button type="button" data-cat="{{ c.name | e }}" onclick="filterCategory('{{ c.name | e }}', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">{{ c.emoji }} {{ c.name }}</button>
                 {% endfor %}
@@ -1244,13 +1249,13 @@
                 </button>
                 <button type="button" onclick="pickCategoryFromGrid('Deals')" class="bg-orange-50/75 p-5 rounded-3xl border border-orange-200/90 shadow-2xs hover:border-orange-400 active:scale-[0.98] text-left transition">
                     <span class="w-11 h-11 rounded-2xl bg-orange-100 flex items-center justify-center text-2xl mb-3">🔥</span>
-                    <span class="text-xs font-black text-orange-950 block">Best Deals</span>
+                    <span class="text-xs font-black text-orange-950 block">Latest Deals</span>
                     <span class="text-[10px] text-orange-700">Discounted MRP items</span>
                 </button>
                 <button type="button" onclick="pickCategoryFromGrid('Saved')" class="bg-rose-50/65 p-5 rounded-3xl border border-rose-200/80 shadow-2xs hover:border-rose-400 active:scale-[0.98] text-left transition">
                     <span class="w-11 h-11 rounded-2xl bg-rose-100 flex items-center justify-center text-2xl mb-3">❤️</span>
-                    <span class="text-xs font-black text-rose-950 block">Saved Items</span>
-                    <span class="text-[10px] text-rose-700">Your favorite groceries</span>
+                    <span class="text-xs font-black text-rose-950 block">Wishlist</span>
+                    <span class="text-[10px] text-rose-700">Your saved groceries</span>
                 </button>
                 {% for c in categories %}
                 <button type="button" onclick="pickCategoryFromGrid('{{ c.name | e }}')" class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
