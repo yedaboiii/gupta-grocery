@@ -14,6 +14,75 @@ if os.path.exists(cred_path) and not firebase_admin._apps:
 
 db = firestore.client() if firebase_admin._apps else None
 
+DEFAULT_CATEGORIES = [
+    ("Grains & Flour", "🌾", 1),
+    ("Essentials", "🧂", 2),
+    ("Oils & Ghee", "🌻", 3),
+    ("Pulses & Dal", "🫘", 4),
+    ("Beverages", "☕", 5),
+    ("Cosmetics", "💄", 6),
+]
+
+
+def ensure_categories_table(cursor, conn):
+  cursor.execute("""
+        CREATE TABLE IF NOT EXISTS categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            emoji TEXT DEFAULT '🛒',
+            sort_order INTEGER DEFAULT 0,
+            is_active INTEGER DEFAULT 1
+        )
+    """)
+
+  for col, def_sql in [
+      ("emoji", "TEXT DEFAULT '🛒'"),
+      ("sort_order", "INTEGER DEFAULT 0"),
+      ("is_active", "INTEGER DEFAULT 1"),
+  ]:
+    try:
+      cursor.execute(f"ALTER TABLE categories ADD COLUMN {col} {def_sql}")
+    except Exception:
+      pass
+
+  cursor.execute("SELECT COUNT(*) FROM categories")
+  if cursor.fetchone()[0] == 0:
+    cursor.executemany(
+        """
+            INSERT OR IGNORE INTO categories (name, emoji, sort_order, is_active)
+            VALUES (?, ?, ?, 1)
+            """,
+        DEFAULT_CATEGORIES,
+    )
+
+  conn.commit()
+
+
+def sync_category_name(cursor, conn, *, old_name, new_name, new_emoji=None):
+  clean_old = (old_name or "").strip()
+  clean_new = (new_name or "").strip()
+  if not clean_old or not clean_new:
+    return
+
+  if new_emoji is not None:
+    cursor.execute(
+        "UPDATE categories SET name = ?, emoji = ? WHERE name = ?",
+        (clean_new, (new_emoji or "🛒").strip() or "🛒", clean_old),
+    )
+  else:
+    cursor.execute(
+        "UPDATE categories SET name = ? WHERE name = ?",
+        (clean_new, clean_old),
+    )
+
+  if clean_old != clean_new:
+    cursor.execute(
+        "UPDATE products SET category = ? WHERE category = ?",
+        (clean_new, clean_old),
+    )
+
+  conn.commit()
+
 
 # Initialize Local SQLite Database for Marg ERP Suite
 def init_db():
@@ -143,22 +212,25 @@ def init_db():
             return_policy TEXT
         )
     """)
-  
+
   cursor.execute("SELECT COUNT(*) FROM store_settings")
   if cursor.fetchone()[0] == 0:
     cursor.execute("""
         INSERT INTO store_settings (store_name, address, gstin, phone, footer_note, return_policy)
         VALUES (?, ?, ?, ?, ?, ?)
     """, (
-        "SWARAJ GROCERY", 
-        "Main Road, Katol, Nagpur, Maharashtra", 
-        "27AAAAA0000A1Z5", 
-        "9876543210", 
-        "Thank you for shopping at Swaraj Grocery!", 
+        "SWARAJ GROCERY",
+        "Main Road, Katol, Nagpur, Maharashtra",
+        "27AAAAA0000A1Z5",
+        "9876543210",
+        "Thank you for shopping at Swaraj Grocery!",
         "Goods once sold will be replaced within 3 days."
     ))
 
   conn.commit()
+
+  # Ensure categories table exists and has default grocery categories
+  ensure_categories_table(cursor, conn)
 
   # Always ensure default sample products exist
   default_products = [
@@ -177,6 +249,7 @@ def init_db():
   )
   conn.commit()
   conn.close()
+
 
 # Auto-execute database initialization on module startup
 init_db()
