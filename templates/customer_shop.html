@@ -83,7 +83,6 @@
         let currentCategory = 'All';
         let currentSort = 'default';
         let searchDebounceTimer = null;
-        let deferredInstallPrompt = null;
         let toastTimer = null;
 
         let currentSlide = 0;
@@ -183,32 +182,6 @@
                 toast.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
                 toast.classList.remove('opacity-100', 'translate-y-0');
             }, 1500);
-        }
-
-        window.addEventListener('beforeinstallprompt', function (e) {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-            document.querySelectorAll('.install-app-trigger').forEach(function (btn) {
-                btn.classList.remove('hidden');
-            });
-        });
-
-        window.addEventListener('appinstalled', function () {
-            deferredInstallPrompt = null;
-            document.querySelectorAll('.install-app-trigger').forEach(function (btn) {
-                btn.classList.add('hidden');
-            });
-        });
-
-        function installStoreApp() {
-            if (!deferredInstallPrompt) return;
-            deferredInstallPrompt.prompt();
-            deferredInstallPrompt.userChoice.then(function () {
-                deferredInstallPrompt = null;
-                document.querySelectorAll('.install-app-trigger').forEach(function (btn) {
-                    btn.classList.add('hidden');
-                });
-            });
         }
 
         if ('serviceWorker' in navigator) {
@@ -1059,9 +1032,6 @@
             <div class="flex items-center gap-1.5 md:hidden shrink-0">
                 <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
                 <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">❤️ Wishlist (<span id="saved-count-pill-mobile">0</span>)</button>
-                <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-amber-300 text-slate-950 px-2.5 py-1.5 rounded-xl text-[10px] font-black shadow-2xs active:scale-95 transition whitespace-nowrap">
-                    📲 Install
-                </button>
                 <a href="/admin_login" class="admin-only-link text-[11px] font-bold text-teal-100 hover:text-white px-1 transition whitespace-nowrap">Admin</a>
             </div>
         </div>
@@ -1076,9 +1046,6 @@
             <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-3 py-2 rounded-2xl bg-white hover:bg-orange-50 text-orange-700 border border-orange-200 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
             <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">❤️ Wishlist (<span id="saved-count-pill">0</span>)</button>
             <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">📦 Orders</button>
-            <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-amber-300 hover:bg-amber-200 text-slate-950 px-3 py-2 rounded-2xl font-black text-xs active:scale-95 transition shadow-2xs whitespace-nowrap">
-                📲 Install
-            </button>
             <a href="/admin_login" class="admin-only-link px-2.5 py-2 text-xs font-bold text-teal-100 hover:text-white transition whitespace-nowrap">Admin</a>
             <button type="button" onclick="toggleCartDrawer()" class="bg-amber-300 hover:bg-amber-200 text-slate-950 px-4 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition whitespace-nowrap">
                 <span>🛒 Basket</span>
