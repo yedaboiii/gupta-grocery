@@ -4,8 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0F766E">
-    <meta name="color-scheme" content="light">
-    <meta name="supported-color-schemes" content="light">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,9 +12,6 @@
     <title>Swaraj Grocery - Online Store</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        :root, html, body {
-            color-scheme: light;
-        }
         body {
             background-color: #FBF8F3;
             background-image: linear-gradient(180deg, #FBF8F3 0%, #F4EFE6 100%);
@@ -1021,8 +1016,8 @@
                 <span id="header-delivery-area" class="text-[11px] text-teal-100/90 font-medium whitespace-nowrap">Ambedkar Chowk ▾</span>
             </div>
             <div class="flex items-center gap-1.5 md:hidden shrink-0">
-                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-2.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white border border-orange-300/40 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
-                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">❤️ Wishlist (<span id="saved-count-pill-mobile">0</span>)</button>
+                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
+                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">❤️ Wishlist (<span id="saved-count-pill-mobile">0</span>)</button>
                 <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-amber-400 text-slate-950 px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold shadow-2xs active:scale-95 transition whitespace-nowrap">
                     📲 Install
                 </button>
@@ -1032,13 +1027,13 @@
         <div class="w-full md:w-56 lg:w-72 xl:w-96 min-w-0">
             <div class="relative">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">🔍</span>
-                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2 bg-[#FFFDF9] text-slate-900 placeholder:text-slate-400 border border-white/30 focus:border-amber-300 rounded-2xl text-xs outline-none transition shadow-2xs">
+                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2 bg-white text-slate-900 placeholder:text-slate-400 border border-white/30 focus:border-amber-300 rounded-2xl text-xs outline-none transition shadow-2xs">
                 <button type="button" id="clear-search-btn" onclick="clearSearchQuery()" title="Clear search" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 text-xs font-black">✕</button>
             </div>
         </div>
         <div class="hidden md:flex items-center gap-2 shrink-0">
-            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-3 py-2 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white border border-orange-300/40 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
-            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">❤️ Wishlist (<span id="saved-count-pill">0</span>)</button>
+            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-3 py-2 rounded-2xl bg-white hover:bg-orange-50 text-orange-700 border border-orange-200 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
+            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">❤️ Wishlist (<span id="saved-count-pill">0</span>)</button>
             <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">📦 Orders</button>
             <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-2 rounded-2xl font-extrabold text-xs active:scale-95 transition shadow-2xs whitespace-nowrap">
                 📲 Install
