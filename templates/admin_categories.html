@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categories - Swaraj Grocery Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 font-sans p-4 md:p-8 text-slate-900">
+    <div class="max-w-6xl mx-auto">
+        {{ admin_navbar | safe }}
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="mb-4 space-y-2">
+                    {% for msg in messages %}
+                        <div class="bg-emerald-50 border border-emerald-300 text-emerald-900 px-4 py-3 rounded-2xl text-xs font-bold shadow-2xs">
+                            {{ msg }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="bg-white rounded-3xl p-6 shadow-2xs border border-slate-200 mb-6">
+            <h1 class="text-xl font-black text-slate-900">🏷️ Manage Store Categories</h1>
+            <p class="text-xs text-slate-500 mt-1">Add, edit, or delete categories—changes sync directly to the online storefront and Android app.</p>
+
+            <form action="/categories" method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-3 mt-4">
+                <input type="hidden" name="action" value="add">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-700 mb-1">Emoji</label>
+                    <input type="text" name="emoji" value="🛒" required class="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-bold text-slate-700 mb-1">Category Name</label>
+                    <input type="text" name="name" placeholder="e.g., Snacks & Biscuits" required class="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-black text-xs py-2.5 px-4 rounded-xl transition shadow-2xs">
+                        + Add Category
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 shadow-2xs border border-slate-200 overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                        <th class="py-2.5 px-3">Order</th>
+                        <th class="py-2.5 px-3">Emoji</th>
+                        <th class="py-2.5 px-3">Category Name</th>
+                        <th class="py-2.5 px-3">Products</th>
+                        <th class="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in categories %}
+                    <tr>
+                        <form action="/categories/edit/{{ c.id }}" method="POST" class="contents">
+                            <td class="py-2.5 px-3">
+                                <input type="number" name="sort_order" value="{{ c.sort_order }}" class="w-16 p-1.5 border border-slate-200 rounded-lg text-xs bg-slate-50">
+                            </td>
+                            <td class="py-2.5 px-3">
+                                <input type="text" name="emoji" value="{{ c.emoji }}" class="w-14 p-1.5 border border-slate-200 rounded-lg text-xs bg-slate-50">
+                            </td>
+                            <td class="py-2.5 px-3">
+                                <input type="text" name="name" value="{{ c.name }}" required class="w-full min-w-[160px] p-1.5 border border-slate-200 rounded-lg text-xs font-bold bg-slate-50">
+                            </td>
+                            <td class="py-2.5 px-3 font-bold text-slate-600">{{ c.item_count }}</td>
+                            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2">
+                                <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-bold px-3 py-1.5 rounded-lg transition">
+                                    Save
+                                </button>
+                        </form>
+                                <form action="/categories/delete/{{ c.id }}" method="POST" class="inline" onsubmit="return confirm('Delete category {{ c.name | e }}? Linked items move to Essentials.');">
+                                    <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-bold px-3 py-1.5 rounded-lg transition">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>
