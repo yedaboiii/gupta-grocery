@@ -15,9 +15,11 @@
         body {
             background-color: #F7F5EE;
             background-image:
-                radial-gradient(circle at 88% 4%, rgba(15, 118, 110, 0.08) 0%, transparent 38%),
-                radial-gradient(circle at 10% 18%, rgba(234, 88, 12, 0.06) 0%, transparent 34%),
-                linear-gradient(180deg, #F7F5EE 0%, #EFECE2 100%);
+                radial-gradient(circle at 88% 4%, rgba(15, 118, 110, 0.11) 0%, transparent 40%),
+                radial-gradient(circle at 12% 20%, rgba(217, 119, 6, 0.08) 0%, transparent 36%),
+                radial-gradient(rgba(15, 118, 110, 0.065) 1px, transparent 1px),
+                linear-gradient(180deg, #F8F6F0 0%, #EFECE2 100%);
+            background-size: 100% 100%, 100% 100%, 22px 22px, 100% 100%;
             min-height: 100vh;
             color: #0F172A;
         }
@@ -69,6 +71,12 @@
                 background: none;
                 color: #FBBF24;
             }
+        }
+        .bottom-dock-shell {
+            box-shadow:
+                0 14px 32px -8px rgba(15, 23, 42, 0.22),
+                0 4px 12px -4px rgba(15, 118, 110, 0.14),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9);
         }
     </style>
     <script>
@@ -204,7 +212,7 @@
                 const pill = btn.querySelector('.nav-icon-pill');
                 const label = btn.querySelector('.nav-label');
 
-                btn.classList.toggle('text-teal-800', isActive);
+                btn.classList.toggle('text-teal-900', isActive);
                 btn.classList.toggle('text-slate-500', !isActive);
 
                 if (pill) {
@@ -212,7 +220,7 @@
                     pill.classList.toggle('from-teal-700', isActive);
                     pill.classList.toggle('to-emerald-600', isActive);
                     pill.classList.toggle('text-white', isActive);
-                    pill.classList.toggle('shadow-2xs', isActive);
+                    pill.classList.toggle('shadow-sm', isActive);
                     pill.classList.toggle('bg-transparent', !isActive);
                     pill.classList.toggle('text-slate-500', !isActive);
                 }
@@ -1288,10 +1296,17 @@
             <div id="order-history-list" class="space-y-3"></div>
         </section>
 
-        <!-- Clean Minimal Footer -->
-        <footer class="mt-10 pt-4 border-t border-stone-200/90 flex flex-wrap justify-between items-center gap-2 text-[11px] text-slate-500">
-            <span>Swaraj Grocery • Katol</span>
-            <a href="/privacy" class="font-bold text-teal-800 hover:underline">Privacy Policy</a>
+        <!-- Detailed Storefront Footer -->
+        <footer class="mt-10 bg-[#FFFDF9]/95 border border-stone-200/90 rounded-3xl px-4 py-3.5 shadow-2xs flex flex-wrap justify-between items-center gap-3 text-[11px] text-slate-600">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-teal-600 shrink-0"></span>
+                <span class="font-extrabold text-slate-900 truncate">Swaraj Grocery • Katol</span>
+                <span class="hidden sm:inline text-stone-300">•</span>
+                <span class="hidden sm:inline text-slate-500 truncate">Daily Essentials & Doorstep Delivery</span>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+                <a href="/privacy" class="font-extrabold text-teal-800 hover:text-teal-950 hover:underline transition">Privacy Policy</a>
+            </div>
         </footer>
     </main>
 
@@ -1431,24 +1446,24 @@
         </div>
     </div>
 
-    <!-- Floating Pill Bottom Bar (Mobile Only) -->
-    <nav class="md:hidden fixed bottom-3 inset-x-3 bg-[#FFFDF9]/95 backdrop-blur-md border border-stone-300/80 z-40 px-2 py-1.5 flex justify-around items-center shadow-xl rounded-full">
-        <button type="button" data-tab="shop" onclick="switchAppTab('shop')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-teal-800 active:scale-90 transition">
-            <span class="nav-icon-pill w-10 h-8 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center text-base leading-none shadow-2xs transition">🏠</span>
-            <span class="nav-label text-[9px] font-black mt-0.5">Shop</span>
+    <!-- Detailed Floating Bottom Bar (Mobile Only) -->
+    <nav class="md:hidden fixed bottom-3 inset-x-3 bg-[#FFFDF9]/95 backdrop-blur-md border border-stone-300/85 z-40 px-2 py-1.5 flex justify-around items-center bottom-dock-shell rounded-full">
+        <button type="button" data-tab="shop" onclick="switchAppTab('shop')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-teal-900 active:scale-90 transition">
+            <span class="nav-icon-pill w-10 h-8 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center text-base leading-none shadow-sm transition">🏠</span>
+            <span class="nav-label text-[9px] font-black mt-0.5 tracking-wide">Shop</span>
         </button>
         <button type="button" data-tab="categories" onclick="switchAppTab('categories')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-slate-500 active:scale-90 transition">
             <span class="nav-icon-pill w-10 h-8 rounded-2xl flex items-center justify-center text-base leading-none transition">🗂️</span>
-            <span class="nav-label text-[9px] font-semibold mt-0.5">Categories</span>
+            <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Categories</span>
         </button>
         <button type="button" data-tab="orders" onclick="switchAppTab('orders')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-slate-500 active:scale-90 transition">
             <span class="nav-icon-pill w-10 h-8 rounded-2xl flex items-center justify-center text-base leading-none transition">📦</span>
-            <span class="nav-label text-[9px] font-semibold mt-0.5">Orders</span>
+            <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Orders</span>
         </button>
-        <button type="button" onclick="toggleCartDrawer()" class="relative flex flex-col items-center justify-center py-0.5 px-3 text-slate-600 active:scale-90 transition">
-            <span class="w-10 h-8 rounded-2xl flex items-center justify-center text-base leading-none">🛒</span>
-            <span id="nav-basket-badge" class="hidden absolute top-0 right-1.5 bg-orange-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none shadow-2xs">0</span>
-            <span class="text-[9px] font-semibold mt-0.5">Basket</span>
+        <button type="button" onclick="toggleCartDrawer()" class="relative flex flex-col items-center justify-center py-0.5 px-3 text-slate-600 hover:text-teal-900 active:scale-90 transition">
+            <span class="w-10 h-8 rounded-2xl bg-amber-50/90 border border-amber-200/70 flex items-center justify-center text-base leading-none">🛒</span>
+            <span id="nav-basket-badge" class="hidden absolute -top-0.5 right-1 bg-gradient-to-r from-orange-600 to-amber-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none shadow-2xs tabular-nums">0</span>
+            <span class="text-[9px] font-bold mt-0.5 tracking-wide">Basket</span>
         </button>
     </nav>
 </body>
