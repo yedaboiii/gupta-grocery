@@ -939,7 +939,7 @@
         });
     </script>
 </head>
-<body class="font-sans pb-36 md:pb-16 text-slate-900 select-none">
+<body class="font-sans pb-36 md:pb-16 text-slate-900 select-none overflow-x-hidden">
     <!-- Offline Status Banner -->
     <div id="offline-status-banner" class="hidden bg-amber-600 text-white text-[11px] font-bold px-4 py-2 text-center flex items-center justify-center gap-2">
         <span>📡 You are offline — showing saved catalog. Cart & checkout resume once reconnected.</span>
@@ -952,44 +952,44 @@
     </div>
 
     <!-- Top Navbar -->
-    <header class="bg-white/95 backdrop-blur-md shadow-2xs sticky top-0 z-40 px-4 md:px-8 py-3 flex flex-col md:flex-row justify-between items-center border-b border-slate-200/80 gap-2.5">
-        <div class="flex justify-between items-center w-full md:w-auto">
-            <div class="flex items-center gap-2">
-                <a href="/" onclick="pickCategoryFromGrid('All'); return false;" class="text-xl md:text-2xl font-black italic tracking-tighter bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">Swaraj Grocery's</a>
+    <header class="bg-white/95 backdrop-blur-md shadow-2xs sticky top-0 z-40 px-4 md:px-6 lg:px-8 py-3 flex flex-col md:flex-row justify-between items-center border-b border-slate-200/80 gap-2.5">
+        <div class="flex justify-between items-center w-full md:w-auto shrink-0">
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="/" onclick="pickCategoryFromGrid('All'); return false;" class="text-xl lg:text-2xl font-black italic tracking-tighter bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent whitespace-nowrap">Swaraj Grocery's</a>
             </div>
-            <div onclick="toggleCartDrawer()" class="hidden md:flex flex-col border-l pl-4 border-slate-200 cursor-pointer">
-                <span id="header-delivery-city" class="text-xs font-black text-slate-800 uppercase tracking-wide">Home Delivery in Katol</span>
-                <span id="header-delivery-area" class="text-[11px] text-slate-500 font-medium">Ambedkar Chowk ▾</span>
+            <div onclick="toggleCartDrawer()" class="hidden lg:flex flex-col border-l pl-3.5 ml-3.5 border-slate-200 cursor-pointer shrink-0">
+                <span id="header-delivery-city" class="text-[11px] font-black text-slate-800 uppercase tracking-wide whitespace-nowrap">Home Delivery in Katol</span>
+                <span id="header-delivery-area" class="text-[11px] text-slate-500 font-medium whitespace-nowrap">Ambedkar Chowk ▾</span>
             </div>
-            <div class="flex items-center gap-2 md:hidden">
+            <div class="flex items-center gap-2 md:hidden shrink-0">
                 <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-extrabold shadow-2xs active:scale-95 transition">
                     📲 Install
                 </button>
                 <a href="/admin_login" class="admin-only-link text-xs font-bold text-slate-600 hover:text-teal-700 transition">Admin</a>
             </div>
         </div>
-        <div class="w-full md:flex-1 md:max-w-xl md:mx-6">
+        <div class="w-full md:w-56 lg:w-72 xl:w-96 min-w-0">
             <div class="relative">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">🔍</span>
-                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2.5 bg-[#F5F1E8] border border-stone-200/90 focus:border-teal-600 focus:bg-white rounded-2xl text-xs outline-none transition shadow-2xs">
+                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2 bg-[#F5F1E8] border border-stone-200/90 focus:border-teal-600 focus:bg-white rounded-2xl text-xs outline-none transition shadow-2xs">
                 <button type="button" id="clear-search-btn" onclick="clearSearchQuery()" title="Clear search" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 text-xs font-black">✕</button>
             </div>
         </div>
-        <div class="hidden md:flex items-center space-x-2.5">
-            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-extrabold active:scale-95 transition">❤️ Saved (<span id="saved-count-pill">0</span>)</button>
-            <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-extrabold active:scale-95 transition">📦 My Orders</button>
-            <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-teal-50 hover:bg-teal-700 text-teal-800 hover:text-white border border-teal-300 px-3.5 py-2 rounded-2xl font-extrabold text-xs active:scale-95 transition shadow-2xs">
-                📲 Install App
+        <div class="hidden md:flex items-center gap-2 shrink-0">
+            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">❤️ Saved (<span id="saved-count-pill">0</span>)</button>
+            <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">📦 Orders</button>
+            <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-teal-50 hover:bg-teal-700 text-teal-800 hover:text-white border border-teal-300 px-3 py-2 rounded-2xl font-extrabold text-xs active:scale-95 transition shadow-2xs whitespace-nowrap">
+                📲 Install
             </button>
-            <a href="/admin_login" class="admin-only-link text-xs font-bold text-slate-600 hover:text-teal-700 transition">Admin Login</a>
-            <button type="button" onclick="toggleCartDrawer()" class="bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white px-5 py-2.5 rounded-2xl font-black text-xs flex items-center space-x-2 shadow-2xs active:scale-95 transition">
-                <span>🛒 My Basket</span>
+            <a href="/admin_login" class="admin-only-link px-2.5 py-2 text-xs font-bold text-slate-600 hover:text-teal-700 transition whitespace-nowrap">Admin</a>
+            <button type="button" onclick="toggleCartDrawer()" class="bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white px-4 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition whitespace-nowrap">
+                <span>🛒 Basket</span>
                 <span id="basket-count" class="bg-black/20 px-2 py-0.5 rounded-lg text-[10px] font-mono">0 Items</span>
             </button>
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 md:px-8 py-4 md:py-6">
+    <main class="max-w-7xl mx-auto px-4 md:px-8 py-4 md:py-6 overflow-x-hidden">
 
         <!-- TAB 1: MAIN SHOP VIEW -->
         <section id="tab-view-shop">
@@ -997,47 +997,47 @@
             <div id="hero-slider-wrapper" class="relative rounded-3xl overflow-hidden shadow-sm mb-5">
                 <div id="hero-slider-track" class="flex transition-transform duration-500 ease-out">
                     <!-- Slide 1 -->
-                    <div class="w-full shrink-0 bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-700 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center">
-                        <div class="max-w-xl">
+                    <div class="w-full shrink-0 bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-700 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                        <div class="max-w-xl min-w-0">
                             <span class="bg-orange-500/25 text-amber-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-amber-300/35">⚡ Fresh Daily Essentials</span>
                             <h1 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Quality groceries at your doorstep.</h1>
                             <p class="text-xs md:text-sm text-teal-100/95 mt-1 font-medium">Fast doorstep delivery across Katol • UPI & Cash on Delivery</p>
                             <button type="button" onclick="pickCategoryFromGrid('All')" class="mt-3 bg-white text-teal-900 hover:bg-teal-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">Shop All →</button>
                         </div>
-                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/15 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 ml-3 shadow-inner">🛒</div>
+                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/15 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 shadow-inner">🛒</div>
                     </div>
 
                     <!-- Slide 2 -->
-                    <div class="w-full shrink-0 bg-gradient-to-br from-orange-700 via-orange-600 to-amber-600 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center">
-                        <div class="max-w-xl">
+                    <div class="w-full shrink-0 bg-gradient-to-br from-orange-700 via-orange-600 to-amber-600 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                        <div class="max-w-xl min-w-0">
                             <span class="bg-white/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-white/25">🔥 Super Saver Offers</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Save more on today's Best Deals.</h2>
                             <p class="text-xs md:text-sm text-orange-100 mt-1 font-medium">Special discounted MRP prices on daily household favorites</p>
                             <button type="button" onclick="pickCategoryFromGrid('Deals')" class="mt-3 bg-white text-orange-800 hover:bg-orange-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">View Best Deals →</button>
                         </div>
-                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/15 border border-white/20 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 ml-3 shadow-inner">🏷️</div>
+                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/15 border border-white/20 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 shadow-inner">🏷️</div>
                     </div>
 
                     <!-- Slide 3 -->
-                    <div class="w-full shrink-0 bg-gradient-to-br from-emerald-800 via-emerald-700 to-lime-700 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center">
-                        <div class="max-w-xl">
+                    <div class="w-full shrink-0 bg-gradient-to-br from-emerald-800 via-emerald-700 to-lime-700 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                        <div class="max-w-xl min-w-0">
                             <span class="bg-white/15 text-emerald-100 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-white/20">🌾 Kitchen Staples</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Fresh Atta, Rice & Pure Pulses.</h2>
                             <p class="text-xs md:text-sm text-emerald-100 mt-1 font-medium">Available in 250g, 500g, 1kg, 2kg & 5kg family packs</p>
                             <button type="button" onclick="pickCategoryFromGrid('Grains & Flour')" class="mt-3 bg-white text-emerald-900 hover:bg-emerald-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">Browse Staples →</button>
                         </div>
-                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/15 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 ml-3 shadow-inner">🌾</div>
+                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/15 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 shadow-inner">🌾</div>
                     </div>
 
                     <!-- Slide 4 -->
-                    <div class="w-full shrink-0 bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-800 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center">
-                        <div class="max-w-xl">
+                    <div class="w-full shrink-0 bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-800 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                        <div class="max-w-xl min-w-0">
                             <span class="bg-amber-400/20 text-amber-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-amber-300/30">🌻 Cooking Essentials</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Pure Oils, Ghee & Daily Needs.</h2>
                             <p class="text-xs md:text-sm text-slate-200 mt-1 font-medium">Trusted brands with instant GST invoice on every order</p>
                             <button type="button" onclick="pickCategoryFromGrid('Oils & Ghee')" class="mt-3 bg-amber-400 text-slate-950 hover:bg-amber-300 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">Explore Oils →</button>
                         </div>
-                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/15 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 ml-3 shadow-inner">🌻</div>
+                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/15 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 shadow-inner">🌻</div>
                     </div>
                 </div>
 
