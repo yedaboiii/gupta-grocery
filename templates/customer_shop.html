@@ -85,59 +85,8 @@
 
         function updateNetworkStatusBanner() {
             const banner = document.getElementById('offline-status-banner');
-            const dot = document.getElementById('store-live-dot');
-            const statusText = document.getElementById('store-live-text');
-            const online = navigator.onLine;
-
             if (banner) {
-                banner.classList.toggle('hidden', online);
-            }
-            if (dot && statusText) {
-                if (online) {
-                    dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-                    statusText.innerText = 'Katol Store Open';
-                } else {
-                    dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-                    statusText.innerText = 'Offline Mode';
-                }
-            }
-        }
-
-        async function refreshCatalogLive(btnEl) {
-            if (!navigator.onLine) {
-                showAddedToast('Offline: showing cached items');
-                return;
-            }
-            const iconEl = btnEl ? btnEl.querySelector('.sync-icon') : null;
-            if (iconEl) iconEl.classList.add('animate-spin');
-
-            try {
-                const res = await fetch(window.location.pathname + '?t=' + Date.now(), {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                if (!res.ok) throw new Error('Network response not ok');
-                const htmlText = await res.text();
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(htmlText, 'text/html');
-                const freshGrid = doc.getElementById('product-grid');
-                const currentGrid = document.getElementById('product-grid');
-
-                if (freshGrid && currentGrid) {
-                    currentGrid.innerHTML = freshGrid.innerHTML;
-                    if (currentSort !== 'default') {
-                        sortProducts(currentSort, false);
-                    }
-                    syncWishlistButtons();
-                    updateUI();
-                    applyAllFilters();
-                    showAddedToast('Catalog & stock refreshed');
-                }
-            } catch (err) {
-                showAddedToast('Could not refresh catalog');
-            } finally {
-                if (iconEl) {
-                    setTimeout(function () { iconEl.classList.remove('animate-spin'); }, 350);
-                }
+                banner.classList.toggle('hidden', navigator.onLine);
             }
         }
 
@@ -852,14 +801,6 @@
             filterCategory(cat, null);
         }
 
-        function quickSearchTerm(term) {
-            const input = document.getElementById('search-input');
-            if (!input) return;
-            switchAppTab('shop');
-            input.value = term;
-            applyAllFilters(true);
-        }
-
         function clearSearchQuery() {
             const input = document.getElementById('search-input');
             if (!input) return;
@@ -1015,19 +956,12 @@
         <div class="flex justify-between items-center w-full md:w-auto">
             <div class="flex items-center gap-2">
                 <a href="/" onclick="pickCategoryFromGrid('All'); return false;" class="text-xl md:text-2xl font-black italic tracking-tighter bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">Swaraj Grocery's</a>
-                <span class="inline-flex items-center gap-1.5 bg-teal-50 text-teal-800 border border-teal-200/80 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
-                    <span id="store-live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span id="store-live-text">Katol Store Open</span>
-                </span>
             </div>
             <div onclick="toggleCartDrawer()" class="hidden md:flex flex-col border-l pl-4 border-slate-200 cursor-pointer">
                 <span id="header-delivery-city" class="text-xs font-black text-slate-800 uppercase tracking-wide">Home Delivery in Katol</span>
                 <span id="header-delivery-area" class="text-[11px] text-slate-500 font-medium">Ambedkar Chowk ▾</span>
             </div>
             <div class="flex items-center gap-2 md:hidden">
-                <button type="button" onclick="refreshCatalogLive(this)" title="Refresh catalog" class="bg-slate-100 hover:bg-slate-200/80 text-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold active:scale-95 transition">
-                    <span class="sync-icon inline-block">↻</span>
-                </button>
                 <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-extrabold shadow-2xs active:scale-95 transition">
                     📲 Install
                 </button>
@@ -1042,9 +976,6 @@
             </div>
         </div>
         <div class="hidden md:flex items-center space-x-2.5">
-            <button type="button" onclick="refreshCatalogLive(this)" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-extrabold active:scale-95 transition">
-                <span class="sync-icon inline-block">↻</span> Sync
-            </button>
             <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-extrabold active:scale-95 transition">❤️ Saved (<span id="saved-count-pill">0</span>)</button>
             <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-extrabold active:scale-95 transition">📦 My Orders</button>
             <button type="button" onclick="installStoreApp()" class="install-app-trigger hidden bg-teal-50 hover:bg-teal-700 text-teal-800 hover:text-white border border-teal-300 px-3.5 py-2 rounded-2xl font-extrabold text-xs active:scale-95 transition shadow-2xs">
@@ -1120,7 +1051,7 @@
             </div>
 
             <!-- Horizontal Category Pills -->
-            <div class="flex gap-2 overflow-x-auto pb-2.5 mb-2.5 no-scrollbar">
+            <div class="flex gap-2 overflow-x-auto pb-3 mb-3 no-scrollbar">
                 <button type="button" data-cat="All" onclick="filterCategory('All', this)" class="cat-btn px-3.5 py-2 bg-gradient-to-r from-teal-700 to-emerald-600 text-white border border-teal-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs active:scale-95 transition">🌿 All Items</button>
                 <button type="button" data-cat="Deals" onclick="filterCategory('Deals', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-orange-300 active:scale-95 transition">🔥 Best Deals</button>
                 <button type="button" data-cat="Saved" onclick="filterCategory('Saved', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">❤️ Saved</button>
@@ -1130,16 +1061,6 @@
                 <button type="button" data-cat="Pulses & Dal" onclick="filterCategory('Pulses & Dal', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">🫘 Pulses & Dal</button>
                 <button type="button" data-cat="Beverages" onclick="filterCategory('Beverages', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">☕ Beverages</button>
                 <button type="button" data-cat="Cosmetics" onclick="filterCategory('Cosmetics', this)" class="cat-btn px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-300 active:scale-95 transition">💄 Cosmetics</button>
-            </div>
-
-            <!-- Quick Popular Search Chips -->
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-3 mb-3 no-scrollbar text-[11px]">
-                <span class="text-slate-400 font-bold shrink-0">Quick:</span>
-                <button type="button" onclick="quickSearchTerm('Atta')" class="px-2.5 py-1 rounded-full bg-white/80 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-stone-200/90 font-bold shrink-0 active:scale-95 transition">Atta</button>
-                <button type="button" onclick="quickSearchTerm('Sugar')" class="px-2.5 py-1 rounded-full bg-white/80 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-stone-200/90 font-bold shrink-0 active:scale-95 transition">Sugar</button>
-                <button type="button" onclick="quickSearchTerm('Oil')" class="px-2.5 py-1 rounded-full bg-white/80 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-stone-200/90 font-bold shrink-0 active:scale-95 transition">Oil</button>
-                <button type="button" onclick="quickSearchTerm('Dal')" class="px-2.5 py-1 rounded-full bg-white/80 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-stone-200/90 font-bold shrink-0 active:scale-95 transition">Dal</button>
-                <button type="button" onclick="quickSearchTerm('Salt')" class="px-2.5 py-1 rounded-full bg-white/80 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-stone-200/90 font-bold shrink-0 active:scale-95 transition">Salt</button>
             </div>
 
             <!-- Active Filter Bar -->
