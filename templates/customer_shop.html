@@ -414,6 +414,53 @@
             setCartDrawerOpen(willOpen);
         }
 
+        function openSortSheet() {
+            const sheet = document.getElementById('sort-sheet');
+            const backdrop = document.getElementById('sort-backdrop');
+            if (sheet) sheet.classList.remove('hidden');
+            if (backdrop) backdrop.classList.remove('hidden');
+        }
+
+        function closeSortSheet() {
+            const sheet = document.getElementById('sort-sheet');
+            const backdrop = document.getElementById('sort-backdrop');
+            if (sheet) sheet.classList.add('hidden');
+            if (backdrop) backdrop.classList.add('hidden');
+        }
+
+        function syncSortSheetUI(mode, labelText) {
+            const labelEl = document.getElementById('sort-trigger-label');
+            if (labelEl && labelText) {
+                labelEl.innerText = labelText;
+            }
+            document.querySelectorAll('.sort-option-btn').forEach(function (btn) {
+                const active = btn.getAttribute('data-sort-mode') === mode;
+                const check = btn.querySelector('.sort-check');
+                btn.classList.toggle('border-teal-600', active);
+                btn.classList.toggle('bg-teal-50/80', active);
+                btn.classList.toggle('text-teal-900', active);
+                btn.classList.toggle('font-extrabold', active);
+                btn.classList.toggle('border-slate-200', !active);
+                btn.classList.toggle('bg-white', !active);
+                btn.classList.toggle('text-slate-700', !active);
+                btn.classList.toggle('font-bold', !active);
+                if (check) {
+                    check.innerText = active ? '✓' : '';
+                    check.classList.toggle('bg-teal-700', active);
+                    check.classList.toggle('text-white', active);
+                    check.classList.toggle('border-teal-700', active);
+                    check.classList.toggle('border', !active);
+                    check.classList.toggle('border-slate-300', !active);
+                }
+            });
+        }
+
+        function applySortChoice(mode, labelText) {
+            syncSortSheetUI(mode, labelText);
+            sortProducts(mode, true);
+            closeSortSheet();
+        }
+
         function syncHeaderLocation() {
             const area = (document.getElementById('area_input')?.value || '').trim();
             const town = (document.getElementById('locality_town_input')?.value || '').trim();
@@ -812,9 +859,8 @@
         function resetAllFilters() {
             const input = document.getElementById('search-input');
             if (input) input.value = '';
-            const sortSelect = document.getElementById('sort-select');
-            if (sortSelect) sortSelect.value = 'default';
             currentSort = 'default';
+            syncSortSheetUI('default', 'Sort: Featured');
             sortProducts('default', false);
             filterCategory('All', null);
         }
@@ -926,6 +972,7 @@
         window.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 setCartDrawerOpen(false);
+                closeSortSheet();
             }
         });
 
@@ -934,6 +981,7 @@
             initHeroSlider();
             loadSavedCustomerProfile();
             syncWishlistButtons();
+            syncSortSheetUI('default', 'Sort: Featured');
             updateUI(false);
             applyAllFilters(false);
         });
@@ -994,10 +1042,10 @@
         <!-- TAB 1: MAIN SHOP VIEW -->
         <section id="tab-view-shop">
             <!-- 4-Slide Interactive Hero Banner Carousel -->
-            <div id="hero-slider-wrapper" class="relative rounded-3xl overflow-hidden shadow-sm mb-5">
-                <div id="hero-slider-track" class="flex transition-transform duration-500 ease-out">
+            <div id="hero-slider-wrapper" class="relative w-full rounded-3xl overflow-hidden shadow-sm mb-5">
+                <div id="hero-slider-track" class="flex w-full transition-transform duration-500 ease-out">
                     <!-- Slide 1 -->
-                    <div class="w-full shrink-0 bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-700 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                    <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-700 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
                             <span class="bg-orange-500/25 text-amber-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-amber-300/35">⚡ Fresh Daily Essentials</span>
                             <h1 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Quality groceries at your doorstep.</h1>
@@ -1008,7 +1056,7 @@
                     </div>
 
                     <!-- Slide 2 -->
-                    <div class="w-full shrink-0 bg-gradient-to-br from-orange-700 via-orange-600 to-amber-600 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                    <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-orange-700 via-orange-600 to-amber-600 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
                             <span class="bg-white/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-white/25">🔥 Super Saver Offers</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Save more on today's Best Deals.</h2>
@@ -1019,7 +1067,7 @@
                     </div>
 
                     <!-- Slide 3 -->
-                    <div class="w-full shrink-0 bg-gradient-to-br from-emerald-800 via-emerald-700 to-lime-700 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                    <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-emerald-800 via-emerald-700 to-lime-700 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
                             <span class="bg-white/15 text-emerald-100 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-white/20">🌾 Kitchen Staples</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Fresh Atta, Rice & Pure Pulses.</h2>
@@ -1030,7 +1078,7 @@
                     </div>
 
                     <!-- Slide 4 -->
-                    <div class="w-full shrink-0 bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-800 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
+                    <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-800 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
                             <span class="bg-amber-400/20 text-amber-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-amber-300/30">🌻 Cooking Essentials</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Pure Oils, Ghee & Daily Needs.</h2>
@@ -1066,18 +1114,17 @@
                 <button type="button" onclick="resetAllFilters()" class="shrink-0 text-[11px] font-black text-teal-800 hover:text-teal-950 underline">Reset</button>
             </div>
 
-            <!-- Section Header + Live Count + Sort Bar -->
+            <!-- Section Header + Live Count + Custom App Sort Trigger -->
             <div class="flex items-center justify-between gap-2 mb-4">
                 <div class="flex items-center gap-2 min-w-0">
                     <h2 id="products-heading" class="text-base font-black text-slate-900 tracking-tight truncate">Explore Products</h2>
                     <span id="live-count-pill" class="shrink-0 text-[10px] font-extrabold text-teal-800 bg-teal-50 border border-teal-200/80 px-2 py-0.5 rounded-full tabular-nums">{{ grouped_products|length }} items</span>
                 </div>
-                <select id="sort-select" onchange="sortProducts(this.value, true)" class="shrink-0 bg-white border border-slate-200 text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-xl shadow-2xs outline-none focus:border-teal-600">
-                    <option value="default">Sort: Featured</option>
-                    <option value="price_asc">Price: Low to High</option>
-                    <option value="price_desc">Price: High to Low</option>
-                    <option value="savings_desc">Biggest Savings</option>
-                </select>
+                <button type="button" id="sort-trigger-btn" onclick="openSortSheet()" class="shrink-0 inline-flex items-center gap-1.5 bg-white hover:bg-teal-50/60 border border-slate-200 text-slate-800 text-[11px] font-extrabold px-3 py-1.5 rounded-xl shadow-2xs active:scale-95 transition">
+                    <span>⇅</span>
+                    <span id="sort-trigger-label">Sort: Featured</span>
+                    <span class="text-slate-400 text-[10px]">▾</span>
+                </button>
             </div>
 
             <!-- Product Grid -->
@@ -1331,6 +1378,36 @@
         <button type="button" onclick="toggleCartDrawer()" class="bg-gradient-to-r from-teal-600 to-emerald-500 hover:from-teal-500 hover:to-emerald-400 text-white px-5 py-2.5 rounded-2xl font-black text-xs shadow-2xs active:scale-95 transition tracking-wide">
             View Cart →
         </button>
+    </div>
+
+    <!-- Custom Themed Sort Sheet -->
+    <div id="sort-backdrop" onclick="closeSortSheet()" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-2xs z-50 transition-opacity"></div>
+    <div id="sort-sheet" class="hidden fixed inset-x-0 bottom-0 md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-sm bg-white z-50 rounded-t-3xl md:rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+                <h3 class="text-sm font-black text-slate-900">Sort Products</h3>
+                <p class="text-[11px] text-slate-500">Arrange items by price or savings</p>
+            </div>
+            <button type="button" onclick="closeSortSheet()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center">✕</button>
+        </div>
+        <div class="space-y-2">
+            <button type="button" data-sort-mode="default" onclick="applySortChoice('default', 'Sort: Featured')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-teal-600 bg-teal-50/80 text-teal-900 text-xs font-extrabold transition">
+                <span>✨ Featured</span>
+                <span class="sort-check w-4 h-4 rounded-full bg-teal-700 text-white text-[10px] flex items-center justify-center">✓</span>
+            </button>
+            <button type="button" data-sort-mode="price_asc" onclick="applySortChoice('price_asc', 'Price: Low to High')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-300 transition">
+                <span>₹ Price: Low to High</span>
+                <span class="sort-check w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center"></span>
+            </button>
+            <button type="button" data-sort-mode="price_desc" onclick="applySortChoice('price_desc', 'Price: High to Low')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-300 transition">
+                <span>₹ Price: High to Low</span>
+                <span class="sort-check w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center"></span>
+            </button>
+            <button type="button" data-sort-mode="savings_desc" onclick="applySortChoice('savings_desc', 'Biggest Savings')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-300 transition">
+                <span>🔥 Biggest Savings</span>
+                <span class="sort-check w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center"></span>
+            </button>
+        </div>
     </div>
 
     <!-- Native Android Bottom Tab Bar (Mobile Only) -->
