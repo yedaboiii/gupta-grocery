@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Print Barcode Label - {{ item.name }} | Swaraj Grocery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    <style>
+        .sticker-label {
+            width: 50mm;
+            height: 25mm;
+            padding: 1.4mm 2.2mm;
+            background: #ffffff;
+            color: #000000;
+            font-family: "Consolas", "Courier New", monospace;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+        .sticker-store {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 9.5pt;
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -0.2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .sticker-grid {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 2mm;
+            font-size: 7.4pt;
+            font-weight: 700;
+            line-height: 1.18;
+            margin-top: 0.5mm;
+        }
+        .sticker-left {
+            flex: 1 1 56%;
+            min-width: 0;
+        }
+        .sticker-right {
+            flex: 0 0 42%;
+            text-align: left;
+            white-space: nowrap;
+        }
+        .sticker-prod {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .sticker-barcode-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            margin-top: 0.4mm;
+        }
+        .sticker-barcode-wrap svg {
+            height: 6.4mm;
+            max-width: 34mm;
+            display: block;
+        }
+        .sticker-code-text {
+            font-size: 7.6pt;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            line-height: 1;
+            margin-top: 0.3mm;
+        }
+
+        @media print {
+            @page {
+                size: 50mm 25mm;
+                margin: 0;
+            }
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-sheet {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: none !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+            .sticker-label {
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                page-break-after: always;
+                break-after: page;
+            }
+            .sticker-label:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-800">
+    <div class="no-print">
+        {{ admin_navbar | safe }}
+    </div>
+
+    <!-- Control Toolbar (Hidden During Print) -->
+    <div class="no-print max-w-4xl mx-auto bg-white p-5 rounded-2xl shadow-md border border-slate-200 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-lg font-extrabold text-slate-900">🏷️ Thermal Barcode Sticker Generator (50mm × 25mm)</h1>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Product: <strong class="text-slate-800">{{ item.name }}</strong> • Barcode: <span class="font-mono font-bold text-teal-700">{{ item.barcode }}</span>
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="GET" action="{{ url_for('admin.print_item_barcode', prod_id=item.id) }}" class="flex items-center gap-1.5">
+                    <label for="copies" class="text-xs font-bold text-slate-600">Copies:</label>
+                    <input type="number" id="copies" name="copies" min="1" max="200" value="{{ copies }}"
+                           class="w-16 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold text-center">
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">
+                        Update
+                    </button>
+                </form>
+
+                <button type="button" onclick="window.print()"
+                        class="px-4 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                    <span>🖨️</span>
+                    <span>Print Label{{ 's' if copies > 1 else '' }}</span>
+                </button>
+
+                <a href="{{ url_for('admin.item_master') }}"
+                   class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                    ← Item Master
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sticker Preview & Print Sheet -->
+    <div class="print-sheet max-w-4xl mx-auto bg-slate-200/70 p-6 rounded-2xl border border-slate-300 flex flex-wrap gap-4 justify-center">
+        {% for _ in range(copies) %}
+        <div class="sticker-label rounded-md border border-slate-400 shadow-sm">
+            <div class="sticker-store">{{ item.store_name }}</div>
+
+            <div class="sticker-grid">
+                <div class="sticker-left">
+                    <div class="sticker-prod">Prod:{{ item.name }}</div>
+                    <div>MRP:{{ "%.2f"|format(item.mrp) }}/-</div>
+                    <div class="sticker-barcode-wrap">
+                        <svg class="barcode-svg"
+                             jsbarcode-format="CODE128"
+                             jsbarcode-value="{{ item.barcode }}"
+                             jsbarcode-width="1.35"
+                             jsbarcode-height="24"
+                             jsbarcode-margin="0"
+                             jsbarcode-displayValue="false">
+                        </svg>
+                        <div class="sticker-code-text">{{ item.barcode }}</div>
+                    </div>
+                </div>
+
+                <div class="sticker-right">
+                    <div>NWT:{{ item.nwt }}</div>
+                    <div>SP:{{ "%.2f"|format(item.sp) }}/-</div>
+                    <div>EXP:{{ item.exp }}</div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            JsBarcode(".barcode-svg").init();
+        });
+    </script>
+</body>
+</html>
