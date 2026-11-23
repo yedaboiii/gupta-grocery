@@ -13,15 +13,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
             <div class="bg-teal-50 p-3.5 rounded-xl border border-teal-200">
                 <p class="text-[10px] text-teal-600 font-bold">TAXABLE TURNOVER</p>
-                <p class="text-lg font-bold text-teal-900">₹{{ "%.2f"|format(taxable_total) }}</p>
+                <p class="text-lg font-bold text-teal-900">₹{{ "%.2f"|format(taxable_total or 0.0) }}</p>
             </div>
             <div class="bg-teal-50 p-3.5 rounded-xl border border-teal-200">
                 <p class="text-[10px] text-teal-600 font-bold">TOTAL GST COLLECTED</p>
-                <p class="text-lg font-bold text-teal-900">₹{{ "%.2f"|format(gst_total) }}</p>
+                <p class="text-lg font-bold text-teal-900">₹{{ "%.2f"|format(gst_total or 0.0) }}</p>
             </div>
             <div class="bg-teal-50 p-3.5 rounded-xl border border-teal-200">
                 <p class="text-[10px] text-teal-600 font-bold">TOTAL BILL VALUE</p>
-                <p class="text-lg font-bold text-teal-900">₹{{ "%.2f"|format(grand_total) }}</p>
+                <p class="text-lg font-bold text-teal-900">₹{{ "%.2f"|format(grand_total or 0.0) }}</p>
             </div>
         </div>
         <div class="overflow-x-auto">
@@ -38,13 +38,23 @@
                 </thead>
                 <tbody>
                     {% for b in bills %}
-                    <tr>
-                        <td class="p-2.5 border font-semibold">#{{ b[0] }}</td>
-                        <td class="p-2.5 border">{{ b[1] }}</td>
-                        <td class="p-2.5 border">₹{{ "%.2f"|format(b[2]) }}</td>
-                        <td class="p-2.5 border font-bold text-teal-700">₹{{ "%.2f"|format(b[3]) }}</td>
-                        <td class="p-2.5 border font-bold">₹{{ "%.2f"|format(b[4]) }}</td>
-                        <td class="p-2.5 border text-slate-500">{{ b[5] }}</td>
+                    {% set row_bill_no = b.bill_no if b is mapping else (b[1] if b|length > 1 else b[0]) %}
+                    {% set row_items = (b.items_summary if b is mapping else b[1]) or '' %}
+                    {% set row_sub = (b.subtotal if b is mapping else b[2]) or 0.0 %}
+                    {% set row_gst = (b.gst_amount if b is mapping else b[3]) or 0.0 %}
+                    {% set row_tot = (b.total_amount if b is mapping else b[4]) or 0.0 %}
+                    {% set row_ts = (b.timestamp if b is mapping else b[5]) or '' %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5 border font-mono font-bold text-teal-700">
+                            <a href="{{ url_for('pos.view_receipt', bill_ref=row_bill_no) }}" class="hover:underline">
+                                {{ row_bill_no }}
+                            </a>
+                        </td>
+                        <td class="p-2.5 border">{{ row_items }}</td>
+                        <td class="p-2.5 border">₹{{ "%.2f"|format(row_sub) }}</td>
+                        <td class="p-2.5 border font-bold text-teal-700">₹{{ "%.2f"|format(row_gst) }}</td>
+                        <td class="p-2.5 border font-bold">₹{{ "%.2f"|format(row_tot) }}</td>
+                        <td class="p-2.5 border text-slate-500">{{ row_ts }}</td>
                     </tr>
                     {% else %}
                     <tr><td colspan="6" class="p-4 text-center text-slate-400">No GST records found.</td></tr>
