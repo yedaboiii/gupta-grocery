@@ -8,6 +8,7 @@ import io
 import random
 from urllib.parse import urlparse
 from database import db, DEFAULT_CATEGORIES, ensure_categories_table, sync_category_name
+from offers_engine import ensure_offers_table, fetch_active_offers
 from firebase_admin import firestore
 
 NAGPUR_IST = ZoneInfo("Asia/Kolkata")
@@ -641,6 +642,110 @@ def delete_category_route(cat_id):
         conn.close()
 
     return redirect(url_for("admin.manage_categories"))
+
+
+@admin_bp.route("/offers", methods=["GET", "POST"])
+@admin_required
+def manage_offers():
+    conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    _ensure_item_master_columns(cursor, conn)
+    ensure_offers_table(cursor, conn)
+
+    if request.method == "POST":
+        try:
+            title = (request.form.get("title") or "").strip()
+            offer_type = (request.form.get("offer_type") or "BOGO_SAME").strip()
+            trigger_product_id = int(request.form.get("trigger_product_id") or 0)
+            buy_qty = float(request.form.get("buy_qty") or 1)
+            raw_free_id = (request.form.get("free_product_id") or "").strip()
+            free_product_id = int(raw_free_id) if raw_free_id.isdigit() else 0
+            free_qty = float(request.form.get("free_qty") or 1)
+            valid_until = (request.form.get("valid_until") or "2099-12-31").strip() or "2099-12-31"
+            is_active = 1 if request.form.get("is_active") == "1" else 0
+
+            if offer_type == "BOGO_SAME" or free_product_id <= 0:
+                free_product_id = trigger_product_id
+
+            if not title or trigger_product_id <= 0 or free_product_id <= 0:
+                flash("❌ Please enter an offer title and select valid products.")
+            elif buy_qty <= 0 or free_qty <= 0:
+                flash("❌ Buy quantity and Free quantity must be greater than 0.")
+            else:
+                cursor.execute("""
+                    INSERT INTO offers (
+                        title, offer_type, trigger_product_id, buy_qty,
+                        free_product_id, free_qty, is_active, valid_until
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    title, offer_type, trigger_product_id, buy_qty,
+                    free_product_id, free_qty, is_active, valid_until
+                ))
+                conn.commit()
+                flash(f"✅ Offer '{title}' created successfully!")
+        except Exception as e:
+            flash(f"❌ Offer Error: {str(e)}")
+
+        conn.close()
+        return redirect(url_for("admin.manage_offers"))
+
+    cursor.execute("""
+        SELECT id, name, pack_size, price, stock
+        FROM products
+        ORDER BY name ASC, id ASC
+    """)
+    products = [dict(r) for r in cursor.fetchall()]
+
+    cursor.execute("""
+        SELECT o.*,
+               tp.name AS trigger_name, tp.pack_size AS trigger_pack,
+               fp.name AS free_name, fp.pack_size AS free_pack
+        FROM offers o
+        LEFT JOIN products tp ON tp.id = o.trigger_product_id
+        LEFT JOIN products fp ON fp.id = o.free_product_id
+        ORDER BY o.id DESC
+    """)
+    offers = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+
+    return render_template(
+        "offers.html",
+        products=products,
+        offers=offers,
+        admin_navbar=ADMIN_NAVBAR_SNIPPET,
+    )
+
+
+@admin_bp.route("/offers/toggle/<int:offer_id>")
+@admin_required
+def toggle_offer(offer_id):
+    conn = sqlite3.connect("store_pos.db")
+    cursor = conn.cursor()
+    ensure_offers_table(cursor, conn)
+    cursor.execute("""
+        UPDATE offers
+        SET is_active = CASE WHEN COALESCE(is_active, 1) = 1 THEN 0 ELSE 1 END
+        WHERE id = ?
+    """, (offer_id,))
+    conn.commit()
+    conn.close()
+    flash("✅ Offer status updated!")
+    return redirect(url_for("admin.manage_offers"))
+
+
+@admin_bp.route("/offers/delete/<int:offer_id>", methods=["POST"])
+@admin_required
+def delete_offer(offer_id):
+    conn = sqlite3.connect("store_pos.db")
+    cursor = conn.cursor()
+    ensure_offers_table(cursor, conn)
+    cursor.execute("DELETE FROM offers WHERE id = ?", (offer_id,))
+    conn.commit()
+    conn.close()
+    flash("🗑️ Offer removed.")
+    return redirect(url_for("admin.manage_offers"))
 
 
 @admin_bp.route("/online_orders")
@@ -1742,6 +1847,7 @@ ADMIN_NAVBAR_SNIPPET = """
             🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
         <a href="/categories" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">🏷️ Categories</a>
+        <a href="/offers" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">🎁 Offers</a>
         <a href="/item_master" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">🗂️ Item Master</a>
         <a href="/inventory" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition shadow-sm">📦 Inventory</a>
         <a href="/product_images" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition shadow-sm">🖼️ Online Images</a>
