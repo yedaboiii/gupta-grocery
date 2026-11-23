@@ -104,7 +104,7 @@
         const ORDERS_STORAGE_KEY = 'swaraj_grocery_orders_v1';
         const WISHLIST_STORAGE_KEY = 'swaraj_grocery_wishlist_v1';
         const FREE_DELIVERY_THRESHOLD = 499;
-        const ACTIVE_OFFERS = {{ (active_offers or []) | tojson }};
+        const ACTIVE_OFFERS = JSON.parse('{{ (active_offers or []) | tojson | replace("\\\\", "\\\\\\\\") | replace("\'", "\\\\\'") }}');
 
         let cart = {};
         let wishlist = [];
