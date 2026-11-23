@@ -6,60 +6,103 @@
     <title>GST Tax Summary - Swaraj Grocery</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-100 font-sans p-4 md:p-6">
+<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-800">
     {{ admin_navbar | safe }}
-    <div class="max-w-6xl mx-auto bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200">
-        <h1 class="text-xl font-bold text-teal-700 mb-4">📑 GST Tax Summary & Filing Report</h1>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-            <div class="bg-teal-50 p-3.5 rounded-xl border border-teal-200">
-                <p class="text-[10px] text-teal-600 font-bold">TAXABLE TURNOVER</p>
-                <p class="text-lg font-bold text-teal-900">₹{{ "%.2f"|format(taxable_total or 0.0) }}</p>
+
+    <div class="max-w-6xl mx-auto bg-white p-5 md:p-7 rounded-2xl shadow-md border border-slate-200">
+        <!-- Header Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-6 border-b border-slate-200">
+            <div>
+                <h1 class="text-xl md:text-2xl font-extrabold text-teal-800 tracking-tight">📑 GST Tax Summary &amp; Filing Report</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Structured invoice-wise GST audit ledger • Swaraj Grocery (Katol Store)</p>
             </div>
-            <div class="bg-teal-50 p-3.5 rounded-xl border border-teal-200">
-                <p class="text-[10px] text-teal-600 font-bold">TOTAL GST COLLECTED</p>
-                <p class="text-lg font-bold text-teal-900">₹{{ "%.2f"|format(gst_total or 0.0) }}</p>
-            </div>
-            <div class="bg-teal-50 p-3.5 rounded-xl border border-teal-200">
-                <p class="text-[10px] text-teal-600 font-bold">TOTAL BILL VALUE</p>
-                <p class="text-lg font-bold text-teal-900">₹{{ "%.2f"|format(grand_total or 0.0) }}</p>
+            <div class="flex items-center gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 font-mono">
+                    FY 2026–27
+                </span>
+                <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 tabular-nums">
+                    {{ (bills or [])|length }} Bills
+                </span>
             </div>
         </div>
-        <div class="overflow-x-auto">
-            <table class="w-full border-collapse border border-slate-200 text-xs">
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div class="bg-teal-50/80 p-4 rounded-xl border border-teal-200">
+                <p class="text-[11px] text-teal-700 font-extrabold uppercase tracking-wider">Taxable Turnover</p>
+                <p class="text-xl font-black text-teal-950 mt-1 tabular-nums">₹{{ "%.2f"|format(taxable_total or 0.0) }}</p>
+            </div>
+            <div class="bg-emerald-50/80 p-4 rounded-xl border border-emerald-200">
+                <p class="text-[11px] text-emerald-700 font-extrabold uppercase tracking-wider">Total GST Collected</p>
+                <p class="text-xl font-black text-emerald-900 mt-1 tabular-nums">₹{{ "%.2f"|format(gst_total or 0.0) }}</p>
+            </div>
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <p class="text-[11px] text-slate-600 font-extrabold uppercase tracking-wider">Total Bill Value</p>
+                <p class="text-xl font-black text-slate-900 mt-1 tabular-nums">₹{{ "%.2f"|format(grand_total or 0.0) }}</p>
+            </div>
+        </div>
+
+        <!-- Structured Ledger Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full border-collapse text-xs">
                 <thead>
-                    <tr class="bg-slate-200 text-left">
-                        <th class="p-2.5 border">Bill ID</th>
-                        <th class="p-2.5 border">Items Summary</th>
-                        <th class="p-2.5 border">Taxable Subtotal</th>
-                        <th class="p-2.5 border">GST Amount</th>
-                        <th class="p-2.5 border">Total Amount</th>
-                        <th class="p-2.5 border">Date</th>
+                    <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                        <th class="py-3 px-3.5 text-left font-bold">Bill ID (16-Digit)</th>
+                        <th class="py-3 px-3.5 text-left font-bold">Items Summary</th>
+                        <th class="py-3 px-3.5 text-right font-bold">Taxable Subtotal</th>
+                        <th class="py-3 px-3.5 text-right font-bold">GST Amount</th>
+                        <th class="py-3 px-3.5 text-right font-bold">Total Amount</th>
+                        <th class="py-3 px-3.5 text-left font-bold">Date &amp; Time</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-slate-100">
                     {% for b in bills %}
-                    {% set row_bill_no = b.bill_no if b is mapping else (b[1] if b|length > 1 else b[0]) %}
+                    {% set row_bill_no = (b.bill_no if b is mapping else (b[1] if b|length > 1 else b[0]))|string %}
+                    {% set row_fy = ('FY ' ~ row_bill_no[:2] ~ '-' ~ row_bill_no[2:4]) if row_bill_no|length == 16 and row_bill_no.isdigit() else '' %}
                     {% set row_items = (b.items_summary if b is mapping else b[1]) or '' %}
                     {% set row_sub = (b.subtotal if b is mapping else b[2]) or 0.0 %}
                     {% set row_gst = (b.gst_amount if b is mapping else b[3]) or 0.0 %}
                     {% set row_tot = (b.total_amount if b is mapping else b[4]) or 0.0 %}
                     {% set row_ts = (b.timestamp if b is mapping else b[5]) or '' %}
-                    <tr class="hover:bg-slate-50">
-                        <td class="p-2.5 border font-mono font-bold text-teal-700">
-                            <a href="{{ url_for('pos.view_receipt', bill_ref=row_bill_no) }}" class="hover:underline">
-                                {{ row_bill_no }}
-                            </a>
+                    <tr class="hover:bg-teal-50/40 transition-colors">
+                        <td class="py-3 px-3.5 whitespace-nowrap">
+                            <div class="flex items-center gap-2">
+                                <a href="{{ url_for('pos.view_receipt', bill_ref=row_bill_no) }}"
+                                   class="font-mono font-bold text-teal-700 hover:text-teal-900 hover:underline tabular-nums">
+                                    {{ row_bill_no }}
+                                </a>
+                                {% if row_fy %}
+                                <span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-bold">
+                                    {{ row_fy }}
+                                </span>
+                                {% endif %}
+                            </div>
                         </td>
-                        <td class="p-2.5 border">{{ row_items }}</td>
-                        <td class="p-2.5 border">₹{{ "%.2f"|format(row_sub) }}</td>
-                        <td class="p-2.5 border font-bold text-teal-700">₹{{ "%.2f"|format(row_gst) }}</td>
-                        <td class="p-2.5 border font-bold">₹{{ "%.2f"|format(row_tot) }}</td>
-                        <td class="p-2.5 border text-slate-500">{{ row_ts }}</td>
+                        <td class="py-3 px-3.5 text-slate-800 font-medium">{{ row_items }}</td>
+                        <td class="py-3 px-3.5 text-right font-semibold text-slate-700 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(row_sub) }}</td>
+                        <td class="py-3 px-3.5 text-right font-bold text-teal-700 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(row_gst) }}</td>
+                        <td class="py-3 px-3.5 text-right font-extrabold text-slate-900 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(row_tot) }}</td>
+                        <td class="py-3 px-3.5 text-slate-500 font-mono text-[11px] whitespace-nowrap">{{ row_ts }}</td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="6" class="p-4 text-center text-slate-400">No GST records found.</td></tr>
+                    <tr>
+                        <td colspan="6" class="py-8 px-4 text-center text-slate-400 font-medium">No GST records found.</td>
+                    </tr>
                     {% endfor %}
                 </tbody>
+                {% if bills %}
+                <tfoot>
+                    <tr class="bg-slate-50 border-t-2 border-slate-200 font-extrabold text-slate-900 text-xs">
+                        <td colspan="2" class="py-3 px-3.5 text-left uppercase tracking-wider text-[11px] text-slate-600">
+                            Grand Total ({{ bills|length }} {{ 'Bill' if bills|length == 1 else 'Bills' }})
+                        </td>
+                        <td class="py-3 px-3.5 text-right tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(taxable_total or 0.0) }}</td>
+                        <td class="py-3 px-3.5 text-right text-teal-800 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(gst_total or 0.0) }}</td>
+                        <td class="py-3 px-3.5 text-right text-emerald-700 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(grand_total or 0.0) }}</td>
+                        <td class="py-3 px-3.5"></td>
+                    </tr>
+                </tfoot>
+                {% endif %}
             </table>
         </div>
     </div>
