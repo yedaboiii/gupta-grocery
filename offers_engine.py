@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -147,10 +148,18 @@ def apply_cart_offers(cursor, conn, cart_items):
 
         base_free_name = (off["free_name"] or "Offer Item").strip()
         free_pack = (off["free_pack"] or "").strip()
-        free_label = f"{base_free_name} ({free_pack})" if (free_pack and free_pack.lower() not in base_free_name.lower()) else base_free_name
+        free_label = (
+            f"{base_free_name} ({free_pack})"
+            if (free_pack and free_pack.lower() not in base_free_name.lower())
+            else base_free_name
+        )
         offer_title = (off["title"] or "Special Offer").strip()
 
-        free_qty_formatted = int(total_free_qty) if float(total_free_qty).is_integer() else round(total_free_qty, 3)
+        free_qty_formatted = (
+            int(total_free_qty)
+            if float(total_free_qty).is_integer()
+            else round(total_free_qty, 3)
+        )
 
         result_items.append({
             "product_id": free_id,
@@ -167,3 +176,174 @@ def apply_cart_offers(cursor, conn, cart_items):
         })
 
     return result_items
+
+
+def normalize_cart_payload(raw_cart):
+    """Converts a cart dict or list of item dicts into a normalized list of paid items."""
+    if isinstance(raw_cart, str):
+        try:
+            raw_cart = json.loads(raw_cart)
+        except Exception:
+            return []
+
+    entries = []
+    if isinstance(raw_cart, dict):
+        for key, val in raw_cart.items():
+            if isinstance(val, dict):
+                entry = dict(val)
+                if entry.get("product_id") is None:
+                    entry["product_id"] = key
+                entries.append(entry)
+    elif isinstance(raw_cart, list):
+        for val in raw_cart:
+            if isinstance(val, dict):
+                entries.append(dict(val))
+
+    normalized = []
+    for item in entries:
+        if item.get("is_free_offer"):
+            continue
+        try:
+            pid = int(item.get("product_id"))
+        except (TypeError, ValueError):
+            continue
+        try:
+            qty = float(item.get("qty") or 0)
+        except (TypeError, ValueError):
+            qty = 0.0
+        if qty <= 0:
+            continue
+
+        unit_price = float(item.get("price") or 0.0)
+        mrp_val = float(item.get("mrp") if item.get("mrp") is not None else unit_price)
+        gst_val = float(item.get("gst_rate") if item.get("gst_rate") is not None else (item.get("gst") or 0.0))
+        qty_clean = int(qty) if float(qty).is_integer() else round(qty, 3)
+        line_total = round(unit_price * float(qty_clean), 2)
+
+        normalized.append({
+            "product_id": pid,
+            "name": (item.get("name") or f"Item #{pid}").strip(),
+            "qty": qty_clean,
+            "price": round(unit_price, 2),
+            "mrp": round(mrp_val, 2),
+            "gst_rate": gst_val,
+            "gst": gst_val,
+            "total": line_total,
+            "is_free_offer": False,
+        })
+
+    return normalized
+
+
+def calculate_checkout_items_and_totals(cursor, conn, raw_cart):
+    """
+    Applies active store offers to raw_cart and computes authoritative subtotal,
+    included GST, grand total, and items summary string.
+    """
+    base_items = normalize_cart_payload(raw_cart)
+    final_items = apply_cart_offers(cursor, conn, base_items)
+
+    subtotal = 0.0
+    gst_amount = 0.0
+    summary_parts = []
+
+    for it in final_items:
+        is_free = bool(it.get("is_free_offer"))
+        qty = float(it.get("qty") or 0)
+        price = 0.0 if is_free else float(it.get("price") or 0.0)
+        rate = float(it.get("gst_rate") if it.get("gst_rate") is not None else (it.get("gst") or 0.0))
+
+        line_total = round(price * qty, 2)
+        line_gst = round((line_total * rate) / (100.0 + rate), 2) if (rate > 0 and line_total > 0) else 0.0
+        qty_disp = int(qty) if float(qty).is_integer() else round(qty, 3)
+
+        it["price"] = round(price, 2)
+        it["qty"] = qty_disp
+        it["total"] = line_total
+
+        subtotal += line_total
+        gst_amount += line_gst
+
+        if is_free:
+            summary_parts.append(f"{it['name']} (x{qty_disp} FREE)")
+        else:
+            summary_parts.append(f"{it['name']} (x{qty_disp})")
+
+    subtotal = round(subtotal, 2)
+    gst_amount = round(gst_amount, 2)
+    grand_total = subtotal
+
+    return {
+        "items": final_items,
+        "subtotal": subtotal,
+        "gst_amount": gst_amount,
+        "grand_total": grand_total,
+        "items_summary": ", ".join(summary_parts),
+    }
+
+
+def apply_stock_and_tracks_for_items(
+    cursor,
+    conn,
+    final_items,
+    *,
+    source="Online",
+    reference_id="",
+    record_track_fn=None,
+):
+    """
+    Deducts product stock for both paid and free promotional items and records
+    inventory track entries when a tracker function is provided.
+    """
+    for it in (final_items or []):
+        try:
+            pid = int(it.get("product_id"))
+        except (TypeError, ValueError):
+            continue
+        qty = float(it.get("qty") or 0)
+        if qty <= 0:
+            continue
+
+        deduct_int = max(1, int(round(qty))) if float(qty).is_integer() else qty
+
+        cursor.execute("SELECT name, barcode, category, stock, sku_code, unit, pack_size FROM products WHERE id = ?", (pid,))
+        prod = cursor.fetchone()
+        if not prod:
+            continue
+
+        prev_stock = float(prod[3] or 0)
+        new_stock = max(0.0, prev_stock - float(deduct_int))
+        new_stock_val = int(new_stock) if float(new_stock).is_integer() else round(new_stock, 3)
+
+        cursor.execute("UPDATE products SET stock = ? WHERE id = ?", (new_stock_val, pid))
+
+        if callable(record_track_fn):
+            p_name = prod[0] or it.get("name") or "Product"
+            p_barcode = prod[1] or ""
+            p_category = prod[2] or "Essentials"
+            p_code = prod[4] or f"SG-{pid:04d}"
+            p_unit = prod[5] or "pcs"
+            p_pack = prod[6] or ""
+            disp_unit = (
+                f"{p_pack} ({p_unit})"
+                if (p_pack and p_pack.lower() != p_unit.lower())
+                else p_unit
+            )
+            track_source = f"{source} (Offer Promo)" if it.get("is_free_offer") else source
+            record_track_fn(
+                cursor,
+                conn,
+                product_id=pid,
+                barcode=p_barcode,
+                product_name=p_name,
+                category=p_category,
+                movement_type="SOLD",
+                qty_change=-abs(float(deduct_int)),
+                stock_after=new_stock_val,
+                source=track_source,
+                reference_id=reference_id,
+                item_code=p_code,
+                unit=disp_unit,
+            )
+
+    conn.commit()
