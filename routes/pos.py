@@ -1,6 +1,7 @@
 from datetime import datetime
-from zoneinfo import ZoneInfo
+from functools import wraps
 import sqlite3
+from zoneinfo import ZoneInfo
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 try:
@@ -78,16 +79,30 @@ except ImportError:
 
 pos_bp = Blueprint("pos", __name__)
 pos_cart = []
+DB_PATH = "store_pos.db"
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def get_db_connection(row_factory=False):
+  conn = sqlite3.connect(DB_PATH, timeout=15)
+  if row_factory:
+    conn.row_factory = sqlite3.Row
+  return conn
+
+
+def _current_timestamp():
+  return datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S")
 
 
 # --- ADMIN AUTHENTICATION DECORATOR ---
 def admin_required(f):
-  from functools import wraps
-
   @wraps(f)
   def decorated_function(*args, **kwargs):
     if not session.get("is_admin"):
-      return redirect(url_for("admin.admin_login"))
+      next_target = request.path
+      if request.query_string:
+        next_target = f"{request.path}?{request.query_string.decode('utf-8', errors='ignore')}"
+      return redirect(url_for("admin.admin_login", next=next_target))
     return f(*args, **kwargs)
 
   return decorated_function
@@ -96,7 +111,7 @@ def admin_required(f):
 @pos_bp.route("/pos")
 @admin_required
 def pos_terminal():
-  conn = sqlite3.connect("store_pos.db")
+  conn = get_db_connection()
   cursor = conn.cursor()
   cursor.execute("SELECT * FROM products")
   products = cursor.fetchall()
@@ -111,7 +126,7 @@ def pos_terminal():
     item_gross = item["price"] * item["qty"]
     gst_rate = float(item["gst"])
     taxable_base = item_gross / (1.0 + (gst_rate / 100.0))
-    gst_total += (item_gross - taxable_base)
+    gst_total += item_gross - taxable_base
 
   cgst_total = gst_total / 2
   sgst_total = gst_total / 2
@@ -135,13 +150,12 @@ def add_to_cart():
   product_id = request.form.get("product_id")
   barcode_scan = request.form.get("barcode_scan")
 
-  conn = sqlite3.connect("store_pos.db")
+  conn = get_db_connection()
   cursor = conn.cursor()
 
   if barcode_scan:
     cursor.execute(
-        "SELECT id, name, price, stock, gst_rate FROM products WHERE barcode ="
-        " ?",
+        "SELECT id, name, price, stock, gst_rate FROM products WHERE barcode = ?",
         (barcode_scan.strip(),),
     )
     prod = cursor.fetchone()
@@ -232,8 +246,9 @@ def checkout():
 
   for item in pos_cart:
     item_gross = item["price"] * item["qty"]
-    # Proportionally distribute discount if any
-    item_net_gross = item_gross * (grand_total / gross_subtotal) if gross_subtotal > 0 else 0.0
+    item_net_gross = (
+        item_gross * (grand_total / gross_subtotal) if gross_subtotal > 0 else 0.0
+    )
 
     gst_rate = float(item["gst"])
     taxable_base = item_net_gross / (1.0 + (gst_rate / 100.0))
@@ -248,10 +263,10 @@ def checkout():
         "price": item["price"],
         "qty": item["qty"],
         "gst": gst_rate,
-        "total": item_gross
+        "total": item_gross,
     })
 
-  conn = sqlite3.connect("store_pos.db")
+  conn = get_db_connection()
   cursor = conn.cursor()
   ensure_inventory_track_table(cursor, conn)
 
@@ -285,7 +300,7 @@ def checkout():
   khata_status = "Unpaid" if payment_mode == "Credit" else "Paid"
 
   items_summary = ", ".join(f"{i['name']} (x{i['qty']})" for i in pos_cart)
-  timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+  timestamp = _current_timestamp()
 
   cursor.execute(
       """
@@ -296,10 +311,10 @@ def checkout():
           customer_name,
           customer_phone,
           items_summary,
-          gross_subtotal,      # Amt before tax & disc
-          calculated_discount, # Amount You Saved
-          total_gst_amount,    # GST Amount extracted
-          grand_total,         # Payable Amt
+          gross_subtotal,
+          calculated_discount,
+          total_gst_amount,
+          grand_total,
           payment_mode,
           cash_tendered,
           change_returned,
@@ -382,8 +397,7 @@ def checkout():
 @admin_required
 def view_receipt(bill_id=None):
   try:
-    conn = sqlite3.connect("store_pos.db")
-    conn.row_factory = sqlite3.Row
+    conn = get_db_connection(row_factory=True)
     cursor = conn.cursor()
 
     if bill_id:
@@ -406,7 +420,6 @@ def view_receipt(bill_id=None):
       else:
         raw_items = []
 
-    # Fetch store header & footer settings safely as a dictionary
     cursor.execute("SELECT * FROM store_settings WHERE id = 1")
     s_row = cursor.fetchone()
 
@@ -416,7 +429,7 @@ def view_receipt(bill_id=None):
         "gstin": "27AAAAA0000A1Z5",
         "phone": "9876543210",
         "receipt_header": "Thank you for shopping at Swaraj Grocery!",
-        "receipt_footer": "Goods once sold will be replaced within 3 days."
+        "receipt_footer": "Goods once sold will be replaced within 3 days.",
     }
     if s_row:
       try:
@@ -473,7 +486,7 @@ def view_receipt(bill_id=None):
         safe_float(raw_bill["cash_tendered"]),
         safe_float(raw_bill["change_returned"]),
         raw_bill["khata_status"] or "Paid",
-        raw_bill["timestamp"] or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        raw_bill["timestamp"] or _current_timestamp(),
     ]
 
     items = []
@@ -483,7 +496,7 @@ def view_receipt(bill_id=None):
           safe_float(r_item["price"]),
           int(r_item["qty"] or 1),
           safe_float(r_item["gst_rate"]),
-          safe_float(r_item["total"])
+          safe_float(r_item["total"]),
       ])
 
     return render_template("receipt.html", bill=bill, items=items, settings=settings)
@@ -497,7 +510,7 @@ def view_receipt(bill_id=None):
 @pos_bp.route("/settings", methods=["GET", "POST"])
 @admin_required
 def bill_settings():
-  conn = sqlite3.connect("store_pos.db")
+  conn = get_db_connection(row_factory=True)
   cursor = conn.cursor()
 
   if request.method == "POST":
@@ -508,11 +521,25 @@ def bill_settings():
     footer_note = request.form.get("footer_note")
     return_policy = request.form.get("return_policy")
 
-    cursor.execute("""
-            UPDATE store_settings 
-            SET store_name = ?, address = ?, gstin = ?, phone = ?, footer_note = ?, return_policy = ?
-            WHERE id = 1
-        """, (store_name, address, gstin, phone, footer_note, return_policy))
+    cursor.execute("SELECT id FROM store_settings WHERE id = 1")
+    if cursor.fetchone():
+      cursor.execute(
+          """
+          UPDATE store_settings
+          SET store_name = ?, address = ?, gstin = ?, phone = ?, footer_note = ?, return_policy = ?
+          WHERE id = 1
+          """,
+          (store_name, address, gstin, phone, footer_note, return_policy),
+      )
+    else:
+      cursor.execute(
+          """
+          INSERT INTO store_settings
+              (id, store_name, address, gstin, phone, footer_note, return_policy)
+          VALUES (1, ?, ?, ?, ?, ?, ?)
+          """,
+          (store_name, address, gstin, phone, footer_note, return_policy),
+      )
     conn.commit()
     flash("✅ Bill header & footer settings updated successfully!")
 
