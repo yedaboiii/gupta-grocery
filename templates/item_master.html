@@ -6,12 +6,12 @@
     <title>Swaraj Grocery - Item Master</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
+<body class="bg-slate-100 font-sans p-3 md:p-5 text-slate-900">
     {{ admin_navbar | safe }}
 
     {% with messages = get_flashed_messages() %}
     {% if messages %}
-    <div class="max-w-7xl mx-auto mb-4 space-y-2">
+    <div class="max-w-[96rem] mx-auto mb-4 space-y-2">
         {% for msg in messages %}
         <div class="bg-emerald-600 text-white px-4 py-3 rounded-2xl text-xs font-bold shadow-md flex justify-between items-center">
             <span>{{ msg }}</span>
@@ -22,9 +22,9 @@
     {% endif %}
     {% endwith %}
 
-    <div class="max-w-7xl mx-auto bg-white p-6 rounded-2xl shadow-md border border-slate-200 space-y-6">
+    <div class="max-w-[96rem] mx-auto bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200 space-y-5">
         <!-- Header & Actions -->
-        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center border-b border-slate-200 pb-5 gap-4">
+        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center border-b border-slate-200 pb-4 gap-4">
             <div>
                 <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">🗂️ Item Master (Central SKU Catalog)</h1>
                 <p class="text-xs text-slate-500 mt-1">Manage SKUs, kg weight variants (e.g., Toor Dal 1kg → 500g, 250g, 2kg, 5kg), cost & +₹ markup, GST/HSN, expiry dates, barcode sticker printing, and online store visibility.</p>
@@ -53,37 +53,37 @@
             {% endif %}
         {% endfor %}
 
-        <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
-            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Total Master SKUs</span>
-                <span class="text-2xl font-black text-slate-900 mt-1 block">{{ items|length }}</span>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Master SKUs</span>
+                <span class="text-xl font-black text-slate-900 mt-1 block tabular-nums">{{ items|length }}</span>
             </div>
-            <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">Active Items</span>
-                <span class="text-2xl font-black text-emerald-900 mt-1 block">{{ active_count }}</span>
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">Active Items</span>
+                <span class="text-xl font-black text-emerald-900 mt-1 block tabular-nums">{{ active_count }}</span>
             </div>
-            <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-800 block">Online Store Enabled</span>
-                <span class="text-2xl font-black text-blue-900 mt-1 block">{{ online_count }}</span>
+            <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-3.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-800 block">Online Store Enabled</span>
+                <span class="text-xl font-black text-blue-900 mt-1 block tabular-nums">{{ online_count }}</span>
             </div>
-            <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 block">🔥 Best Deals</span>
-                <span class="text-2xl font-black text-amber-900 mt-1 block">{{ deal_count }}</span>
+            <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">🔥 Best Deals</span>
+                <span class="text-xl font-black text-amber-900 mt-1 block tabular-nums">{{ deal_count }}</span>
             </div>
-            <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-4">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-800 block">Below Reorder Level</span>
-                <span class="text-2xl font-black text-rose-900 mt-1 block">{{ low_count|length }}</span>
+            <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-3.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-rose-800 block">Below Reorder Level</span>
+                <span class="text-xl font-black text-rose-900 mt-1 block tabular-nums">{{ low_count|length }}</span>
             </div>
-            <div class="bg-teal-50/80 border border-teal-200 rounded-2xl p-4">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-teal-800 block">Earned Unit Profit</span>
-                <span class="text-2xl font-black text-teal-900 mt-1 block">₹{{ "%.2f"|format(total_realized_profit | default(0.0)) }}</span>
+            <div class="bg-teal-50/80 border border-teal-200 rounded-2xl p-3.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-teal-800 block">Earned Unit Profit</span>
+                <span class="text-xl font-black text-teal-900 mt-1 block tabular-nums">₹{{ "%.2f"|format(total_realized_profit | default(0.0)) }}</span>
             </div>
         </div>
 
         <!-- Search & Filter Controls -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
             <div class="md:col-span-2">
-                <input type="text" id="master-search" onkeyup="filterMasterTable()" placeholder="🔍 Search SKU, Barcode, Item Name, Brand, Pack, Supplier, HSN, Expiry..." class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs outline-none focus:border-emerald-500">
+                <input type="text" id="master-search" onkeyup="filterMasterTable()" placeholder="🔍 Search SKU, Barcode, Item Name, Brand, Pack, Supplier, HSN, Expiry..." class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs outline-none focus:border-emerald-500">
             </div>
             <div>
                 <select id="filter-category" onchange="filterMasterTable()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
@@ -111,21 +111,21 @@
         <!-- Item Master Table -->
         <div class="border border-slate-200 rounded-2xl overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
+                <table class="w-full text-left text-[11px] border-collapse">
                     <thead>
-                        <tr class="bg-slate-900 text-slate-200 text-[11px] uppercase tracking-wider">
-                            <th class="py-3 px-3.5 font-bold">SKU / Barcode</th>
-                            <th class="py-3 px-3.5 font-bold">Item, Pack & Supplier</th>
-                            <th class="py-3 px-3.5 font-bold">Category / Unit</th>
-                            <th class="py-3 px-3.5 font-bold text-center">Expiry (EXP)</th>
-                            <th class="py-3 px-3.5 font-bold text-right">MRP / Sell</th>
-                            <th class="py-3 px-3.5 font-bold text-right">Cost & +₹ Profit/Unit</th>
-                            <th class="py-3 px-3.5 font-bold text-right">Sold / Earned</th>
-                            <th class="py-3 px-3.5 font-bold text-center">GST / HSN</th>
-                            <th class="py-3 px-3.5 font-bold text-center">Stock / Min</th>
-                            <th class="py-3 px-3.5 font-bold text-center">Deal / Channel</th>
-                            <th class="py-3 px-3.5 font-bold text-center">Status</th>
-                            <th class="py-3 px-3.5 font-bold text-center">Actions</th>
+                        <tr class="bg-slate-900 text-slate-200 text-[10px] uppercase tracking-wider">
+                            <th class="py-2.5 px-2.5 font-bold">SKU / Barcode</th>
+                            <th class="py-2.5 px-2.5 font-bold">Item, Pack &amp; Supplier</th>
+                            <th class="py-2.5 px-2.5 font-bold">Category / Unit</th>
+                            <th class="py-2.5 px-2.5 font-bold text-center">Expiry (EXP)</th>
+                            <th class="py-2.5 px-2.5 font-bold text-right">MRP / Sell</th>
+                            <th class="py-2.5 px-2.5 font-bold text-right">Cost &amp; +₹ Profit</th>
+                            <th class="py-2.5 px-2.5 font-bold text-right">Sold / Earned</th>
+                            <th class="py-2.5 px-2.5 font-bold text-center">GST / HSN</th>
+                            <th class="py-2.5 px-2.5 font-bold text-center">Stock / Min</th>
+                            <th class="py-2.5 px-2.5 font-bold text-center">Deal / Channel</th>
+                            <th class="py-2.5 px-2.5 font-bold text-center">Status</th>
+                            <th class="py-2.5 px-2.5 font-bold text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="master-tbody" class="divide-y divide-slate-100 bg-white">
@@ -139,59 +139,56 @@
                             data-online="{{ item.is_online }}"
                             data-deal="{{ item.is_best_deal | default(0) }}"
                             data-active="{{ item.is_active }}">
-                            <td class="py-3 px-3.5 whitespace-nowrap">
+                            <td class="py-2.5 px-2.5 whitespace-nowrap">
                                 <span class="font-mono font-extrabold text-emerald-700 block">{{ item.sku_code }}</span>
-                                <span class="font-mono text-[11px] text-slate-500">{{ item.barcode or 'No Barcode' }}</span>
+                                <span class="font-mono text-[10px] text-slate-500">{{ item.barcode or 'No Barcode' }}</span>
                             </td>
-                            <td class="py-3 px-3.5 min-w-[205px]">
-                                <div class="flex items-center gap-2.5">
+                            <td class="py-2.5 px-2.5 max-w-[230px]">
+                                <div class="flex items-center gap-2">
                                     {% if item.image_url %}
-                                    <img src="{{ item.image_url }}" alt="{{ item.name }}" class="w-9 h-9 rounded-lg object-contain border border-slate-200 bg-slate-50 p-0.5 shrink-0">
+                                    <img src="{{ item.image_url }}" alt="{{ item.name }}" class="w-8 h-8 rounded-lg object-contain border border-slate-200 bg-slate-50 p-0.5 shrink-0">
                                     {% else %}
-                                    <div class="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-sm shrink-0">📦</div>
+                                    <div class="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-xs shrink-0">📦</div>
                                     {% endif %}
-                                    <div>
-                                        <div class="font-bold text-slate-900">
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-slate-900 truncate">
                                             {{ item.name }}
                                             {% if item.pack_size %}
-                                            <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold">{{ item.pack_size }}</span>
+                                            <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-extrabold">{{ item.pack_size }}</span>
                                             {% endif %}
                                             {% if item.is_best_deal == 1 %}
-                                            <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold">🔥 Deal</span>
-                                            {% endif %}
-                                            {% if item.base_product_id %}
-                                            <span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-extrabold">{{ item.weight_kg }}kg linked</span>
+                                            <span class="ml-1 px-1 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold">🔥 Deal</span>
                                             {% endif %}
                                         </div>
-                                        <div class="text-[11px] text-slate-500">{{ item.brand or 'Generic' }} • {{ item.rack_location }}</div>
+                                        <div class="text-[10px] text-slate-500 truncate">{{ item.brand or 'Generic' }} • {{ item.rack_location }}</div>
                                         {% if item.supplier_name %}
-                                        <div class="text-[10px] text-indigo-700 font-semibold mt-0.5">🚚 {{ item.supplier_name }}</div>
+                                        <div class="text-[10px] text-indigo-700 font-semibold truncate">🚚 {{ item.supplier_name }}</div>
                                         {% endif %}
                                     </div>
                                 </div>
                             </td>
-                            <td class="py-3 px-3.5 whitespace-nowrap">
-                                <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-semibold text-[11px] block w-fit">{{ item.category }}</span>
-                                <span class="text-[11px] text-slate-500 mt-0.5 block">Unit: <strong>{{ item.unit }}</strong></span>
+                            <td class="py-2.5 px-2.5 whitespace-nowrap">
+                                <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-semibold text-[10px] block w-fit">{{ item.category }}</span>
+                                <span class="text-[10px] text-slate-500 mt-0.5 block">Unit: <strong>{{ item.unit }}</strong></span>
                             </td>
-                            <td class="py-3 px-3.5 text-center whitespace-nowrap">
-                                <span class="font-mono font-bold text-slate-800 bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-md text-[11px] inline-block">
+                            <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
+                                <span class="font-mono font-bold text-amber-900 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md text-[10px] inline-block tabular-nums">
                                     {{ item.expiry_date or '--' }}
                                 </span>
-                                <span class="text-[10px] text-slate-400 block mt-0.5">{{ item.batch_no or 'GENERAL' }}</span>
+                                <span class="text-[9px] text-slate-400 block mt-0.5 truncate max-w-[90px] mx-auto">{{ item.batch_no or 'GENERAL' }}</span>
                             </td>
-                            <td class="py-3 px-3.5 text-right whitespace-nowrap">
-                                <span class="text-[11px] text-slate-400 line-through block">MRP ₹{{ "%.2f"|format(item.mrp) }}</span>
-                                <span class="font-black text-emerald-700 text-sm">₹{{ "%.2f"|format(item.price) }}</span>
+                            <td class="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
+                                <span class="text-[10px] text-slate-400 line-through block">MRP ₹{{ "%.2f"|format(item.mrp) }}</span>
+                                <span class="font-black text-emerald-700 text-xs">₹{{ "%.2f"|format(item.price) }}</span>
                             </td>
-                            <td class="py-3 px-3.5 text-right whitespace-nowrap">
+                            <td class="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
                                 {% if item.cost_price > 0 %}
-                                <span class="text-slate-700 font-semibold block">Cost ₹{{ "%.2f"|format(item.cost_price) }}</span>
-                                <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-extrabold {% if u_profit > 0 %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-700{% endif %}">
+                                <span class="text-slate-700 font-semibold block text-[10px]">Cost ₹{{ "%.2f"|format(item.cost_price) }}</span>
+                                <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold {% if u_profit > 0 %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-700{% endif %}">
                                     {% if u_profit >= 0 %}+₹{{ "%.2f"|format(u_profit) }}{% else %}-₹{{ "%.2f"|format(u_profit|abs) }}{% endif %} ({{ item.margin_pct }}%)
                                 </span>
                                 {% else %}
-                                <span class="text-slate-400 font-medium block">Cost ₹0.00</span>
+                                <span class="text-slate-400 font-medium block text-[10px]">Cost ₹0.00</span>
                                 <button type="button"
                                         data-item-id="{{ item.id }}"
                                         data-sku="{{ item.sku_code }}"
@@ -219,44 +216,44 @@
                                         data-base-id="{{ item.base_product_id or '' }}"
                                         data-weight-kg="{{ item.weight_kg or 1.0 }}"
                                         onclick="openEditFromBtn(this)"
-                                        class="text-[10px] font-bold text-amber-600 hover:underline">+ Set cost & markup</button>
+                                        class="text-[10px] font-bold text-amber-600 hover:underline">+ Set cost &amp; markup</button>
                                 {% endif %}
                             </td>
-                            <td class="py-3 px-3.5 text-right whitespace-nowrap">
-                                <span class="text-slate-700 font-bold block">{{ u_sold }} sold</span>
-                                <span class="text-[11px] font-extrabold {% if e_profit > 0 %}text-teal-700{% else %}text-slate-400{% endif %}">
+                            <td class="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
+                                <span class="text-slate-700 font-bold block text-[10px]">{{ u_sold }} sold</span>
+                                <span class="text-[10px] font-extrabold {% if e_profit > 0 %}text-teal-700{% else %}text-slate-400{% endif %}">
                                     ₹{{ "%.2f"|format(e_profit) }}
                                 </span>
                             </td>
-                            <td class="py-3 px-3.5 text-center whitespace-nowrap">
+                            <td class="py-2.5 px-2.5 text-center whitespace-nowrap tabular-nums">
                                 <span class="font-bold text-slate-800 block">{{ item.gst_rate }}%</span>
                                 <span class="font-mono text-[10px] text-slate-500">{{ item.hsn_code or '—' }}</span>
                             </td>
-                            <td class="py-3 px-3.5 text-center whitespace-nowrap">
-                                <span class="px-2 py-0.5 rounded-full font-extrabold text-[11px] {% if item.stock <= item.reorder_level %}bg-rose-100 text-rose-700{% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                            <td class="py-2.5 px-2.5 text-center whitespace-nowrap tabular-nums">
+                                <span class="px-2 py-0.5 rounded-full font-extrabold text-[10px] {% if item.stock <= item.reorder_level %}bg-rose-100 text-rose-700{% else %}bg-emerald-100 text-emerald-800{% endif %}">
                                     {{ item.stock }}
                                 </span>
-                                <span class="text-[10px] text-slate-500 block mt-0.5">Min: {{ item.reorder_level }}</span>
+                                <span class="text-[9px] text-slate-500 block mt-0.5">Min: {{ item.reorder_level }}</span>
                             </td>
-                            <td class="py-3 px-3.5 text-center whitespace-nowrap space-y-1">
-                                <a href="/item_master/toggle/{{ item.id }}/is_best_deal" title="Click to toggle Best Deal in Online App" class="block px-2.5 py-0.5 rounded-lg font-bold text-[10px] transition {% if item.is_best_deal == 1 %}bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200{% else %}bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100{% endif %}">
+                            <td class="py-2.5 px-2.5 text-center whitespace-nowrap space-y-1">
+                                <a href="/item_master/toggle/{{ item.id }}/is_best_deal" title="Click to toggle Best Deal in Online App" class="block px-2 py-0.5 rounded-lg font-bold text-[9px] transition {% if item.is_best_deal == 1 %}bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200{% else %}bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100{% endif %}">
                                     {% if item.is_best_deal == 1 %}🔥 Best Deal{% else %}Standard Deal{% endif %}
                                 </a>
-                                <a href="/item_master/toggle/{{ item.id }}/is_online" title="Click to toggle Online visibility" class="block px-2.5 py-0.5 rounded-lg font-bold text-[10px] transition {% if item.is_online == 1 %}bg-blue-100 text-blue-800 hover:bg-blue-200{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">
+                                <a href="/item_master/toggle/{{ item.id }}/is_online" title="Click to toggle Online visibility" class="block px-2 py-0.5 rounded-lg font-bold text-[9px] transition {% if item.is_online == 1 %}bg-blue-100 text-blue-800 hover:bg-blue-200{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">
                                     {% if item.is_online == 1 %}🌐 Online + POS{% else %}🏪 POS Only{% endif %}
                                 </a>
                             </td>
-                            <td class="py-3 px-3.5 text-center whitespace-nowrap">
-                                <a href="/item_master/toggle/{{ item.id }}/is_active" title="Click to toggle Active/Inactive" class="inline-block px-2.5 py-1 rounded-full font-bold text-[10px] transition {% if item.is_active == 1 %}bg-emerald-600 text-white hover:bg-emerald-700{% else %}bg-rose-100 text-rose-700 hover:bg-rose-200{% endif %}">
+                            <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
+                                <a href="/item_master/toggle/{{ item.id }}/is_active" title="Click to toggle Active/Inactive" class="inline-block px-2 py-1 rounded-full font-bold text-[9px] transition {% if item.is_active == 1 %}bg-emerald-600 text-white hover:bg-emerald-700{% else %}bg-rose-100 text-rose-700 hover:bg-rose-200{% endif %}">
                                     {% if item.is_active == 1 %}Active{% else %}Inactive{% endif %}
                                 </a>
                             </td>
-                            <td class="py-3 px-3.5 text-center whitespace-nowrap">
+                            <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1">
                                     <a href="{{ url_for('admin.print_item_barcode', prod_id=item.id) }}"
                                        target="_blank"
                                        title="Print 50x25mm Barcode Sticker"
-                                       class="bg-slate-800 hover:bg-slate-900 text-white px-2 py-1.5 rounded-lg font-bold text-[11px] transition inline-flex items-center gap-1">
+                                       class="bg-slate-800 hover:bg-slate-900 text-white px-2 py-1 rounded-lg font-bold text-[10px] transition inline-flex items-center gap-1 whitespace-nowrap">
                                         <span>🏷️</span>
                                         <span>Print</span>
                                     </a>
@@ -288,8 +285,8 @@
                                             data-weight-kg="{{ item.weight_kg or 1.0 }}"
                                             onclick="openVariantFromBtn(this)"
                                             title="Add another pack size variant (e.g. 500g, 250g, 2kg, 5kg)"
-                                            class="bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 px-2 py-1.5 rounded-lg font-bold text-[11px] transition">
-                                        ➕ Variant
+                                            class="bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 px-1.5 py-1 rounded-lg font-bold text-[10px] transition whitespace-nowrap">
+                                        + Var
                                     </button>
                                     <button type="button"
                                             data-item-id="{{ item.id }}"
@@ -318,13 +315,13 @@
                                             data-base-id="{{ item.base_product_id or '' }}"
                                             data-weight-kg="{{ item.weight_kg or 1.0 }}"
                                             onclick="openEditFromBtn(this)"
-                                            class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-lg font-bold text-[11px] transition">
+                                            class="bg-amber-500 hover:bg-amber-600 text-white px-2 py-1 rounded-lg font-bold text-[10px] transition whitespace-nowrap">
                                         ✏️ Edit
                                     </button>
                                     <form action="/item_master" method="POST" onsubmit="return confirm('Delete {{ item.name }} from Item Master?');" class="inline">
                                         <input type="hidden" name="action" value="delete">
                                         <input type="hidden" name="prod_id" value="{{ item.id }}">
-                                        <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 px-2 py-1.5 rounded-lg font-bold text-[11px] transition">
+                                        <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 px-1.5 py-1 rounded-lg font-bold text-[10px] transition whitespace-nowrap">
                                             🗑️
                                         </button>
                                     </form>
@@ -411,7 +408,7 @@
                 <!-- Cost + Rupee Profit Markup Calculator Box -->
                 <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="font-extrabold text-emerald-900">💰 Cost & +₹ Profit Markup Calculator</span>
+                        <span class="font-extrabold text-emerald-900">💰 Cost &amp; +₹ Profit Markup Calculator</span>
                         <div class="flex items-center gap-1.5">
                             <span class="text-[11px] text-emerald-800 font-semibold">Quick Add Profit:</span>
                             <button type="button" onclick="applyRupeeMarkup(2)" class="px-2 py-1 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-600 hover:text-white font-bold text-[11px] transition">+₹2</button>
@@ -543,7 +540,7 @@
                 <input type="file" name="csv_file" accept=".csv" required class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50">
                 <div class="flex justify-end gap-2">
                     <button type="button" onclick="document.getElementById('csv-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancel</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">Upload & Sync</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">Upload &amp; Sync</button>
                 </div>
             </form>
         </div>
