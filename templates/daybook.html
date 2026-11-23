@@ -13,19 +13,19 @@
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
             <div class="bg-green-50 p-3.5 rounded-xl border border-green-200">
                 <p class="text-[10px] text-green-600 font-bold">TOTAL REVENUE</p>
-                <p class="text-lg font-bold text-green-800">₹{{ "%.2f"|format(total_revenue) }}</p>
+                <p class="text-lg font-bold text-green-800">₹{{ "%.2f"|format(total_revenue or 0.0) }}</p>
             </div>
             <div class="bg-blue-50 p-3.5 rounded-xl border border-blue-200">
                 <p class="text-[10px] text-blue-600 font-bold">💵 CASH SALES</p>
-                <p class="text-lg font-bold text-blue-800">₹{{ "%.2f"|format(totals_by_mode.get('Cash', 0.0)) }}</p>
+                <p class="text-lg font-bold text-blue-800">₹{{ "%.2f"|format((totals_by_mode or {}).get('Cash', 0.0) or 0.0) }}</p>
             </div>
             <div class="bg-indigo-50 p-3.5 rounded-xl border border-indigo-200">
                 <p class="text-[10px] text-indigo-600 font-bold">📱 UPI SALES</p>
-                <p class="text-lg font-bold text-indigo-800">₹{{ "%.2f"|format(totals_by_mode.get('UPI', 0.0) + totals_by_mode.get('Online UPI', 0.0)) }}</p>
+                <p class="text-lg font-bold text-indigo-800">₹{{ "%.2f"|format(((totals_by_mode or {}).get('UPI', 0.0) or 0.0) + ((totals_by_mode or {}).get('Online UPI', 0.0) or 0.0)) }}</p>
             </div>
             <div class="bg-rose-50 p-3.5 rounded-xl border border-rose-200">
                 <p class="text-[10px] text-rose-600 font-bold">💸 TOTAL EXPENSES</p>
-                <p class="text-lg font-bold text-rose-800">₹{{ "%.2f"|format(total_expenses) }}</p>
+                <p class="text-lg font-bold text-rose-800">₹{{ "%.2f"|format(total_expenses or 0.0) }}</p>
             </div>
         </div>
         <div class="overflow-x-auto">
@@ -42,13 +42,27 @@
                 </thead>
                 <tbody>
                     {% for b in bills %}
-                    <tr>
-                        <td class="p-2.5 border font-semibold">#{{ b[0] }}</td>
-                        <td class="p-2.5 border">{{ b[1] }}</td>
-                        <td class="p-2.5 border font-bold">{{ b[4] }}</td>
-                        <td class="p-2.5 border"><span class="px-2 py-0.5 rounded font-bold {% if b[5] == 'Paid' %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">{{ b[5] }}</span></td>
-                        <td class="p-2.5 border font-bold">₹{{ "%.2f"|format(b[3]) }}</td>
-                        <td class="p-2.5 border text-slate-500">{{ b[6] }}</td>
+                    {% set row_bill_no = b.bill_no if b is mapping else (b[1] if b|length > 1 else b[0]) %}
+                    {% set row_cust = b.customer_name if b is mapping else b[2] %}
+                    {% set row_mode = b.payment_mode if b is mapping else b[4] %}
+                    {% set row_status = b.khata_status if b is mapping else b[5] %}
+                    {% set row_amt = (b.total_amount if b is mapping else b[3]) or 0.0 %}
+                    {% set row_ts = b.timestamp if b is mapping else b[6] %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5 border font-mono font-bold text-purple-700">
+                            <a href="{{ url_for('pos.view_receipt', bill_ref=row_bill_no) }}" class="hover:underline">
+                                {{ row_bill_no }}
+                            </a>
+                        </td>
+                        <td class="p-2.5 border">{{ row_cust }}</td>
+                        <td class="p-2.5 border font-bold">{{ row_mode }}</td>
+                        <td class="p-2.5 border">
+                            <span class="px-2 py-0.5 rounded font-bold {% if row_status == 'Paid' %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                {{ row_status }}
+                            </span>
+                        </td>
+                        <td class="p-2.5 border font-bold">₹{{ "%.2f"|format(row_amt) }}</td>
+                        <td class="p-2.5 border text-slate-500">{{ row_ts }}</td>
                     </tr>
                     {% else %}
                     <tr><td colspan="6" class="p-4 text-center text-slate-400">No bills generated yet.</td></tr>
