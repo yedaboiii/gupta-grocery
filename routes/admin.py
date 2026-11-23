@@ -1119,9 +1119,10 @@ def inventory():
 @admin_required
 def product_images():
     try:
-        conn = sqlite3.connect("store_pos.db")
+        conn = sqlite3.connect("store_pos.db", timeout=15)
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
+        _ensure_item_master_columns(cursor, conn)
 
         if request.method == "POST":
             prod_id = request.form.get("prod_id")
@@ -1134,7 +1135,7 @@ def product_images():
             conn.close()
             return redirect(url_for("admin.product_images"))
 
-        cursor.execute("SELECT id, barcode, name, category, image_url FROM products")
+        cursor.execute("SELECT id, barcode, name, category, image_url FROM products ORDER BY id DESC")
         products = cursor.fetchall()
         conn.close()
 
