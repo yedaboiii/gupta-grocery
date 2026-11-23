@@ -938,6 +938,64 @@ def item_master():
     )
 
 
+@admin_bp.route("/item_master/print_barcode/<int:prod_id>")
+@admin_required
+def print_item_barcode(prod_id):
+    conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    _ensure_item_master_columns(cursor, conn)
+
+    cursor.execute("SELECT * FROM products WHERE id = ?", (prod_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        flash("❌ Product not found.")
+        return redirect(url_for("admin.item_master"))
+
+    item = dict(row)
+
+    barcode_val = (item.get("barcode") or "").strip()
+    if not barcode_val:
+        barcode_val = f"{101000 + int(prod_id)}"
+        cursor.execute("UPDATE products SET barcode = ? WHERE id = ?", (barcode_val, prod_id))
+        conn.commit()
+
+    store_title = "Swaraj Grocery"
+    try:
+        cursor.execute("SELECT value FROM store_settings WHERE key = 'store_name'")
+        s_row = cursor.fetchone()
+        if s_row and s_row[0]:
+            store_title = s_row[0].strip().title()
+    except sqlite3.OperationalError:
+        pass
+
+    conn.close()
+
+    copies = max(1, min(200, int(request.args.get("copies") or 1)))
+    pack_display = (item.get("pack_size") or item.get("unit") or "1 pcs").strip()
+    expiry_display = (item.get("expiry_date") or "--").strip() or "--"
+
+    label_data = {
+        "id": item["id"],
+        "store_name": store_title,
+        "name": (item.get("name") or "Product").strip(),
+        "nwt": pack_display,
+        "mrp": float(item.get("mrp") or item.get("price") or 0.0),
+        "sp": float(item.get("price") or 0.0),
+        "exp": expiry_display,
+        "barcode": barcode_val,
+        "sku_code": (item.get("sku_code") or f"SG-{prod_id:04d}").strip(),
+    }
+
+    return render_template(
+        "print_barcode.html",
+        item=label_data,
+        copies=copies,
+        admin_navbar=ADMIN_NAVBAR_SNIPPET,
+    )
+
+
 @admin_bp.route("/item_master/toggle/<int:prod_id>/<string:field>")
 @admin_required
 def toggle_item_master_flag(prod_id, field):
