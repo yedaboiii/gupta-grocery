@@ -6,68 +6,116 @@
     <title>Day Book & Sales Report - Swaraj Grocery</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-100 font-sans p-4 md:p-6">
+<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-800">
     {{ admin_navbar | safe }}
-    <div class="max-w-6xl mx-auto bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200">
-        <h1 class="text-xl font-bold text-purple-700 mb-4">📊 Counter Day Book & Financial Audit</h1>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            <div class="bg-green-50 p-3.5 rounded-xl border border-green-200">
-                <p class="text-[10px] text-green-600 font-bold">TOTAL REVENUE</p>
-                <p class="text-lg font-bold text-green-800">₹{{ "%.2f"|format(total_revenue or 0.0) }}</p>
+
+    {% set rev = (total_revenue or 0.0)|float %}
+    {% set exp = (total_expenses or 0.0)|float %}
+    {% set net_cashflow = rev - exp %}
+
+    <div class="max-w-6xl mx-auto bg-white p-5 md:p-7 rounded-2xl shadow-md border border-slate-200">
+        <!-- Header Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-6 border-b border-slate-200">
+            <div>
+                <h1 class="text-xl md:text-2xl font-extrabold text-purple-800 tracking-tight">📊 Counter Day Book &amp; Financial Audit</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Structured payment-mode &amp; invoice ledger • Swaraj Grocery (Katol Store)</p>
             </div>
-            <div class="bg-blue-50 p-3.5 rounded-xl border border-blue-200">
-                <p class="text-[10px] text-blue-600 font-bold">💵 CASH SALES</p>
-                <p class="text-lg font-bold text-blue-800">₹{{ "%.2f"|format((totals_by_mode or {}).get('Cash', 0.0) or 0.0) }}</p>
-            </div>
-            <div class="bg-indigo-50 p-3.5 rounded-xl border border-indigo-200">
-                <p class="text-[10px] text-indigo-600 font-bold">📱 UPI SALES</p>
-                <p class="text-lg font-bold text-indigo-800">₹{{ "%.2f"|format(((totals_by_mode or {}).get('UPI', 0.0) or 0.0) + ((totals_by_mode or {}).get('Online UPI', 0.0) or 0.0)) }}</p>
-            </div>
-            <div class="bg-rose-50 p-3.5 rounded-xl border border-rose-200">
-                <p class="text-[10px] text-rose-600 font-bold">💸 TOTAL EXPENSES</p>
-                <p class="text-lg font-bold text-rose-800">₹{{ "%.2f"|format(total_expenses or 0.0) }}</p>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-800 border border-purple-200 font-mono">
+                    FY 2026–27
+                </span>
+                <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 tabular-nums">
+                    {{ (bills or [])|length }} Bills
+                </span>
+                <span class="px-3 py-1.5 rounded-xl border tabular-nums {% if net_cashflow >= 0 %}bg-emerald-50 text-emerald-800 border-emerald-200{% else %}bg-rose-50 text-rose-800 border-rose-200{% endif %}">
+                    Net: ₹{{ "%.2f"|format(net_cashflow) }}
+                </span>
             </div>
         </div>
-        <div class="overflow-x-auto">
-            <table class="w-full border-collapse border border-slate-200 text-xs">
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-green-50/80 p-4 rounded-xl border border-green-200">
+                <p class="text-[11px] text-green-700 font-extrabold uppercase tracking-wider">Total Revenue</p>
+                <p class="text-xl font-black text-green-900 mt-1 tabular-nums">₹{{ "%.2f"|format(rev) }}</p>
+            </div>
+            <div class="bg-blue-50/80 p-4 rounded-xl border border-blue-200">
+                <p class="text-[11px] text-blue-700 font-extrabold uppercase tracking-wider">💵 Cash Sales</p>
+                <p class="text-xl font-black text-blue-900 mt-1 tabular-nums">₹{{ "%.2f"|format((totals_by_mode or {}).get('Cash', 0.0) or 0.0) }}</p>
+            </div>
+            <div class="bg-indigo-50/80 p-4 rounded-xl border border-indigo-200">
+                <p class="text-[11px] text-indigo-700 font-extrabold uppercase tracking-wider">📱 UPI Sales</p>
+                <p class="text-xl font-black text-indigo-900 mt-1 tabular-nums">₹{{ "%.2f"|format(((totals_by_mode or {}).get('UPI', 0.0) or 0.0) + ((totals_by_mode or {}).get('Online UPI', 0.0) or 0.0)) }}</p>
+            </div>
+            <div class="bg-rose-50/80 p-4 rounded-xl border border-rose-200">
+                <p class="text-[11px] text-rose-700 font-extrabold uppercase tracking-wider">💸 Total Expenses</p>
+                <p class="text-xl font-black text-rose-900 mt-1 tabular-nums">₹{{ "%.2f"|format(exp) }}</p>
+            </div>
+        </div>
+
+        <!-- Structured Ledger Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full border-collapse text-xs">
                 <thead>
-                    <tr class="bg-slate-200 text-left">
-                        <th class="p-2.5 border">Bill ID</th>
-                        <th class="p-2.5 border">Customer</th>
-                        <th class="p-2.5 border">Mode</th>
-                        <th class="p-2.5 border">Status</th>
-                        <th class="p-2.5 border">Amount</th>
-                        <th class="p-2.5 border">Timestamp</th>
+                    <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                        <th class="py-3 px-3.5 text-left font-bold">Bill ID (16-Digit)</th>
+                        <th class="py-3 px-3.5 text-left font-bold">Customer</th>
+                        <th class="py-3 px-3.5 text-left font-bold">Mode</th>
+                        <th class="py-3 px-3.5 text-center font-bold">Status</th>
+                        <th class="py-3 px-3.5 text-right font-bold">Amount</th>
+                        <th class="py-3 px-3.5 text-left font-bold">Timestamp</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-slate-100">
                     {% for b in bills %}
-                    {% set row_bill_no = b.bill_no if b is mapping else (b[1] if b|length > 1 else b[0]) %}
-                    {% set row_cust = b.customer_name if b is mapping else b[2] %}
-                    {% set row_mode = b.payment_mode if b is mapping else b[4] %}
-                    {% set row_status = b.khata_status if b is mapping else b[5] %}
+                    {% set row_bill_no = (b.bill_no if b is mapping else (b[1] if b|length > 1 else b[0]))|string %}
+                    {% set row_fy = ('FY ' ~ row_bill_no[:2] ~ '-' ~ row_bill_no[2:4]) if row_bill_no|length == 16 and row_bill_no.isdigit() else '' %}
+                    {% set row_cust = (b.customer_name if b is mapping else b[2]) or 'Walking Customer' %}
+                    {% set row_mode = (b.payment_mode if b is mapping else b[4]) or 'Cash' %}
+                    {% set row_status = (b.khata_status if b is mapping else b[5]) or 'Paid' %}
                     {% set row_amt = (b.total_amount if b is mapping else b[3]) or 0.0 %}
-                    {% set row_ts = b.timestamp if b is mapping else b[6] %}
-                    <tr class="hover:bg-slate-50">
-                        <td class="p-2.5 border font-mono font-bold text-purple-700">
-                            <a href="{{ url_for('pos.view_receipt', bill_ref=row_bill_no) }}" class="hover:underline">
-                                {{ row_bill_no }}
-                            </a>
+                    {% set row_ts = (b.timestamp if b is mapping else b[6]) or '' %}
+                    <tr class="hover:bg-purple-50/40 transition-colors">
+                        <td class="py-3 px-3.5 whitespace-nowrap">
+                            <div class="flex items-center gap-2">
+                                <a href="{{ url_for('pos.view_receipt', bill_ref=row_bill_no) }}"
+                                   class="font-mono font-bold text-purple-700 hover:text-purple-900 hover:underline tabular-nums">
+                                    {{ row_bill_no }}
+                                </a>
+                                {% if row_fy %}
+                                <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-bold">
+                                    {{ row_fy }}
+                                </span>
+                                {% endif %}
+                            </div>
                         </td>
-                        <td class="p-2.5 border">{{ row_cust }}</td>
-                        <td class="p-2.5 border font-bold">{{ row_mode }}</td>
-                        <td class="p-2.5 border">
-                            <span class="px-2 py-0.5 rounded font-bold {% if row_status == 'Paid' %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                        <td class="py-3 px-3.5 text-slate-800 font-medium">{{ row_cust }}</td>
+                        <td class="py-3 px-3.5 font-bold text-slate-700 whitespace-nowrap">{{ row_mode }}</td>
+                        <td class="py-3 px-3.5 text-center whitespace-nowrap">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {% if row_status == 'Paid' %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %}">
                                 {{ row_status }}
                             </span>
                         </td>
-                        <td class="p-2.5 border font-bold">₹{{ "%.2f"|format(row_amt) }}</td>
-                        <td class="p-2.5 border text-slate-500">{{ row_ts }}</td>
+                        <td class="py-3 px-3.5 text-right font-extrabold text-slate-900 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(row_amt) }}</td>
+                        <td class="py-3 px-3.5 text-slate-500 font-mono text-[11px] whitespace-nowrap">{{ row_ts }}</td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="6" class="p-4 text-center text-slate-400">No bills generated yet.</td></tr>
+                    <tr>
+                        <td colspan="6" class="py-8 px-4 text-center text-slate-400 font-medium">No bills generated yet.</td>
+                    </tr>
                     {% endfor %}
                 </tbody>
+                {% if bills %}
+                <tfoot>
+                    <tr class="bg-slate-50 border-t-2 border-slate-200 font-extrabold text-slate-900 text-xs">
+                        <td colspan="4" class="py-3 px-3.5 text-left uppercase tracking-wider text-[11px] text-slate-600">
+                            Total Billed Revenue ({{ bills|length }} {{ 'Bill' if bills|length == 1 else 'Bills' }})
+                        </td>
+                        <td class="py-3 px-3.5 text-right text-emerald-700 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(rev) }}</td>
+                        <td class="py-3 px-3.5"></td>
+                    </tr>
+                </tfoot>
+                {% endif %}
             </table>
         </div>
     </div>
