@@ -1,5 +1,6 @@
 from datetime import datetime
 from functools import wraps
+import random
 import sqlite3
 from zoneinfo import ZoneInfo
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
@@ -80,6 +81,7 @@ except ImportError:
 pos_bp = Blueprint("pos", __name__)
 pos_cart = []
 DB_PATH = "store_pos.db"
+STORE_COUNTER_CODE = "01"  # 2-digit store/counter code (e.g., "01" for Katol Store)
 IST = ZoneInfo("Asia/Kolkata")
 
 
@@ -92,6 +94,146 @@ def get_db_connection(row_factory=False):
 
 def _current_timestamp():
   return datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def get_indian_financial_year(dt=None):
+  """
+  Returns 4-digit Indian Financial Year code (Apr 1 to Mar 31).
+  Examples:
+    - Nov 23, 2026 -> FY 2026-27 -> '2627'
+    - Feb 15, 2026 -> FY 2025-26 -> '2526'
+    - Apr 01, 2027 -> FY 2027-28 -> '2728'
+  """
+  now = dt or datetime.now(IST)
+  if now.month >= 4:
+    start_yy = now.year % 100
+    end_yy = (now.year + 1) % 100
+  else:
+    start_yy = (now.year - 1) % 100
+    end_yy = now.year % 100
+  return f"{start_yy:02d}{end_yy:02d}"
+
+
+def _parse_bill_datetime(ts_value):
+  if not ts_value:
+    return None
+  raw = str(ts_value).strip()
+  for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M:%S IST", "%Y-%m-%d"):
+    try:
+      return datetime.strptime(raw, fmt).replace(tzinfo=IST)
+    except ValueError:
+      continue
+  return None
+
+
+def ensure_billing_schema(cursor, conn):
+  """Ensures bills table has bill_no, backfills missing bill_no rows, and creates FY sequence table."""
+  cursor.execute("""
+      CREATE TABLE IF NOT EXISTS invoice_sequences (
+          fy_code TEXT NOT NULL,
+          store_code TEXT NOT NULL,
+          last_seq INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY (fy_code, store_code)
+      )
+  """)
+
+  cursor.execute("PRAGMA table_info(bills)")
+  columns = [row[1] for row in cursor.fetchall()]
+  if "bill_no" not in columns:
+    cursor.execute("ALTER TABLE bills ADD COLUMN bill_no TEXT")
+
+  clean_store = (
+      f"{int(str(STORE_COUNTER_CODE).strip()):02d}"
+      if str(STORE_COUNTER_CODE).strip().isdigit()
+      else "01"
+  )
+
+  # Backfill any existing rows missing bill_no so every bill has a 16-digit ID
+  cursor.execute("""
+      SELECT id, timestamp FROM bills
+      WHERE bill_no IS NULL OR TRIM(bill_no) = '' OR LENGTH(TRIM(bill_no)) != 16
+      ORDER BY id ASC
+  """)
+  missing_bills = cursor.fetchall()
+
+  for b_id, ts in missing_bills:
+    parsed_dt = _parse_bill_datetime(ts)
+    fy_for_row = get_indian_financial_year(parsed_dt)
+    seq_part = f"{int(b_id):06d}"
+
+    for attempt in range(25):
+      suffix_part = f"{((int(b_id) * 7919 + attempt * 104729) % 10000):04d}"
+      candidate = f"{fy_for_row}{clean_store}{seq_part}{suffix_part}"
+      cursor.execute(
+          "SELECT 1 FROM bills WHERE bill_no = ? AND id != ?",
+          (candidate, b_id),
+      )
+      if not cursor.fetchone():
+        cursor.execute(
+            "UPDATE bills SET bill_no = ? WHERE id = ?",
+            (candidate, b_id),
+        )
+        break
+
+  cursor.execute(
+      "CREATE UNIQUE INDEX IF NOT EXISTS idx_bills_bill_no ON bills(bill_no)"
+  )
+  conn.commit()
+
+
+def generate_16_digit_bill_no(conn, store_code=STORE_COUNTER_CODE):
+  """
+  Generates a unique 16-digit Bill ID:
+    [4 digits: FY code e.g. 2627]
+  + [2 digits: Store/Counter code e.g. 01]
+  + [6 digits: Sequential number for that FY e.g. 000001]
+  + [4 digits: Random uniqueness suffix e.g. 4829]
+  Total = 16 digits.
+  """
+  fy_code = get_indian_financial_year()
+  clean_store = (
+      f"{int(str(store_code).strip()):02d}"
+      if str(store_code).strip().isdigit()
+      else "01"
+  )
+
+  cursor = conn.cursor()
+  cursor.execute("BEGIN IMMEDIATE")
+  try:
+    ensure_billing_schema(cursor, conn)
+
+    cursor.execute(
+        "SELECT last_seq FROM invoice_sequences WHERE fy_code = ? AND store_code = ?",
+        (fy_code, clean_store),
+    )
+    row = cursor.fetchone()
+    next_seq = (int(row[0]) + 1) if row else 1
+
+    if next_seq > 999999:
+      raise ValueError(f"Sequential bill limit (999999) reached for FY {fy_code}")
+
+    cursor.execute(
+        """
+        INSERT INTO invoice_sequences (fy_code, store_code, last_seq)
+        VALUES (?, ?, ?)
+        ON CONFLICT(fy_code, store_code) DO UPDATE SET last_seq = excluded.last_seq
+        """,
+        (fy_code, clean_store, next_seq),
+    )
+
+    seq_part = f"{next_seq:06d}"
+
+    for _ in range(20):
+      suffix_part = f"{random.randint(0, 9999):04d}"
+      candidate = f"{fy_code}{clean_store}{seq_part}{suffix_part}"
+      cursor.execute("SELECT 1 FROM bills WHERE bill_no = ?", (candidate,))
+      if not cursor.fetchone():
+        return candidate
+
+    raise RuntimeError("Could not generate a unique 16-digit bill number")
+  except Exception:
+    conn.rollback()
+    raise
 
 
 # --- ADMIN AUTHENTICATION DECORATOR ---
@@ -113,8 +255,10 @@ def admin_required(f):
 def pos_terminal():
   conn = get_db_connection()
   cursor = conn.cursor()
+  ensure_billing_schema(cursor, conn)
   cursor.execute("SELECT * FROM products")
   products = cursor.fetchall()
+  current_fy = get_indian_financial_year()
   conn.close()
 
   # Tax-inclusive subtotal (sum of catalog prices)
@@ -141,6 +285,7 @@ def pos_terminal():
       sgst_total=sgst_total,
       gst_total=gst_total,
       grand_total=grand_total,
+      current_fy=current_fy,
   )
 
 
@@ -302,12 +447,20 @@ def checkout():
   items_summary = ", ".join(f"{i['name']} (x{i['qty']})" for i in pos_cart)
   timestamp = _current_timestamp()
 
+  # Generate unique 16-digit FY-aware bill ID inside transaction
+  bill_no = generate_16_digit_bill_no(conn, STORE_COUNTER_CODE)
+
   cursor.execute(
       """
-        INSERT INTO bills (customer_name, customer_phone, items_summary, subtotal, discount, gst_amount, total_amount, payment_mode, cash_tendered, change_returned, khata_status, timestamp)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO bills (
+            bill_no, customer_name, customer_phone, items_summary,
+            subtotal, discount, gst_amount, total_amount,
+            payment_mode, cash_tendered, change_returned, khata_status, timestamp
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """,
       (
+          bill_no,
           customer_name,
           customer_phone,
           items_summary,
@@ -372,7 +525,7 @@ def checkout():
         qty_change=-abs(float(item["qty"])),
         stock_after=new_stock,
         source="POS Billing",
-        reference_id=f"BILL-{bill_id}",
+        reference_id=bill_no,
     )
 
   if customer_phone:
@@ -389,36 +542,41 @@ def checkout():
   conn.close()
 
   pos_cart.clear()
-  return redirect(url_for("pos.view_receipt", bill_id=bill_id))
+  return redirect(url_for("pos.view_receipt", bill_ref=bill_no))
 
 
 @pos_bp.route("/receipt/")
-@pos_bp.route("/receipt/<int:bill_id>")
+@pos_bp.route("/receipt/<bill_ref>")
 @admin_required
-def view_receipt(bill_id=None):
+def view_receipt(bill_ref=None):
   try:
     conn = get_db_connection(row_factory=True)
     cursor = conn.cursor()
+    ensure_billing_schema(cursor, conn)
 
-    if bill_id:
-      cursor.execute("SELECT * FROM bills WHERE id = ?", (bill_id,))
+    if bill_ref:
+      if str(bill_ref).isdigit() and len(str(bill_ref)) == 16:
+        cursor.execute("SELECT * FROM bills WHERE bill_no = ?", (str(bill_ref),))
+      elif str(bill_ref).isdigit():
+        cursor.execute(
+            "SELECT * FROM bills WHERE id = ? OR bill_no = ?",
+            (int(bill_ref), str(bill_ref)),
+        )
+      else:
+        cursor.execute("SELECT * FROM bills WHERE bill_no = ?", (str(bill_ref),))
       raw_bill = cursor.fetchone()
-      cursor.execute(
-          "SELECT item_name, price, qty, gst_rate, total FROM bill_items WHERE bill_id = ?",
-          (bill_id,),
-      )
-      raw_items = cursor.fetchall()
     else:
       cursor.execute("SELECT * FROM bills ORDER BY id DESC LIMIT 1")
       raw_bill = cursor.fetchone()
-      if raw_bill:
-        cursor.execute(
-            "SELECT item_name, price, qty, gst_rate, total FROM bill_items WHERE bill_id = ?",
-            (raw_bill["id"],),
-        )
-        raw_items = cursor.fetchall()
-      else:
-        raw_items = []
+
+    if raw_bill:
+      cursor.execute(
+          "SELECT item_name, price, qty, gst_rate, total FROM bill_items WHERE bill_id = ?",
+          (raw_bill["id"],),
+      )
+      raw_items = cursor.fetchall()
+    else:
+      raw_items = []
 
     cursor.execute("SELECT * FROM store_settings WHERE id = 1")
     s_row = cursor.fetchone()
@@ -473,6 +631,17 @@ def view_receipt(bill_id=None):
       except ValueError:
         return 0.0
 
+    try:
+      stored_bill_no = raw_bill["bill_no"]
+    except Exception:
+      stored_bill_no = None
+
+    fy_code = get_indian_financial_year()
+    display_bill_no = (
+        stored_bill_no
+        or f"{fy_code}{STORE_COUNTER_CODE}{int(raw_bill['id']):06d}0000"
+    )
+
     bill = [
         raw_bill["id"],
         raw_bill["customer_name"] or "Walking Customer",
@@ -487,6 +656,8 @@ def view_receipt(bill_id=None):
         safe_float(raw_bill["change_returned"]),
         raw_bill["khata_status"] or "Paid",
         raw_bill["timestamp"] or _current_timestamp(),
+        display_bill_no,
+        fy_code,
     ]
 
     items = []
@@ -499,7 +670,14 @@ def view_receipt(bill_id=None):
           safe_float(r_item["total"]),
       ])
 
-    return render_template("receipt.html", bill=bill, items=items, settings=settings)
+    return render_template(
+        "receipt.html",
+        bill=bill,
+        bill_no=display_bill_no,
+        fy_code=fy_code,
+        items=items,
+        settings=settings,
+    )
   except Exception as e:
     return (
         f"<h3 style='color: red;'>Receipt Error: {str(e)}</h3><p><a"
