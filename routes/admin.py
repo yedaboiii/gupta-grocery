@@ -5,14 +5,101 @@ from zoneinfo import ZoneInfo
 import json
 import csv
 import io
+import random
+from urllib.parse import urlparse
 from database import db, DEFAULT_CATEGORIES, ensure_categories_table, sync_category_name
 from firebase_admin import firestore
 
 NAGPUR_IST = ZoneInfo("Asia/Kolkata")
+STORE_COUNTER_CODE = "01"
 
 
 def _nagpur_now():
     return datetime.now(NAGPUR_IST)
+
+
+def _get_indian_financial_year(dt=None):
+    now = dt or _nagpur_now()
+    if now.month >= 4:
+        start_yy = now.year % 100
+        end_yy = (now.year + 1) % 100
+    else:
+        start_yy = (now.year - 1) % 100
+        end_yy = now.year % 100
+    return f"{start_yy:02d}{end_yy:02d}"
+
+
+def _parse_bill_dt(ts_value):
+    if not ts_value:
+        return None
+    raw = str(ts_value).strip()
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M:%S IST", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(raw, fmt).replace(tzinfo=NAGPUR_IST)
+        except ValueError:
+            continue
+    return None
+
+
+def _ensure_bill_numbers(cursor, conn):
+    """Ensures bills.bill_no exists, is unique, and backfills any existing rows with a 16-digit FY-aware ID."""
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS invoice_sequences (
+            fy_code TEXT NOT NULL,
+            store_code TEXT NOT NULL,
+            last_seq INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (fy_code, store_code)
+        )
+    """)
+
+    cursor.execute("PRAGMA table_info(bills)")
+    columns = [row[1] for row in cursor.fetchall()]
+    if "bill_no" not in columns:
+        cursor.execute("ALTER TABLE bills ADD COLUMN bill_no TEXT")
+
+    clean_store = (
+        f"{int(str(STORE_COUNTER_CODE).strip()):02d}"
+        if str(STORE_COUNTER_CODE).strip().isdigit()
+        else "01"
+    )
+
+    cursor.execute("""
+        SELECT id, timestamp FROM bills
+        WHERE bill_no IS NULL OR TRIM(bill_no) = '' OR LENGTH(TRIM(bill_no)) != 16
+        ORDER BY id ASC
+    """)
+    missing_rows = cursor.fetchall()
+
+    for b_id, ts in missing_rows:
+        parsed_dt = _parse_bill_dt(ts)
+        fy_code = _get_indian_financial_year(parsed_dt)
+        seq_part = f"{int(b_id):06d}"
+
+        for attempt in range(30):
+            suffix_part = f"{((int(b_id) * 7919 + attempt * 104729 + random.randint(0, 99)) % 10000):04d}"
+            candidate = f"{fy_code}{clean_store}{seq_part}{suffix_part}"
+            cursor.execute(
+                "SELECT 1 FROM bills WHERE bill_no = ? AND id != ?",
+                (candidate, b_id),
+            )
+            if not cursor.fetchone():
+                cursor.execute(
+                    "UPDATE bills SET bill_no = ? WHERE id = ?",
+                    (candidate, b_id),
+                )
+                break
+
+    cursor.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_bills_bill_no ON bills(bill_no)"
+    )
+    conn.commit()
+
+
+def _is_safe_next_url(target):
+    if not target:
+        return False
+    parsed = urlparse(target)
+    return parsed.scheme == "" and parsed.netloc == "" and target.startswith("/")
 
 
 try:
@@ -120,14 +207,19 @@ except ImportError:
 
 admin_bp = Blueprint("admin", __name__)
 
+
 def admin_required(f):
     from functools import wraps
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not session.get("is_admin"):
-            return redirect(url_for("admin.admin_login"))
+            next_target = request.path
+            if request.query_string:
+                next_target = f"{request.path}?{request.query_string.decode('utf-8', errors='ignore')}"
+            return redirect(url_for("admin.admin_login", next=next_target))
         return f(*args, **kwargs)
     return decorated_function
+
 
 def _ensure_order_columns(cursor, conn):
     for col_sql in [
@@ -140,6 +232,7 @@ def _ensure_order_columns(cursor, conn):
             conn.commit()
         except sqlite3.OperationalError:
             pass
+
 
 def _ensure_item_master_columns(cursor, conn):
     migrations = [
@@ -180,6 +273,7 @@ def _ensure_item_master_columns(cursor, conn):
     except sqlite3.OperationalError:
         pass
 
+
 def _sync_linked_weight_variants(cursor, base_id):
     if not base_id:
         return
@@ -216,22 +310,28 @@ def _sync_linked_weight_variants(cursor, base_id):
             WHERE id = ?
         """, (v_price, v_mrp, v_cost, v_stock, b_gst, b_hsn, b_sup, v_deal, b_img or "", v_id))
 
+
 @admin_bp.route("/admin_login", methods=["GET", "POST"])
 def admin_login():
+    next_url = request.args.get("next") or request.form.get("next") or ""
     if request.method == "POST":
         passcode = request.form.get("passcode")
         if passcode == "teddewar":
             session["is_admin"] = True
+            if _is_safe_next_url(next_url):
+                return redirect(next_url)
             return redirect(url_for("pos.pos_terminal"))
         else:
             flash("❌ Incorrect Admin Passcode!")
-    return render_template("admin_login.html")
+    return render_template("admin_login.html", next_url=next_url)
+
 
 @admin_bp.route("/admin_logout")
 def admin_logout():
     session.pop("is_admin", None)
     flash("Logged out of Admin ERP successfully.")
     return redirect(url_for("customer.customer_shop"))
+
 
 @admin_bp.route("/api/unread_orders_count")
 @admin_required
@@ -249,6 +349,7 @@ def unread_orders_count():
     conn.close()
     return {"count": count}
 
+
 @admin_bp.route("/api/latest_inventory_tracks")
 @admin_required
 def latest_inventory_tracks():
@@ -264,6 +365,7 @@ def latest_inventory_tracks():
 
     conn.close()
     return {"max_id": max_id, "total_count": total_count}
+
 
 @admin_bp.route("/categories", methods=["GET", "POST"])
 @admin_required
@@ -357,6 +459,7 @@ def manage_categories():
     conn.close()
     return render_template("admin_categories.html", categories=categories, admin_navbar=ADMIN_NAVBAR_SNIPPET)
 
+
 @admin_bp.route("/categories/edit/<int:cat_id>", methods=["POST"])
 @admin_required
 def edit_category_route(cat_id):
@@ -398,6 +501,7 @@ def edit_category_route(cat_id):
 
     return redirect(url_for("admin.manage_categories"))
 
+
 @admin_bp.route("/categories/delete/<int:cat_id>", methods=["POST"])
 @admin_required
 def delete_category_route(cat_id):
@@ -423,14 +527,16 @@ def delete_category_route(cat_id):
 
     return redirect(url_for("admin.manage_categories"))
 
+
 @admin_bp.route("/online_orders")
 @admin_required
 def online_orders():
     conn = sqlite3.connect("store_pos.db")
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    
+
     _ensure_order_columns(cursor, conn)
+    _ensure_bill_numbers(cursor, conn)
 
     cursor.execute("""
         SELECT * FROM bills
@@ -453,9 +559,13 @@ def online_orders():
         addr = ""
         if "delivery_address" in r.keys() and r["delivery_address"]:
             addr = str(r["delivery_address"]).strip()
-            
+
+        bill_no = r["bill_no"] if "bill_no" in r.keys() and r["bill_no"] else str(r["id"])
+
         order = {
             "id": r["id"],
+            "bill_no": bill_no,
+            "display_id": bill_no,
             "customer_name": r["customer_name"] or "Online Customer",
             "customer_phone": r["customer_phone"] or "N/A",
             "delivery_address": addr or "Not Specified",
@@ -465,7 +575,7 @@ def online_orders():
             "timestamp": r["timestamp"] or "",
             "order_status": r["order_status"] or "Unpacked"
         }
-        
+
         if order["order_status"] == "Packed":
             packed_orders.append(order)
         else:
@@ -473,16 +583,22 @@ def online_orders():
 
     return render_template("online_orders.html", unpacked_orders=unpacked_orders, packed_orders=packed_orders, admin_navbar=ADMIN_NAVBAR_SNIPPET)
 
+
 @admin_bp.route("/pack_order/<int:order_id>")
 @admin_required
 def pack_order(order_id):
     conn = sqlite3.connect("store_pos.db")
     cursor = conn.cursor()
+    _ensure_bill_numbers(cursor, conn)
+    cursor.execute("SELECT bill_no FROM bills WHERE id = ?", (order_id,))
+    row = cursor.fetchone()
+    label = row[0] if row and row[0] else str(order_id)
     cursor.execute("UPDATE bills SET order_status = 'Packed' WHERE id = ?", (order_id,))
     conn.commit()
     conn.close()
-    flash(f"Order #{order_id} marked as Packed successfully!")
+    flash(f"Order {label} marked as Packed successfully!")
     return redirect(url_for("admin.online_orders"))
+
 
 @admin_bp.route("/item_master", methods=["GET", "POST"])
 @admin_required
@@ -722,6 +838,7 @@ def item_master():
         admin_navbar=ADMIN_NAVBAR_SNIPPET
     )
 
+
 @admin_bp.route("/item_master/toggle/<int:prod_id>/<string:field>")
 @admin_required
 def toggle_item_master_flag(prod_id, field):
@@ -735,6 +852,7 @@ def toggle_item_master_flag(prod_id, field):
     conn.close()
     flash("Updated item visibility/deal status!")
     return redirect(url_for("admin.item_master"))
+
 
 @admin_bp.route("/item_master/export_csv")
 @admin_required
@@ -765,6 +883,7 @@ def export_item_master_csv():
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment;filename=Swaraj_Grocery_Item_Master.csv"}
     )
+
 
 @admin_bp.route("/item_master/import_csv", methods=["POST"])
 @admin_required
@@ -869,6 +988,7 @@ def import_item_master_csv():
 
     return redirect(url_for("admin.item_master"))
 
+
 @admin_bp.route("/inventory", methods=["GET"])
 @admin_required
 def inventory():
@@ -895,6 +1015,7 @@ def inventory():
     except Exception as e:
         return f"<h3 style='color:red; padding: 20px;'>Inventory Error: {str(e)}</h3><p style='padding: 0 20px;'><a href='/inventory'>&larr; Return to Inventory</a></p>", 500
 
+
 @admin_bp.route("/product_images", methods=["GET", "POST"])
 @admin_required
 def product_images():
@@ -902,26 +1023,27 @@ def product_images():
         conn = sqlite3.connect("store_pos.db")
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
-        
+
         if request.method == "POST":
             prod_id = request.form.get("prod_id")
             image_url = request.form.get("image_url", "").strip()
-            
+
             cursor.execute("UPDATE products SET image_url = ? WHERE id = ?", (image_url, prod_id))
             _sync_linked_weight_variants(cursor, prod_id)
             conn.commit()
             flash("Product image updated successfully for online store!")
             conn.close()
             return redirect(url_for("admin.product_images"))
-            
+
         cursor.execute("SELECT id, barcode, name, category, image_url FROM products")
         products = cursor.fetchall()
         conn.close()
-        
+
         return render_template("product_images.html", products=products, admin_navbar=ADMIN_NAVBAR_SNIPPET)
-        
+
     except Exception as e:
         return f"<h3 style='color:red;'>Error: {str(e)}</h3><p><a href='/inventory'>Return</a></p>", 500
+
 
 @admin_bp.route("/khata_limits", methods=["GET", "POST"])
 @admin_required
@@ -943,28 +1065,54 @@ def khata_limits():
     conn.close()
     return render_template("limits.html", customers=customers, admin_navbar=ADMIN_NAVBAR_SNIPPET)
 
+
 @admin_bp.route("/khata")
 @admin_required
 def khata_ledger():
     conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    cursor.execute("SELECT id, customer_name, customer_phone, total_amount, timestamp FROM bills WHERE payment_mode = 'Credit' AND khata_status = 'Unpaid' ORDER BY id DESC")
-    unpaid_bills = cursor.fetchall()
+    _ensure_bill_numbers(cursor, conn)
+
+    cursor.execute("""
+        SELECT id, bill_no, customer_name, customer_phone, total_amount, timestamp
+        FROM bills
+        WHERE payment_mode = 'Credit' AND khata_status = 'Unpaid'
+        ORDER BY id DESC
+    """)
+    unpaid_bills = [
+        {
+            "id": r["id"],
+            "bill_no": r["bill_no"] or str(r["id"]),
+            "customer_name": r["customer_name"],
+            "customer_phone": r["customer_phone"],
+            "total_amount": r["total_amount"],
+            "timestamp": r["timestamp"],
+        }
+        for r in cursor.fetchall()
+    ]
+
     cursor.execute("SELECT SUM(total_amount) FROM bills WHERE payment_mode = 'Credit' AND khata_status = 'Unpaid'")
     total_khata_due = cursor.fetchone()[0] or 0.0
     conn.close()
     return render_template("khata.html", unpaid_bills=unpaid_bills, total_khata_due=total_khata_due, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+
 
 @admin_bp.route("/settle_khata/<int:bill_id>")
 @admin_required
 def settle_khata(bill_id):
     conn = sqlite3.connect("store_pos.db")
     cursor = conn.cursor()
+    _ensure_bill_numbers(cursor, conn)
+    cursor.execute("SELECT bill_no FROM bills WHERE id = ?", (bill_id,))
+    row = cursor.fetchone()
+    label = row[0] if row and row[0] else str(bill_id)
     cursor.execute("UPDATE bills SET khata_status = 'Paid' WHERE id = ?", (bill_id,))
     conn.commit()
     conn.close()
-    flash(f"Khata Bill #{bill_id} marked as Paid/Settled!")
+    flash(f"Khata Bill {label} marked as Paid/Settled!")
     return redirect(url_for("admin.khata_ledger"))
+
 
 @admin_bp.route("/low_stock")
 @admin_required
@@ -976,6 +1124,7 @@ def low_stock_alert():
     products = cursor.fetchall()
     conn.close()
     return render_template("low_stock.html", products=products, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+
 
 @admin_bp.route("/purchase", methods=["GET", "POST"])
 @admin_required
@@ -991,7 +1140,7 @@ def purchase_entry():
         qty_added = int(request.form.get("qty") or 0)
         total_amount = float(request.form.get("total_amount") or 0.0)
         timestamp = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
-        
+
         cursor.execute("SELECT name, barcode, category, stock, sku_code, unit, pack_size FROM products WHERE id = ?", (product_id,))
         prod = cursor.fetchone()
         if prod:
@@ -1037,13 +1186,34 @@ def purchase_entry():
     conn.close()
     return render_template("purchase.html", products=products, purchases=purchases, admin_navbar=ADMIN_NAVBAR_SNIPPET)
 
+
 @admin_bp.route("/daybook")
 @admin_required
 def daybook():
     conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    cursor.execute("SELECT id, customer_name, customer_phone, total_amount, payment_mode, khata_status, timestamp FROM bills ORDER BY id DESC")
-    bills = cursor.fetchall()
+    _ensure_bill_numbers(cursor, conn)
+
+    cursor.execute("""
+        SELECT id, bill_no, customer_name, customer_phone, total_amount, payment_mode, khata_status, timestamp
+        FROM bills
+        ORDER BY id DESC
+    """)
+    bills = [
+        {
+            "id": r["id"],
+            "bill_no": r["bill_no"] or str(r["id"]),
+            "customer_name": r["customer_name"],
+            "customer_phone": r["customer_phone"],
+            "total_amount": r["total_amount"],
+            "payment_mode": r["payment_mode"],
+            "khata_status": r["khata_status"],
+            "timestamp": r["timestamp"],
+        }
+        for r in cursor.fetchall()
+    ]
+
     cursor.execute("SELECT payment_mode, SUM(total_amount) FROM bills GROUP BY payment_mode")
     totals_by_mode = dict(cursor.fetchall())
     cursor.execute("SELECT SUM(total_amount) FROM bills")
@@ -1053,17 +1223,38 @@ def daybook():
     conn.close()
     return render_template("daybook.html", bills=bills, totals_by_mode=totals_by_mode, total_revenue=total_revenue, total_expenses=total_expenses, admin_navbar=ADMIN_NAVBAR_SNIPPET)
 
+
 @admin_bp.route("/gst_report")
 @admin_required
 def gst_report():
     conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    cursor.execute("SELECT id, items_summary, subtotal, gst_amount, total_amount, timestamp FROM bills ORDER BY id DESC")
-    bills = cursor.fetchall()
+    _ensure_bill_numbers(cursor, conn)
+
+    cursor.execute("""
+        SELECT id, bill_no, items_summary, subtotal, gst_amount, total_amount, timestamp
+        FROM bills
+        ORDER BY id DESC
+    """)
+    bills = [
+        {
+            "id": r["id"],
+            "bill_no": r["bill_no"] or str(r["id"]),
+            "items_summary": r["items_summary"],
+            "subtotal": r["subtotal"],
+            "gst_amount": r["gst_amount"],
+            "total_amount": r["total_amount"],
+            "timestamp": r["timestamp"],
+        }
+        for r in cursor.fetchall()
+    ]
+
     cursor.execute("SELECT SUM(subtotal), SUM(gst_amount), SUM(total_amount) FROM bills")
     totals = cursor.fetchone()
     conn.close()
     return render_template("gst_report.html", bills=bills, taxable_total=totals[0] or 0.0, gst_total=totals[1] or 0.0, grand_total=totals[2] or 0.0, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+
 
 @admin_bp.route("/expenses", methods=["GET", "POST"])
 @admin_required
@@ -1087,6 +1278,7 @@ def expenses():
     total_expenses = cursor.fetchone()[0] or 0.0
     conn.close()
     return render_template("expenses.html", expenses=expense_list, total_expenses=total_expenses, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+
 
 @admin_bp.route("/profit_loss")
 @admin_required
@@ -1128,6 +1320,7 @@ def profit_loss():
         admin_navbar=ADMIN_NAVBAR_SNIPPET
     )
 
+
 @admin_bp.route("/batches")
 @admin_required
 def batch_tracker():
@@ -1137,6 +1330,7 @@ def batch_tracker():
     products = cursor.fetchall()
     conn.close()
     return render_template("batches.html", products=products, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+
 
 @admin_bp.route("/settings", methods=["GET", "POST"])
 @admin_required
@@ -1151,7 +1345,7 @@ def store_settings():
         phone = request.form.get("phone", "9876543210")
         receipt_header = request.form.get("receipt_header", "Thank you for shopping at Swaraj Grocery!")
         receipt_footer = request.form.get("receipt_footer", "Goods once sold will be replaced within 3 days.\nNo exchange without bill.\nVisit Again! 🙏")
-        
+
         for key, val in [
             ("store_name", store_name),
             ("store_address", store_address),
@@ -1166,21 +1360,25 @@ def store_settings():
             """, (key, val, val))
         conn.commit()
         flash("Bill Header & Footer Settings updated successfully!")
-        
+
     cursor.execute("SELECT key, value FROM store_settings")
     settings_dict = dict(cursor.fetchall())
     conn.close()
     return render_template("settings.html", settings=settings_dict, admin_navbar=ADMIN_NAVBAR_SNIPPET)
 
+
 @admin_bp.route("/gstr_export")
 @admin_required
 def gstr_export():
     conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    cursor.execute("SELECT id, customer_name, subtotal, gst_amount, total_amount, timestamp FROM bills")
+    _ensure_bill_numbers(cursor, conn)
+
+    cursor.execute("SELECT id, bill_no, customer_name, subtotal, gst_amount, total_amount, timestamp FROM bills")
     bills = cursor.fetchall()
     conn.close()
-    
+
     gstr_data = {
         "gstin": "27AAAAA0000A1Z5",
         "store_name": "Swaraj Grocery, Katol",
@@ -1188,17 +1386,19 @@ def gstr_export():
         "b2cs": []
     }
     for b in bills:
+        inv_num = b["bill_no"] or f"INV-{b['id']}"
         gstr_data["b2cs"].append({
-            "inum": f"INV-{b[0]}",
-            "idt": b[5],
-            "val": b[4],
+            "inum": inv_num,
+            "idt": b["timestamp"],
+            "val": b["total_amount"],
             "pos": "27-Maharashtra",
-            "txval": b[2],
+            "txval": b["subtotal"],
             "iamt": 0.0,
-            "camt": round(b[3]/2, 2),
-            "samt": round(b[3]/2, 2)
+            "camt": round((b["gst_amount"] or 0.0) / 2, 2),
+            "samt": round((b["gst_amount"] or 0.0) / 2, 2)
         })
     return Response(json.dumps(gstr_data, indent=4), mimetype="application/json", headers={"Content-Disposition": "attachment;filename=GSTR1_Export.json"})
+
 
 # --- ADMIN NAVBAR SNIPPET ---
 ADMIN_NAVBAR_SNIPPET = """
@@ -1269,7 +1469,7 @@ ADMIN_NAVBAR_SNIPPET = """
                     lastOrderCount = data.count;
                     localStorage.setItem('swaraj_last_order_count', data.count);
                 }
-                
+
                 if (data.count > 0) {
                     badge.innerText = data.count;
                     badge.classList.remove('hidden');
