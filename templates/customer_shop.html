@@ -88,6 +88,15 @@
             border-color: #0F766E;
             color: #FFFFFF;
         }
+        .catalog-surface {
+            background-color: #F3F6F4;
+            background-image: linear-gradient(180deg, rgba(255, 253, 249, 0.72) 0%, rgba(238, 246, 242, 0.78) 100%);
+            border-color: rgba(15, 118, 110, 0.14);
+        }
+        .product-img-well {
+            background-color: #F4F1E8;
+            background-image: linear-gradient(145deg, #F6F3EA 0%, #EDF5F1 100%);
+        }
     </style>
     <script>
         const CART_STORAGE_KEY = 'swaraj_grocery_cart_v1';
@@ -1163,6 +1172,7 @@
             </div>
 
             <!-- 3-Column Product Grid -->
+            <div class="catalog-surface rounded-3xl border p-2.5 sm:p-3.5 md:p-4 shadow-2xs">
             <div id="product-grid" class="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
                 {% for group in grouped_products %}
                 {% set v0 = group.variants[0] %}
@@ -1178,7 +1188,7 @@
                      data-savings="{{ '%.2f'|format(v0.savings) }}"
                      data-best-deal="{{ '1' if has_deal0 else '0' }}">
                     <div>
-                        <div class="h-24 sm:h-32 md:h-36 bg-[#F3EFE4] rounded-xl sm:rounded-2xl mb-2 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 p-1.5 sm:p-2.5 relative">
+                        <div class="product-img-well h-24 sm:h-32 md:h-36 rounded-xl sm:rounded-2xl mb-2 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 p-1.5 sm:p-2.5 relative">
                             {% if group.image_url %}
                             <img src="{{ group.image_url }}" alt="{{ group.name }}" class="card-image w-full h-full object-contain transform hover:scale-105 transition duration-300">
                             {% else %}
@@ -1252,6 +1262,7 @@
                     </div>
                 </div>
                 {% endfor %}
+            </div>
             </div>
 
             <!-- Empty Search Fallback -->
