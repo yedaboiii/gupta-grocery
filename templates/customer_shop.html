@@ -409,12 +409,12 @@
             if (saveBadge) {
                 if (savings > 0 && mrp > 0) {
                     const pct = Math.round((savings / mrp) * 100);
-                    const badgeText = pct > 0 ? (pct + '% OFF • Save ₹' + Math.round(savings)) : ('Save ₹' + Math.round(savings));
+                    const badgeText = pct > 0 ? (pct + '% OFF') : ('Save ₹' + Math.round(savings));
                     saveBadge.innerText = badgeText;
-                    saveBadge.title = badgeText;
+                    saveBadge.title = badgeText + (savings > 0 ? (' • Save ₹' + Math.round(savings)) : '');
                     saveBadge.classList.remove('hidden');
                 } else if (bestDealFlag) {
-                    saveBadge.innerText = '✨ BEST DEAL';
+                    saveBadge.innerText = 'DEAL';
                     saveBadge.title = 'Best Deal';
                     saveBadge.classList.remove('hidden');
                 } else {
@@ -1181,7 +1181,7 @@
                 {% set v0 = group.variants[0] %}
                 {% set pct0 = ((v0.savings / v0.mrp) * 100)|round(0)|int if v0.savings > 0 and v0.mrp > 0 else 0 %}
                 {% set has_deal0 = (group.is_best_deal or v0.is_best_deal or v0.savings > 0) %}
-                {% set badge0_text = (pct0 ~ '% OFF • Save ₹' ~ ('%.0f'|format(v0.savings))) if (v0.savings > 0 and pct0 > 0) else (('Save ₹' ~ ('%.0f'|format(v0.savings))) if v0.savings > 0 else '✨ DEAL') %}
+                {% set badge0_text = (pct0 ~ '% OFF') if (v0.savings > 0 and pct0 > 0) else (('Save ₹' ~ ('%.0f'|format(v0.savings))) if v0.savings > 0 else 'DEAL') %}
                 {% set wish_key = (group.name ~ '|' ~ group.category) | e %}
                 <div class="product-card bg-[#FFFDF9] p-2.5 sm:p-3.5 md:p-4 rounded-2xl sm:rounded-3xl border border-stone-200/90 flex flex-col justify-between shadow-2xs hover:shadow-md hover:-translate-y-0.5 hover:border-teal-500/80 transition duration-200"
                      data-index="{{ loop.index0 }}"
@@ -1192,9 +1192,9 @@
                      data-savings="{{ '%.2f'|format(v0.savings) }}"
                      data-best-deal="{{ '1' if has_deal0 else '0' }}">
                     <div>
-                        <div class="product-img-well h-24 sm:h-32 md:h-36 rounded-xl sm:rounded-2xl mb-2 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 pt-6 sm:pt-7 pb-1.5 px-1.5 sm:px-2.5 relative">
-                            <span class="card-save-badge {% if not has_deal0 %}hidden{% endif %} max-w-[calc(100%-2.5rem)] sm:max-w-[calc(100%-3.25rem)] truncate whitespace-nowrap z-10 absolute top-1.5 left-1.5 sm:top-2 sm:left-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/70 text-[8px] sm:text-[9px] font-black px-1.5 sm:px-2 py-0.5 rounded-full shadow-2xs"
-                                  title="{{ badge0_text }}">
+                        <div class="product-img-well h-24 sm:h-32 md:h-36 rounded-xl sm:rounded-2xl mb-2 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 relative">
+                            <span class="card-save-badge {% if not has_deal0 %}hidden{% endif %} whitespace-nowrap z-10 absolute top-1.5 left-1.5 sm:top-2 sm:left-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/70 text-[8px] sm:text-[9px] font-black px-1.5 sm:px-2 py-0.5 rounded-full shadow-2xs"
+                                  title="{{ badge0_text }}{% if v0.savings > 0 %} • Save ₹{{ '%.0f'|format(v0.savings) }}{% endif %}">
                                 {{ badge0_text }}
                             </span>
                             <button type="button"
@@ -1205,7 +1205,7 @@
                                 🤍
                             </button>
                             {% if group.image_url %}
-                            <img src="{{ group.image_url }}" alt="{{ group.name }}" class="card-image max-h-full max-w-full w-full h-full object-contain transform hover:scale-105 transition duration-300">
+                            <img src="{{ group.image_url }}" alt="{{ group.name }}" class="card-image w-full h-full object-cover transform hover:scale-105 transition duration-300">
                             {% else %}
                             <span class="text-2xl sm:text-3xl leading-none">📦</span>
                             {% endif %}
