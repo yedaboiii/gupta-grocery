@@ -42,7 +42,7 @@ def _parse_bill_dt(ts_value):
 
 
 def _ensure_bill_numbers(cursor, conn):
-    """Ensures bills.bill_no exists, is unique, and backfills any existing rows with a 16-digit FY-aware ID."""
+    """Ensures bills.bill_no exists, deduplicates collisions, backfills missing rows, and creates a unique index."""
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS invoice_sequences (
             fy_code TEXT NOT NULL,
@@ -64,6 +64,18 @@ def _ensure_bill_numbers(cursor, conn):
     )
 
     cursor.execute("""
+        SELECT bill_no, GROUP_CONCAT(id) AS ids
+        FROM bills
+        WHERE bill_no IS NOT NULL AND TRIM(bill_no) != ''
+        GROUP BY bill_no
+        HAVING COUNT(*) > 1
+    """)
+    for _, ids_str in cursor.fetchall():
+        id_list = [int(x) for x in str(ids_str).split(",") if x.strip().isdigit()]
+        for dup_id in id_list[1:]:
+            cursor.execute("UPDATE bills SET bill_no = NULL WHERE id = ?", (dup_id,))
+
+    cursor.execute("""
         SELECT id, timestamp FROM bills
         WHERE bill_no IS NULL OR TRIM(bill_no) = '' OR LENGTH(TRIM(bill_no)) != 16
         ORDER BY id ASC
@@ -75,8 +87,8 @@ def _ensure_bill_numbers(cursor, conn):
         fy_code = _get_indian_financial_year(parsed_dt)
         seq_part = f"{int(b_id):06d}"
 
-        for attempt in range(30):
-            suffix_part = f"{((int(b_id) * 7919 + attempt * 104729 + random.randint(0, 99)) % 10000):04d}"
+        for attempt in range(50):
+            suffix_part = f"{((int(b_id) * 7919 + attempt * 104729 + random.randint(0, 999)) % 10000):04d}"
             candidate = f"{fy_code}{clean_store}{seq_part}{suffix_part}"
             cursor.execute(
                 "SELECT 1 FROM bills WHERE bill_no = ? AND id != ?",
@@ -89,9 +101,12 @@ def _ensure_bill_numbers(cursor, conn):
                 )
                 break
 
-    cursor.execute(
-        "CREATE UNIQUE INDEX IF NOT EXISTS idx_bills_bill_no ON bills(bill_no)"
-    )
+    try:
+        cursor.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_bills_bill_no ON bills(bill_no)"
+        )
+    except sqlite3.OperationalError:
+        pass
     conn.commit()
 
 
@@ -1190,38 +1205,41 @@ def purchase_entry():
 @admin_bp.route("/daybook")
 @admin_required
 def daybook():
-    conn = sqlite3.connect("store_pos.db")
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    _ensure_bill_numbers(cursor, conn)
+    try:
+        conn = sqlite3.connect("store_pos.db", timeout=15)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        _ensure_bill_numbers(cursor, conn)
 
-    cursor.execute("""
-        SELECT id, bill_no, customer_name, customer_phone, total_amount, payment_mode, khata_status, timestamp
-        FROM bills
-        ORDER BY id DESC
-    """)
-    bills = [
-        {
-            "id": r["id"],
-            "bill_no": r["bill_no"] or str(r["id"]),
-            "customer_name": r["customer_name"],
-            "customer_phone": r["customer_phone"],
-            "total_amount": r["total_amount"],
-            "payment_mode": r["payment_mode"],
-            "khata_status": r["khata_status"],
-            "timestamp": r["timestamp"],
-        }
-        for r in cursor.fetchall()
-    ]
+        cursor.execute("""
+            SELECT id, bill_no, customer_name, customer_phone, total_amount, payment_mode, khata_status, timestamp
+            FROM bills
+            ORDER BY id DESC
+        """)
+        bills = [
+            {
+                "id": r["id"],
+                "bill_no": r["bill_no"] or str(r["id"]),
+                "customer_name": r["customer_name"],
+                "customer_phone": r["customer_phone"],
+                "total_amount": r["total_amount"],
+                "payment_mode": r["payment_mode"],
+                "khata_status": r["khata_status"],
+                "timestamp": r["timestamp"],
+            }
+            for r in cursor.fetchall()
+        ]
 
-    cursor.execute("SELECT payment_mode, SUM(total_amount) FROM bills GROUP BY payment_mode")
-    totals_by_mode = dict(cursor.fetchall())
-    cursor.execute("SELECT SUM(total_amount) FROM bills")
-    total_revenue = cursor.fetchone()[0] or 0.0
-    cursor.execute("SELECT SUM(amount) FROM expenses")
-    total_expenses = cursor.fetchone()[0] or 0.0
-    conn.close()
-    return render_template("daybook.html", bills=bills, totals_by_mode=totals_by_mode, total_revenue=total_revenue, total_expenses=total_expenses, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+        cursor.execute("SELECT payment_mode, SUM(total_amount) FROM bills GROUP BY payment_mode")
+        totals_by_mode = dict(cursor.fetchall())
+        cursor.execute("SELECT SUM(total_amount) FROM bills")
+        total_revenue = cursor.fetchone()[0] or 0.0
+        cursor.execute("SELECT SUM(amount) FROM expenses")
+        total_expenses = cursor.fetchone()[0] or 0.0
+        conn.close()
+        return render_template("daybook.html", bills=bills, totals_by_mode=totals_by_mode, total_revenue=total_revenue, total_expenses=total_expenses, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+    except Exception as e:
+        return f"<h3 style='color:red; padding: 20px;'>Daybook Error: {str(e)}</h3><p style='padding: 0 20px;'><a href='/pos'>&larr; Return to POS</a></p>", 500
 
 
 @admin_bp.route("/gst_report")
