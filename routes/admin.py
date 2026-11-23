@@ -12,6 +12,7 @@ from firebase_admin import firestore
 
 NAGPUR_IST = ZoneInfo("Asia/Kolkata")
 STORE_COUNTER_CODE = "01"
+ITEM_MASTER_PASSCODE = "swaraj"
 
 
 def _nagpur_now():
@@ -236,6 +237,20 @@ def admin_required(f):
     return decorated_function
 
 
+def _item_master_unlocked():
+    return bool(session.get("item_master_unlocked"))
+
+
+def item_master_lock_required(f):
+    from functools import wraps
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not _item_master_unlocked():
+            return redirect(url_for("admin.unlock_item_master"))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
 def _ensure_order_columns(cursor, conn):
     for col_sql in [
         "ALTER TABLE bills ADD COLUMN order_status TEXT DEFAULT 'Unpacked'",
@@ -428,6 +443,7 @@ def admin_login():
 @admin_bp.route("/admin_logout")
 def admin_logout():
     session.pop("is_admin", None)
+    session.pop("item_master_unlocked", None)
     flash("Logged out of Admin ERP successfully.")
     return redirect(url_for("customer.customer_shop"))
 
@@ -699,8 +715,34 @@ def pack_order(order_id):
     return redirect(url_for("admin.online_orders"))
 
 
+@admin_bp.route("/item_master/unlock", methods=["GET", "POST"])
+@admin_required
+def unlock_item_master():
+    if request.method == "POST":
+        entered = (request.form.get("password") or "").strip()
+        if entered == ITEM_MASTER_PASSCODE:
+            session["item_master_unlocked"] = True
+            flash("🔓 Item Master unlocked!")
+            return redirect(url_for("admin.item_master"))
+        flash("❌ Incorrect Item Master password!")
+
+    return render_template(
+        "item_master_lock.html",
+        admin_navbar=ADMIN_NAVBAR_SNIPPET,
+    )
+
+
+@admin_bp.route("/item_master/lock")
+@admin_required
+def lock_item_master():
+    session.pop("item_master_unlocked", None)
+    flash("🔒 Item Master locked.")
+    return redirect(url_for("admin.item_master"))
+
+
 @admin_bp.route("/item_master", methods=["GET", "POST"])
 @admin_required
+@item_master_lock_required
 def item_master():
     conn = sqlite3.connect("store_pos.db")
     conn.row_factory = sqlite3.Row
@@ -940,6 +982,7 @@ def item_master():
 
 @admin_bp.route("/item_master/print_barcode/<int:prod_id>")
 @admin_required
+@item_master_lock_required
 def print_item_barcode(prod_id):
     conn = sqlite3.connect("store_pos.db")
     conn.row_factory = sqlite3.Row
@@ -998,6 +1041,7 @@ def print_item_barcode(prod_id):
 
 @admin_bp.route("/item_master/toggle/<int:prod_id>/<string:field>")
 @admin_required
+@item_master_lock_required
 def toggle_item_master_flag(prod_id, field):
     if field not in ("is_online", "is_active", "is_best_deal"):
         return redirect(url_for("admin.item_master"))
@@ -1013,6 +1057,7 @@ def toggle_item_master_flag(prod_id, field):
 
 @admin_bp.route("/item_master/export_csv")
 @admin_required
+@item_master_lock_required
 def export_item_master_csv():
     conn = sqlite3.connect("store_pos.db")
     conn.row_factory = sqlite3.Row
@@ -1044,6 +1089,7 @@ def export_item_master_csv():
 
 @admin_bp.route("/item_master/import_csv", methods=["POST"])
 @admin_required
+@item_master_lock_required
 def import_item_master_csv():
     file = request.files.get("csv_file")
     if not file or not file.filename:
