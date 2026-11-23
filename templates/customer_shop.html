@@ -104,6 +104,7 @@
         const ORDERS_STORAGE_KEY = 'swaraj_grocery_orders_v1';
         const WISHLIST_STORAGE_KEY = 'swaraj_grocery_wishlist_v1';
         const FREE_DELIVERY_THRESHOLD = 499;
+        const ACTIVE_OFFERS = {{ (active_offers or []) | tojson }};
 
         let cart = {};
         let wishlist = [];
@@ -298,6 +299,7 @@
             const pMrp = parseFloat(mrp) || pPrice;
             if (!cart[id]) {
                 cart[id] = {
+                    product_id: parseInt(id, 10) || id,
                     name: name,
                     price: pPrice,
                     mrp: pMrp,
@@ -306,6 +308,9 @@
                 };
             } else {
                 cart[id].qty += 1;
+                if (!cart[id].product_id) {
+                    cart[id].product_id = parseInt(id, 10) || id;
+                }
                 if (pMrp > (cart[id].mrp || pPrice)) {
                     cart[id].mrp = pMrp;
                 }
@@ -315,6 +320,105 @@
             if (showToastFlag !== false) {
                 showAddedToast(name);
             }
+        }
+
+        function applyOfferFromBanner(btnEl) {
+            const trigId = btnEl.getAttribute('data-trigger-id');
+            const trigName = btnEl.getAttribute('data-trigger-name') || 'Offer Item';
+            const trigPrice = parseFloat(btnEl.getAttribute('data-trigger-price') || '0') || 0;
+            const buyQty = Math.max(1, parseInt(btnEl.getAttribute('data-buy-qty') || '1', 10) || 1);
+            const offerTitle = btnEl.getAttribute('data-offer-title') || 'Offer';
+
+            if (!trigId) {
+                setCartDrawerOpen(true);
+                return;
+            }
+
+            if (!cart[trigId]) {
+                cart[trigId] = {
+                    product_id: parseInt(trigId, 10) || trigId,
+                    name: trigName,
+                    price: trigPrice,
+                    mrp: trigPrice,
+                    gst: 0,
+                    qty: buyQty
+                };
+            } else {
+                cart[trigId].qty = Math.max(parseInt(cart[trigId].qty || 0, 10), buyQty);
+            }
+
+            saveCartToStorage();
+            updateUI(true);
+            setCartDrawerOpen(true);
+            showAddedToast(offerTitle + ' applied in basket');
+        }
+
+        function getApplicableFreeOfferLines(currentCart) {
+            if (!Array.isArray(ACTIVE_OFFERS) || !ACTIVE_OFFERS.length) {
+                return [];
+            }
+
+            const qtyByProduct = {};
+            for (const key in currentCart) {
+                const it = currentCart[key];
+                if (!it || it.is_free_offer) continue;
+                const pid = parseInt(it.product_id || key, 10);
+                const q = parseFloat(it.qty) || 0;
+                if (!Number.isNaN(pid) && q > 0) {
+                    qtyByProduct[pid] = (qtyByProduct[pid] || 0) + q;
+                }
+            }
+
+            const freeLines = [];
+            for (const off of ACTIVE_OFFERS) {
+                const trigId = parseInt(off.trigger_product_id, 10);
+                const freeId = parseInt(off.free_product_id, 10);
+                const buyReq = parseFloat(off.buy_qty) || 0;
+                const freePerSet = parseFloat(off.free_qty) || 0;
+                if (!trigId || !freeId || buyReq <= 0 || freePerSet <= 0) continue;
+
+                const bought = qtyByProduct[trigId] || 0;
+                if (bought < buyReq) continue;
+
+                const sets = Math.floor(bought / buyReq);
+                const totalFree = sets * freePerSet;
+                if (totalFree <= 0) continue;
+
+                const baseFreeName = (off.free_name || 'Free Item').trim();
+                const freePack = (off.free_pack || '').trim();
+                const freeLabel = (freePack && !baseFreeName.toLowerCase().includes(freePack.toLowerCase()))
+                    ? (baseFreeName + ' (' + freePack + ')')
+                    : baseFreeName;
+                const offerTitle = (off.title || 'Special Offer').trim();
+                const formattedQty = Number.isInteger(totalFree) ? totalFree : Number(totalFree.toFixed(3));
+
+                freeLines.push({
+                    product_id: freeId,
+                    name: freeLabel + ' [FREE: ' + offerTitle + ']',
+                    qty: formattedQty,
+                    price: 0.0,
+                    mrp: 0.0,
+                    gst: parseFloat(off.free_gst) || 0.0,
+                    total: 0.0,
+                    is_free_offer: true
+                });
+            }
+
+            return freeLines;
+        }
+
+        function buildCheckoutCartPayload() {
+            const payload = {};
+            for (const key in cart) {
+                if (cart[key] && !cart[key].is_free_offer) {
+                    payload[key] = Object.assign({ product_id: parseInt(key, 10) || key }, cart[key]);
+                }
+            }
+            const freeLines = getApplicableFreeOfferLines(cart);
+            freeLines.forEach(function (fl, idx) {
+                payload['free_offer_' + fl.product_id + '_' + idx] = fl;
+            });
+            return payload;
         }
 
         function decrementCart(id) {
@@ -540,7 +644,8 @@
         }
 
         function handleCheckoutSubmit() {
-            document.getElementById('cart_data_input').value = JSON.stringify(cart);
+            const payload = buildCheckoutCartPayload();
+            document.getElementById('cart_data_input').value = JSON.stringify(payload);
 
             const name = (document.getElementById('customer_name_input')?.value || '').trim();
             const phone = (document.getElementById('customer_phone_input')?.value || '').trim();
@@ -552,17 +657,21 @@
             let totalAmt = 0;
             let rawItemsList = [];
             let itemSummary = [];
-            for (let id in cart) {
-                const item = cart[id];
-                totalAmt += (parseFloat(item.price) || 0) * (parseInt(item.qty) || 1);
-                itemSummary.push(item.name + ' x' + item.qty);
+            for (let key in payload) {
+                const item = payload[key];
+                const isFree = Boolean(item.is_free_offer);
+                const unitPrice = isFree ? 0 : (parseFloat(item.price) || 0);
+                const qtyVal = parseFloat(item.qty) || 1;
+                totalAmt += unitPrice * qtyVal;
+                itemSummary.push(item.name + ' x' + qtyVal + (isFree ? ' [FREE]' : ''));
                 rawItemsList.push({
-                    id: id,
+                    id: item.product_id || key,
                     name: item.name,
-                    price: parseFloat(item.price) || 0,
-                    mrp: parseFloat(item.mrp) || parseFloat(item.price) || 0,
+                    price: unitPrice,
+                    mrp: isFree ? 0 : (parseFloat(item.mrp) || unitPrice),
                     gst: parseFloat(item.gst) || 0,
-                    qty: parseInt(item.qty) || 1
+                    qty: qtyVal,
+                    is_free_offer: isFree
                 });
             }
 
@@ -596,16 +705,19 @@
                 if (!order || !Array.isArray(order.rawItems)) return;
 
                 order.rawItems.forEach(function (it) {
-                    if (!cart[it.id]) {
-                        cart[it.id] = {
+                    if (it.is_free_offer) return;
+                    const keyId = String(it.id);
+                    if (!cart[keyId]) {
+                        cart[keyId] = {
+                            product_id: parseInt(it.id, 10) || it.id,
                             name: it.name,
                             price: parseFloat(it.price) || 0,
                             mrp: parseFloat(it.mrp) || parseFloat(it.price) || 0,
                             gst: parseFloat(it.gst) || 0,
-                            qty: parseInt(it.qty) || 1
+                            qty: parseInt(it.qty, 10) || 1
                         };
                     } else {
-                        cart[it.id].qty += (parseInt(it.qty) || 1);
+                        cart[keyId].qty += (parseInt(it.qty, 10) || 1);
                     }
                 });
                 saveCartToStorage();
@@ -642,15 +754,16 @@
                     itemRowsHtml =
                         '<div class="bg-[#F7F5EE] border border-stone-200/80 rounded-2xl divide-y divide-stone-200/70 overflow-hidden">' +
                         o.rawItems.map(function (it) {
-                            const qty = parseInt(it.qty || 1, 10);
-                            const unitPrice = parseFloat(it.price || 0);
+                            const qty = parseFloat(it.qty || 1);
+                            const isFree = Boolean(it.is_free_offer);
+                            const unitPrice = isFree ? 0 : parseFloat(it.price || 0);
                             const lineTotal = (unitPrice * qty).toFixed(2);
                             return (
                                 '<div class="flex items-center justify-between gap-3 px-3.5 py-2 text-xs">' +
                                 '<span class="font-bold text-slate-800 leading-snug">' + it.name + '</span>' +
                                 '<div class="flex items-center gap-2.5 shrink-0 tabular-nums">' +
                                 '<span class="text-[11px] font-extrabold text-teal-800 bg-teal-50 border border-teal-200/80 px-2 py-0.5 rounded-lg">×' + qty + '</span>' +
-                                '<span class="font-extrabold text-slate-900 min-w-[54px] text-right">₹' + lineTotal + '</span>' +
+                                '<span class="font-extrabold text-slate-900 min-w-[54px] text-right">' + (isFree ? 'FREE' : ('₹' + lineTotal)) + '</span>' +
                                 '</div>' +
                                 '</div>'
                             );
@@ -764,6 +877,7 @@
 
             for (let id in cart) {
                 let item = cart[id];
+                if (!item || item.is_free_offer) continue;
                 let unitPrice = parseFloat(item.price) || 0;
                 let unitMrp = parseFloat(item.mrp) || unitPrice;
                 let qtyNum = parseInt(item.qty) || 1;
@@ -818,7 +932,32 @@
                 container.appendChild(rowEl);
             }
 
-            if (totalCount === 0) {
+            const freeLines = getApplicableFreeOfferLines(cart);
+            freeLines.forEach(function (fl) {
+                const freeRow = document.createElement('div');
+                freeRow.className = 'flex justify-between items-center bg-emerald-50/90 p-3 rounded-2xl border border-emerald-200/90 text-xs mb-2 shadow-2xs';
+
+                const fInfo = document.createElement('div');
+                fInfo.className = 'pr-2';
+                const fTitle = document.createElement('span');
+                fTitle.className = 'font-extrabold text-emerald-950 block';
+                fTitle.innerText = fl.name;
+                const fSub = document.createElement('span');
+                fSub.className = 'text-[10px] text-emerald-800 font-bold tabular-nums';
+                fSub.innerText = 'Qty ×' + fl.qty + ' • Promotional Offer';
+                fInfo.appendChild(fTitle);
+                fInfo.appendChild(fSub);
+
+                const fBadge = document.createElement('span');
+                fBadge.className = 'shrink-0 bg-emerald-700 text-white text-[10px] font-black px-2.5 py-1 rounded-xl uppercase tracking-wider';
+                fBadge.innerText = 'FREE • ₹0.00';
+
+                freeRow.appendChild(fInfo);
+                freeRow.appendChild(fBadge);
+                container.appendChild(freeRow);
+            });
+
+            if (totalCount === 0 && freeLines.length === 0) {
                 container.innerHTML = '<p class="text-slate-400 text-center text-xs py-6 font-medium">Your basket is empty.</p>';
             }
 
@@ -827,7 +966,7 @@
             document.getElementById('gst-display').innerText = '₹' + gstTotal.toFixed(2);
             document.getElementById('grand-total-display').innerText = '₹' + grandTotal.toFixed(2);
             document.getElementById('basket-count').innerText = totalCount + ' Items';
-            document.getElementById('cart_data_input').value = JSON.stringify(cart);
+            document.getElementById('cart_data_input').value = JSON.stringify(buildCheckoutCartPayload());
 
             updateDeliveryProgress(subtotal, totalCount);
 
@@ -1107,7 +1246,7 @@
                         <div class="max-w-xl min-w-0">
                             <span class="bg-white/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-white/30">🔥 Super Saver Offers</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Save more on today's Best Deals.</h2>
-                            <p class="text-xs md:text-sm text-amber-50 mt-1 font-medium">Special discounted MRP prices on daily household favorites</p>
+                            <p class="text-xs md:text-sm text-amber-50 mt-1 font-medium">Special discounted MRP prices & free combo offers</p>
                             <button type="button" onclick="pickCategoryFromGrid('Deals')" class="mt-3 bg-[#FFFDF9] text-amber-950 hover:bg-amber-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">View Latest Deals →</button>
                         </div>
                         <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/15 border border-white/25 flex items-center justify-center text-4xl md:text-6xl select-none shrink-0 shadow-inner">🏷️</div>
@@ -1144,6 +1283,41 @@
                     <button type="button" onclick="goToHeroSlide(3); startHeroAutoSlide();" aria-label="Slide 4" class="hero-dot h-2 w-2 rounded-full bg-white/45 transition-all duration-300"></button>
                 </div>
             </div>
+
+            <!-- Active Offers Banner Strip -->
+            {% if active_offers %}
+            <div class="mb-4 bg-gradient-to-r from-amber-50 via-[#FFFDF9] to-emerald-50 border border-amber-300/90 rounded-2xl p-3 shadow-2xs">
+                <div class="flex items-center justify-between gap-2 mb-2 px-1">
+                    <span class="text-xs font-black text-amber-950 uppercase tracking-wide">🎁 Active Store Offers</span>
+                    <span class="text-[10px] font-extrabold text-teal-900 bg-emerald-100/90 border border-emerald-200 px-2.5 py-0.5 rounded-full">Auto-applied in Basket</span>
+                </div>
+                <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-0.5">
+                    {% for off in active_offers %}
+                    {% set b_qty = off.buy_qty | float %}
+                    {% set f_qty = off.free_qty | float %}
+                    <div class="shrink-0 bg-white border border-amber-200/90 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-2xs min-w-[250px] max-w-[340px]">
+                        <div class="min-w-0">
+                            <div class="text-xs font-black text-slate-900 truncate">{{ off.title }}</div>
+                            <div class="text-[10px] font-bold text-teal-800 mt-0.5 leading-snug">
+                                Buy {{ b_qty|int if b_qty.is_integer() else b_qty }} × {{ off.trigger_name }}{% if off.trigger_pack %} ({{ off.trigger_pack }}){% endif %}
+                                → Get {{ f_qty|int if f_qty.is_integer() else f_qty }} × {{ off.free_name }}{% if off.free_pack %} ({{ off.free_pack }}){% endif %} FREE
+                            </div>
+                        </div>
+                        <button type="button"
+                                data-trigger-id="{{ off.trigger_product_id }}"
+                                data-trigger-name="{{ (off.trigger_name ~ (' (' ~ off.trigger_pack ~ ')' if off.trigger_pack else '')) | e }}"
+                                data-trigger-price="{{ off.trigger_price or 0 }}"
+                                data-buy-qty="{{ b_qty|int if b_qty.is_integer() else b_qty }}"
+                                data-offer-title="{{ off.title | e }}"
+                                onclick="applyOfferFromBanner(this)"
+                                class="shrink-0 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white text-[10px] font-black px-2.5 py-1.5 rounded-xl shadow-2xs active:scale-95 transition whitespace-nowrap">
+                            Apply Offer
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
 
             <!-- Floating Island Category Dock (Synced Dynamically from SQLite categories table) -->
             <div class="bg-[#FFFDF9]/90 backdrop-blur-xs border border-stone-200/90 rounded-2xl p-2 mb-4 shadow-2xs">
