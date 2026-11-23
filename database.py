@@ -58,6 +58,36 @@ def ensure_categories_table(cursor, conn):
   conn.commit()
 
 
+def ensure_offers_table(cursor, conn):
+  cursor.execute("""
+        CREATE TABLE IF NOT EXISTS offers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            offer_type TEXT NOT NULL DEFAULT 'BOGO_SAME',
+            trigger_product_id INTEGER NOT NULL,
+            buy_qty REAL NOT NULL DEFAULT 1,
+            free_product_id INTEGER NOT NULL,
+            free_qty REAL NOT NULL DEFAULT 1,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            valid_until TEXT DEFAULT '2099-12-31'
+        )
+    """)
+
+  for col, def_sql in [
+      ("offer_type", "TEXT NOT NULL DEFAULT 'BOGO_SAME'"),
+      ("buy_qty", "REAL NOT NULL DEFAULT 1"),
+      ("free_qty", "REAL NOT NULL DEFAULT 1"),
+      ("is_active", "INTEGER NOT NULL DEFAULT 1"),
+      ("valid_until", "TEXT DEFAULT '2099-12-31'"),
+  ]:
+    try:
+      cursor.execute(f"ALTER TABLE offers ADD COLUMN {col} {def_sql}")
+    except Exception:
+      pass
+
+  conn.commit()
+
+
 def sync_category_name(cursor, conn, *, old_name, new_name, new_emoji=None):
   clean_old = (old_name or "").strip()
   clean_new = (new_name or "").strip()
@@ -229,8 +259,9 @@ def init_db():
 
   conn.commit()
 
-  # Ensure categories table exists and has default grocery categories
+  # Ensure categories and offers tables exist
   ensure_categories_table(cursor, conn)
+  ensure_offers_table(cursor, conn)
 
   # Always ensure default sample products exist
   default_products = [
