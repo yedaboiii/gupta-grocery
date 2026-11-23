@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, Response, session
+from flask import Blueprint, render_template, request, redirect, url_for, flash, Response, send_file, session
 import sqlite3
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -324,6 +324,90 @@ def _sync_linked_weight_variants(cursor, base_id):
                 image_url = COALESCE(NULLIF(?, ''), image_url)
             WHERE id = ?
         """, (v_price, v_mrp, v_cost, v_stock, b_gst, b_hsn, b_sup, v_deal, b_img or "", v_id))
+
+
+def _fetch_filtered_gst_bills(cursor, conn):
+    _ensure_bill_numbers(cursor, conn)
+
+    fy_filter = (request.args.get("fy") or "ALL").strip()
+    start_date = (request.args.get("start_date") or "").strip()
+    end_date = (request.args.get("end_date") or "").strip()
+    search_q = (request.args.get("q") or "").strip().lower()
+
+    cursor.execute("""
+        SELECT id, bill_no, customer_name, items_summary, subtotal, gst_amount, total_amount, timestamp
+        FROM bills
+        ORDER BY id DESC
+    """)
+    raw_rows = cursor.fetchall()
+
+    all_fys = set()
+    filtered_bills = []
+    taxable_total = 0.0
+    gst_total = 0.0
+    grand_total = 0.0
+
+    for r in raw_rows:
+        b_no = str(r["bill_no"] or r["id"])
+        raw_ts = str(r["timestamp"] or "").strip()
+        ts_parts = raw_ts.split(" ")
+        b_date = ts_parts[0] if ts_parts and ts_parts[0] else ""
+        b_time = ts_parts[1].replace("IST", "") if len(ts_parts) > 1 and ts_parts[1] else ""
+
+        if len(b_no) == 16 and b_no.isdigit():
+            fy_code = b_no[:4]
+        else:
+            fy_code = _get_indian_financial_year(_parse_bill_dt(raw_ts))
+        fy_label = f"FY {fy_code[:2]}-{fy_code[2:4]}"
+        all_fys.add(fy_label)
+
+        if fy_filter and fy_filter != "ALL" and fy_label != fy_filter:
+            continue
+        if start_date and b_date and b_date < start_date:
+            continue
+        if end_date and b_date and b_date > end_date:
+            continue
+        if search_q:
+            haystack = f"{b_no} {r['items_summary'] or ''} {r['customer_name'] or ''}".lower()
+            if search_q not in haystack:
+                continue
+
+        sub_val = float(r["subtotal"] or 0.0)
+        gst_val = float(r["gst_amount"] or 0.0)
+        tot_val = float(r["total_amount"] or 0.0)
+
+        taxable_total += sub_val
+        gst_total += gst_val
+        grand_total += tot_val
+
+        filtered_bills.append({
+            "id": r["id"],
+            "bill_no": b_no,
+            "fy_label": fy_label,
+            "customer_name": r["customer_name"] or "Walking Customer",
+            "items_summary": r["items_summary"] or "",
+            "subtotal": sub_val,
+            "gst_amount": gst_val,
+            "total_amount": tot_val,
+            "date": b_date or "—",
+            "time": b_time or "—",
+            "timestamp": raw_ts,
+        })
+
+    sorted_fys = sorted(all_fys, reverse=True)
+    return (
+        filtered_bills,
+        round(taxable_total, 2),
+        round(gst_total, 2),
+        round(grand_total, 2),
+        sorted_fys,
+        {
+            "fy": fy_filter,
+            "start_date": start_date,
+            "end_date": end_date,
+            "q": request.args.get("q", "").strip(),
+        },
+    )
 
 
 @admin_bp.route("/admin_login", methods=["GET", "POST"])
@@ -1248,30 +1332,146 @@ def gst_report():
     conn = sqlite3.connect("store_pos.db")
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    _ensure_bill_numbers(cursor, conn)
 
-    cursor.execute("""
-        SELECT id, bill_no, items_summary, subtotal, gst_amount, total_amount, timestamp
-        FROM bills
-        ORDER BY id DESC
-    """)
-    bills = [
-        {
-            "id": r["id"],
-            "bill_no": r["bill_no"] or str(r["id"]),
-            "items_summary": r["items_summary"],
-            "subtotal": r["subtotal"],
-            "gst_amount": r["gst_amount"],
-            "total_amount": r["total_amount"],
-            "timestamp": r["timestamp"],
-        }
-        for r in cursor.fetchall()
-    ]
-
-    cursor.execute("SELECT SUM(subtotal), SUM(gst_amount), SUM(total_amount) FROM bills")
-    totals = cursor.fetchone()
+    bills, taxable_total, gst_total, grand_total, available_fys, filters = _fetch_filtered_gst_bills(cursor, conn)
     conn.close()
-    return render_template("gst_report.html", bills=bills, taxable_total=totals[0] or 0.0, gst_total=totals[1] or 0.0, grand_total=totals[2] or 0.0, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+
+    return render_template(
+        "gst_report.html",
+        bills=bills,
+        taxable_total=taxable_total,
+        gst_total=gst_total,
+        grand_total=grand_total,
+        available_fys=available_fys,
+        filters=filters,
+        admin_navbar=ADMIN_NAVBAR_SNIPPET,
+    )
+
+
+@admin_bp.route("/gst_report/export_excel")
+@admin_required
+def export_gst_excel():
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+    conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    bills, taxable_total, gst_total, grand_total, _, filters = _fetch_filtered_gst_bills(cursor, conn)
+    conn.close()
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "GST Tax Report"
+
+    ws.merge_cells("A1:I1")
+    ws["A1"] = "SWARAJ GROCERY (KATOL STORE) — GST TAX SUMMARY & FILING REPORT"
+    ws["A1"].font = Font(name="Calibri", size=13, bold=True, color="FFFFFF")
+    ws["A1"].fill = PatternFill("solid", fgColor="0F766E")
+    ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 28
+
+    ws.merge_cells("A2:I2")
+    filter_desc = (
+        f"FY: {filters['fy']} | From: {filters['start_date'] or 'Start'} | "
+        f"To: {filters['end_date'] or 'Today'} | Generated: {_nagpur_now().strftime('%Y-%m-%d %H:%M:%S IST')}"
+    )
+    ws["A2"] = filter_desc
+    ws["A2"].font = Font(name="Calibri", size=10, italic=True, color="134E4A")
+    ws["A2"].fill = PatternFill("solid", fgColor="CCFBF1")
+    ws["A2"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[2].height = 20
+
+    headers = [
+        "Bill ID (16-Digit)",
+        "Financial Year",
+        "Date",
+        "Time",
+        "Items Summary",
+        "Taxable Subtotal",
+        "CGST",
+        "SGST",
+        "Total Amount",
+    ]
+    header_fill = PatternFill("solid", fgColor="1E293B")
+    header_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    thin_side = Side(style="thin", color="CBD5E1")
+    cell_border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
+
+    ws.append([])
+    ws.append(headers)
+    header_row_idx = 4
+    ws.row_dimensions[header_row_idx].height = 22
+    for col_idx in range(1, len(headers) + 1):
+        cell = ws.cell(row=header_row_idx, column=col_idx)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="right" if col_idx >= 6 else "left", vertical="center")
+        cell.border = cell_border
+
+    zebra_fill = PatternFill("solid", fgColor="F8FAFC")
+    for idx, b in enumerate(bills, start=1):
+        cgst = round(b["gst_amount"] / 2.0, 2)
+        sgst = round(b["gst_amount"] - cgst, 2)
+        row_vals = [
+            b["bill_no"],
+            b["fy_label"],
+            b["date"],
+            b["time"],
+            b["items_summary"],
+            b["subtotal"],
+            cgst,
+            sgst,
+            b["total_amount"],
+        ]
+        ws.append(row_vals)
+        r_idx = header_row_idx + idx
+        for c_idx in range(1, len(headers) + 1):
+            cell = ws.cell(row=r_idx, column=c_idx)
+            cell.border = cell_border
+            cell.font = Font(name="Calibri", size=10)
+            if idx % 2 == 0:
+                cell.fill = zebra_fill
+            if c_idx >= 6:
+                cell.number_format = "#,##0.00"
+                cell.alignment = Alignment(horizontal="right")
+
+    total_row_idx = header_row_idx + len(bills) + 1
+    ws.cell(row=total_row_idx, column=1, value=f"GRAND TOTAL ({len(bills)} Bills)")
+    ws.merge_cells(start_row=total_row_idx, start_column=1, end_row=total_row_idx, end_column=5)
+    ws.cell(row=total_row_idx, column=6, value=taxable_total)
+    ws.cell(row=total_row_idx, column=7, value=round(gst_total / 2.0, 2))
+    ws.cell(row=total_row_idx, column=8, value=round(gst_total - round(gst_total / 2.0, 2), 2))
+    ws.cell(row=total_row_idx, column=9, value=grand_total)
+
+    total_fill = PatternFill("solid", fgColor="E2E8F0")
+    total_font = Font(name="Calibri", size=10, bold=True, color="0F172A")
+    for c_idx in range(1, len(headers) + 1):
+        cell = ws.cell(row=total_row_idx, column=c_idx)
+        cell.fill = total_fill
+        cell.font = total_font
+        cell.border = cell_border
+        if c_idx >= 6:
+            cell.number_format = "#,##0.00"
+            cell.alignment = Alignment(horizontal="right")
+
+    col_widths = [22, 14, 13, 12, 42, 16, 13, 13, 16]
+    for i, width in enumerate(col_widths, start=1):
+        ws.column_dimensions[ws.cell(row=header_row_idx, column=i).column_letter].width = width
+
+    ws.freeze_panes = "A5"
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    filename = f"Swaraj_Grocery_GST_Report_{_nagpur_now().strftime('%Y%m%d_%H%M')}.xlsx"
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=filename,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
 
 
 @admin_bp.route("/expenses", methods=["GET", "POST"])
