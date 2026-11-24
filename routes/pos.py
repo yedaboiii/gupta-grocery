@@ -330,31 +330,88 @@ def pos_terminal():
 @pos_bp.route("/add_to_cart", methods=["POST"])
 @admin_required
 def add_to_cart():
-  product_id = request.form.get("product_id")
-  barcode_scan = request.form.get("barcode_scan")
+  product_id = (request.form.get("product_id") or "").strip()
+  barcode_scan = (
+      request.form.get("barcode_scan") or request.form.get("search_query") or ""
+  ).strip()
 
-  conn = get_db_connection()
+  conn = get_db_connection(row_factory=True)
   cursor = conn.cursor()
 
-  if barcode_scan:
-    cursor.execute(
-        "SELECT id, name, price, stock, gst_rate FROM products WHERE barcode = ?",
-        (barcode_scan.strip(),),
-    )
-    prod = cursor.fetchone()
-  elif product_id:
+  cursor.execute("PRAGMA table_info(products)")
+  prod_cols = {r[1] for r in cursor.fetchall()}
+  has_sku = "sku_code" in prod_cols
+
+  prod = None
+  if product_id:
     cursor.execute(
         "SELECT id, name, price, stock, gst_rate FROM products WHERE id = ?",
         (product_id,),
     )
     prod = cursor.fetchone()
-  else:
-    prod = None
+  elif barcode_scan:
+    q_clean = barcode_scan.strip()
+    q_lower = q_clean.lower()
+
+    # 1. Exact barcode match
+    cursor.execute(
+        "SELECT id, name, price, stock, gst_rate FROM products WHERE TRIM(COALESCE(barcode, '')) = ?",
+        (q_clean,),
+    )
+    prod = cursor.fetchone()
+
+    # 2. Exact SKU / Product Code match (e.g., SG-0001) or numeric ID
+    if not prod and has_sku:
+      cursor.execute(
+          "SELECT id, name, price, stock, gst_rate FROM products WHERE LOWER(TRIM(COALESCE(sku_code, ''))) = ?",
+          (q_lower,),
+      )
+      prod = cursor.fetchone()
+
+    if not prod and q_clean.isdigit():
+      cursor.execute(
+          "SELECT id, name, price, stock, gst_rate FROM products WHERE id = ?",
+          (int(q_clean),),
+      )
+      prod = cursor.fetchone()
+
+    # 3. Exact or partial match by product name or product code
+    if not prod:
+      if has_sku:
+        cursor.execute(
+            """
+            SELECT id, name, price, stock, gst_rate
+            FROM products
+            WHERE LOWER(name) = ?
+               OR LOWER(COALESCE(sku_code, '')) LIKE ?
+               OR LOWER(name) LIKE ?
+            ORDER BY CASE WHEN LOWER(name) = ? THEN 0 ELSE 1 END, id ASC
+            LIMIT 1
+            """,
+            (q_lower, f"{q_lower}%", f"%{q_lower}%", q_lower),
+        )
+      else:
+        cursor.execute(
+            """
+            SELECT id, name, price, stock, gst_rate
+            FROM products
+            WHERE LOWER(name) = ? OR LOWER(name) LIKE ?
+            ORDER BY CASE WHEN LOWER(name) = ? THEN 0 ELSE 1 END, id ASC
+            LIMIT 1
+            """,
+            (q_lower, f"%{q_lower}%", q_lower),
+        )
+      prod = cursor.fetchone()
 
   conn.close()
 
   if prod:
-    p_id, name, price, stock, gst = prod
+    p_id = prod["id"]
+    name = prod["name"]
+    price = float(prod["price"] or 0.0)
+    stock = float(prod["stock"] or 0.0)
+    gst = float(prod["gst_rate"] if prod["gst_rate"] is not None else 5.0)
+
     found = False
     for item in pos_cart:
       if item["id"] == p_id:
@@ -372,7 +429,7 @@ def add_to_cart():
       else:
         flash("Product out of stock!")
   elif barcode_scan:
-    flash(f"Product with barcode '{barcode_scan}' not found!")
+    flash(f"No product found for '{barcode_scan}' (barcode, code, or name)!")
 
   return redirect(url_for("pos.pos_terminal"))
 
