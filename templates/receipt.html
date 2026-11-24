@@ -15,8 +15,6 @@
 <body class="bg-slate-100 font-sans p-4 md:p-8 flex flex-col items-center">
 
     {% set resolved_bill_no = (bill_no or (bill[13] if bill|length > 13 and bill[13] else bill[0]))|string %}
-    {% set resolved_fy = (fy_code or (bill[14] if bill|length > 14 and bill[14] else (resolved_bill_no[:4] if resolved_bill_no|length >= 4 else '2627')))|string %}
-    {% set fy_label = 'FY 20' ~ resolved_fy[:2] ~ '-' ~ resolved_fy[2:4] if resolved_fy|length >= 4 else 'FY 2026-27' %}
     {% set resolved_addr = (delivery_address or (bill[15] if bill|length > 15 else ''))|trim %}
 
     <!-- Order Placed Success Pop-Up Modal (Shown right after online checkout when placed=1) -->
@@ -32,29 +30,25 @@
                 </span>
                 <h2 class="text-xl font-black tracking-tight">Your Order Has Been Placed!</h2>
                 <p class="text-xs text-emerald-50 mt-1">
-                    {{ settings.get('store_name', 'SWARAJ GROCERY') if settings is mapping else 'SWARAJ GROCERY' }} has received your order summary ({{ fy_label }}).
+                    {{ settings.get('store_name', 'SWARAJ GROCERY') if settings is mapping else 'SWARAJ GROCERY' }} has received your order summary (#{{ resolved_bill_no }}).
                 </p>
             </div>
 
             <div class="p-5 space-y-4 text-xs text-left">
                 <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
-                    <div class="flex justify-between">
+                    <div class="flex justify-between gap-2">
                         <span class="text-slate-500 font-medium">Bill / Invoice No</span>
                         <span class="font-mono font-bold text-slate-900">{{ resolved_bill_no }}</span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-medium">Financial Year</span>
-                        <span class="font-bold text-slate-800">{{ fy_label }}</span>
-                    </div>
-                    <div class="flex justify-between">
+                    <div class="flex justify-between gap-2">
                         <span class="text-slate-500 font-medium">Customer</span>
                         <span class="font-bold text-slate-900">{{ bill[1] }}</span>
                     </div>
-                    <div class="flex justify-between">
+                    <div class="flex justify-between gap-2">
                         <span class="text-slate-500 font-medium">Pay Mode</span>
                         <span class="font-bold text-emerald-700">{{ bill[8] }}</span>
                     </div>
-                    <div class="flex justify-between">
+                    <div class="flex justify-between gap-2">
                         <span class="text-slate-500 font-medium">Total Payable</span>
                         <span class="font-black text-slate-900 text-sm">₹{{ "%.2f"|format(bill[7] or 0.0) }}</span>
                     </div>
@@ -90,7 +84,6 @@
          data-store-name="{{ settings.get('store_name', 'SWARAJ GROCERY') if settings is mapping else 'SWARAJ GROCERY' }}"
          data-store-addr="{{ settings.get('store_address', 'Main Road, Katol, Nagpur, Maharashtra') if settings is mapping else 'Main Road, Katol, Nagpur, Maharashtra' }}"
          data-invoice-id="{{ resolved_bill_no }}"
-         data-fy-label="{{ fy_label }}"
          data-timestamp="{{ bill[12] if bill|length > 12 else '' }}"
          data-customer="{{ bill[1] }}"
          data-phone="{{ bill[2] or 'N/A' }}"
@@ -111,7 +104,7 @@
             <h1 class="text-lg font-black uppercase tracking-wider text-slate-900">{{ settings.get('store_name', 'SWARAJ GROCERY') if settings is mapping else 'SWARAJ GROCERY' }}</h1>
             <p class="text-[10px] text-slate-500">{{ settings.get('store_address', 'Main Road, Katol, Nagpur, Maharashtra') if settings is mapping else 'Main Road, Katol, Nagpur, Maharashtra' }}</p>
             <p class="text-[10px] text-slate-500">GSTIN: {{ settings.get('gstin', '27AAAAA0000A1Z5') if settings is mapping else '27AAAAA0000A1Z5' }} | Ph: {{ settings.get('phone', '9876543210') if settings is mapping else '9876543210' }}</p>
-            <p class="text-[10px] text-slate-400 mt-1">{{ bill[12] if bill|length > 12 else '' }} • {{ fy_label }}</p>
+            <p class="text-[10px] text-slate-400 mt-1">{{ bill[12] if bill|length > 12 else '' }} • Invoice #{{ resolved_bill_no }}</p>
         </div>
 
         <!-- Bill Metadata -->
@@ -119,10 +112,6 @@
             <div class="flex justify-between gap-2">
                 <span class="font-bold whitespace-nowrap">Bill / Invoice No:</span>
                 <span class="font-bold text-slate-900 tracking-wide">{{ resolved_bill_no }}</span>
-            </div>
-            <div class="flex justify-between">
-                <span class="font-bold">Financial Year:</span>
-                <span class="font-bold text-slate-800">{{ fy_label }}</span>
             </div>
             <div class="flex justify-between">
                 <span class="font-bold">Customer:</span>
@@ -276,7 +265,6 @@
             const storeName = card.getAttribute('data-store-name') || 'SWARAJ GROCERY';
             const storeAddr = card.getAttribute('data-store-addr') || '';
             const invoiceId = card.getAttribute('data-invoice-id') || '1';
-            const fyLabel = card.getAttribute('data-fy-label') || 'FY 2026-27';
             const timestamp = card.getAttribute('data-timestamp') || '';
             const customer = card.getAttribute('data-customer') || 'Customer';
             const phone = card.getAttribute('data-phone') || 'N/A';
@@ -298,7 +286,7 @@
 
             const lineHeight = 24;
             const itemCount = Math.max(1, itemsData.length);
-            const height = 445 + (itemCount * 38) + (address ? 34 : 0);
+            const height = 420 + (itemCount * 38) + (address ? 34 : 0);
             const width = 540;
 
             let y = 28;
@@ -307,7 +295,7 @@
             svgParts.push('<rect x="0" y="0" width="' + width + '" height="' + height + '" rx="20" fill="#ffffff"/>');
             svgParts.push('<rect x="0" y="0" width="' + width + '" height="86" rx="20" fill="#0f172a"/>');
             svgParts.push('<rect x="0" y="66" width="' + width + '" height="20" fill="#0f172a"/>');
-            svgParts.push('<text x="24" y="' + y + '" fill="#34d399" font-family="Arial, sans-serif" font-size="11" font-weight="bold">BILL NO: ' + escapeXml(invoiceId) + ' (' + escapeXml(fyLabel) + ')</text>');
+            svgParts.push('<text x="24" y="' + y + '" fill="#34d399" font-family="Arial, sans-serif" font-size="11" font-weight="bold">BILL NO: ' + escapeXml(invoiceId) + '</text>');
             y += 24;
             svgParts.push('<text x="24" y="' + y + '" fill="#ffffff" font-family="Arial, sans-serif" font-size="18" font-weight="bold">' + escapeXml(storeName) + '</text>');
             y += 18;
@@ -316,7 +304,6 @@
             y = 112;
             const metaRows = [
                 ['Bill / Invoice No', invoiceId],
-                ['Financial Year', fyLabel],
                 ['Date & Time', timestamp],
                 ['Customer', customer],
                 ['Phone', phone],
