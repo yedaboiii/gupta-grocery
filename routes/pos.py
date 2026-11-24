@@ -4,6 +4,11 @@ import random
 import sqlite3
 from zoneinfo import ZoneInfo
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from offers_engine import (
+    apply_cart_offers,
+    apply_stock_and_tracks_for_items,
+    fetch_active_offers,
+)
 
 try:
   from inventory_tracker import ensure_inventory_track_table, record_inventory_track
@@ -236,6 +241,35 @@ def generate_16_digit_bill_no(conn, store_code=STORE_COUNTER_CODE):
     raise
 
 
+def _build_effective_pos_cart(cursor, conn, items):
+  normalized = []
+  for item in (items or []):
+    if item.get("is_free_offer"):
+      continue
+    normalized.append({
+        "product_id": item.get("id") or item.get("product_id"),
+        "name": item.get("name"),
+        "price": float(item.get("price") or 0.0),
+        "qty": float(item.get("qty") or 0),
+        "gst_rate": float(item.get("gst") if item.get("gst") is not None else (item.get("gst_rate") or 0.0)),
+        "is_free_offer": False,
+    })
+
+  evaluated = apply_cart_offers(cursor, conn, normalized)
+  effective_cart = []
+  for row in evaluated:
+    effective_cart.append({
+        "id": row.get("product_id"),
+        "product_id": row.get("product_id"),
+        "name": row.get("name"),
+        "price": 0.0 if row.get("is_free_offer") else float(row.get("price") or 0.0),
+        "qty": row.get("qty"),
+        "gst": float(row.get("gst_rate") if row.get("gst_rate") is not None else (row.get("gst") or 0.0)),
+        "is_free_offer": bool(row.get("is_free_offer")),
+    })
+  return effective_cart
+
+
 # --- ADMIN AUTHENTICATION DECORATOR ---
 def admin_required(f):
   @wraps(f)
@@ -253,24 +287,27 @@ def admin_required(f):
 @pos_bp.route("/pos")
 @admin_required
 def pos_terminal():
-  conn = get_db_connection()
+  conn = get_db_connection(row_factory=True)
   cursor = conn.cursor()
   ensure_billing_schema(cursor, conn)
   cursor.execute("SELECT * FROM products")
   products = cursor.fetchall()
+  active_offers = fetch_active_offers(cursor, conn)
+  effective_cart = _build_effective_pos_cart(cursor, conn, pos_cart)
   current_fy = get_indian_financial_year()
   conn.close()
 
-  # Tax-inclusive subtotal (sum of catalog prices)
-  subtotal = sum(item["price"] * item["qty"] for item in pos_cart)
+  # Tax-inclusive subtotal (sum of catalog prices; free offer items are 0.0)
+  subtotal = sum(float(item["price"]) * float(item["qty"]) for item in effective_cart)
 
   # Backward calculation for tax-inclusive embedded GST
   gst_total = 0.0
-  for item in pos_cart:
-    item_gross = item["price"] * item["qty"]
+  for item in effective_cart:
+    item_gross = float(item["price"]) * float(item["qty"])
     gst_rate = float(item["gst"])
-    taxable_base = item_gross / (1.0 + (gst_rate / 100.0))
-    gst_total += item_gross - taxable_base
+    if item_gross > 0 and gst_rate > 0:
+      taxable_base = item_gross / (1.0 + (gst_rate / 100.0))
+      gst_total += item_gross - taxable_base
 
   cgst_total = gst_total / 2
   sgst_total = gst_total / 2
@@ -279,7 +316,8 @@ def pos_terminal():
   return render_template(
       "pos.html",
       products=products,
-      cart=pos_cart,
+      cart=effective_cart,
+      active_offers=active_offers,
       subtotal=subtotal,
       cgst_total=cgst_total,
       sgst_total=sgst_total,
@@ -342,15 +380,17 @@ def add_to_cart():
 @pos_bp.route("/update_cart/<int:index>/<action>")
 @admin_required
 def update_cart(index, action):
-  if 0 <= index < len(pos_cart):
+  paid_cart = [it for it in pos_cart if not it.get("is_free_offer")]
+  if 0 <= index < len(paid_cart):
+    target_item = paid_cart[index]
     if action == "increase":
-      pos_cart[index]["qty"] += 1
+      target_item["qty"] += 1
     elif action == "decrease":
-      pos_cart[index]["qty"] -= 1
-      if pos_cart[index]["qty"] <= 0:
-        pos_cart.pop(index)
+      target_item["qty"] -= 1
+      if target_item["qty"] <= 0:
+        pos_cart.remove(target_item)
     elif action == "remove":
-      pos_cart.pop(index)
+      pos_cart.remove(target_item)
   return redirect(url_for("pos.pos_terminal"))
 
 
@@ -373,8 +413,14 @@ def checkout():
   discount_percent = float(disc_pct_raw) if disc_pct_raw else 0.0
   cash_tendered = float(cash_raw) if cash_raw else 0.0
 
-  # Gross subtotal (catalog prices include GST)
-  gross_subtotal = sum(item["price"] * item["qty"] for item in pos_cart)
+  conn = get_db_connection(row_factory=True)
+  cursor = conn.cursor()
+  ensure_inventory_track_table(cursor, conn)
+
+  effective_cart = _build_effective_pos_cart(cursor, conn, pos_cart)
+
+  # Gross subtotal (catalog prices include GST; free promotional items are 0.0)
+  gross_subtotal = sum(float(item["price"]) * float(item["qty"]) for item in effective_cart)
 
   if discount_percent > 0:
     calculated_discount = (gross_subtotal * discount_percent) / 100.0
@@ -389,31 +435,39 @@ def checkout():
   total_gst_amount = 0.0
   item_breakdowns = []
 
-  for item in pos_cart:
-    item_gross = item["price"] * item["qty"]
+  for item in effective_cart:
+    is_free = bool(item.get("is_free_offer"))
+    unit_price = 0.0 if is_free else float(item["price"])
+    qty_val = float(item["qty"])
+    item_gross = round(unit_price * qty_val, 2)
     item_net_gross = (
-        item_gross * (grand_total / gross_subtotal) if gross_subtotal > 0 else 0.0
+        item_gross * (grand_total / gross_subtotal)
+        if (gross_subtotal > 0 and item_gross > 0)
+        else 0.0
     )
 
     gst_rate = float(item["gst"])
-    taxable_base = item_net_gross / (1.0 + (gst_rate / 100.0))
-    gst_amt = item_net_gross - taxable_base
+    if item_net_gross > 0 and gst_rate > 0:
+      taxable_base = item_net_gross / (1.0 + (gst_rate / 100.0))
+      gst_amt = item_net_gross - taxable_base
+    else:
+      taxable_base = item_net_gross
+      gst_amt = 0.0
 
     total_taxable_amount += taxable_base
     total_gst_amount += gst_amt
 
     item_breakdowns.append({
         "id": item["id"],
+        "product_id": item["id"],
         "name": item["name"],
-        "price": item["price"],
+        "price": unit_price,
         "qty": item["qty"],
         "gst": gst_rate,
+        "gst_rate": gst_rate,
         "total": item_gross,
+        "is_free_offer": is_free,
     })
-
-  conn = get_db_connection()
-  cursor = conn.cursor()
-  ensure_inventory_track_table(cursor, conn)
 
   if payment_mode == "Credit" and customer_phone:
     cursor.execute(
@@ -444,7 +498,10 @@ def checkout():
   )
   khata_status = "Unpaid" if payment_mode == "Credit" else "Paid"
 
-  items_summary = ", ".join(f"{i['name']} (x{i['qty']})" for i in pos_cart)
+  items_summary = ", ".join(
+      f"{i['name']} (x{i['qty']}{' FREE' if i.get('is_free_offer') else ''})"
+      for i in item_breakdowns
+  )
   timestamp = _current_timestamp()
 
   # Generate unique 16-digit FY-aware bill ID inside transaction
@@ -493,40 +550,14 @@ def checkout():
         ),
     )
 
-    p_barcode = ""
-    p_category = "Essentials"
-    prev_stock = 0.0
-    try:
-      cursor.execute(
-          "SELECT barcode, category, stock FROM products WHERE id = ?",
-          (item["id"],),
-      )
-      p_row = cursor.fetchone()
-      if p_row:
-        p_barcode = p_row[0] or ""
-        p_category = p_row[1] or "Essentials"
-        prev_stock = float(p_row[2] or 0.0)
-    except sqlite3.OperationalError:
-      pass
-
-    new_stock = prev_stock - float(item["qty"])
-    cursor.execute(
-        "UPDATE products SET stock = stock - ? WHERE id = ?",
-        (item["qty"], item["id"]),
-    )
-    record_inventory_track(
-        cursor,
-        conn,
-        product_id=item["id"],
-        barcode=p_barcode,
-        product_name=item["name"],
-        category=p_category,
-        movement_type="SOLD",
-        qty_change=-abs(float(item["qty"])),
-        stock_after=new_stock,
-        source="POS Billing",
-        reference_id=bill_no,
-    )
+  apply_stock_and_tracks_for_items(
+      cursor,
+      conn,
+      item_breakdowns,
+      source="POS Billing",
+      reference_id=bill_no,
+      record_track_fn=record_inventory_track,
+  )
 
   if customer_phone:
     earned_points = round(grand_total / 100.0, 2)
