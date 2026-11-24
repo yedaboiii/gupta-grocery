@@ -18,6 +18,13 @@ def _safe_table_columns(cursor, table_name):
         return set()
 
 
+def _format_qty(val):
+    fval = float(val or 0.0)
+    if fval.is_integer():
+        return int(fval)
+    return round(fval, 3)
+
+
 def ensure_offers_table(cursor, conn):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS offers (
@@ -77,17 +84,8 @@ def fetch_active_offers(cursor, conn):
 
 def apply_cart_offers(cursor, conn, cart_items):
     """
-    Evaluates active offers against paid items in cart_items and appends free
-    promotional lines at ₹0.00.
-
-    Each input item dict can contain:
-      - product_id (int)
-      - name (str)
-      - qty (float/int)
-      - price (float)
-      - mrp (float, optional)
-      - gst_rate / gst (float, optional)
-      - is_free_offer (bool, optional)
+    Evaluates active offers against paid items in cart_items and returns the
+    updated item list including promotional free lines at ₹0.00.
     """
     ensure_offers_table(cursor, conn)
     today_str = _nagpur_today_str()
@@ -173,28 +171,76 @@ def apply_cart_offers(cursor, conn, cart_items):
             else base_free_name
         )
         offer_title = (off["title"] or "Special Offer").strip()
-
-        free_qty_formatted = (
-            int(total_free_qty)
-            if float(total_free_qty).is_integer()
-            else round(total_free_qty, 3)
-        )
-
         free_gst_val = float(off["free_gst"] or 0.0) if "free_gst" in off.keys() else 0.0
 
-        result_items.append({
-            "product_id": free_id,
-            "name": f"{free_label} [FREE: {offer_title}]",
-            "qty": free_qty_formatted,
-            "price": 0.0,
-            "mrp": 0.0,
-            "gst_rate": free_gst_val,
-            "gst": free_gst_val,
-            "total": 0.0,
-            "is_free_offer": True,
-            "offer_id": int(off["id"]),
-            "offer_title": offer_title,
-        })
+        # Same-item BOGO: convert up to total_free_qty of existing trigger item units into a ₹0.00 free line
+        if trig_id == free_id:
+            remaining_free = float(total_free_qty)
+            updated_list = []
+            for entry in result_items:
+                if (
+                    not entry.get("is_free_offer")
+                    and int(float(entry.get("product_id"))) == trig_id
+                    and remaining_free > 0
+                ):
+                    e_qty = float(entry.get("qty") or 0.0)
+                    e_price = float(entry.get("price") or 0.0)
+                    e_gst = float(entry.get("gst_rate") if entry.get("gst_rate") is not None else (entry.get("gst") or 0.0))
+                    free_slice = min(e_qty, remaining_free)
+                    paid_slice = max(0.0, e_qty - free_slice)
+                    remaining_free -= free_slice
+
+                    if paid_slice > 0:
+                        paid_copy = dict(entry)
+                        paid_copy["qty"] = _format_qty(paid_slice)
+                        paid_copy["total"] = round(e_price * float(paid_copy["qty"]), 2)
+                        updated_list.append(paid_copy)
+
+                    if free_slice > 0:
+                        free_copy = dict(entry)
+                        free_copy["name"] = f"{free_label} [FREE: {offer_title}]"
+                        free_copy["qty"] = _format_qty(free_slice)
+                        free_copy["price"] = 0.0
+                        free_copy["mrp"] = 0.0
+                        free_copy["gst_rate"] = e_gst
+                        free_copy["gst"] = e_gst
+                        free_copy["total"] = 0.0
+                        free_copy["is_free_offer"] = True
+                        free_copy["offer_id"] = int(off["id"])
+                        free_copy["offer_title"] = offer_title
+                        updated_list.append(free_copy)
+                else:
+                    updated_list.append(entry)
+
+            result_items = updated_list
+            if remaining_free > 0:
+                result_items.append({
+                    "product_id": free_id,
+                    "name": f"{free_label} [FREE: {offer_title}]",
+                    "qty": _format_qty(remaining_free),
+                    "price": 0.0,
+                    "mrp": 0.0,
+                    "gst_rate": free_gst_val,
+                    "gst": free_gst_val,
+                    "total": 0.0,
+                    "is_free_offer": True,
+                    "offer_id": int(off["id"]),
+                    "offer_title": offer_title,
+                })
+        else:
+            result_items.append({
+                "product_id": free_id,
+                "name": f"{free_label} [FREE: {offer_title}]",
+                "qty": _format_qty(total_free_qty),
+                "price": 0.0,
+                "mrp": 0.0,
+                "gst_rate": free_gst_val,
+                "gst": free_gst_val,
+                "total": 0.0,
+                "is_free_offer": True,
+                "offer_id": int(off["id"]),
+                "offer_title": offer_title,
+            })
 
     return result_items
 
@@ -242,7 +288,7 @@ def normalize_cart_payload(raw_cart):
             if item.get("gst_rate") is not None
             else (item.get("gst") or 0.0)
         )
-        qty_clean = int(qty) if float(qty).is_integer() else round(qty, 3)
+        qty_clean = _format_qty(qty)
         line_total = round(unit_price * float(qty_clean), 2)
 
         normalized.append({
@@ -288,7 +334,7 @@ def calculate_checkout_items_and_totals(cursor, conn, raw_cart):
             if (rate > 0 and line_total > 0)
             else 0.0
         )
-        qty_disp = int(qty) if float(qty).is_integer() else round(qty, 3)
+        qty_disp = _format_qty(qty)
 
         it["price"] = round(price, 2)
         it["qty"] = qty_disp
@@ -352,7 +398,7 @@ def apply_stock_and_tracks_for_items(
 
         prev_stock = float(prod[3] or 0)
         new_stock = max(0.0, prev_stock - float(deduct_val))
-        new_stock_val = int(new_stock) if float(new_stock).is_integer() else round(new_stock, 3)
+        new_stock_val = _format_qty(new_stock)
 
         cursor.execute("UPDATE products SET stock = ? WHERE id = ?", (new_stock_val, pid))
 
