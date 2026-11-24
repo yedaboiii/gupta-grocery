@@ -139,6 +139,7 @@ def _ensure_storefront_columns(cursor, conn):
       "ALTER TABLE bills ADD COLUMN delivery_address TEXT DEFAULT ''",
       "ALTER TABLE bills ADD COLUMN order_status TEXT DEFAULT 'Unpacked'",
       "ALTER TABLE bills ADD COLUMN order_source TEXT DEFAULT 'POS'",
+      "ALTER TABLE bills ADD COLUMN bill_no TEXT DEFAULT ''",
   ]:
     try:
       cursor.execute(col_sql)
@@ -406,6 +407,11 @@ def online_checkout():
         ),
     )
     bill_id = cursor.lastrowid
+    inv_no = f"ONL-{bill_id:06d}"
+    cursor.execute(
+        "UPDATE bills SET bill_no = ? WHERE id = ? AND (bill_no IS NULL OR TRIM(bill_no) = '')",
+        (inv_no, bill_id),
+    )
 
     for item in final_items:
       cursor.execute(
@@ -428,7 +434,7 @@ def online_checkout():
         conn,
         final_items,
         source="Online Store",
-        reference_id=f"BILL-{bill_id}",
+        reference_id=inv_no,
         record_track_fn=record_inventory_track,
     )
 
@@ -459,11 +465,13 @@ def online_checkout():
 @customer_bp.route("/customer_receipt/<int:bill_id>")
 def customer_receipt(bill_id):
   conn = sqlite3.connect("store_pos.db")
+  conn.row_factory = sqlite3.Row
   cursor = conn.cursor()
+  _ensure_storefront_columns(cursor, conn)
 
   cursor.execute("""
       SELECT
-          id, customer_name, customer_phone, items_summary,
+          id, bill_no, customer_name, customer_phone, items_summary,
           subtotal, discount, gst_amount, total_amount,
           payment_mode, cash_tendered, change_returned, khata_status,
           timestamp, delivery_address, order_status
@@ -477,15 +485,35 @@ def customer_receipt(bill_id):
     flash("❌ Invoice not found or order not placed yet!")
     return redirect(url_for("customer.customer_shop"))
 
-  bill = list(raw_bill)
-  for idx in [4, 5, 6, 7, 9, 10]:
-    if idx < len(bill) and bill[idx] is not None:
-      try:
-        bill[idx] = float(bill[idx])
-      except ValueError:
-        bill[idx] = 0.0
+  def _f(val):
+    if val is None:
+      return 0.0
+    try:
+      return float(val)
+    except (ValueError, TypeError):
+      return 0.0
 
-  delivery_address = (bill[13] or "").strip() if len(bill) > 13 and bill[13] else ""
+  real_bill_no = (str(raw_bill["bill_no"] or "").strip()) or f"ONL-{int(raw_bill['id']):06d}"
+  delivery_address = (str(raw_bill["delivery_address"] or "").strip())
+  order_status = (str(raw_bill["order_status"] or "Unpacked").strip())
+
+  bill = [
+      raw_bill["id"],
+      raw_bill["customer_name"] or "Online Customer",
+      raw_bill["customer_phone"] or "",
+      raw_bill["items_summary"] or "",
+      _f(raw_bill["subtotal"]),
+      _f(raw_bill["discount"]),
+      _f(raw_bill["gst_amount"]),
+      _f(raw_bill["total_amount"]),
+      raw_bill["payment_mode"] or "Online UPI",
+      _f(raw_bill["cash_tendered"]),
+      _f(raw_bill["change_returned"]),
+      raw_bill["khata_status"] or "Paid",
+      raw_bill["timestamp"] or "",
+      real_bill_no,
+      order_status,
+  ]
 
   cursor.execute(
       "SELECT item_name, price, qty, gst_rate, total FROM bill_items WHERE bill_id = ?",
@@ -496,11 +524,11 @@ def customer_receipt(bill_id):
   items = []
   for item in raw_items:
     items.append((
-        item[0],
-        float(item[1]) if item[1] is not None else 0.0,
-        int(item[2]) if item[2] is not None else 1,
-        float(item[3]) if len(item) > 3 and item[3] is not None else 5.0,
-        float(item[4]) if len(item) > 4 and item[4] is not None else 0.0
+        item["item_name"],
+        _f(item["price"]),
+        int(_f(item["qty"]) or 1),
+        _f(item["gst_rate"]) if item["gst_rate"] is not None else 5.0,
+        _f(item["total"]),
     ))
 
   settings_dict = {
@@ -517,8 +545,8 @@ def customer_receipt(bill_id):
     cursor.execute("SELECT key, value FROM store_settings")
     rows = cursor.fetchall()
     for r in rows:
-      if r[0] and r[1]:
-        settings_dict[r[0]] = r[1]
+      if r["key"] and r["value"]:
+        settings_dict[r["key"]] = r["value"]
   except Exception:
     pass
 
@@ -527,6 +555,7 @@ def customer_receipt(bill_id):
   return render_template(
       "receipt.html",
       bill=bill,
+      bill_no=real_bill_no,
       items=items,
       settings=settings_dict,
       delivery_address=delivery_address,
