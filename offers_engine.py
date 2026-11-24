@@ -10,6 +10,14 @@ def _nagpur_today_str():
     return datetime.now(NAGPUR_IST).strftime("%Y-%m-%d")
 
 
+def _safe_table_columns(cursor, table_name):
+    try:
+        cursor.execute(f"PRAGMA table_info({table_name})")
+        return {row[1] for row in cursor.fetchall()}
+    except sqlite3.OperationalError:
+        return set()
+
+
 def ensure_offers_table(cursor, conn):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS offers (
@@ -43,14 +51,20 @@ def ensure_offers_table(cursor, conn):
 def fetch_active_offers(cursor, conn):
     ensure_offers_table(cursor, conn)
     today_str = _nagpur_today_str()
-    cursor.execute("""
+    prod_cols = _safe_table_columns(cursor, "products")
+
+    tp_pack = "tp.pack_size" if "pack_size" in prod_cols else "''"
+    fp_pack = "fp.pack_size" if "pack_size" in prod_cols else "''"
+    fp_gst = "fp.gst_rate" if "gst_rate" in prod_cols else "0.0"
+
+    cursor.execute(f"""
         SELECT o.*,
                tp.name AS trigger_name,
-               tp.pack_size AS trigger_pack,
+               {tp_pack} AS trigger_pack,
                tp.price AS trigger_price,
                fp.name AS free_name,
-               fp.pack_size AS free_pack,
-               fp.gst_rate AS free_gst
+               {fp_pack} AS free_pack,
+               {fp_gst} AS free_gst
         FROM offers o
         LEFT JOIN products tp ON tp.id = o.trigger_product_id
         LEFT JOIN products fp ON fp.id = o.free_product_id
@@ -77,8 +91,12 @@ def apply_cart_offers(cursor, conn, cart_items):
     """
     ensure_offers_table(cursor, conn)
     today_str = _nagpur_today_str()
+    prod_cols = _safe_table_columns(cursor, "products")
 
-    cursor.execute("""
+    fp_pack = "fp.pack_size" if "pack_size" in prod_cols else "''"
+    fp_gst = "fp.gst_rate" if "gst_rate" in prod_cols else "0.0"
+
+    cursor.execute(f"""
         SELECT o.id,
                o.title,
                o.offer_type,
@@ -89,8 +107,8 @@ def apply_cart_offers(cursor, conn, cart_items):
                o.is_active,
                o.valid_until,
                fp.name AS free_name,
-               fp.pack_size AS free_pack,
-               fp.gst_rate AS free_gst
+               {fp_pack} AS free_pack,
+               {fp_gst} AS free_gst
         FROM offers o
         JOIN products fp ON fp.id = o.free_product_id
         WHERE COALESCE(o.is_active, 1) = 1
@@ -103,11 +121,11 @@ def apply_cart_offers(cursor, conn, cart_items):
     qty_by_product = {}
 
     for raw in (cart_items or []):
-        if raw.get("is_free_offer"):
+        if not isinstance(raw, dict) or raw.get("is_free_offer"):
             continue
         item = dict(raw)
         try:
-            pid = int(item.get("product_id"))
+            pid = int(float(item.get("product_id")))
         except (TypeError, ValueError):
             continue
         try:
@@ -117,6 +135,7 @@ def apply_cart_offers(cursor, conn, cart_items):
         if qty <= 0:
             continue
 
+        item["product_id"] = pid
         paid_items.append(item)
         qty_by_product[pid] = qty_by_product.get(pid, 0.0) + qty
 
@@ -127,8 +146,8 @@ def apply_cart_offers(cursor, conn, cart_items):
 
     for off in active_offers:
         try:
-            trig_id = int(off["trigger_product_id"])
-            free_id = int(off["free_product_id"])
+            trig_id = int(float(off["trigger_product_id"]))
+            free_id = int(float(off["free_product_id"]))
             buy_req = float(off["buy_qty"] or 0)
             free_per_set = float(off["free_qty"] or 0)
         except (TypeError, ValueError):
@@ -147,7 +166,7 @@ def apply_cart_offers(cursor, conn, cart_items):
             continue
 
         base_free_name = (off["free_name"] or "Offer Item").strip()
-        free_pack = (off["free_pack"] or "").strip()
+        free_pack = (off["free_pack"] or "").strip() if "free_pack" in off.keys() else ""
         free_label = (
             f"{base_free_name} ({free_pack})"
             if (free_pack and free_pack.lower() not in base_free_name.lower())
@@ -161,14 +180,16 @@ def apply_cart_offers(cursor, conn, cart_items):
             else round(total_free_qty, 3)
         )
 
+        free_gst_val = float(off["free_gst"] or 0.0) if "free_gst" in off.keys() else 0.0
+
         result_items.append({
             "product_id": free_id,
             "name": f"{free_label} [FREE: {offer_title}]",
             "qty": free_qty_formatted,
             "price": 0.0,
             "mrp": 0.0,
-            "gst_rate": float(off["free_gst"] or 0.0),
-            "gst": float(off["free_gst"] or 0.0),
+            "gst_rate": free_gst_val,
+            "gst": free_gst_val,
             "total": 0.0,
             "is_free_offer": True,
             "offer_id": int(off["id"]),
@@ -204,7 +225,7 @@ def normalize_cart_payload(raw_cart):
         if item.get("is_free_offer"):
             continue
         try:
-            pid = int(item.get("product_id"))
+            pid = int(float(item.get("product_id")))
         except (TypeError, ValueError):
             continue
         try:
@@ -216,7 +237,11 @@ def normalize_cart_payload(raw_cart):
 
         unit_price = float(item.get("price") or 0.0)
         mrp_val = float(item.get("mrp") if item.get("mrp") is not None else unit_price)
-        gst_val = float(item.get("gst_rate") if item.get("gst_rate") is not None else (item.get("gst") or 0.0))
+        gst_val = float(
+            item.get("gst_rate")
+            if item.get("gst_rate") is not None
+            else (item.get("gst") or 0.0)
+        )
         qty_clean = int(qty) if float(qty).is_integer() else round(qty, 3)
         line_total = round(unit_price * float(qty_clean), 2)
 
@@ -251,10 +276,18 @@ def calculate_checkout_items_and_totals(cursor, conn, raw_cart):
         is_free = bool(it.get("is_free_offer"))
         qty = float(it.get("qty") or 0)
         price = 0.0 if is_free else float(it.get("price") or 0.0)
-        rate = float(it.get("gst_rate") if it.get("gst_rate") is not None else (it.get("gst") or 0.0))
+        rate = float(
+            it.get("gst_rate")
+            if it.get("gst_rate") is not None
+            else (it.get("gst") or 0.0)
+        )
 
         line_total = round(price * qty, 2)
-        line_gst = round((line_total * rate) / (100.0 + rate), 2) if (rate > 0 and line_total > 0) else 0.0
+        line_gst = (
+            round((line_total * rate) / (100.0 + rate), 2)
+            if (rate > 0 and line_total > 0)
+            else 0.0
+        )
         qty_disp = int(qty) if float(qty).is_integer() else round(qty, 3)
 
         it["price"] = round(price, 2)
@@ -295,24 +328,30 @@ def apply_stock_and_tracks_for_items(
     Deducts product stock for both paid and free promotional items and records
     inventory track entries when a tracker function is provided.
     """
+    prod_cols = _safe_table_columns(cursor, "products")
+    select_cols = ["name", "barcode", "category", "stock"]
+    select_cols.append("sku_code" if "sku_code" in prod_cols else "'' AS sku_code")
+    select_cols.append("unit" if "unit" in prod_cols else "'pcs' AS unit")
+    select_cols.append("pack_size" if "pack_size" in prod_cols else "'' AS pack_size")
+
     for it in (final_items or []):
         try:
-            pid = int(it.get("product_id"))
+            pid = int(float(it.get("product_id")))
         except (TypeError, ValueError):
             continue
         qty = float(it.get("qty") or 0)
         if qty <= 0:
             continue
 
-        deduct_int = max(1, int(round(qty))) if float(qty).is_integer() else qty
+        deduct_val = max(1, int(round(qty))) if float(qty).is_integer() else qty
 
-        cursor.execute("SELECT name, barcode, category, stock, sku_code, unit, pack_size FROM products WHERE id = ?", (pid,))
+        cursor.execute(f"SELECT {', '.join(select_cols)} FROM products WHERE id = ?", (pid,))
         prod = cursor.fetchone()
         if not prod:
             continue
 
         prev_stock = float(prod[3] or 0)
-        new_stock = max(0.0, prev_stock - float(deduct_int))
+        new_stock = max(0.0, prev_stock - float(deduct_val))
         new_stock_val = int(new_stock) if float(new_stock).is_integer() else round(new_stock, 3)
 
         cursor.execute("UPDATE products SET stock = ? WHERE id = ?", (new_stock_val, pid))
@@ -321,9 +360,9 @@ def apply_stock_and_tracks_for_items(
             p_name = prod[0] or it.get("name") or "Product"
             p_barcode = prod[1] or ""
             p_category = prod[2] or "Essentials"
-            p_code = prod[4] or f"SG-{pid:04d}"
-            p_unit = prod[5] or "pcs"
-            p_pack = prod[6] or ""
+            p_code = (prod[4] or "").strip() or f"SG-{pid:04d}"
+            p_unit = (prod[5] or "").strip() or "pcs"
+            p_pack = (prod[6] or "").strip() if len(prod) > 6 else ""
             disp_unit = (
                 f"{p_pack} ({p_unit})"
                 if (p_pack and p_pack.lower() != p_unit.lower())
@@ -338,7 +377,7 @@ def apply_stock_and_tracks_for_items(
                 product_name=p_name,
                 category=p_category,
                 movement_type="SOLD",
-                qty_change=-abs(float(deduct_int)),
+                qty_change=-abs(float(deduct_val)),
                 stock_after=new_stock_val,
                 source=track_source,
                 reference_id=reference_id,
