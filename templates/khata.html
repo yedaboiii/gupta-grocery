@@ -6,47 +6,138 @@
     <title>Customer Khata Ledger - Swaraj Grocery</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-100 font-sans p-4 md:p-6">
+<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
     {{ admin_navbar | safe }}
-    <div class="max-w-6xl mx-auto bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200">
-        <h1 class="text-xl font-bold text-amber-700 mb-4">📒 Customer Khata Ledger (Udhar Tracking)</h1>
-        <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 mb-6 flex justify-between items-center">
-            <div>
-                <p class="text-xs text-amber-600 font-bold">TOTAL PENDING KHATA DUES</p>
-                <p class="text-xl font-bold text-amber-900 mt-0.5">₹{{ "%.2f"|format(total_khata_due) }}</p>
-            </div>
-            <p class="text-xs text-amber-700">Settle accounts when customers clear payments.</p>
+
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    <div class="max-w-6xl mx-auto mb-4 space-y-2">
+        {% for msg in messages %}
+        <div class="bg-emerald-600 text-white px-4 py-3 rounded-2xl text-xs font-bold shadow-md flex justify-between items-center">
+            <span>{{ msg }}</span>
+            <button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-black">✕</button>
         </div>
-        <div class="overflow-x-auto">
-            <table class="w-full border-collapse border border-slate-200 text-xs">
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% set unique_accounts = [] %}
+    {% for b in unpaid_bills %}
+        {% set acc_key = (b.customer_phone if b is mapping else b[2]) or (b.customer_name if b is mapping else b[1]) %}
+        {% if acc_key and acc_key not in unique_accounts %}
+            {% set _ = unique_accounts.append(acc_key) %}
+        {% endif %}
+    {% endfor %}
+
+    <div class="max-w-6xl mx-auto bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200 space-y-5">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+                <h1 class="text-xl font-bold text-amber-700">📒 Customer Khata Ledger (Udhar Tracking)</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Track pending credit accounts and settle balances when customers clear payments.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs">
+                <a href="/khata_limits" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold transition">
+                    🛡️ Credit Limits
+                </a>
+                <a href="/pos" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-xs">
+                    🛍️ POS Counter
+                </a>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] text-amber-700 font-extrabold uppercase tracking-wider">Total Pending Khata Dues</p>
+                    <p class="text-2xl font-black text-amber-950 mt-1 tabular-nums">₹{{ "%.2f"|format((total_khata_due or 0.0)|float) }}</p>
+                </div>
+                <span class="w-10 h-10 rounded-xl bg-amber-200/70 text-amber-900 flex items-center justify-center font-black text-lg">₹</span>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider">Unpaid Credit Bills</p>
+                    <p class="text-2xl font-black text-slate-900 mt-1 tabular-nums">{{ unpaid_bills|length }}</p>
+                </div>
+                <span class="w-10 h-10 rounded-xl bg-slate-200/80 text-slate-700 flex items-center justify-center font-black text-base">#</span>
+            </div>
+
+            <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] text-emerald-800 font-extrabold uppercase tracking-wider">Active Khata Customers</p>
+                    <p class="text-2xl font-black text-emerald-950 mt-1 tabular-nums">{{ unique_accounts|length }}</p>
+                </div>
+                <span class="w-10 h-10 rounded-xl bg-emerald-200/70 text-emerald-900 flex items-center justify-center font-black text-base">👤</span>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <input type="text"
+                   id="khata-search-input"
+                   oninput="filterKhataTable()"
+                   placeholder="🔍 Search Bill ID, Customer Name, or Phone..."
+                   class="w-full sm:max-w-sm px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-amber-500">
+            <span class="text-xs text-amber-700 font-medium">Settle accounts when customers clear payments.</span>
+        </div>
+
+        <!-- Ledger Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full border-collapse text-xs">
                 <thead>
-                    <tr class="bg-slate-200 text-left">
-                        <th class="p-2.5 border">Bill ID</th>
-                        <th class="p-2.5 border">Customer Name</th>
-                        <th class="p-2.5 border">Phone Number</th>
-                        <th class="p-2.5 border">Pending Amount</th>
-                        <th class="p-2.5 border">Date</th>
-                        <th class="p-2.5 border text-center">Action</th>
+                    <tr class="bg-slate-200 text-slate-800 text-left">
+                        <th class="p-2.5 border-b border-slate-300">Bill ID</th>
+                        <th class="p-2.5 border-b border-slate-300">Customer Name</th>
+                        <th class="p-2.5 border-b border-slate-300">Phone Number</th>
+                        <th class="p-2.5 border-b border-slate-300 text-right">Pending Amount</th>
+                        <th class="p-2.5 border-b border-slate-300">Date</th>
+                        <th class="p-2.5 border-b border-slate-300 text-center">Action</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-slate-100 bg-white">
                     {% for b in unpaid_bills %}
-                    <tr>
-                        <td class="p-2.5 border font-semibold">#{{ b[0] }}</td>
-                        <td class="p-2.5 border font-medium">{{ b[1] }}</td>
-                        <td class="p-2.5 border">{{ b[2] if b[2] else '-' }}</td>
-                        <td class="p-2.5 border font-bold text-red-600">₹{{ "%.2f"|format(b[3]) }}</td>
-                        <td class="p-2.5 border text-slate-500">{{ b[4] }}</td>
-                        <td class="p-2.5 border text-center">
-                            <a href="/settle_khata/{{ b[0] }}" onclick="return confirm('Mark as settled?')" class="bg-green-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-green-700 shadow">💵 Settle Due</a>
+                    {% set b_id = b.id if b is mapping else b[0] %}
+                    {% set b_no = (b.bill_no if (b is mapping and b.get('bill_no')) else b_id)|string %}
+                    {% set c_name = (b.customer_name if b is mapping else b[1]) or 'Walking Customer' %}
+                    {% set c_phone = (b.customer_phone if b is mapping else b[2]) or '-' %}
+                    {% set p_amt = ((b.total_amount if b is mapping else b[3]) or 0.0)|float %}
+                    {% set b_date = (b.timestamp if b is mapping else b[4]) or '-' %}
+                    <tr class="khata-row hover:bg-amber-50/40 transition"
+                        data-search="{{ (b_no ~ ' ' ~ c_name ~ ' ' ~ c_phone ~ ' ' ~ b_date)|lower|e }}">
+                        <td class="p-2.5 font-mono font-bold text-slate-800 whitespace-nowrap">{{ b_no }}</td>
+                        <td class="p-2.5 font-semibold text-slate-900">{{ c_name }}</td>
+                        <td class="p-2.5 font-mono text-slate-600 whitespace-nowrap">{{ c_phone }}</td>
+                        <td class="p-2.5 text-right font-extrabold text-red-600 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(p_amt) }}</td>
+                        <td class="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">{{ b_date }}</td>
+                        <td class="p-2.5 text-center whitespace-nowrap">
+                            <a href="/settle_khata/{{ b_id }}"
+                               onclick="return confirm('Mark bill {{ b_no }} for {{ c_name }} as settled?')"
+                               class="bg-green-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-green-700 shadow-xs inline-block transition">
+                                💵 Settle Due
+                            </a>
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="6" class="p-6 text-center text-slate-400">🎉 No pending credit dues! All Khatas are clear.</td></tr>
+                    <tr>
+                        <td colspan="6" class="p-6 text-center text-slate-400">🎉 No pending credit dues! All Khatas are clear.</td>
+                    </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
+
+    <script>
+        function filterKhataTable() {
+            const q = (document.getElementById('khata-search-input')?.value || '').toLowerCase().trim();
+            document.querySelectorAll('.khata-row').forEach(function (row) {
+                const hay = row.getAttribute('data-search') || '';
+                row.style.display = (!q || hay.includes(q)) ? '' : 'none';
+            });
+        }
+    </script>
 </body>
 </html>
