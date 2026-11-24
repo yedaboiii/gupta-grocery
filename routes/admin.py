@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, Response, send_file, session
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import json
 import csv
@@ -478,6 +478,28 @@ def low_stock_count():
         WHERE COALESCE(is_active, 1) = 1
           AND stock <= COALESCE(reorder_level, 15)
     """)
+    count = cursor.fetchone()[0] or 0
+    conn.close()
+    return {"count": int(count)}
+
+
+@admin_bp.route("/api/expiring_batches_count")
+@admin_required
+def expiring_batches_count():
+    conn = sqlite3.connect("store_pos.db")
+    cursor = conn.cursor()
+    _ensure_item_master_columns(cursor, conn)
+
+    cutoff_date = (_nagpur_now() + timedelta(days=30)).strftime("%Y-%m-%d")
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM products
+        WHERE COALESCE(is_active, 1) = 1
+          AND COALESCE(stock, 0) > 0
+          AND expiry_date IS NOT NULL
+          AND TRIM(expiry_date) != ''
+          AND TRIM(expiry_date) <= ?
+    """, (cutoff_date,))
     count = cursor.fetchone()[0] or 0
     conn.close()
     return {"count": int(count)}
@@ -1871,7 +1893,9 @@ ADMIN_NAVBAR_SNIPPET = """
         <a href="/low_stock" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
             ⚠️ Low Stock <span id="low-stock-badge" class="bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
-        <a href="/batches" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition shadow-sm">⏳ Batches</a>
+        <a href="/batches" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
+            ⏳ Batches <span id="expiring-batches-badge" class="bg-orange-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
+        </a>
         <a href="/purchase" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition shadow-sm">📥 Purchases</a>
         <a href="/khata" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">📒 Khata Dues</a>
         <a href="/khata_limits" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-600 text-slate-200 hover:text-white transition shadow-sm">🛡️ Credit Limits</a>
@@ -1943,9 +1967,27 @@ ADMIN_NAVBAR_SNIPPET = """
             }).catch(err => {});
     }
 
+    function pollExpiringBatches() {
+        fetch('/api/expiring_batches_count')
+            .then(res => res.json())
+            .then(data => {
+                const badge = document.getElementById('expiring-batches-badge');
+                if (!badge) return;
+                const cnt = parseInt(data.count || 0, 10);
+                if (cnt > 0) {
+                    badge.innerText = cnt;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }).catch(err => {});
+    }
+
     setInterval(pollOrders, 10000);
     setInterval(pollLowStock, 10000);
+    setInterval(pollExpiringBatches, 10000);
     pollOrders();
     pollLowStock();
+    pollExpiringBatches();
 </script>
 """
