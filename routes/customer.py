@@ -3,6 +3,11 @@ from zoneinfo import ZoneInfo
 import json
 import sqlite3
 from flask import Blueprint, Response, flash, redirect, render_template, request, send_from_directory, url_for
+from offers_engine import (
+    apply_stock_and_tracks_for_items,
+    calculate_checkout_items_and_totals,
+    fetch_active_offers,
+)
 
 try:
   from database import DEFAULT_CATEGORIES, ensure_categories_table
@@ -240,6 +245,7 @@ def customer_shop():
       " ORDER BY id ASC"
   )
   products = cursor.fetchall()
+  active_offers = fetch_active_offers(cursor, conn)
   conn.close()
 
   grouped_map = {}
@@ -293,6 +299,7 @@ def customer_shop():
       products=products,
       grouped_products=grouped_products,
       categories=categories,
+      active_offers=active_offers,
   )
 
 
@@ -313,137 +320,68 @@ def online_checkout():
     cart_data_json = request.form.get("cart_data", "{}")
 
     try:
-      cart_items = json.loads(cart_data_json)
+      raw_cart = json.loads(cart_data_json)
     except Exception:
-      cart_items = {}
+      raw_cart = {}
 
-    if not cart_items:
+    if not raw_cart:
       flash("Your online cart is empty!")
       return redirect(url_for("customer.customer_shop"))
 
     conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     _ensure_storefront_columns(cursor, conn)
     ensure_inventory_track_table(cursor, conn)
 
-    subtotal = 0.0
-    gst_total = 0.0
-    summary_parts = []
-    processed_cart = []
-    track_events = []
-    synced_bases = set()
-
-    for p_id_str, item in cart_items.items():
-      try:
-        p_id = int(p_id_str)
-      except ValueError:
+    # Hydrate paid items with authoritative DB price/name/gst before evaluating offers
+    hydrated_cart = {}
+    for key, entry in (raw_cart.items() if isinstance(raw_cart, dict) else []):
+      if not isinstance(entry, dict) or entry.get("is_free_offer"):
         continue
-      qty = max(1, int(item.get("qty", 1)))
+      try:
+        p_id = int(float(entry.get("product_id") or key))
+      except (TypeError, ValueError):
+        continue
+      qty = float(entry.get("qty") or 1)
+      if qty <= 0:
+        continue
 
       cursor.execute(
-          "SELECT id, barcode, name, pack_size, category, price, stock, gst_rate, base_product_id, COALESCE(weight_kg, 1.0)"
-          " FROM products WHERE id = ?",
+          "SELECT id, name, pack_size, price, gst_rate FROM products WHERE id = ?",
           (p_id,),
       )
       prod = cursor.fetchone()
       if prod:
-        _, p_barcode, raw_name, pack_size, p_category, price, stock, gst_rate, base_prod_id, weight_kg = prod
-        pack_str = (pack_size or "").strip()
-        name = f"{raw_name} ({pack_str})" if pack_str and f"({pack_str})" not in raw_name else raw_name
-        price = float(price or 0.0)
-        gst_rate = float(gst_rate if gst_rate is not None else 5.0)
-        weight_kg = float(weight_kg or 1.0)
-        p_barcode = p_barcode or ""
-        p_category = p_category or "Essentials"
-        curr_stock = float(stock or 0.0)
+        raw_name = (prod["name"] or "").strip()
+        pack_str = (prod["pack_size"] or "").strip()
+        disp_name = f"{raw_name} ({pack_str})" if pack_str and f"({pack_str})" not in raw_name else raw_name
+        price_val = float(prod["price"] or 0.0)
+        gst_val = float(prod["gst_rate"] if prod["gst_rate"] is not None else 5.0)
       else:
-        name = item.get("name", "Product")
-        price = float(item.get("price", 0.0) or 0.0)
-        gst_rate = float(item.get("gst", 5.0) or 5.0)
-        base_prod_id = None
-        weight_kg = 1.0
-        p_barcode = ""
-        p_category = "Essentials"
-        curr_stock = 0.0
+        disp_name = (entry.get("name") or f"Product #{p_id}").strip()
+        price_val = float(entry.get("price") or 0.0)
+        gst_val = float(entry.get("gst") if entry.get("gst") is not None else 5.0)
 
-      line_total = round(price * qty, 2)
-      item_gst = round((line_total * gst_rate) / (100.0 + gst_rate), 2) if gst_rate > 0 else 0.0
-
-      subtotal += line_total
-      gst_total += item_gst
-      summary_parts.append(f"{name} (x{qty})")
-      processed_cart.append({
-          "name": name,
-          "price": price,
+      hydrated_cart[str(p_id)] = {
+          "product_id": p_id,
+          "name": disp_name,
+          "price": price_val,
           "qty": qty,
-          "gst": gst_rate,
-          "total": line_total,
-      })
+          "gst_rate": gst_val,
+      }
 
-      if prod:
-        if base_prod_id:
-          kg_deducted = round(qty * weight_kg, 3)
-          cursor.execute(
-              "UPDATE products SET stock = MAX(0, ROUND(stock - ?, 3)) WHERE id = ?",
-              (kg_deducted, base_prod_id),
-          )
-          cursor.execute("SELECT stock FROM products WHERE id = ?", (base_prod_id,))
-          b_after_row = cursor.fetchone()
-          b_stock_after = float(b_after_row[0] or 0.0) if b_after_row else max(0.0, curr_stock - kg_deducted)
-          track_events.append({
-              "product_id": p_id,
-              "barcode": p_barcode,
-              "product_name": name,
-              "category": p_category,
-              "qty_change": -abs(kg_deducted),
-              "stock_after": b_stock_after,
-          })
-          synced_bases.add(base_prod_id)
-        else:
-          stock_after = max(0.0, round(curr_stock - float(qty), 3))
-          cursor.execute(
-              "UPDATE products SET stock = MAX(0, ROUND(stock - ?, 3)) WHERE id = ?",
-              (qty, p_id),
-          )
-          track_events.append({
-              "product_id": p_id,
-              "barcode": p_barcode,
-              "product_name": name,
-              "category": p_category,
-              "qty_change": -abs(float(qty)),
-              "stock_after": stock_after,
-          })
-          synced_bases.add(p_id)
-      else:
-        track_events.append({
-            "product_id": p_id,
-            "barcode": p_barcode,
-            "product_name": name,
-            "category": p_category,
-            "qty_change": -abs(float(qty)),
-            "stock_after": None,
-        })
+    if not hydrated_cart:
+      conn.close()
+      flash("Your online cart is empty!")
+      return redirect(url_for("customer.customer_shop"))
 
-    for b_id in synced_bases:
-      cursor.execute("SELECT stock FROM products WHERE id = ?", (b_id,))
-      rem_row = cursor.fetchone()
-      rem_kg = float(rem_row[0] or 0.0) if rem_row else 0.0
-      cursor.execute(
-          "SELECT id, COALESCE(weight_kg, 1.0) FROM products WHERE base_product_id = ?",
-          (b_id,),
-      )
-      for v_id, v_w in cursor.fetchall():
-        v_mult = float(v_w or 1.0)
-        if v_mult > 0:
-          cursor.execute(
-              "UPDATE products SET stock = ? WHERE id = ?",
-              (int(rem_kg // v_mult), v_id),
-          )
-
-    subtotal = round(subtotal, 2)
-    gst_total = round(gst_total, 2)
-    grand_total = subtotal
-    items_summary = ", ".join(summary_parts) if summary_parts else "General Order"
+    offer_calc = calculate_checkout_items_and_totals(cursor, conn, hydrated_cart)
+    final_items = offer_calc["items"]
+    subtotal = offer_calc["subtotal"]
+    gst_total = offer_calc["gst_amount"]
+    grand_total = offer_calc["grand_total"]
+    items_summary = offer_calc["items_summary"] or "General Order"
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     cursor.execute(
@@ -469,7 +407,7 @@ def online_checkout():
     )
     bill_id = cursor.lastrowid
 
-    for item in processed_cart:
+    for item in final_items:
       cursor.execute(
           """
                 INSERT INTO bill_items (bill_id, item_name, price, qty, gst_rate, total)
@@ -480,25 +418,19 @@ def online_checkout():
               item["name"],
               item["price"],
               item["qty"],
-              item["gst"],
+              item["gst_rate"],
               item["total"],
           ),
       )
 
-    for ev in track_events:
-      record_inventory_track(
-          cursor,
-          conn,
-          product_id=ev["product_id"],
-          barcode=ev["barcode"],
-          product_name=ev["product_name"],
-          category=ev["category"],
-          movement_type="SOLD",
-          qty_change=ev["qty_change"],
-          stock_after=ev["stock_after"],
-          source="Online Store",
-          reference_id=f"BILL-{bill_id}",
-      )
+    apply_stock_and_tracks_for_items(
+        cursor,
+        conn,
+        final_items,
+        source="Online Store",
+        reference_id=f"BILL-{bill_id}",
+        record_track_fn=record_inventory_track,
+    )
 
     if customer_phone:
       earned_points = round(grand_total / 100.0, 2)
