@@ -25,14 +25,6 @@
             return num.toFixed(2).replace(/\.?0+$/, "");
         }
 
-        function filterInventoryTable() {
-            const q = (document.getElementById('inv_search')?.value || '').toLowerCase().trim();
-            document.querySelectorAll('#inventory-tbody tr.inv-row').forEach(function (row) {
-                const text = row.innerText.toLowerCase();
-                row.style.display = (!q || text.includes(q)) ? '' : 'none';
-            });
-        }
-
         function updatePeriodStockSummary(matchingRows, prodFilter, dateFilter, monthFilter) {
             const banner = document.getElementById('period_stock_banner');
             if (!banner) return;
@@ -184,15 +176,6 @@
             filterTrackList();
         }
 
-        function selectProductTrack(productName) {
-            const sel = document.getElementById('track_product_filter');
-            if (sel) {
-                sel.value = productName;
-                filterTrackList();
-                document.getElementById('server-track-section')?.scrollIntoView({ behavior: 'smooth' });
-            }
-        }
-
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('#track-tbody tr.track-row').forEach(function (row) {
                 const rowDate = (row.getAttribute('data-date') || '').trim();
@@ -207,82 +190,25 @@
 </head>
 <body class="bg-slate-100 font-sans p-4 md:p-6">
     {{ admin_navbar | safe }}
-    {% set ns = namespace(catalog_sell_val=0.0, catalog_cost_val=0.0) %}
+
+    {% set ns = namespace(catalog_sell_val=0.0) %}
+    {% set prod_meta = {} %}
     {% for p in products %}
+        {% set pid = p['id'] if p['id'] is defined else p[0] %}
+        {% set pname = (p['name'] if p['name'] is defined else p[2]) or '' %}
         {% set pprice = (p['price'] if p['price'] is defined else p[3])|float %}
         {% set pstock = (p['stock'] if p['stock'] is defined else p[4])|float %}
-        {% set pcost = (p['cost_price'] if (p['cost_price'] is defined and p['cost_price']) else 0.0)|float %}
+        {% set item_code = (p['sku_code'] if (p['sku_code'] is defined and p['sku_code']) else ('SG-%04d'|format(pid|int))) %}
+        {% set uom_val = (p['unit'] if (p['unit'] is defined and p['unit']) else 'pcs') %}
+        {% set pack_val = (p['pack_size'] if (p['pack_size'] is defined and p['pack_size']) else '') %}
+        {% set display_uom = (pack_val ~ ' (' ~ uom_val ~ ')') if (pack_val and pack_val|lower != uom_val|lower) else uom_val %}
         {% set ns.catalog_sell_val = ns.catalog_sell_val + (pprice * pstock) %}
-        {% set ns.catalog_cost_val = ns.catalog_cost_val + (pcost * pstock) %}
+        {% if pname %}
+            {% set _ = prod_meta.update({pname|lower: {'code': item_code, 'uom': display_uom}}) %}
+        {% endif %}
     {% endfor %}
 
     <div class="max-w-7xl mx-auto space-y-6">
-        <!-- Product Catalog Card -->
-        <div class="bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-                <h1 class="text-xl font-bold text-blue-700">📦 Store Inventory &amp; Categories Management</h1>
-                <span class="text-xs font-semibold text-slate-500">Nagpur IST (Asia/Kolkata • UTC+05:30)</span>
-            </div>
-
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-                <h3 class="font-bold text-sm text-slate-800">Product Catalog</h3>
-                <input type="text" id="inv_search" onkeyup="filterInventoryTable()" placeholder="Search item code, barcode, name, unit..." class="w-full sm:w-80 px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-slate-50 focus:bg-white outline-none">
-            </div>
-
-            {% set prod_meta = {} %}
-            <div class="overflow-x-auto">
-                <table class="w-full border-collapse border border-slate-200 text-xs">
-                    <thead>
-                        <tr class="bg-slate-200 text-left">
-                            <th class="p-2.5 border">Item Code</th>
-                            <th class="p-2.5 border">Barcode</th>
-                            <th class="p-2.5 border">Product Name</th>
-                            <th class="p-2.5 border">Unit (UoM)</th>
-                            <th class="p-2.5 border">Category</th>
-                            <th class="p-2.5 border">Price</th>
-                            <th class="p-2.5 border">Stock</th>
-                            <th class="p-2.5 border text-center">Track</th>
-                        </tr>
-                    </thead>
-                    <tbody id="inventory-tbody">
-                        {% for p in products %}
-                        {% set pid = p['id'] if p['id'] is defined else p[0] %}
-                        {% set pbarcode = p['barcode'] if p['barcode'] is defined else p[1] %}
-                        {% set pname = (p['name'] if p['name'] is defined else p[2]) or '' %}
-                        {% set pprice = p['price'] if p['price'] is defined else p[3] %}
-                        {% set pstock = p['stock'] if p['stock'] is defined else p[4] %}
-                        {% set pcat = (p['category'] if p['category'] is defined else (p[9] if p|length > 9 else 'Essentials')) or 'Essentials' %}
-                        {% set item_code = (p['sku_code'] if (p['sku_code'] is defined and p['sku_code']) else ('SG-%04d'|format(pid|int))) %}
-                        {% set uom_val = (p['unit'] if (p['unit'] is defined and p['unit']) else 'pcs') %}
-                        {% set pack_val = (p['pack_size'] if (p['pack_size'] is defined and p['pack_size']) else '') %}
-                        {% set display_uom = (pack_val ~ ' (' ~ uom_val ~ ')') if (pack_val and pack_val|lower != uom_val|lower) else uom_val %}
-                        {% set _ = prod_meta.update({pname|lower: {'code': item_code, 'uom': display_uom}}) %}
-                        <tr class="inv-row hover:bg-slate-50">
-                            <td class="p-2.5 border font-mono font-bold text-indigo-700">{{ item_code }}</td>
-                            <td class="p-2.5 border font-mono font-bold text-blue-800">{{ pbarcode or '-' }}</td>
-                            <td class="p-2.5 border font-medium">{{ pname }}</td>
-                            <td class="p-2.5 border font-semibold text-slate-700">
-                                <span class="bg-slate-100 border border-slate-200 px-2 py-0.5 rounded font-mono text-[11px]">{{ display_uom }}</span>
-                            </td>
-                            <td class="p-2.5 border font-semibold text-emerald-700">{{ pcat }}</td>
-                            <td class="p-2.5 border">₹{{ '%.2f'|format((pprice or 0)|float) }}</td>
-                            <td class="p-2.5 border font-bold text-green-600">{{ pstock if pstock is not none else 0 }} {{ uom_val }}</td>
-                            <td class="p-2.5 border text-center">
-                                <button type="button" onclick="selectProductTrack('{{ pname | e }}')" class="bg-slate-800 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold transition">
-                                    View History
-                                </button>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="8" class="p-4 border text-center text-slate-400 font-medium">No products found in inventory.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
         <!-- Server Product Track List (Sold & Purchased) -->
         <div id="server-track-section" class="bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
@@ -291,6 +217,7 @@
                     <p class="text-xs text-slate-500">Every sale and purchase registered on the server with Nagpur IST date &amp; timestamp.</p>
                 </div>
                 <div class="flex items-center gap-2 self-start sm:self-auto">
+                    <span class="text-xs font-semibold text-slate-500 hidden md:inline">Nagpur IST (Asia/Kolkata • UTC+05:30)</span>
                     <span id="track_visible_count" class="text-xs font-bold bg-blue-50 text-blue-800 px-3 py-1 rounded-full border border-blue-200">
                         {{ (tracks or [])|length }} entries
                     </span>
