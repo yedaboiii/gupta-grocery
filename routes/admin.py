@@ -897,63 +897,78 @@ def item_master():
         action = request.form.get("action", "create")
         try:
             if action == "create":
-                barcode = (request.form.get("barcode") or "").strip()
-                sku_code = (request.form.get("sku_code") or "").strip()
-                name = (request.form.get("name") or "").strip()
-                brand = (request.form.get("brand") or "").strip()
-                pack_size = (request.form.get("pack_size") or "").strip()
-                supplier_name = (request.form.get("supplier_name") or "").strip()
-                category = (request.form.get("category") or "Essentials").strip()
-                unit = (request.form.get("unit") or "pcs").strip()
                 raw_base_id = (request.form.get("base_product_id") or "").strip()
                 base_product_id = int(raw_base_id) if raw_base_id.isdigit() else None
-                weight_kg = float(request.form.get("weight_kg") or 1.0)
-                if weight_kg <= 0:
-                    weight_kg = 1.0
 
-                mrp = float(request.form.get("mrp") or 0.0)
-                price = float(request.form.get("price") or 0.0)
-                cost_price = float(request.form.get("cost_price") or 0.0)
-                gst_rate = float(request.form.get("gst_rate") or 5.0)
-                hsn_code = (request.form.get("hsn_code") or "").strip()
-                stock = int(float(request.form.get("stock") or 0))
-                reorder_level = int(request.form.get("reorder_level") or 15)
-                batch_no = (request.form.get("batch_no") or "GENERAL").strip()
-                expiry_date = (request.form.get("expiry_date") or "2027-12-31").strip()
-                rack_location = (request.form.get("rack_location") or "Rack-1 Shelf A").strip()
-                image_url = (request.form.get("image_url") or "").strip()
-                is_online = 1 if request.form.get("is_online") == "1" else 0
-                is_active = 1 if request.form.get("is_active") == "1" else 0
-                deal_requested = request.form.get("is_best_deal") in ("1", "on", "true", "True")
-
+                root_row = None
                 if base_product_id:
-                    cursor.execute(
-                        "SELECT price, mrp, cost_price, stock, gst_rate, hsn_code, supplier_name, image_url FROM products WHERE id = ?",
-                        (base_product_id,)
-                    )
-                    b_row = cursor.fetchone()
-                    if b_row:
-                        b_price = float(b_row["price"] or 0.0)
-                        b_mrp = float(b_row["mrp"] or b_price)
-                        b_cost = float(b_row["cost_price"] or 0.0)
-                        b_stock = float(b_row["stock"] or 0.0)
-                        price = round(b_price * weight_kg, 2)
-                        mrp = round(b_mrp * weight_kg, 2)
-                        cost_price = round(b_cost * weight_kg, 2)
-                        stock = int(b_stock // weight_kg)
-                        if not gst_rate and b_row["gst_rate"] is not None:
-                            gst_rate = float(b_row["gst_rate"])
-                        if not hsn_code and b_row["hsn_code"]:
-                            hsn_code = b_row["hsn_code"]
-                        if not supplier_name and b_row["supplier_name"]:
-                            supplier_name = b_row["supplier_name"]
-                        if not image_url and b_row["image_url"]:
-                            image_url = b_row["image_url"]
+                    cursor.execute("SELECT * FROM products WHERE id = ?", (base_product_id,))
+                    root_row = cursor.fetchone()
 
-                if mrp <= 0:
-                    mrp = price
+                if root_row:
+                    root = dict(root_row)
+                    entered_price_raw = (request.form.get("price") or "").strip()
+                    price = float(entered_price_raw) if entered_price_raw != "" else float(root.get("price") or 0.0)
 
-                is_best_deal = 1 if (deal_requested or mrp > price) else 0
+                    barcode = (request.form.get("barcode") or "").strip()
+                    sku_code = (request.form.get("sku_code") or "").strip()
+                    name = (request.form.get("name") or root.get("name") or "").strip()
+                    pack_size = (request.form.get("pack_size") or root.get("pack_size") or "").strip()
+                    brand = (request.form.get("brand") or root.get("brand") or "").strip()
+                    supplier_name = (request.form.get("supplier_name") or root.get("supplier_name") or "").strip()
+                    category = (request.form.get("category") or root.get("category") or "Essentials").strip()
+                    unit = (request.form.get("unit") or root.get("unit") or "pcs").strip()
+
+                    raw_weight = (request.form.get("weight_kg") or "").strip()
+                    weight_kg = float(raw_weight) if raw_weight else float(root.get("weight_kg") or 1.0)
+                    if weight_kg <= 0:
+                        weight_kg = 1.0
+
+                    mrp = float(root.get("mrp") or root.get("price") or price)
+                    cost_price = float(root.get("cost_price") or 0.0)
+                    gst_rate = float(root.get("gst_rate") if root.get("gst_rate") is not None else 5.0)
+                    hsn_code = (root.get("hsn_code") or "").strip()
+                    stock = int(float(root.get("stock") or 0))
+                    reorder_level = int(root.get("reorder_level") if root.get("reorder_level") is not None else 15)
+                    batch_no = (root.get("batch_no") or "GENERAL").strip()
+                    expiry_date = (root.get("expiry_date") or "2027-12-31").strip()
+                    rack_location = (root.get("rack_location") or "Rack-1 Shelf A").strip()
+                    image_url = (root.get("image_url") or "").strip()
+                    is_online = int(root.get("is_online") if root.get("is_online") is not None else 1)
+                    is_active = int(root.get("is_active") if root.get("is_active") is not None else 1)
+                    is_best_deal = 1 if (int(root.get("is_best_deal") or 0) == 1 or mrp > price) else 0
+                else:
+                    barcode = (request.form.get("barcode") or "").strip()
+                    sku_code = (request.form.get("sku_code") or "").strip()
+                    name = (request.form.get("name") or "").strip()
+                    brand = (request.form.get("brand") or "").strip()
+                    pack_size = (request.form.get("pack_size") or "").strip()
+                    supplier_name = (request.form.get("supplier_name") or "").strip()
+                    category = (request.form.get("category") or "Essentials").strip()
+                    unit = (request.form.get("unit") or "pcs").strip()
+                    weight_kg = float(request.form.get("weight_kg") or 1.0)
+                    if weight_kg <= 0:
+                        weight_kg = 1.0
+
+                    mrp = float(request.form.get("mrp") or 0.0)
+                    price = float(request.form.get("price") or 0.0)
+                    cost_price = float(request.form.get("cost_price") or 0.0)
+                    gst_rate = float(request.form.get("gst_rate") or 5.0)
+                    hsn_code = (request.form.get("hsn_code") or "").strip()
+                    stock = int(float(request.form.get("stock") or 0))
+                    reorder_level = int(request.form.get("reorder_level") or 15)
+                    batch_no = (request.form.get("batch_no") or "GENERAL").strip()
+                    expiry_date = (request.form.get("expiry_date") or "2027-12-31").strip()
+                    rack_location = (request.form.get("rack_location") or "Rack-1 Shelf A").strip()
+                    image_url = (request.form.get("image_url") or "").strip()
+                    is_online = 1 if request.form.get("is_online") == "1" else 0
+                    is_active = 1 if request.form.get("is_active") == "1" else 0
+                    deal_requested = request.form.get("is_best_deal") in ("1", "on", "true", "True")
+
+                    if mrp <= 0:
+                        mrp = price
+
+                    is_best_deal = 1 if (deal_requested or mrp > price) else 0
 
                 cursor.execute("""
                     INSERT INTO products (
