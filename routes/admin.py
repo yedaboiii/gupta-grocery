@@ -466,6 +466,23 @@ def unread_orders_count():
     return {"count": count}
 
 
+@admin_bp.route("/api/low_stock_count")
+@admin_required
+def low_stock_count():
+    conn = sqlite3.connect("store_pos.db")
+    cursor = conn.cursor()
+    _ensure_item_master_columns(cursor, conn)
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM products
+        WHERE COALESCE(is_active, 1) = 1
+          AND stock <= COALESCE(reorder_level, 15)
+    """)
+    count = cursor.fetchone()[0] or 0
+    conn.close()
+    return {"count": int(count)}
+
+
 @admin_bp.route("/api/latest_inventory_tracks")
 @admin_required
 def latest_inventory_tracks():
@@ -1851,7 +1868,9 @@ ADMIN_NAVBAR_SNIPPET = """
         <a href="/item_master" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">🗂️ Item Master</a>
         <a href="/inventory" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition shadow-sm">📦 Inventory</a>
         <a href="/product_images" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition shadow-sm">🖼️ Online Images</a>
-        <a href="/low_stock" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm">⚠️ Low Stock</a>
+        <a href="/low_stock" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
+            ⚠️ Low Stock <span id="low-stock-badge" class="bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
+        </a>
         <a href="/batches" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition shadow-sm">⏳ Batches</a>
         <a href="/purchase" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition shadow-sm">📥 Purchases</a>
         <a href="/khata" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">📒 Khata Dues</a>
@@ -1908,7 +1927,25 @@ ADMIN_NAVBAR_SNIPPET = """
             }).catch(ext => console.log('Polling error:', ext));
     }
 
+    function pollLowStock() {
+        fetch('/api/low_stock_count')
+            .then(res => res.json())
+            .then(data => {
+                const badge = document.getElementById('low-stock-badge');
+                if (!badge) return;
+                const cnt = parseInt(data.count || 0, 10);
+                if (cnt > 0) {
+                    badge.innerText = cnt;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }).catch(err => {});
+    }
+
     setInterval(pollOrders, 10000);
+    setInterval(pollLowStock, 10000);
     pollOrders();
+    pollLowStock();
 </script>
 """
