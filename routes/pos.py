@@ -153,7 +153,6 @@ def ensure_billing_schema(cursor, conn):
       else "01"
   )
 
-  # Backfill any existing rows missing bill_no so every bill has a 16-digit ID
   cursor.execute("""
       SELECT id, timestamp FROM bills
       WHERE bill_no IS NULL OR TRIM(bill_no) = '' OR LENGTH(TRIM(bill_no)) != 16
@@ -241,19 +240,52 @@ def generate_16_digit_bill_no(conn, store_code=STORE_COUNTER_CODE):
     raise
 
 
-def _build_effective_pos_cart(cursor, conn, items):
-  normalized = []
-  for item in (items or []):
-    if item.get("is_free_offer"):
+def _deduplicate_paid_cart(items):
+  """Consolidates duplicate product entries in pos_cart so quantities are never double-counted."""
+  merged = {}
+  order = []
+  for raw in (items or []):
+    if not isinstance(raw, dict) or raw.get("is_free_offer"):
       continue
-    normalized.append({
-        "product_id": item.get("id") or item.get("product_id"),
-        "name": item.get("name"),
-        "price": float(item.get("price") or 0.0),
-        "qty": float(item.get("qty") or 0),
-        "gst_rate": float(item.get("gst") if item.get("gst") is not None else (item.get("gst_rate") or 0.0)),
-        "is_free_offer": False,
-    })
+    pid = raw.get("id") or raw.get("product_id")
+    if pid is None:
+      continue
+    try:
+      pid_int = int(float(pid))
+      qty_val = float(raw.get("qty") or 0)
+    except (TypeError, ValueError):
+      continue
+    if qty_val <= 0:
+      continue
+
+    if pid_int not in merged:
+      merged[pid_int] = {
+          "id": pid_int,
+          "name": raw.get("name") or f"Item #{pid_int}",
+          "price": float(raw.get("price") or 0.0),
+          "qty": qty_val,
+          "gst": float(raw.get("gst") if raw.get("gst") is not None else (raw.get("gst_rate") or 0.0)),
+      }
+      order.append(pid_int)
+    else:
+      merged[pid_int]["qty"] += qty_val
+
+  return [merged[k] for k in order]
+
+
+def _build_effective_pos_cart(cursor, conn, items):
+  deduped_paid = _deduplicate_paid_cart(items)
+  normalized = [
+      {
+          "product_id": item["id"],
+          "name": item["name"],
+          "price": float(item["price"] or 0.0),
+          "qty": float(item["qty"] or 0),
+          "gst_rate": float(item["gst"] or 0.0),
+          "is_free_offer": False,
+      }
+      for item in deduped_paid
+  ]
 
   evaluated = apply_cart_offers(cursor, conn, normalized)
   effective_cart = []
@@ -287,6 +319,9 @@ def admin_required(f):
 @pos_bp.route("/pos")
 @admin_required
 def pos_terminal():
+  global pos_cart
+  pos_cart[:] = _deduplicate_paid_cart(pos_cart)
+
   conn = get_db_connection(row_factory=True)
   cursor = conn.cursor()
   ensure_billing_schema(cursor, conn)
@@ -297,10 +332,8 @@ def pos_terminal():
   current_fy = get_indian_financial_year()
   conn.close()
 
-  # Tax-inclusive subtotal (sum of catalog prices; free offer items are 0.0)
   subtotal = sum(float(item["price"]) * float(item["qty"]) for item in effective_cart)
 
-  # Backward calculation for tax-inclusive embedded GST
   gst_total = 0.0
   for item in effective_cart:
     item_gross = float(item["price"]) * float(item["qty"])
@@ -330,6 +363,8 @@ def pos_terminal():
 @pos_bp.route("/add_to_cart", methods=["POST"])
 @admin_required
 def add_to_cart():
+  pos_cart[:] = _deduplicate_paid_cart(pos_cart)
+
   product_id = (request.form.get("product_id") or "").strip()
   barcode_scan = (
       request.form.get("barcode_scan") or request.form.get("search_query") or ""
@@ -353,14 +388,12 @@ def add_to_cart():
     q_clean = barcode_scan.strip()
     q_lower = q_clean.lower()
 
-    # 1. Exact barcode match
     cursor.execute(
         "SELECT id, name, price, stock, gst_rate FROM products WHERE TRIM(COALESCE(barcode, '')) = ?",
         (q_clean,),
     )
     prod = cursor.fetchone()
 
-    # 2. Exact SKU / Product Code match (e.g., SG-0001) or numeric ID
     if not prod and has_sku:
       cursor.execute(
           "SELECT id, name, price, stock, gst_rate FROM products WHERE LOWER(TRIM(COALESCE(sku_code, ''))) = ?",
@@ -375,7 +408,6 @@ def add_to_cart():
       )
       prod = cursor.fetchone()
 
-    # 3. Exact or partial match by product name or product code
     if not prod:
       if has_sku:
         cursor.execute(
@@ -437,9 +469,9 @@ def add_to_cart():
 @pos_bp.route("/update_cart/<int:index>/<action>")
 @admin_required
 def update_cart(index, action):
-  paid_cart = [it for it in pos_cart if not it.get("is_free_offer")]
-  if 0 <= index < len(paid_cart):
-    target_item = paid_cart[index]
+  pos_cart[:] = _deduplicate_paid_cart(pos_cart)
+  if 0 <= index < len(pos_cart):
+    target_item = pos_cart[index]
     if action == "increase":
       target_item["qty"] += 1
     elif action == "decrease":
@@ -454,6 +486,7 @@ def update_cart(index, action):
 @pos_bp.route("/checkout", methods=["POST"])
 @admin_required
 def checkout():
+  pos_cart[:] = _deduplicate_paid_cart(pos_cart)
   if not pos_cart:
     flash("Cart is empty!")
     return redirect(url_for("pos.pos_terminal"))
@@ -476,7 +509,6 @@ def checkout():
 
   effective_cart = _build_effective_pos_cart(cursor, conn, pos_cart)
 
-  # Gross subtotal (catalog prices include GST; free promotional items are 0.0)
   gross_subtotal = sum(float(item["price"]) * float(item["qty"]) for item in effective_cart)
 
   if discount_percent > 0:
@@ -484,10 +516,8 @@ def checkout():
   else:
     calculated_discount = discount_fixed
 
-  # Final payable grand total after discount
   grand_total = max(0.0, gross_subtotal - calculated_discount)
 
-  # Tax-inclusive backward calculation per item
   total_taxable_amount = 0.0
   total_gst_amount = 0.0
   item_breakdowns = []
@@ -561,7 +591,6 @@ def checkout():
   )
   timestamp = _current_timestamp()
 
-  # Generate unique 16-digit FY-aware bill ID inside transaction
   bill_no = generate_16_digit_bill_no(conn, STORE_COUNTER_CODE)
 
   cursor.execute(
