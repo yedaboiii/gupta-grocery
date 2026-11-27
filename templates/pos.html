@@ -16,7 +16,6 @@
                 if (ctx.state === 'suspended') ctx.resume();
                 const now = ctx.currentTime;
 
-                // Unique two-tone retail scanner chirp (C6 1046.5Hz -> G6 1568Hz)
                 const notes = [
                     { freq: 1046.5, start: 0.0, dur: 0.075 },
                     { freq: 1567.98, start: 0.08, dur: 0.11 }
@@ -233,6 +232,9 @@
             <a href="/online_orders" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition shadow-sm flex items-center gap-1">
                 🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
             </a>
+            <a href="/categories" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">🏷️ Categories</a>
+            <a href="/offers" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">🎁 Offers</a>
+            <a href="/item_master" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">🗂️ Item Master</a>
             <a href="/inventory" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition shadow-sm">📦 Inventory</a>
             <a href="/product_images" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition shadow-sm">🖼️ Online Images</a>
             <a href="/low_stock" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
@@ -435,7 +437,7 @@
                         </div>
                         {% set paid_idx.val = paid_idx.val + 1 %}
                         {% else %}
-                        <span class="bg-emerald-700 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">FREE</span>
+                        <span class="bg-emerald-700 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">FREE × {{ item.qty }}</span>
                         {% endif %}
                     </div>
                     {% else %}
