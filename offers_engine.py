@@ -20,8 +20,8 @@ def _safe_table_columns(cursor, table_name):
 
 def _format_qty(val):
     fval = float(val or 0.0)
-    if fval.is_integer():
-        return int(fval)
+    if abs(fval - round(fval)) < 1e-9:
+        return int(round(fval))
     return round(fval, 3)
 
 
@@ -121,21 +121,22 @@ def apply_cart_offers(cursor, conn, cart_items):
     for raw in (cart_items or []):
         if not isinstance(raw, dict) or raw.get("is_free_offer"):
             continue
-        item = dict(raw)
         try:
-            pid = int(float(item.get("product_id")))
+            pid = int(float(raw.get("product_id")))
         except (TypeError, ValueError):
             continue
         try:
-            qty = float(item.get("qty") or 0)
+            qty = float(raw.get("qty") or 0)
         except (TypeError, ValueError):
             qty = 0.0
         if qty <= 0:
             continue
 
+        item = dict(raw)
         item["product_id"] = pid
+        item["qty"] = _format_qty(qty)
         paid_items.append(item)
-        qty_by_product[pid] = qty_by_product.get(pid, 0.0) + qty
+        qty_by_product[pid] = qty_by_product.get(pid, 0.0) + float(item["qty"])
 
     if not active_offers:
         return paid_items
@@ -158,7 +159,7 @@ def apply_cart_offers(cursor, conn, cart_items):
         if bought_qty < buy_req:
             continue
 
-        sets_earned = int(bought_qty // buy_req)
+        sets_earned = int((bought_qty + 1e-9) // buy_req)
         total_free_qty = sets_earned * free_per_set
         if total_free_qty <= 0:
             continue
@@ -172,10 +173,10 @@ def apply_cart_offers(cursor, conn, cart_items):
         )
         offer_title = (off["title"] or "Special Offer").strip()
         free_gst_val = float(off["free_gst"] or 0.0) if "free_gst" in off.keys() else 0.0
+        free_qty_disp = _format_qty(total_free_qty)
 
-        # Same-item BOGO: convert up to total_free_qty of existing trigger item units into a ₹0.00 free line
         if trig_id == free_id:
-            remaining_free = float(total_free_qty)
+            remaining_free = float(free_qty_disp)
             updated_list = []
             for entry in result_items:
                 if (
@@ -185,10 +186,14 @@ def apply_cart_offers(cursor, conn, cart_items):
                 ):
                     e_qty = float(entry.get("qty") or 0.0)
                     e_price = float(entry.get("price") or 0.0)
-                    e_gst = float(entry.get("gst_rate") if entry.get("gst_rate") is not None else (entry.get("gst") or 0.0))
+                    e_gst = float(
+                        entry.get("gst_rate")
+                        if entry.get("gst_rate") is not None
+                        else (entry.get("gst") or 0.0)
+                    )
                     free_slice = min(e_qty, remaining_free)
                     paid_slice = max(0.0, e_qty - free_slice)
-                    remaining_free -= free_slice
+                    remaining_free = max(0.0, remaining_free - free_slice)
 
                     if paid_slice > 0:
                         paid_copy = dict(entry)
@@ -231,7 +236,7 @@ def apply_cart_offers(cursor, conn, cart_items):
             result_items.append({
                 "product_id": free_id,
                 "name": f"{free_label} [FREE: {offer_title}]",
-                "qty": _format_qty(total_free_qty),
+                "qty": free_qty_disp,
                 "price": 0.0,
                 "mrp": 0.0,
                 "gst_rate": free_gst_val,
@@ -246,7 +251,7 @@ def apply_cart_offers(cursor, conn, cart_items):
 
 
 def normalize_cart_payload(raw_cart):
-    """Converts a cart dict or list of item dicts into a normalized list of paid items."""
+    """Converts a cart dict or list of item dicts into a deduplicated list of paid items."""
     if isinstance(raw_cart, str):
         try:
             raw_cart = json.loads(raw_cart)
@@ -266,7 +271,9 @@ def normalize_cart_payload(raw_cart):
             if isinstance(val, dict):
                 entries.append(dict(val))
 
-    normalized = []
+    merged_by_pid = {}
+    order_list = []
+
     for item in entries:
         if item.get("is_free_offer"):
             continue
@@ -288,20 +295,30 @@ def normalize_cart_payload(raw_cart):
             if item.get("gst_rate") is not None
             else (item.get("gst") or 0.0)
         )
-        qty_clean = _format_qty(qty)
-        line_total = round(unit_price * float(qty_clean), 2)
 
-        normalized.append({
-            "product_id": pid,
-            "name": (item.get("name") or f"Item #{pid}").strip(),
-            "qty": qty_clean,
-            "price": round(unit_price, 2),
-            "mrp": round(mrp_val, 2),
-            "gst_rate": gst_val,
-            "gst": gst_val,
-            "total": line_total,
-            "is_free_offer": False,
-        })
+        if pid not in merged_by_pid:
+            merged_by_pid[pid] = {
+                "product_id": pid,
+                "name": (item.get("name") or f"Item #{pid}").strip(),
+                "qty": float(qty),
+                "price": round(unit_price, 2),
+                "mrp": round(mrp_val, 2),
+                "gst_rate": gst_val,
+                "gst": gst_val,
+                "total": 0.0,
+                "is_free_offer": False,
+            }
+            order_list.append(pid)
+        else:
+            merged_by_pid[pid]["qty"] += float(qty)
+
+    normalized = []
+    for pid in order_list:
+        entry = merged_by_pid[pid]
+        qty_clean = _format_qty(entry["qty"])
+        entry["qty"] = qty_clean
+        entry["total"] = round(float(entry["price"]) * float(qty_clean), 2)
+        normalized.append(entry)
 
     return normalized
 
