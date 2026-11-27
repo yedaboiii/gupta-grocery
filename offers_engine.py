@@ -141,9 +141,15 @@ def apply_cart_offers(cursor, conn, cart_items):
     if not active_offers:
         return paid_items
 
-    result_items = list(paid_items)
+    result_items = [dict(x) for x in paid_items]
+    seen_offer_ids = set()
 
     for off in active_offers:
+        offer_id = int(off["id"])
+        if offer_id in seen_offer_ids:
+            continue
+        seen_offer_ids.add(offer_id)
+
         try:
             trig_id = int(float(off["trigger_product_id"]))
             free_id = int(float(off["free_product_id"]))
@@ -211,7 +217,7 @@ def apply_cart_offers(cursor, conn, cart_items):
                         free_copy["gst"] = e_gst
                         free_copy["total"] = 0.0
                         free_copy["is_free_offer"] = True
-                        free_copy["offer_id"] = int(off["id"])
+                        free_copy["offer_id"] = offer_id
                         free_copy["offer_title"] = offer_title
                         updated_list.append(free_copy)
                 else:
@@ -229,7 +235,7 @@ def apply_cart_offers(cursor, conn, cart_items):
                     "gst": free_gst_val,
                     "total": 0.0,
                     "is_free_offer": True,
-                    "offer_id": int(off["id"]),
+                    "offer_id": offer_id,
                     "offer_title": offer_title,
                 })
         else:
@@ -243,7 +249,7 @@ def apply_cart_offers(cursor, conn, cart_items):
                 "gst": free_gst_val,
                 "total": 0.0,
                 "is_free_offer": True,
-                "offer_id": int(off["id"]),
+                "offer_id": offer_id,
                 "offer_title": offer_title,
             })
 
