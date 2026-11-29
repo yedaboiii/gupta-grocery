@@ -768,7 +768,7 @@ def admin_logout():
 @admin_bp.route("/api/unread_orders_count")
 @admin_required
 def unread_orders_count():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     _ensure_order_columns(cursor, conn)
     cursor.execute("""
@@ -785,7 +785,7 @@ def unread_orders_count():
 @admin_bp.route("/api/low_stock_count")
 @admin_required
 def low_stock_count():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
     cursor.execute("""
@@ -802,7 +802,7 @@ def low_stock_count():
 @admin_bp.route("/api/expiring_batches_count")
 @admin_required
 def expiring_batches_count():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
 
@@ -824,7 +824,7 @@ def expiring_batches_count():
 @admin_bp.route("/api/latest_inventory_tracks")
 @admin_required
 def latest_inventory_tracks():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     ensure_inventory_track_table(cursor, conn)
@@ -841,7 +841,7 @@ def latest_inventory_tracks():
 @admin_bp.route("/categories", methods=["GET", "POST"])
 @admin_required
 def manage_categories():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     ensure_categories_table(cursor, conn)
@@ -934,7 +934,7 @@ def manage_categories():
 @admin_bp.route("/categories/edit/<int:cat_id>", methods=["POST"])
 @admin_required
 def edit_category_route(cat_id):
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     ensure_categories_table(cursor, conn)
@@ -976,7 +976,7 @@ def edit_category_route(cat_id):
 @admin_bp.route("/categories/delete/<int:cat_id>", methods=["POST"])
 @admin_required
 def delete_category_route(cat_id):
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     ensure_categories_table(cursor, conn)
@@ -1002,7 +1002,7 @@ def delete_category_route(cat_id):
 @admin_bp.route("/offers", methods=["GET", "POST"])
 @admin_required
 def manage_offers():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
@@ -1076,7 +1076,7 @@ def manage_offers():
 @admin_bp.route("/offers/toggle/<int:offer_id>")
 @admin_required
 def toggle_offer(offer_id):
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     ensure_offers_table(cursor, conn)
     cursor.execute("""
@@ -1093,7 +1093,7 @@ def toggle_offer(offer_id):
 @admin_bp.route("/offers/delete/<int:offer_id>", methods=["POST"])
 @admin_required
 def delete_offer(offer_id):
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     ensure_offers_table(cursor, conn)
     cursor.execute("DELETE FROM offers WHERE id = ?", (offer_id,))
@@ -1106,7 +1106,7 @@ def delete_offer(offer_id):
 @admin_bp.route("/online_orders")
 @admin_required
 def online_orders():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
 
@@ -1162,7 +1162,7 @@ def online_orders():
 @admin_bp.route("/pack_order/<int:order_id>")
 @admin_required
 def pack_order(order_id):
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     _ensure_bill_numbers(cursor, conn)
     cursor.execute("SELECT bill_no FROM bills WHERE id = ?", (order_id,))
@@ -1204,7 +1204,7 @@ def lock_item_master():
 @admin_required
 @item_master_lock_required
 def item_master():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
@@ -1272,7 +1272,7 @@ def item_master():
                     gst_rate = float(request.form.get("gst_rate") or 5.0)
                     hsn_code = (request.form.get("hsn_code") or "").strip()
                     stock = int(float(request.form.get("stock") or 0))
-                    reorder_level = int(request.form.get("reorder_level") or 15)
+                    reorder_level = int(request.get("reorder_level") or 15)
                     batch_no = (request.form.get("batch_no") or "GENERAL").strip()
                     expiry_date = (request.form.get("expiry_date") or "2027-12-31").strip()
                     rack_location = (request.form.get("rack_location") or "Rack-1 Shelf A").strip()
@@ -1459,7 +1459,7 @@ def item_master():
 @admin_required
 @item_master_lock_required
 def print_item_barcode(prod_id):
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
@@ -1520,7 +1520,7 @@ def print_item_barcode(prod_id):
 def toggle_item_master_flag(prod_id, field):
     if field not in ("is_online", "is_active", "is_best_deal"):
         return redirect(url_for("admin.item_master"))
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
     cursor.execute(f"UPDATE products SET {field} = CASE WHEN COALESCE({field}, 0) = 1 THEN 0 ELSE 1 END WHERE id = ?", (prod_id,))
@@ -1534,7 +1534,7 @@ def toggle_item_master_flag(prod_id, field):
 @admin_required
 @item_master_lock_required
 def export_item_master_csv():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
@@ -1574,7 +1574,7 @@ def import_item_master_csv():
     try:
         stream = io.StringIO(file.stream.read().decode("utf-8-sig"), newline=None)
         reader = csv.DictReader(stream)
-        conn = sqlite3.connect("store_pos.db")
+        conn = sqlite3.connect("store_pos.db", timeout=15)
         cursor = conn.cursor()
         _ensure_item_master_columns(cursor, conn)
 
@@ -1671,7 +1671,7 @@ def import_item_master_csv():
 @admin_required
 def inventory():
     try:
-        conn = sqlite3.connect("store_pos.db")
+        conn = sqlite3.connect("store_pos.db", timeout=15)
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
         _ensure_item_master_columns(cursor, conn)
@@ -1727,7 +1727,7 @@ def product_images():
 @admin_bp.route("/khata_limits", methods=["GET", "POST"])
 @admin_required
 def khata_limits():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     if request.method == "POST":
         name = request.form.get("name")
@@ -1748,7 +1748,7 @@ def khata_limits():
 @admin_bp.route("/khata")
 @admin_required
 def khata_ledger():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     _ensure_bill_numbers(cursor, conn)
@@ -1780,7 +1780,7 @@ def khata_ledger():
 @admin_bp.route("/settle_khata/<int:bill_id>")
 @admin_required
 def settle_khata(bill_id):
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     _ensure_bill_numbers(cursor, conn)
     cursor.execute("SELECT bill_no FROM bills WHERE id = ?", (bill_id,))
@@ -1796,7 +1796,7 @@ def settle_khata(bill_id):
 @admin_bp.route("/low_stock")
 @admin_required
 def low_stock_alert():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
     cursor.execute("SELECT id, barcode, name, price, stock, batch_no FROM products WHERE COALESCE(is_active, 1) = 1 AND stock <= COALESCE(reorder_level, 15) ORDER BY stock ASC")
@@ -1809,146 +1809,159 @@ def low_stock_alert():
 @admin_bp.route("/purchase_orders", methods=["GET", "POST"])
 @admin_required
 def purchase_entry():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    _ensure_item_master_columns(cursor, conn)
-    _ensure_purchase_order_tables(cursor, conn)
-    ensure_inventory_track_table(cursor, conn)
+    try:
+        _ensure_item_master_columns(cursor, conn)
+        _ensure_purchase_order_tables(cursor, conn)
+        ensure_inventory_track_table(cursor, conn)
 
-    if request.method == "POST":
-        action = (request.form.get("action") or "create_po").strip()
+        if request.method == "POST":
+            action = (request.form.get("action") or "create_po").strip()
 
-        try:
-            if action == "create_po":
-                supplier_name = (request.form.get("supplier_name") or "").strip()
-                invoice_no = (request.form.get("invoice_no") or "").strip()
-                order_date = (request.form.get("order_date") or _nagpur_now().strftime("%Y-%m-%d")).strip()
-                product_ids = request.form.getlist("product_id[]")
-                ordered_qtys = request.form.getlist("ordered_qty[]")
-                unit_costs = request.form.getlist("unit_cost[]")
+            try:
+                if action == "create_po":
+                    supplier_name = (request.form.get("supplier_name") or "").strip()
+                    invoice_no = (request.form.get("invoice_no") or "").strip()
+                    order_date = (request.form.get("order_date") or _nagpur_now().strftime("%Y-%m-%d")).strip()
+                    product_ids = request.form.getlist("product_id[]")
+                    ordered_qtys = request.form.getlist("ordered_qty[]")
+                    unit_costs = request.form.getlist("unit_cost[]")
 
-                lines = []
-                for idx, pid_raw in enumerate(product_ids):
-                    if not pid_raw:
-                        continue
-                    qty_val = float(ordered_qtys[idx] or 0) if idx < len(ordered_qtys) else 0.0
-                    cost_val = float(unit_costs[idx] or 0) if idx < len(unit_costs) else 0.0
-                    if qty_val > 0:
-                        cursor.execute("SELECT name FROM products WHERE id = ?", (int(pid_raw),))
-                        p_row = cursor.fetchone()
-                        pname = p_row[0] if p_row else f"Product #{pid_raw}"
-                        lines.append({
-                            "product_id": int(pid_raw),
-                            "product_name": pname,
-                            "ordered_qty": qty_val,
-                            "unit_cost": cost_val,
-                        })
+                    lines = []
+                    for idx, pid_raw in enumerate(product_ids):
+                        if not pid_raw:
+                            continue
+                        qty_val = float(ordered_qtys[idx] or 0) if idx < len(ordered_qtys) else 0.0
+                        cost_val = float(unit_costs[idx] or 0) if idx < len(unit_costs) else 0.0
+                        if qty_val > 0:
+                            cursor.execute("SELECT name FROM products WHERE id = ?", (int(pid_raw),))
+                            p_row = cursor.fetchone()
+                            pname = p_row[0] if p_row else f"Product #{pid_raw}"
+                            lines.append({
+                                "product_id": int(pid_raw),
+                                "product_name": pname,
+                                "ordered_qty": qty_val,
+                                "unit_cost": cost_val,
+                            })
 
-                _, po_no = _create_purchase_order(
-                    cursor,
-                    conn,
-                    supplier_name=supplier_name,
-                    invoice_no=invoice_no,
-                    order_date=order_date,
-                    lines=lines,
-                )
-                flash(f"✅ Created Purchase Order {po_no} ({len(lines)} item(s)) with status OPEN.")
-
-            elif action == "receive_po":
-                po_id = int(request.form.get("po_id") or 0)
-                received_date = (request.form.get("received_date") or _nagpur_now().strftime("%Y-%m-%d")).strip()
-                item_ids = request.form.getlist("po_item_id[]")
-                rec_qtys = request.form.getlist("receive_now_qty[]")
-
-                rec_map = {}
-                for idx, iid_raw in enumerate(item_ids):
-                    if not iid_raw:
-                        continue
-                    val = float(rec_qtys[idx] or 0) if idx < len(rec_qtys) else 0.0
-                    rec_map[int(iid_raw)] = val
-
-                batch_qty, po_status, po_no, grn_no = _receive_purchase_order_items(
-                    cursor,
-                    conn,
-                    po_id=po_id,
-                    receive_map=rec_map,
-                    received_date=received_date,
-                )
-                if batch_qty > 0:
-                    flash(f"✅ {grn_no} recorded for {po_no} on {received_date} (+{batch_qty} units in stock). Status: {po_status}.")
-                else:
-                    flash("ℹ️ Enter GRN received quantity (> 0) for at least one item.")
-
-            else:
-                supplier_name = request.form.get("supplier_name")
-                invoice_no = request.form.get("invoice_no")
-                product_id = request.form.get("product_id")
-                qty_added = int(request.form.get("qty") or 0)
-                total_amount = float(request.form.get("total_amount") or 0.0)
-                timestamp = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
-
-                cursor.execute("SELECT name, barcode, category, stock, sku_code, unit, pack_size FROM products WHERE id = ?", (product_id,))
-                prod = cursor.fetchone()
-                if prod and qty_added > 0:
-                    p_name = prod[0]
-                    p_barcode = prod[1] or ""
-                    p_category = prod[2] or "Essentials"
-                    prev_stock = int(prod[3] or 0)
-                    p_code = prod[4] or (f"SG-{int(product_id):04d}" if str(product_id).isdigit() else "")
-                    p_unit = prod[5] or "pcs"
-                    p_pack = prod[6] or ""
-                    disp_unit = f"{p_pack} ({p_unit})" if (p_pack and p_pack.lower() != p_unit.lower()) else p_unit
-                    items_summary = f"{p_name} (x{qty_added})"
-                    cursor.execute("""
-                        INSERT INTO purchases (supplier_name, invoice_no, items_summary, total_amount, timestamp)
-                        VALUES (?, ?, ?, ?, ?)
-                    """, (supplier_name, invoice_no, items_summary, total_amount, timestamp))
-                    cursor.execute("UPDATE products SET stock = stock + ? WHERE id = ?", (qty_added, product_id))
-                    if qty_added > 0 and total_amount > 0:
-                        unit_cost = round(total_amount / qty_added, 2)
-                        cursor.execute("UPDATE products SET cost_price = ?, supplier_name = COALESCE(NULLIF(?, ''), supplier_name) WHERE id = ?", (unit_cost, supplier_name or "", product_id))
-                    _sync_linked_weight_variants(cursor, product_id)
-                    record_inventory_track(
+                    _, po_no = _create_purchase_order(
                         cursor,
                         conn,
-                        product_id=product_id,
-                        barcode=p_barcode,
-                        product_name=p_name,
-                        category=p_category,
-                        movement_type="PURCHASED",
-                        qty_change=abs(float(qty_added)),
-                        stock_after=prev_stock + qty_added,
-                        source=f"Purchase ({supplier_name or 'Supplier'})",
-                        reference_id=invoice_no or "",
-                        item_code=p_code,
-                        unit=disp_unit,
+                        supplier_name=supplier_name,
+                        invoice_no=invoice_no,
+                        order_date=order_date,
+                        lines=lines,
                     )
-                    conn.commit()
-                    flash("Purchase recorded, unit cost & inventory stock updated successfully!")
-        except Exception as e:
-            flash(f"❌ Purchase Error: {str(e)}")
+                    flash(f"✅ Created Purchase Order {po_no} ({len(lines)} item(s)) with status OPEN.")
 
+                elif action == "receive_po":
+                    po_id = int(request.form.get("po_id") or 0)
+                    received_date = (request.form.get("received_date") or _nagpur_now().strftime("%Y-%m-%d")).strip()
+                    item_ids = request.form.getlist("po_item_id[]")
+                    rec_qtys = request.form.getlist("receive_now_qty[]")
+
+                    rec_map = {}
+                    for idx, iid_raw in enumerate(item_ids):
+                        if not iid_raw:
+                            continue
+                        val = float(rec_qtys[idx] or 0) if idx < len(rec_qtys) else 0.0
+                        rec_map[int(iid_raw)] = val
+
+                    batch_qty, po_status, po_no, grn_no = _receive_purchase_order_items(
+                        cursor,
+                        conn,
+                        po_id=po_id,
+                        receive_map=rec_map,
+                        received_date=received_date,
+                    )
+                    if batch_qty > 0:
+                        flash(f"✅ {grn_no} recorded for {po_no} on {received_date} (+{batch_qty} units in stock). Status: {po_status}.")
+                    else:
+                        flash("ℹ️ Enter GRN received quantity (> 0) for at least one item.")
+
+                else:
+                    supplier_name = request.form.get("supplier_name")
+                    invoice_no = request.form.get("invoice_no")
+                    product_id = request.form.get("product_id")
+                    qty_added = int(request.form.get("qty") or 0)
+                    total_amount = float(request.form.get("total_amount") or 0.0)
+                    timestamp = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
+
+                    cursor.execute("SELECT name, barcode, category, stock, sku_code, unit, pack_size FROM products WHERE id = ?", (product_id,))
+                    prod = cursor.fetchone()
+                    if prod and qty_added > 0:
+                        p_name = prod[0]
+                        p_barcode = prod[1] or ""
+                        p_category = prod[2] or "Essentials"
+                        prev_stock = int(prod[3] or 0)
+                        p_code = prod[4] or (f"SG-{int(product_id):04d}" if str(product_id).isdigit() else "")
+                        p_unit = prod[5] or "pcs"
+                        p_pack = prod[6] or ""
+                        disp_unit = f"{p_pack} ({p_unit})" if (p_pack and p_pack.lower() != p_unit.lower()) else p_unit
+                        items_summary = f"{p_name} (x{qty_added})"
+                        cursor.execute("""
+                            INSERT INTO purchases (supplier_name, invoice_no, items_summary, total_amount, timestamp)
+                            VALUES (?, ?, ?, ?, ?)
+                        """, (supplier_name, invoice_no, items_summary, total_amount, timestamp))
+                        cursor.execute("UPDATE products SET stock = stock + ? WHERE id = ?", (qty_added, product_id))
+                        if qty_added > 0 and total_amount > 0:
+                            unit_cost = round(total_amount / qty_added, 2)
+                            cursor.execute("UPDATE products SET cost_price = ?, supplier_name = COALESCE(NULLIF(?, ''), supplier_name) WHERE id = ?", (unit_cost, supplier_name or "", product_id))
+                        _sync_linked_weight_variants(cursor, product_id)
+                        record_inventory_track(
+                            cursor,
+                            conn,
+                            product_id=product_id,
+                            barcode=p_barcode,
+                            product_name=p_name,
+                            category=p_category,
+                            movement_type="PURCHASED",
+                            qty_change=abs(float(qty_added)),
+                            stock_after=prev_stock + qty_added,
+                            source=f"Purchase ({supplier_name or 'Supplier'})",
+                            reference_id=invoice_no or "",
+                            item_code=p_code,
+                            unit=disp_unit,
+                        )
+                        conn.commit()
+                        flash("Purchase recorded, unit cost & inventory stock updated successfully!")
+            except Exception as e:
+                conn.rollback()
+                flash(f"❌ Purchase Error: {str(e)}")
+
+            conn.close()
+            return redirect(url_for("admin.purchase_entry"))
+
+        cursor.execute("SELECT id, name, stock FROM products ORDER BY name ASC")
+        products = cursor.fetchall()
+        try:
+            cursor.execute("SELECT * FROM purchases ORDER BY id DESC")
+            purchases = cursor.fetchall()
+        except sqlite3.OperationalError:
+            purchases = []
+        purchase_orders = _list_purchase_orders(cursor, conn)
+        open_pos = [po for po in purchase_orders if po["status"] != "Complete"]
+        completed_pos = [po for po in purchase_orders if po["status"] == "Complete"]
         conn.close()
-        return redirect(url_for("admin.purchase_entry"))
-
-    cursor.execute("SELECT id, name, stock FROM products ORDER BY name ASC")
-    products = cursor.fetchall()
-    cursor.execute("SELECT * FROM purchases ORDER BY id DESC")
-    purchases = cursor.fetchall()
-    purchase_orders = _list_purchase_orders(cursor, conn)
-    open_pos = [po for po in purchase_orders if po["status"] != "Complete"]
-    completed_pos = [po for po in purchase_orders if po["status"] == "Complete"]
-    conn.close()
-    return render_template(
-        "purchase.html",
-        products=products,
-        purchases=purchases,
-        purchase_orders=purchase_orders,
-        open_pos=open_pos,
-        completed_pos=completed_pos,
-        today_str=_nagpur_now().strftime("%Y-%m-%d"),
-        admin_navbar=ADMIN_NAVBAR_SNIPPET,
-    )
+        return render_template(
+            "purchase.html",
+            products=products,
+            purchases=purchases,
+            purchase_orders=purchase_orders,
+            open_pos=open_pos,
+            completed_pos=completed_pos,
+            today_str=_nagpur_now().strftime("%Y-%m-%d"),
+            admin_navbar=ADMIN_NAVBAR_SNIPPET,
+        )
+    except Exception as e:
+        try:
+            conn.rollback()
+            conn.close()
+        except Exception:
+            pass
+        return f"<h3 style='color:red; padding: 20px;'>Purchase / GRN Error: {str(e)}</h3><p style='padding: 0 20px;'><a href='/pos'>&larr; Return to POS</a></p>", 500
 
 
 @admin_bp.route("/daybook")
@@ -1994,7 +2007,7 @@ def daybook():
 @admin_bp.route("/gst_report")
 @admin_required
 def gst_report():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
 
@@ -2019,7 +2032,7 @@ def export_gst_excel():
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
 
@@ -2142,7 +2155,7 @@ def export_gst_excel():
 @admin_bp.route("/expenses", methods=["GET", "POST"])
 @admin_required
 def expenses():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     if request.method == "POST":
         title = request.form.get("title")
@@ -2166,7 +2179,7 @@ def expenses():
 @admin_bp.route("/profit_loss")
 @admin_required
 def profit_loss():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
 
@@ -2207,7 +2220,7 @@ def profit_loss():
 @admin_bp.route("/batches")
 @admin_required
 def batch_tracker():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     cursor.execute("SELECT id, barcode, name, price, stock, batch_no, expiry_date, rack_location FROM products ORDER BY expiry_date ASC")
     products = cursor.fetchall()
@@ -2218,7 +2231,7 @@ def batch_tracker():
 @admin_bp.route("/settings", methods=["GET", "POST"])
 @admin_required
 def store_settings():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
     cursor.execute("CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT)")
     if request.method == "POST":
@@ -2253,7 +2266,7 @@ def store_settings():
 @admin_bp.route("/gstr_export")
 @admin_required
 def gstr_export():
-    conn = sqlite3.connect("store_pos.db")
+    conn = sqlite3.connect("store_pos.db", timeout=15)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     _ensure_bill_numbers(cursor, conn)
