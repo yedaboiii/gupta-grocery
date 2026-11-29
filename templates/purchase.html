@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Swaraj Grocery - Supplier Purchase Entry</title>
+    <title>Swaraj Grocery - Supplier Purchase Orders & Stock In</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
@@ -26,23 +26,37 @@
         <!-- Header -->
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 pb-5 gap-3">
             <div>
-                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">📥 Supplier Purchase Entry (Stock In)</h1>
-                <p class="text-xs text-slate-500 mt-1">Record wholesale supplier invoices to increment unit inventory stock and sync per-unit cost with Item Master.</p>
+                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">📥 Supplier Purchase Orders &amp; Partial Receiving</h1>
+                <p class="text-xs text-slate-500 mt-1">Create multi-item Purchase Orders and receive items in batches on different dates. Only actually received quantities are added to your inventory.</p>
             </div>
-            <a href="/item_master" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3.5 py-2 rounded-xl text-xs font-bold transition">
-                🗂️ Manage in Item Master
-            </a>
+            <div class="flex flex-wrap gap-2">
+                <a href="/inventory" class="bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                    📦 Inventory Track List
+                </a>
+                <a href="/item_master" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                    🗂️ Manage in Item Master
+                </a>
+            </div>
         </div>
 
         <!-- KPI Summary Strip -->
-        {% set ns = namespace(total_spend=0.0) %}
+        {% set ns = namespace(total_spend=0.0, open_pos=0) %}
         {% for pur in purchases %}
             {% set ns.total_spend = ns.total_spend + (pur[4] or 0.0)|float %}
         {% endfor %}
+        {% for po in (purchase_orders or []) %}
+            {% if po.status != 'Completed' %}
+                {% set ns.open_pos = ns.open_pos + 1 %}
+            {% endif %}
+        {% endfor %}
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 block">Open / Partial POs</span>
+                <span class="text-2xl font-black text-amber-950 mt-1 block">{{ ns.open_pos }}</span>
+            </div>
             <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-800 block">Total Purchase Bills</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-800 block">Total Purchase Receipts</span>
                 <span class="text-2xl font-black text-indigo-950 mt-1 block">{{ purchases|length }}</span>
             </div>
             <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
@@ -57,57 +71,232 @@
             </div>
         </div>
 
-        <!-- Stock-In Purchase Form Card -->
+        <!-- Multi-Item Purchase Order Creation Form -->
         <form action="/purchase" method="POST" class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 text-xs">
+            <input type="hidden" name="action" value="create_po">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                <span class="font-extrabold text-slate-800 text-sm">🧾 New Wholesale Invoice Entry</span>
-                <div class="bg-white border border-indigo-200 text-indigo-900 px-3 py-1 rounded-xl font-bold text-[11px]">
-                    Calculated Unit Cost: <strong id="unit-cost-preview" class="text-indigo-600">₹0.00 / unit</strong>
+                <div>
+                    <span class="font-extrabold text-slate-800 text-sm block">📋 Create Multi-Item Purchase Order (Receive Partially Later)</span>
+                    <span class="text-[11px] text-slate-500">Stock is NOT added yet when creating a PO — stock updates strictly when you receive items below.</span>
                 </div>
+                <button type="button" onclick="addPoLineRow()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-xs transition">
+                    + Add Another Item
+                </button>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Supplier / Wholesaler *</label>
                     <input type="text" name="supplier_name" required placeholder="e.g. Katol Agro Traders" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-indigo-500 transition">
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Invoice / Bill No. *</label>
-                    <input type="text" name="invoice_no" required placeholder="e.g. INV-2026-084" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-indigo-500 transition">
+                    <label class="block font-bold text-slate-700 mb-1">Supplier Reference / Invoice No.</label>
+                    <input type="text" name="invoice_no" placeholder="e.g. INV-2026-084" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-indigo-500 transition">
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Select Product *</label>
-                    <select name="product_id" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-semibold outline-none focus:border-indigo-500 transition">
-                        <option value="" disabled selected>-- Choose SKU --</option>
-                        {% for prod in products %}
-                        <option value="{{ prod[0] }}">{{ prod[1] }} (Stock: {{ prod[2] }})</option>
-                        {% endfor %}
-                    </select>
+                    <label class="block font-bold text-slate-700 mb-1">PO Order Date *</label>
+                    <input type="date" name="order_date" value="{{ today_str }}" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-indigo-500 transition">
                 </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Qty Purchased (Units) *</label>
-                    <input type="number" min="1" name="qty" id="pur-qty" required oninput="updateUnitCostPreview()" placeholder="e.g. 50" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-indigo-500 transition">
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Total Bill Amt (₹) *</label>
-                    <input type="number" step="0.01" min="0.01" name="total_amount" id="pur-total" required oninput="updateUnitCostPreview()" placeholder="e.g. 2000.00" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold outline-none focus:border-indigo-500 transition">
+            </div>
+
+            <div id="po-items-container" class="space-y-2">
+                <div class="po-item-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-white p-3 rounded-xl border border-slate-200">
+                    <div class="sm:col-span-6">
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Product *</label>
+                        <select name="product_id[]" required class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-semibold outline-none focus:border-indigo-500">
+                            <option value="" disabled selected>-- Choose SKU --</option>
+                            {% for prod in products %}
+                            <option value="{{ prod[0] }}">{{ prod[1] }} (Current Stock: {{ prod[2] }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Ordered Qty *</label>
+                        <input type="number" step="0.01" min="0.01" name="ordered_qty[]" required placeholder="e.g. 10" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold outline-none focus:border-indigo-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Unit Cost (₹)</label>
+                        <input type="number" step="0.01" min="0" name="unit_cost[]" value="0" placeholder="0.00" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono outline-none focus:border-indigo-500">
+                    </div>
+                    <div class="sm:col-span-1 flex justify-end sm:pt-4">
+                        <button type="button" onclick="removePoLineRow(this)" title="Remove row" class="px-2.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg font-bold transition">
+                            ✕
+                        </button>
+                    </div>
                 </div>
             </div>
 
             <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
                 <p class="text-[11px] text-slate-500">
-                    💡 Enter total sellable units and total invoice paid; fine-tune bulk pricing or markups anytime in <strong>Item Master</strong>.
+                    💡 Example: Order 4 items today, receive 2 items on 30-11-2026, and receive the remaining 2 items 10 days later.
                 </p>
-                <button type="submit" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-extrabold shadow-md transition transform active:scale-95">
-                    ✅ Record Purchase & Update Stock
+                <button type="submit" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-extrabold shadow-md transition">
+                    📋 Create Purchase Order
                 </button>
             </div>
         </form>
 
+        <!-- Purchase Orders & Partial Receiving Section -->
+        {% if purchase_orders and purchase_orders|length > 0 %}
+        <div class="space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-extrabold text-slate-900">📦 Purchase Orders — Receive Items Date-Wise</h2>
+                <span class="text-xs text-slate-500 font-semibold">{{ purchase_orders|length }} PO(s)</span>
+            </div>
+
+            {% for po in purchase_orders %}
+            <div class="border {% if po.status == 'Completed' %}border-emerald-200 bg-emerald-50/20{% elif po.status == 'Partial' %}border-amber-300 bg-amber-50/20{% else %}border-slate-200 bg-white{% endif %} rounded-2xl p-5 space-y-4 shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <span class="font-mono font-black text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg">{{ po.po_number }}</span>
+                        <span class="font-bold text-slate-900">{{ po.supplier_name or 'Supplier' }}</span>
+                        {% if po.invoice_no %}
+                        <span class="font-mono text-[11px] text-slate-500">Ref: {{ po.invoice_no }}</span>
+                        {% endif %}
+                        <span class="text-slate-500">• Ordered on <strong>{{ po.order_date }}</strong></span>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-[11px] font-extrabold
+                        {% if po.status == 'Completed' %}bg-emerald-100 text-emerald-800 border border-emerald-200
+                        {% elif po.status == 'Partial' %}bg-amber-100 text-amber-900 border border-amber-300
+                        {% else %}bg-slate-100 text-slate-700 border border-slate-200{% endif %}">
+                        {{ po.status }}
+                    </span>
+                </div>
+
+                <form action="/purchase" method="POST" class="space-y-3 text-xs">
+                    <input type="hidden" name="action" value="receive_po">
+                    <input type="hidden" name="po_id" value="{{ po.id }}">
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-900 text-slate-200 text-[10px] uppercase tracking-wider">
+                                    <th class="py-2.5 px-3.5 font-bold">Item Name</th>
+                                    <th class="py-2.5 px-3.5 font-bold text-center">Ordered Qty</th>
+                                    <th class="py-2.5 px-3.5 font-bold text-center">Received So Far</th>
+                                    <th class="py-2.5 px-3.5 font-bold text-center">Remaining Pending</th>
+                                    <th class="py-2.5 px-3.5 font-bold text-right">Unit Cost</th>
+                                    <th class="py-2.5 px-3.5 font-bold text-center">Receive Now Qty</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                {% for ln in po.items %}
+                                <tr class="hover:bg-slate-50">
+                                    <td class="py-2.5 px-3.5 font-bold text-slate-900">{{ ln.product_name }}</td>
+                                    <td class="py-2.5 px-3.5 text-center font-mono font-semibold text-slate-700">{{ ln.ordered_qty }}</td>
+                                    <td class="py-2.5 px-3.5 text-center font-mono font-bold text-emerald-700">{{ ln.received_qty }}</td>
+                                    <td class="py-2.5 px-3.5 text-center font-mono font-extrabold {% if ln.pending_qty > 0 %}text-rose-700{% else %}text-slate-400{% endif %}">
+                                        {{ ln.pending_qty }}
+                                    </td>
+                                    <td class="py-2.5 px-3.5 text-right font-mono text-slate-600">₹{{ "%.2f"|format(ln.unit_cost) }}</td>
+                                    <td class="py-2.5 px-3.5 text-center">
+                                        <input type="hidden" name="po_item_id[]" value="{{ ln.id }}">
+                                        {% if ln.pending_qty > 0 %}
+                                        <input type="number"
+                                               step="0.01"
+                                               min="0"
+                                               max="{{ ln.pending_qty }}"
+                                               name="receive_now_qty[]"
+                                               value="0"
+                                               class="w-28 p-1.5 bg-amber-50/60 border border-amber-300 rounded-lg text-center font-mono font-extrabold text-slate-900 outline-none focus:border-emerald-600 focus:bg-white">
+                                        {% else %}
+                                        <input type="hidden" name="receive_now_qty[]" value="0">
+                                        <span class="inline-block bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2.5 py-1 rounded-full">✓ Fully Received</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if po.logs and po.logs|length > 0 %}
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1.5">Batch Receipt History for {{ po.po_number }}</span>
+                        <div class="flex flex-wrap gap-2">
+                            {% for lg in po.logs %}
+                            <span class="bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-semibold">
+                                📅 <strong>{{ lg.received_date }}</strong>: +{{ lg.received_qty }} × {{ lg.product_name }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if po.status != 'Completed' %}
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <span class="text-[11px] text-slate-500">Leave items not yet arrived at <strong>0</strong>; only positive quantities entered above are added to inventory.</span>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <label class="font-bold text-slate-700 flex items-center gap-1.5">
+                                <span>Receipt Date:</span>
+                                <input type="date" name="received_date" value="{{ today_str }}" required class="p-2 bg-white border border-slate-300 rounded-xl font-semibold">
+                            </label>
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-extrabold shadow transition">
+                                ✅ Receive Entered Items into Stock
+                            </button>
+                        </div>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Quick Single-Item Instant Stock-In (Collapsible) -->
+        <details class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs">
+            <summary class="cursor-pointer font-extrabold text-slate-800 select-none">
+                ⚡ Quick Single-Item Direct Stock-In (Immediate Full Receipt)
+            </summary>
+            <form action="/purchase" method="POST" class="mt-4 pt-4 border-t border-slate-200 space-y-4">
+                <input type="hidden" name="action" value="instant">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-bold text-slate-700">Direct Single-SKU Invoice Entry</span>
+                    <div class="bg-white border border-indigo-200 text-indigo-900 px-3 py-1 rounded-xl font-bold text-[11px]">
+                        Calculated Unit Cost: <strong id="unit-cost-preview" class="text-indigo-600">₹0.00 / unit</strong>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Supplier / Wholesaler *</label>
+                        <input type="text" name="supplier_name" required placeholder="e.g. Katol Agro Traders" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-indigo-500 transition">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Invoice / Bill No. *</label>
+                        <input type="text" name="invoice_no" required placeholder="e.g. INV-2026-084" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-indigo-500 transition">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Select Product *</label>
+                        <select name="product_id" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-semibold outline-none focus:border-indigo-500 transition">
+                            <option value="" disabled selected>-- Choose SKU --</option>
+                            {% for prod in products %}
+                            <option value="{{ prod[0] }}">{{ prod[1] }} (Stock: {{ prod[2] }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Qty Purchased (Units) *</label>
+                        <input type="number" min="1" name="qty" id="pur-qty" required oninput="updateUnitCostPreview()" placeholder="e.g. 50" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-indigo-500 transition">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Total Bill Amt (₹) *</label>
+                        <input type="number" step="0.01" min="0.01" name="total_amount" id="pur-total" required oninput="updateUnitCostPreview()" placeholder="e.g. 2000.00" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold outline-none focus:border-indigo-500 transition">
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl font-extrabold shadow transition">
+                        Record Direct Stock-In
+                    </button>
+                </div>
+            </form>
+        </details>
+
         <!-- Purchase History Section -->
         <div class="space-y-3">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                <h2 class="text-sm font-extrabold text-slate-900">📜 Purchase History</h2>
+                <h2 class="text-sm font-extrabold text-slate-900">📜 Stock-In Purchase History</h2>
                 <input type="text" id="purchase-search" onkeyup="filterPurchases()" placeholder="🔍 Search supplier, invoice #, or item..." class="w-full sm:w-72 px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs outline-none focus:bg-white focus:border-indigo-500">
             </div>
 
@@ -118,10 +307,10 @@
                             <tr class="bg-slate-900 text-slate-200 text-[11px] uppercase tracking-wider">
                                 <th class="py-3 px-4 font-bold">ID</th>
                                 <th class="py-3 px-4 font-bold">Supplier Name</th>
-                                <th class="py-3 px-4 font-bold">Invoice #</th>
-                                <th class="py-3 px-4 font-bold">Items Purchased</th>
+                                <th class="py-3 px-4 font-bold">Invoice / PO #</th>
+                                <th class="py-3 px-4 font-bold">Items Received</th>
                                 <th class="py-3 px-4 font-bold text-right">Total Amount</th>
-                                <th class="py-3 px-4 font-bold text-right">Timestamp</th>
+                                <th class="py-3 px-4 font-bold text-right">Receipt Timestamp</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
@@ -150,7 +339,7 @@
                             {% else %}
                             <tr>
                                 <td colspan="6" class="text-center py-8 text-slate-400 text-xs">
-                                    No purchase entries recorded yet. Add your first supplier invoice above.
+                                    No purchase entries recorded yet. Create a Purchase Order or add a stock-in entry above.
                                 </td>
                             </tr>
                             {% endfor %}
@@ -162,6 +351,35 @@
     </div>
 
     <script>
+        function addPoLineRow() {
+            const container = document.getElementById('po-items-container');
+            if (!container || !container.firstElementChild) return;
+            const clone = container.firstElementChild.cloneNode(true);
+            const sel = clone.querySelector('select');
+            if (sel) sel.selectedIndex = 0;
+            clone.querySelectorAll('input[type="number"]').forEach(function (inp) {
+                inp.value = inp.name === 'unit_cost[]' ? '0' : '';
+            });
+            container.appendChild(clone);
+        }
+
+        function removePoLineRow(btn) {
+            const container = document.getElementById('po-items-container');
+            if (!container) return;
+            const rows = container.querySelectorAll('.po-item-row');
+            if (rows.length <= 1) {
+                const row = rows[0];
+                const sel = row.querySelector('select');
+                if (sel) sel.selectedIndex = 0;
+                row.querySelectorAll('input[type="number"]').forEach(function (inp) {
+                    inp.value = inp.name === 'unit_cost[]' ? '0' : '';
+                });
+                return;
+            }
+            const targetRow = btn.closest('.po-item-row');
+            if (targetRow) targetRow.remove();
+        }
+
         function updateUnitCostPreview() {
             const qty = parseFloat(document.getElementById('pur-qty').value) || 0;
             const total = parseFloat(document.getElementById('pur-total').value) || 0;
