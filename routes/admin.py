@@ -569,7 +569,7 @@ def _list_purchase_orders(cursor, conn):
             WHERE po_id = ?
             ORDER BY id ASC
         """, (po_id,))
-        items = []
+        po_line_items = []
         total_ordered = 0.0
         total_received = 0.0
         for item_id, pid, pname, o_qty, r_qty, u_cost in cursor.fetchall():
@@ -578,7 +578,7 @@ def _list_purchase_orders(cursor, conn):
             p_f = max(0.0, o_f - r_f)
             total_ordered += o_f
             total_received += r_f
-            items.append({
+            po_line_items.append({
                 "id": item_id,
                 "product_id": pid,
                 "product_name": pname,
@@ -594,7 +594,7 @@ def _list_purchase_orders(cursor, conn):
             WHERE po_id = ?
             ORDER BY id DESC
         """, (po_id,))
-        logs = [
+        grn_logs = [
             {
                 "product_name": lr[0],
                 "received_qty": _clean_qty_val(lr[1]),
@@ -615,8 +615,8 @@ def _list_purchase_orders(cursor, conn):
             "total_ordered": _clean_qty_val(total_ordered),
             "total_received": _clean_qty_val(total_received),
             "total_pending": _clean_qty_val(max(0.0, total_ordered - total_received)),
-            "items": items,
-            "logs": logs,
+            "items": list(po_line_items),
+            "logs": list(grn_logs),
         })
     return orders
 
@@ -1935,15 +1935,23 @@ def purchase_entry():
             return redirect(url_for("admin.purchase_entry"))
 
         cursor.execute("SELECT id, name, stock FROM products ORDER BY name ASC")
-        products = cursor.fetchall()
+        products = [tuple(r) for r in cursor.fetchall()]
         try:
-            cursor.execute("SELECT * FROM purchases ORDER BY id DESC")
-            purchases = cursor.fetchall()
+            cursor.execute("SELECT id, supplier_name, invoice_no, items_summary, total_amount, timestamp FROM purchases ORDER BY id DESC")
+            purchases = [tuple(r) for r in cursor.fetchall()]
         except sqlite3.OperationalError:
             purchases = []
-        purchase_orders = _list_purchase_orders(cursor, conn)
-        open_pos = [po for po in purchase_orders if po["status"] != "Complete"]
-        completed_pos = [po for po in purchase_orders if po["status"] == "Complete"]
+
+        raw_pos = _list_purchase_orders(cursor, conn)
+        purchase_orders = []
+        for po in raw_pos:
+            clean_po = dict(po)
+            clean_po["items"] = [dict(x) for x in (po.get("items") or [])]
+            clean_po["logs"] = [dict(x) for x in (po.get("logs") or [])]
+            purchase_orders.append(clean_po)
+
+        open_pos = [po for po in purchase_orders if po.get("status") != "Complete"]
+        completed_pos = [po for po in purchase_orders if po.get("status") == "Complete"]
         conn.close()
         return render_template(
             "purchase.html",
