@@ -47,7 +47,7 @@
             {% set ns.total_spend = ns.total_spend + (pur[4] or 0.0)|float %}
         {% endfor %}
         {% for po in (open_pos or []) %}
-            {% if po.status == 'Partially GRN' %}
+            {% if po['status'] == 'Partially GRN' %}
                 {% set ns.partial_cnt = ns.partial_cnt + 1 %}
             {% else %}
                 {% set ns.open_cnt = ns.open_cnt + 1 %}
@@ -177,31 +177,31 @@
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 {% for po in (open_pos or []) %}
                                 <tr class="hover:bg-slate-50 transition">
-                                    <td class="py-3 px-4 font-mono font-black text-indigo-700 whitespace-nowrap">{{ po.po_number }}</td>
-                                    <td class="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">{{ po.order_date }}</td>
+                                    <td class="py-3 px-4 font-mono font-black text-indigo-700 whitespace-nowrap">{{ po['po_number'] }}</td>
+                                    <td class="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">{{ po['order_date'] }}</td>
                                     <td class="py-3 px-4 font-bold text-slate-900">
-                                        {{ po.supplier_name or 'Supplier' }}
-                                        {% if po.invoice_no %}
-                                        <span class="block text-[10px] font-mono text-slate-400">Ref: {{ po.invoice_no }}</span>
+                                        {{ po['supplier_name'] or 'Supplier' }}
+                                        {% if po['invoice_no'] %}
+                                        <span class="block text-[10px] font-mono text-slate-400">Ref: {{ po['invoice_no'] }}</span>
                                         {% endif %}
                                     </td>
                                     <td class="py-3 px-4">
                                         <div class="flex flex-wrap gap-1.5">
-                                            {% for ln in po.items %}
+                                            {% for ln in po['items'] %}
                                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border
-                                                {% if ln.pending_qty <= 0 %}bg-emerald-50 text-emerald-800 border-emerald-200
-                                                {% elif ln.received_qty > 0 %}bg-amber-50 text-amber-900 border-amber-200
+                                                {% if ln['pending_qty'] <= 0 %}bg-emerald-50 text-emerald-800 border-emerald-200
+                                                {% elif ln['received_qty'] > 0 %}bg-amber-50 text-amber-900 border-amber-200
                                                 {% else %}bg-slate-50 text-slate-700 border-slate-200{% endif %}">
-                                                {{ ln.product_name }} ({{ ln.received_qty }}/{{ ln.ordered_qty }})
+                                                {{ ln['product_name'] }} ({{ ln['received_qty'] }}/{{ ln['ordered_qty'] }})
                                             </span>
                                             {% endfor %}
                                         </div>
                                     </td>
                                     <td class="py-3 px-4 text-center font-mono font-bold whitespace-nowrap">
-                                        <span class="text-emerald-700">{{ po.total_received }}</span> / <span class="text-slate-800">{{ po.total_ordered }}</span>
+                                        <span class="text-emerald-700">{{ po['total_received'] }}</span> / <span class="text-slate-800">{{ po['total_ordered'] }}</span>
                                     </td>
                                     <td class="py-3 px-4 text-center whitespace-nowrap">
-                                        {% if po.status == 'Partially GRN' %}
+                                        {% if po['status'] == 'Partially GRN' %}
                                         <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
                                             Partially GRN
                                         </span>
@@ -213,7 +213,7 @@
                                     </td>
                                     <td class="py-3 px-4 text-center whitespace-nowrap">
                                         <button type="button"
-                                                onclick="toggleGrnDrawer('grn-drawer-{{ po.id }}')"
+                                                onclick="toggleGrnDrawer('grn-drawer-{{ po['id'] }}')"
                                                 class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl font-extrabold text-[11px] shadow-xs transition">
                                             📥 Do GRN
                                         </button>
@@ -221,15 +221,15 @@
                                 </tr>
 
                                 <!-- Inline GRN Panel on Same Page -->
-                                <tr id="grn-drawer-{{ po.id }}" class="bg-slate-50/90">
+                                <tr id="grn-drawer-{{ po['id'] }}" class="bg-slate-50/90">
                                     <td colspan="7" class="p-4 border-t border-b border-slate-200">
                                         <form action="/purchase" method="POST" class="space-y-3 text-xs">
                                             <input type="hidden" name="action" value="receive_po">
-                                            <input type="hidden" name="po_id" value="{{ po.id }}">
+                                            <input type="hidden" name="po_id" value="{{ po['id'] }}">
 
                                             <div class="flex flex-wrap items-center justify-between gap-2">
                                                 <span class="font-extrabold text-slate-900">
-                                                    🧾 Goods Receipt Note (GRN) for <span class="text-indigo-700 font-mono">{{ po.po_number }}</span>
+                                                    🧾 Goods Receipt Note (GRN) for <span class="text-indigo-700 font-mono">{{ po['po_number'] }}</span>
                                                 </span>
                                                 <span class="text-[11px] text-slate-500">
                                                     Enter quantity received now (leave unreceived items at <strong>0</strong>). Only received quantities are added to stock.
@@ -248,19 +248,19 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody class="divide-y divide-slate-100">
-                                                        {% for ln in po.items %}
+                                                        {% for ln in po['items'] %}
                                                         <tr>
-                                                            <td class="py-2 px-3 font-bold text-slate-900">{{ ln.product_name }}</td>
-                                                            <td class="py-2 px-3 text-center font-mono">{{ ln.ordered_qty }}</td>
-                                                            <td class="py-2 px-3 text-center font-mono text-emerald-700 font-bold">{{ ln.received_qty }}</td>
-                                                            <td class="py-2 px-3 text-center font-mono text-rose-700 font-extrabold">{{ ln.pending_qty }}</td>
+                                                            <td class="py-2 px-3 font-bold text-slate-900">{{ ln['product_name'] }}</td>
+                                                            <td class="py-2 px-3 text-center font-mono">{{ ln['ordered_qty'] }}</td>
+                                                            <td class="py-2 px-3 text-center font-mono text-emerald-700 font-bold">{{ ln['received_qty'] }}</td>
+                                                            <td class="py-2 px-3 text-center font-mono text-rose-700 font-extrabold">{{ ln['pending_qty'] }}</td>
                                                             <td class="py-2 px-3 text-center">
-                                                                <input type="hidden" name="po_item_id[]" value="{{ ln.id }}">
-                                                                {% if ln.pending_qty > 0 %}
+                                                                <input type="hidden" name="po_item_id[]" value="{{ ln['id'] }}">
+                                                                {% if ln['pending_qty'] > 0 %}
                                                                 <input type="number"
                                                                        step="0.01"
                                                                        min="0"
-                                                                       max="{{ ln.pending_qty }}"
+                                                                       max="{{ ln['pending_qty'] }}"
                                                                        name="receive_now_qty[]"
                                                                        value="0"
                                                                        class="w-28 p-1.5 bg-amber-50 border border-amber-300 rounded-lg text-center font-mono font-extrabold text-slate-900 outline-none focus:bg-white focus:border-emerald-600">
@@ -275,12 +275,12 @@
                                                 </table>
                                             </div>
 
-                                            {% if po.logs and po.logs|length > 0 %}
+                                            {% if po['logs'] and po['logs']|length > 0 %}
                                             <div class="flex flex-wrap items-center gap-2 text-[11px]">
                                                 <span class="font-bold text-slate-600">GRN History:</span>
-                                                {% for lg in po.logs %}
+                                                {% for lg in po['logs'] %}
                                                 <span class="bg-white border border-slate-200 px-2.5 py-0.5 rounded-lg font-mono text-slate-700">
-                                                    {{ lg.grn_number or 'GRN' }} ({{ lg.received_date }}): +{{ lg.received_qty }} {{ lg.product_name }}
+                                                    {{ lg['grn_number'] or 'GRN' }} ({{ lg['received_date'] }}): +{{ lg['received_qty'] }} {{ lg['product_name'] }}
                                                 </span>
                                                 {% endfor %}
                                             </div>
@@ -329,28 +329,28 @@
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 {% for po in (completed_pos or []) %}
                                 <tr class="hover:bg-emerald-50/30 transition">
-                                    <td class="py-3 px-4 font-mono font-black text-indigo-700 whitespace-nowrap">{{ po.po_number }}</td>
-                                    <td class="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">{{ po.order_date }}</td>
+                                    <td class="py-3 px-4 font-mono font-black text-indigo-700 whitespace-nowrap">{{ po['po_number'] }}</td>
+                                    <td class="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">{{ po['order_date'] }}</td>
                                     <td class="py-3 px-4 font-bold text-slate-900">
-                                        {{ po.supplier_name or 'Supplier' }}
-                                        {% if po.invoice_no %}
-                                        <span class="block text-[10px] font-mono text-slate-400">Ref: {{ po.invoice_no }}</span>
+                                        {{ po['supplier_name'] or 'Supplier' }}
+                                        {% if po['invoice_no'] %}
+                                        <span class="block text-[10px] font-mono text-slate-400">Ref: {{ po['invoice_no'] }}</span>
                                         {% endif %}
                                     </td>
                                     <td class="py-3 px-4">
                                         <div class="flex flex-wrap gap-1.5">
-                                            {% for ln in po.items %}
+                                            {% for ln in po['items'] %}
                                             <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px] font-semibold">
-                                                {{ ln.product_name }} ({{ ln.received_qty }}/{{ ln.ordered_qty }})
+                                                {{ ln['product_name'] }} ({{ ln['received_qty'] }}/{{ ln['ordered_qty'] }})
                                             </span>
                                             {% endfor %}
                                         </div>
                                     </td>
                                     <td class="py-3 px-4">
                                         <div class="flex flex-wrap gap-1">
-                                            {% for lg in po.logs %}
+                                            {% for lg in po['logs'] %}
                                             <span class="bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded text-[10px] font-mono">
-                                                {{ lg.grn_number or 'GRN' }} • {{ lg.received_date }}: +{{ lg.received_qty }} {{ lg.product_name }}
+                                                {{ lg['grn_number'] or 'GRN' }} • {{ lg['received_date'] }}: +{{ lg['received_qty'] }} {{ lg['product_name'] }}
                                             </span>
                                             {% endfor %}
                                         </div>
