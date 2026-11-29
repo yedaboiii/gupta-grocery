@@ -320,7 +320,7 @@ def _ensure_purchase_order_tables(cursor, conn):
             supplier_name TEXT DEFAULT '',
             invoice_no TEXT DEFAULT '',
             order_date TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'Open',
+            status TEXT NOT NULL DEFAULT 'OPEN',
             created_at TEXT NOT NULL
         )
     """)
@@ -351,9 +351,22 @@ def _ensure_purchase_order_tables(cursor, conn):
             product_name TEXT NOT NULL,
             received_qty REAL NOT NULL,
             received_date TEXT NOT NULL,
+            grn_number TEXT DEFAULT '',
             created_at TEXT NOT NULL
         )
     """)
+    try:
+        cursor.execute("ALTER TABLE purchase_receipt_logs ADD COLUMN grn_number TEXT DEFAULT ''")
+    except sqlite3.OperationalError:
+        pass
+
+    try:
+        cursor.execute("UPDATE purchase_orders SET status = 'OPEN' WHERE LOWER(TRIM(status)) = 'open'")
+        cursor.execute("UPDATE purchase_orders SET status = 'Partially GRN' WHERE LOWER(TRIM(status)) IN ('partial', 'partially grn')")
+        cursor.execute("UPDATE purchase_orders SET status = 'Complete' WHERE LOWER(TRIM(status)) IN ('completed', 'complete')")
+    except sqlite3.OperationalError:
+        pass
+
     conn.commit()
 
 
@@ -383,11 +396,11 @@ def _create_purchase_order(cursor, conn, *, supplier_name="", invoice_no="", ord
             })
 
     if not valid_lines:
-        raise ValueError("Purchase order must include at least one item with quantity > 0.")
+        raise ValueError("Purchase Order must include at least one item with quantity > 0.")
 
     cursor.execute("""
         INSERT INTO purchase_orders (po_number, supplier_name, invoice_no, order_date, status, created_at)
-        VALUES (?, ?, ?, ?, 'Open', ?)
+        VALUES (?, ?, ?, ?, 'OPEN', ?)
     """, (po_number, (supplier_name or "").strip(), (invoice_no or "").strip(), po_date, ts))
     po_id = cursor.lastrowid
 
@@ -419,6 +432,10 @@ def _receive_purchase_order_items(cursor, conn, *, po_id, receive_map, received_
     po_number = po_row[1]
     supplier_name = (po_row[2] or "").strip()
     invoice_no = (po_row[3] or "").strip() or po_number
+
+    cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM purchase_receipt_logs")
+    next_grn_seq = int(cursor.fetchone()[0] or 1)
+    grn_number = f"GRN-{next_grn_seq:05d}"
 
     cursor.execute("""
         SELECT id, product_id, product_name, ordered_qty, received_qty, unit_cost
@@ -459,10 +476,10 @@ def _receive_purchase_order_items(cursor, conn, *, po_id, receive_map, received_
 
         cursor.execute("""
             INSERT INTO purchase_receipt_logs (
-                po_id, po_item_id, product_id, product_name, received_qty, received_date, created_at
+                po_id, po_item_id, product_id, product_name, received_qty, received_date, grn_number, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (int(po_id), int(item_id), int(pid), pname, actual_rec_clean, rec_date, rec_ts))
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (int(po_id), int(item_id), int(pid), pname, actual_rec_clean, rec_date, grn_number, rec_ts))
 
         cursor.execute(
             "SELECT name, barcode, category, stock, sku_code, unit, pack_size FROM products WHERE id = ?",
@@ -504,7 +521,7 @@ def _receive_purchase_order_items(cursor, conn, *, po_id, receive_map, received_
                 movement_type="PURCHASED",
                 qty_change=abs(float(actual_rec_clean)),
                 stock_after=new_stock,
-                source=f"PO Receipt ({supplier_name or po_number})",
+                source=f"{grn_number} ({supplier_name or po_number})",
                 reference_id=f"{po_number} • {rec_date}",
                 item_code=p_code,
                 unit=disp_unit,
@@ -520,7 +537,7 @@ def _receive_purchase_order_items(cursor, conn, *, po_id, receive_map, received_
             VALUES (?, ?, ?, ?, ?)
         """, (
             supplier_name or "PO Supplier",
-            f"{invoice_no} ({po_number})",
+            f"{grn_number} / {po_number}",
             ", ".join(received_summary_parts),
             round(received_amount_total, 2),
             rec_ts,
@@ -530,11 +547,11 @@ def _receive_purchase_order_items(cursor, conn, *, po_id, receive_map, received_
     all_lines = cursor.fetchall()
     all_done = bool(all_lines) and all(float(r[1] or 0.0) + 1e-9 >= float(r[0] or 0.0) for r in all_lines)
     any_rec = any(float(r[1] or 0.0) > 0 for r in all_lines)
-    new_status = "Completed" if all_done else ("Partial" if any_rec else "Open")
+    new_status = "Complete" if all_done else ("Partially GRN" if any_rec else "OPEN")
 
     cursor.execute("UPDATE purchase_orders SET status = ? WHERE id = ?", (new_status, int(po_id)))
     conn.commit()
-    return _clean_qty_val(total_received_now), new_status, po_number
+    return _clean_qty_val(total_received_now), new_status, po_number, grn_number
 
 
 def _list_purchase_orders(cursor, conn):
@@ -553,10 +570,14 @@ def _list_purchase_orders(cursor, conn):
             ORDER BY id ASC
         """, (po_id,))
         items = []
+        total_ordered = 0.0
+        total_received = 0.0
         for item_id, pid, pname, o_qty, r_qty, u_cost in cursor.fetchall():
             o_f = float(o_qty or 0.0)
             r_f = float(r_qty or 0.0)
             p_f = max(0.0, o_f - r_f)
+            total_ordered += o_f
+            total_received += r_f
             items.append({
                 "id": item_id,
                 "product_id": pid,
@@ -568,7 +589,7 @@ def _list_purchase_orders(cursor, conn):
             })
 
         cursor.execute("""
-            SELECT product_name, received_qty, received_date
+            SELECT product_name, received_qty, received_date, COALESCE(grn_number, '')
             FROM purchase_receipt_logs
             WHERE po_id = ?
             ORDER BY id DESC
@@ -578,6 +599,7 @@ def _list_purchase_orders(cursor, conn):
                 "product_name": lr[0],
                 "received_qty": _clean_qty_val(lr[1]),
                 "received_date": lr[2],
+                "grn_number": lr[3],
             }
             for lr in cursor.fetchall()
         ]
@@ -590,6 +612,9 @@ def _list_purchase_orders(cursor, conn):
             "order_date": o_date,
             "status": status,
             "created_at": created_at,
+            "total_ordered": _clean_qty_val(total_ordered),
+            "total_received": _clean_qty_val(total_received),
+            "total_pending": _clean_qty_val(max(0.0, total_ordered - total_received)),
             "items": items,
             "logs": logs,
         })
@@ -1791,7 +1816,7 @@ def purchase_entry():
     ensure_inventory_track_table(cursor, conn)
 
     if request.method == "POST":
-        action = (request.form.get("action") or "instant").strip()
+        action = (request.form.get("action") or "create_po").strip()
 
         try:
             if action == "create_po":
@@ -1827,7 +1852,7 @@ def purchase_entry():
                     order_date=order_date,
                     lines=lines,
                 )
-                flash(f"✅ Created Purchase Order {po_no} ({len(lines)} item(s)). Receive items below as they arrive.")
+                flash(f"✅ Created Purchase Order {po_no} ({len(lines)} item(s)) with status OPEN.")
 
             elif action == "receive_po":
                 po_id = int(request.form.get("po_id") or 0)
@@ -1842,7 +1867,7 @@ def purchase_entry():
                     val = float(rec_qtys[idx] or 0) if idx < len(rec_qtys) else 0.0
                     rec_map[int(iid_raw)] = val
 
-                batch_qty, po_status, po_no = _receive_purchase_order_items(
+                batch_qty, po_status, po_no, grn_no = _receive_purchase_order_items(
                     cursor,
                     conn,
                     po_id=po_id,
@@ -1850,9 +1875,9 @@ def purchase_entry():
                     received_date=received_date,
                 )
                 if batch_qty > 0:
-                    flash(f"📦 Received {batch_qty} unit(s) for {po_no} on {received_date} and added to inventory! Status: {po_status}.")
+                    flash(f"✅ {grn_no} recorded for {po_no} on {received_date} (+{batch_qty} units in stock). Status: {po_status}.")
                 else:
-                    flash("ℹ️ Enter at least one quantity greater than 0 to receive items into stock.")
+                    flash("ℹ️ Enter GRN received quantity (> 0) for at least one item.")
 
             else:
                 supplier_name = request.form.get("supplier_name")
@@ -1911,12 +1936,16 @@ def purchase_entry():
     cursor.execute("SELECT * FROM purchases ORDER BY id DESC")
     purchases = cursor.fetchall()
     purchase_orders = _list_purchase_orders(cursor, conn)
+    open_pos = [po for po in purchase_orders if po["status"] != "Complete"]
+    completed_pos = [po for po in purchase_orders if po["status"] == "Complete"]
     conn.close()
     return render_template(
         "purchase.html",
         products=products,
         purchases=purchases,
         purchase_orders=purchase_orders,
+        open_pos=open_pos,
+        completed_pos=completed_pos,
         today_str=_nagpur_now().strftime("%Y-%m-%d"),
         admin_navbar=ADMIN_NAVBAR_SNIPPET,
     )
