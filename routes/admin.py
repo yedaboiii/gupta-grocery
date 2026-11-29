@@ -305,6 +305,297 @@ def _ensure_item_master_columns(cursor, conn):
         pass
 
 
+def _clean_qty_val(val):
+    fval = float(val or 0.0)
+    if abs(fval - round(fval)) < 1e-9:
+        return int(round(fval))
+    return round(fval, 3)
+
+
+def _ensure_purchase_order_tables(cursor, conn):
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS purchase_orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            po_number TEXT NOT NULL UNIQUE,
+            supplier_name TEXT DEFAULT '',
+            invoice_no TEXT DEFAULT '',
+            order_date TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'Open',
+            created_at TEXT NOT NULL
+        )
+    """)
+    try:
+        cursor.execute("ALTER TABLE purchase_orders ADD COLUMN invoice_no TEXT DEFAULT ''")
+    except sqlite3.OperationalError:
+        pass
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS purchase_order_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            po_id INTEGER NOT NULL,
+            product_id INTEGER NOT NULL,
+            product_name TEXT NOT NULL,
+            ordered_qty REAL NOT NULL,
+            received_qty REAL NOT NULL DEFAULT 0,
+            unit_cost REAL NOT NULL DEFAULT 0,
+            FOREIGN KEY (po_id) REFERENCES purchase_orders(id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS purchase_receipt_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            po_id INTEGER NOT NULL,
+            po_item_id INTEGER NOT NULL,
+            product_id INTEGER NOT NULL,
+            product_name TEXT NOT NULL,
+            received_qty REAL NOT NULL,
+            received_date TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+    """)
+    conn.commit()
+
+
+def _create_purchase_order(cursor, conn, *, supplier_name="", invoice_no="", order_date=None, lines):
+    _ensure_purchase_order_tables(cursor, conn)
+    po_date = (order_date or _nagpur_now().strftime("%Y-%m-%d")).strip()
+    ts = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
+
+    cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM purchase_orders")
+    next_num = int(cursor.fetchone()[0] or 1)
+    po_number = f"PO-{next_num:05d}"
+
+    valid_lines = []
+    for ln in (lines or []):
+        try:
+            pid = int(ln["product_id"])
+            o_qty = float(ln["ordered_qty"])
+            u_cost = float(ln.get("unit_cost") or 0.0)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if o_qty > 0:
+            valid_lines.append({
+                "product_id": pid,
+                "product_name": (ln.get("product_name") or f"Product #{pid}").strip(),
+                "ordered_qty": _clean_qty_val(o_qty),
+                "unit_cost": round(u_cost, 2),
+            })
+
+    if not valid_lines:
+        raise ValueError("Purchase order must include at least one item with quantity > 0.")
+
+    cursor.execute("""
+        INSERT INTO purchase_orders (po_number, supplier_name, invoice_no, order_date, status, created_at)
+        VALUES (?, ?, ?, ?, 'Open', ?)
+    """, (po_number, (supplier_name or "").strip(), (invoice_no or "").strip(), po_date, ts))
+    po_id = cursor.lastrowid
+
+    for ln in valid_lines:
+        cursor.execute("""
+            INSERT INTO purchase_order_items (
+                po_id, product_id, product_name, ordered_qty, received_qty, unit_cost
+            )
+            VALUES (?, ?, ?, ?, 0, ?)
+        """, (po_id, ln["product_id"], ln["product_name"], ln["ordered_qty"], ln["unit_cost"]))
+
+    conn.commit()
+    return po_id, po_number
+
+
+def _receive_purchase_order_items(cursor, conn, *, po_id, receive_map, received_date=None):
+    _ensure_purchase_order_tables(cursor, conn)
+    _ensure_item_master_columns(cursor, conn)
+    ensure_inventory_track_table(cursor, conn)
+
+    rec_date = (received_date or _nagpur_now().strftime("%Y-%m-%d")).strip()
+    now_time = _nagpur_now().strftime("%H:%M:%S")
+    rec_ts = f"{rec_date} {now_time}"
+
+    cursor.execute("SELECT id, po_number, supplier_name, invoice_no FROM purchase_orders WHERE id = ?", (int(po_id),))
+    po_row = cursor.fetchone()
+    if not po_row:
+        raise ValueError("Purchase order not found.")
+    po_number = po_row[1]
+    supplier_name = (po_row[2] or "").strip()
+    invoice_no = (po_row[3] or "").strip() or po_number
+
+    cursor.execute("""
+        SELECT id, product_id, product_name, ordered_qty, received_qty, unit_cost
+        FROM purchase_order_items
+        WHERE po_id = ?
+        ORDER BY id ASC
+    """, (int(po_id),))
+    po_items = cursor.fetchall()
+
+    normalized_map = {}
+    for k, v in (receive_map or {}).items():
+        try:
+            normalized_map[int(k)] = float(v or 0.0)
+        except (TypeError, ValueError):
+            continue
+
+    total_received_now = 0.0
+    received_summary_parts = []
+    received_amount_total = 0.0
+
+    for item_id, pid, pname, ordered_qty, already_rec, unit_cost in po_items:
+        ordered_f = float(ordered_qty or 0.0)
+        already_f = float(already_rec or 0.0)
+        pending_f = max(0.0, ordered_f - already_f)
+
+        req_now = max(0.0, normalized_map.get(int(item_id), 0.0))
+        if req_now <= 0 or pending_f <= 0:
+            continue
+
+        actual_rec = min(req_now, pending_f)
+        actual_rec_clean = _clean_qty_val(actual_rec)
+        new_rec_total = _clean_qty_val(already_f + actual_rec_clean)
+
+        cursor.execute(
+            "UPDATE purchase_order_items SET received_qty = ? WHERE id = ?",
+            (new_rec_total, int(item_id)),
+        )
+
+        cursor.execute("""
+            INSERT INTO purchase_receipt_logs (
+                po_id, po_item_id, product_id, product_name, received_qty, received_date, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (int(po_id), int(item_id), int(pid), pname, actual_rec_clean, rec_date, rec_ts))
+
+        cursor.execute(
+            "SELECT name, barcode, category, stock, sku_code, unit, pack_size FROM products WHERE id = ?",
+            (int(pid),),
+        )
+        prod_row = cursor.fetchone()
+        if prod_row:
+            p_name = prod_row[0] or pname
+            p_barcode = prod_row[1] or ""
+            p_category = prod_row[2] or "Essentials"
+            prev_stock = float(prod_row[3] or 0.0)
+            p_code = prod_row[4] or f"SG-{int(pid):04d}"
+            p_unit = prod_row[5] or "pcs"
+            p_pack = prod_row[6] or ""
+            disp_unit = f"{p_pack} ({p_unit})" if (p_pack and p_pack.lower() != p_unit.lower()) else p_unit
+            new_stock = _clean_qty_val(prev_stock + float(actual_rec_clean))
+
+            if unit_cost and float(unit_cost) > 0:
+                cursor.execute(
+                    """
+                    UPDATE products
+                    SET stock = ?, cost_price = ?, supplier_name = COALESCE(NULLIF(?, ''), supplier_name)
+                    WHERE id = ?
+                    """,
+                    (new_stock, float(unit_cost), supplier_name, int(pid)),
+                )
+            else:
+                cursor.execute("UPDATE products SET stock = ? WHERE id = ?", (new_stock, int(pid)))
+
+            _sync_linked_weight_variants(cursor, int(pid))
+
+            record_inventory_track(
+                cursor,
+                conn,
+                product_id=int(pid),
+                barcode=p_barcode,
+                product_name=p_name,
+                category=p_category,
+                movement_type="PURCHASED",
+                qty_change=abs(float(actual_rec_clean)),
+                stock_after=new_stock,
+                source=f"PO Receipt ({supplier_name or po_number})",
+                reference_id=f"{po_number} • {rec_date}",
+                item_code=p_code,
+                unit=disp_unit,
+            )
+
+        total_received_now += float(actual_rec_clean)
+        received_amount_total += round(float(actual_rec_clean) * float(unit_cost or 0.0), 2)
+        received_summary_parts.append(f"{pname} (x{actual_rec_clean})")
+
+    if total_received_now > 0:
+        cursor.execute("""
+            INSERT INTO purchases (supplier_name, invoice_no, items_summary, total_amount, timestamp)
+            VALUES (?, ?, ?, ?, ?)
+        """, (
+            supplier_name or "PO Supplier",
+            f"{invoice_no} ({po_number})",
+            ", ".join(received_summary_parts),
+            round(received_amount_total, 2),
+            rec_ts,
+        ))
+
+    cursor.execute("SELECT ordered_qty, received_qty FROM purchase_order_items WHERE po_id = ?", (int(po_id),))
+    all_lines = cursor.fetchall()
+    all_done = bool(all_lines) and all(float(r[1] or 0.0) + 1e-9 >= float(r[0] or 0.0) for r in all_lines)
+    any_rec = any(float(r[1] or 0.0) > 0 for r in all_lines)
+    new_status = "Completed" if all_done else ("Partial" if any_rec else "Open")
+
+    cursor.execute("UPDATE purchase_orders SET status = ? WHERE id = ?", (new_status, int(po_id)))
+    conn.commit()
+    return _clean_qty_val(total_received_now), new_status, po_number
+
+
+def _list_purchase_orders(cursor, conn):
+    _ensure_purchase_order_tables(cursor, conn)
+    cursor.execute("""
+        SELECT id, po_number, supplier_name, invoice_no, order_date, status, created_at
+        FROM purchase_orders
+        ORDER BY id DESC
+    """)
+    orders = []
+    for po_id, po_no, sup, inv_no, o_date, status, created_at in cursor.fetchall():
+        cursor.execute("""
+            SELECT id, product_id, product_name, ordered_qty, received_qty, unit_cost
+            FROM purchase_order_items
+            WHERE po_id = ?
+            ORDER BY id ASC
+        """, (po_id,))
+        items = []
+        for item_id, pid, pname, o_qty, r_qty, u_cost in cursor.fetchall():
+            o_f = float(o_qty or 0.0)
+            r_f = float(r_qty or 0.0)
+            p_f = max(0.0, o_f - r_f)
+            items.append({
+                "id": item_id,
+                "product_id": pid,
+                "product_name": pname,
+                "ordered_qty": _clean_qty_val(o_f),
+                "received_qty": _clean_qty_val(r_f),
+                "pending_qty": _clean_qty_val(p_f),
+                "unit_cost": float(u_cost or 0.0),
+            })
+
+        cursor.execute("""
+            SELECT product_name, received_qty, received_date
+            FROM purchase_receipt_logs
+            WHERE po_id = ?
+            ORDER BY id DESC
+        """, (po_id,))
+        logs = [
+            {
+                "product_name": lr[0],
+                "received_qty": _clean_qty_val(lr[1]),
+                "received_date": lr[2],
+            }
+            for lr in cursor.fetchall()
+        ]
+
+        orders.append({
+            "id": po_id,
+            "po_number": po_no,
+            "supplier_name": sup or "",
+            "invoice_no": inv_no or "",
+            "order_date": o_date,
+            "status": status,
+            "created_at": created_at,
+            "items": items,
+            "logs": logs,
+        })
+    return orders
+
+
 def _sync_linked_weight_variants(cursor, base_id):
     if not base_id:
         return
@@ -1490,64 +1781,145 @@ def low_stock_alert():
 
 
 @admin_bp.route("/purchase", methods=["GET", "POST"])
+@admin_bp.route("/purchase_orders", methods=["GET", "POST"])
 @admin_required
 def purchase_entry():
     conn = sqlite3.connect("store_pos.db")
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
+    _ensure_purchase_order_tables(cursor, conn)
     ensure_inventory_track_table(cursor, conn)
-    if request.method == "POST":
-        supplier_name = request.form.get("supplier_name")
-        invoice_no = request.form.get("invoice_no")
-        product_id = request.form.get("product_id")
-        qty_added = int(request.form.get("qty") or 0)
-        total_amount = float(request.form.get("total_amount") or 0.0)
-        timestamp = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
 
-        cursor.execute("SELECT name, barcode, category, stock, sku_code, unit, pack_size FROM products WHERE id = ?", (product_id,))
-        prod = cursor.fetchone()
-        if prod:
-            p_name = prod[0]
-            p_barcode = prod[1] or ""
-            p_category = prod[2] or "Essentials"
-            prev_stock = int(prod[3] or 0)
-            p_code = prod[4] or (f"SG-{int(product_id):04d}" if str(product_id).isdigit() else "")
-            p_unit = prod[5] or "pcs"
-            p_pack = prod[6] or ""
-            disp_unit = f"{p_pack} ({p_unit})" if (p_pack and p_pack.lower() != p_unit.lower()) else p_unit
-            items_summary = f"{p_name} (x{qty_added})"
-            cursor.execute("""
-                INSERT INTO purchases (supplier_name, invoice_no, items_summary, total_amount, timestamp)
-                VALUES (?, ?, ?, ?, ?)
-            """, (supplier_name, invoice_no, items_summary, total_amount, timestamp))
-            cursor.execute("UPDATE products SET stock = stock + ? WHERE id = ?", (qty_added, product_id))
-            if qty_added > 0 and total_amount > 0:
-                unit_cost = round(total_amount / qty_added, 2)
-                cursor.execute("UPDATE products SET cost_price = ?, supplier_name = COALESCE(NULLIF(?, ''), supplier_name) WHERE id = ?", (unit_cost, supplier_name or "", product_id))
-            _sync_linked_weight_variants(cursor, product_id)
-            record_inventory_track(
-                cursor,
-                conn,
-                product_id=product_id,
-                barcode=p_barcode,
-                product_name=p_name,
-                category=p_category,
-                movement_type="PURCHASED",
-                qty_change=abs(float(qty_added)),
-                stock_after=prev_stock + qty_added,
-                source=f"Purchase ({supplier_name or 'Supplier'})",
-                reference_id=invoice_no or "",
-                item_code=p_code,
-                unit=disp_unit,
-            )
-            conn.commit()
-            flash("Purchase recorded, unit cost & inventory stock updated successfully!")
-    cursor.execute("SELECT id, name, stock FROM products")
+    if request.method == "POST":
+        action = (request.form.get("action") or "instant").strip()
+
+        try:
+            if action == "create_po":
+                supplier_name = (request.form.get("supplier_name") or "").strip()
+                invoice_no = (request.form.get("invoice_no") or "").strip()
+                order_date = (request.form.get("order_date") or _nagpur_now().strftime("%Y-%m-%d")).strip()
+                product_ids = request.form.getlist("product_id[]")
+                ordered_qtys = request.form.getlist("ordered_qty[]")
+                unit_costs = request.form.getlist("unit_cost[]")
+
+                lines = []
+                for idx, pid_raw in enumerate(product_ids):
+                    if not pid_raw:
+                        continue
+                    qty_val = float(ordered_qtys[idx] or 0) if idx < len(ordered_qtys) else 0.0
+                    cost_val = float(unit_costs[idx] or 0) if idx < len(unit_costs) else 0.0
+                    if qty_val > 0:
+                        cursor.execute("SELECT name FROM products WHERE id = ?", (int(pid_raw),))
+                        p_row = cursor.fetchone()
+                        pname = p_row[0] if p_row else f"Product #{pid_raw}"
+                        lines.append({
+                            "product_id": int(pid_raw),
+                            "product_name": pname,
+                            "ordered_qty": qty_val,
+                            "unit_cost": cost_val,
+                        })
+
+                _, po_no = _create_purchase_order(
+                    cursor,
+                    conn,
+                    supplier_name=supplier_name,
+                    invoice_no=invoice_no,
+                    order_date=order_date,
+                    lines=lines,
+                )
+                flash(f"✅ Created Purchase Order {po_no} ({len(lines)} item(s)). Receive items below as they arrive.")
+
+            elif action == "receive_po":
+                po_id = int(request.form.get("po_id") or 0)
+                received_date = (request.form.get("received_date") or _nagpur_now().strftime("%Y-%m-%d")).strip()
+                item_ids = request.form.getlist("po_item_id[]")
+                rec_qtys = request.form.getlist("receive_now_qty[]")
+
+                rec_map = {}
+                for idx, iid_raw in enumerate(item_ids):
+                    if not iid_raw:
+                        continue
+                    val = float(rec_qtys[idx] or 0) if idx < len(rec_qtys) else 0.0
+                    rec_map[int(iid_raw)] = val
+
+                batch_qty, po_status, po_no = _receive_purchase_order_items(
+                    cursor,
+                    conn,
+                    po_id=po_id,
+                    receive_map=rec_map,
+                    received_date=received_date,
+                )
+                if batch_qty > 0:
+                    flash(f"📦 Received {batch_qty} unit(s) for {po_no} on {received_date} and added to inventory! Status: {po_status}.")
+                else:
+                    flash("ℹ️ Enter at least one quantity greater than 0 to receive items into stock.")
+
+            else:
+                supplier_name = request.form.get("supplier_name")
+                invoice_no = request.form.get("invoice_no")
+                product_id = request.form.get("product_id")
+                qty_added = int(request.form.get("qty") or 0)
+                total_amount = float(request.form.get("total_amount") or 0.0)
+                timestamp = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
+
+                cursor.execute("SELECT name, barcode, category, stock, sku_code, unit, pack_size FROM products WHERE id = ?", (product_id,))
+                prod = cursor.fetchone()
+                if prod and qty_added > 0:
+                    p_name = prod[0]
+                    p_barcode = prod[1] or ""
+                    p_category = prod[2] or "Essentials"
+                    prev_stock = int(prod[3] or 0)
+                    p_code = prod[4] or (f"SG-{int(product_id):04d}" if str(product_id).isdigit() else "")
+                    p_unit = prod[5] or "pcs"
+                    p_pack = prod[6] or ""
+                    disp_unit = f"{p_pack} ({p_unit})" if (p_pack and p_pack.lower() != p_unit.lower()) else p_unit
+                    items_summary = f"{p_name} (x{qty_added})"
+                    cursor.execute("""
+                        INSERT INTO purchases (supplier_name, invoice_no, items_summary, total_amount, timestamp)
+                        VALUES (?, ?, ?, ?, ?)
+                    """, (supplier_name, invoice_no, items_summary, total_amount, timestamp))
+                    cursor.execute("UPDATE products SET stock = stock + ? WHERE id = ?", (qty_added, product_id))
+                    if qty_added > 0 and total_amount > 0:
+                        unit_cost = round(total_amount / qty_added, 2)
+                        cursor.execute("UPDATE products SET cost_price = ?, supplier_name = COALESCE(NULLIF(?, ''), supplier_name) WHERE id = ?", (unit_cost, supplier_name or "", product_id))
+                    _sync_linked_weight_variants(cursor, product_id)
+                    record_inventory_track(
+                        cursor,
+                        conn,
+                        product_id=product_id,
+                        barcode=p_barcode,
+                        product_name=p_name,
+                        category=p_category,
+                        movement_type="PURCHASED",
+                        qty_change=abs(float(qty_added)),
+                        stock_after=prev_stock + qty_added,
+                        source=f"Purchase ({supplier_name or 'Supplier'})",
+                        reference_id=invoice_no or "",
+                        item_code=p_code,
+                        unit=disp_unit,
+                    )
+                    conn.commit()
+                    flash("Purchase recorded, unit cost & inventory stock updated successfully!")
+        except Exception as e:
+            flash(f"❌ Purchase Error: {str(e)}")
+
+        conn.close()
+        return redirect(url_for("admin.purchase_entry"))
+
+    cursor.execute("SELECT id, name, stock FROM products ORDER BY name ASC")
     products = cursor.fetchall()
     cursor.execute("SELECT * FROM purchases ORDER BY id DESC")
     purchases = cursor.fetchall()
+    purchase_orders = _list_purchase_orders(cursor, conn)
     conn.close()
-    return render_template("purchase.html", products=products, purchases=purchases, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+    return render_template(
+        "purchase.html",
+        products=products,
+        purchases=purchases,
+        purchase_orders=purchase_orders,
+        today_str=_nagpur_now().strftime("%Y-%m-%d"),
+        admin_navbar=ADMIN_NAVBAR_SNIPPET,
+    )
 
 
 @admin_bp.route("/daybook")
