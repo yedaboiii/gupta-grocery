@@ -43,6 +43,25 @@ def _parse_bill_dt(ts_value):
     return None
 
 
+def _reconcile_bill_amounts(subtotal_raw, gst_raw, total_raw):
+    tot_val = round(float(total_raw or 0.0), 2)
+    gst_val = round(float(gst_raw or 0.0), 2)
+    raw_sub = round(float(subtotal_raw or 0.0), 2)
+
+    if raw_sub <= 0 or (gst_val > 0 and abs(raw_sub - tot_val) < 1e-6):
+        sub_val = round(max(0.0, tot_val - gst_val), 2)
+        if tot_val <= 0 and (sub_val > 0 or gst_val > 0):
+            tot_val = round(sub_val + gst_val, 2)
+    else:
+        sub_val = raw_sub
+        if tot_val <= 0 or (gst_val > 0 and abs((sub_val + gst_val) - tot_val) > 0.02):
+            tot_val = round(sub_val + gst_val, 2)
+
+    cgst_val = round(gst_val / 2.0, 2)
+    sgst_val = round(gst_val - cgst_val, 2)
+    return sub_val, cgst_val, sgst_val, gst_val, tot_val
+
+
 def _ensure_bill_numbers(cursor, conn):
     """Ensures bills.bill_no exists, deduplicates collisions, backfills missing rows, and creates a unique index."""
     cursor.execute("""
@@ -704,9 +723,9 @@ def _fetch_filtered_gst_bills(cursor, conn):
             if search_q not in haystack:
                 continue
 
-        sub_val = float(r["subtotal"] or 0.0)
-        gst_val = float(r["gst_amount"] or 0.0)
-        tot_val = float(r["total_amount"] or 0.0)
+        sub_val, _, _, gst_val, tot_val = _reconcile_bill_amounts(
+            r["subtotal"], r["gst_amount"], r["total_amount"]
+        )
 
         taxable_total += sub_val
         gst_total += gst_val
@@ -2205,11 +2224,9 @@ def tally_report():
         if end_date and b_date and b_date > end_date:
             continue
 
-        sub_val = round(float(r["subtotal"] or 0.0), 2)
-        gst_val = round(float(r["gst_amount"] or 0.0), 2)
-        tot_val = round(float(r["total_amount"] or 0.0), 2)
-        cgst_val = round(gst_val / 2.0, 2)
-        sgst_val = round(gst_val - cgst_val, 2)
+        sub_val, cgst_val, sgst_val, gst_val, tot_val = _reconcile_bill_amounts(
+            r["subtotal"], r["gst_amount"], r["total_amount"]
+        )
 
         sales_taxable += sub_val
         sales_gst += gst_val
@@ -2403,11 +2420,9 @@ def export_tally_excel():
         party_ledger = (r["customer_name"] or "Walking Customer").strip() if pmode == "Credit" else (
             "Bank / UPI Account" if "upi" in pmode.lower() or "online" in pmode.lower() or "card" in pmode.lower() else "Cash"
         )
-        tot_amt = round(float(r["total_amount"] or 0.0), 2)
-        sub_amt = round(float(r["subtotal"] or 0.0), 2)
-        gst_amt = round(float(r["gst_amount"] or 0.0), 2)
-        cgst_amt = round(gst_amt / 2.0, 2)
-        sgst_amt = round(gst_amt - cgst_amt, 2)
+        sub_amt, cgst_amt, sgst_amt, _, tot_amt = _reconcile_bill_amounts(
+            r["subtotal"], r["gst_amount"], r["total_amount"]
+        )
         narr = f"{r['order_source'] or 'POS'} ({pmode}) - {r['items_summary'] or ''}".strip()
 
         ws_vouch.append([b_date, "Sales", b_no, party_ledger, "Sales - Grocery", tot_amt, 0.0, narr])
