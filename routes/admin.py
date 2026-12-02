@@ -2160,6 +2160,336 @@ def export_gst_excel():
     )
 
 
+@admin_bp.route("/tally_report")
+@admin_required
+def tally_report():
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    _ensure_bill_numbers(cursor, conn)
+    _ensure_order_columns(cursor, conn)
+
+    fy_filter = (request.args.get("fy") or "ALL").strip()
+    start_date = (request.args.get("start_date") or "").strip()
+    end_date = (request.args.get("end_date") or "").strip()
+
+    cursor.execute("""
+        SELECT id, bill_no, customer_name, customer_phone, items_summary,
+               subtotal, gst_amount, total_amount, payment_mode, khata_status,
+               order_source, timestamp
+        FROM bills
+        ORDER BY id DESC
+    """)
+    all_fys = set()
+    sales_rows = []
+    sales_taxable = 0.0
+    sales_gst = 0.0
+    sales_total = 0.0
+
+    for r in cursor.fetchall():
+        b_no = str(r["bill_no"] or r["id"])
+        raw_ts = str(r["timestamp"] or "").strip()
+        b_date = raw_ts.split(" ")[0] if raw_ts else ""
+
+        if len(b_no) == 16 and b_no.isdigit():
+            fy_code = b_no[:4]
+        else:
+            fy_code = _get_indian_financial_year(_parse_bill_dt(raw_ts))
+        fy_label = f"FY {fy_code[:2]}-{fy_code[2:4]}"
+        all_fys.add(fy_label)
+
+        if fy_filter and fy_filter != "ALL" and fy_label != fy_filter:
+            continue
+        if start_date and b_date and b_date < start_date:
+            continue
+        if end_date and b_date and b_date > end_date:
+            continue
+
+        sub_val = round(float(r["subtotal"] or 0.0), 2)
+        gst_val = round(float(r["gst_amount"] or 0.0), 2)
+        tot_val = round(float(r["total_amount"] or 0.0), 2)
+        cgst_val = round(gst_val / 2.0, 2)
+        sgst_val = round(gst_val - cgst_val, 2)
+
+        sales_taxable += sub_val
+        sales_gst += gst_val
+        sales_total += tot_val
+
+        sales_rows.append({
+            "id": r["id"],
+            "bill_no": b_no,
+            "fy_label": fy_label,
+            "date": b_date or "—",
+            "timestamp": raw_ts,
+            "customer_name": r["customer_name"] or "Walking Customer",
+            "customer_phone": r["customer_phone"] or "",
+            "payment_mode": r["payment_mode"] or "Cash",
+            "khata_status": r["khata_status"] or "",
+            "order_source": r["order_source"] or "POS",
+            "items_summary": r["items_summary"] or "",
+            "subtotal": sub_val,
+            "cgst": cgst_val,
+            "sgst": sgst_val,
+            "gst_amount": gst_val,
+            "total_amount": tot_val,
+        })
+
+    purchase_rows = []
+    purchase_total = 0.0
+    try:
+        cursor.execute("""
+            SELECT id, supplier_name, invoice_no, items_summary, total_amount, timestamp
+            FROM purchases
+            ORDER BY id DESC
+        """)
+        for pr in cursor.fetchall():
+            p_ts = str(pr["timestamp"] or "").strip()
+            p_date = p_ts.split(" ")[0] if p_ts else ""
+            if start_date and p_date and p_date < start_date:
+                continue
+            if end_date and p_date and p_date > end_date:
+                continue
+            amt = round(float(pr["total_amount"] or 0.0), 2)
+            purchase_total += amt
+            purchase_rows.append({
+                "id": pr["id"],
+                "date": p_date or "—",
+                "timestamp": p_ts,
+                "supplier_name": pr["supplier_name"] or "Supplier",
+                "invoice_no": pr["invoice_no"] or "",
+                "items_summary": pr["items_summary"] or "",
+                "total_amount": amt,
+            })
+    except sqlite3.OperationalError:
+        pass
+
+    expense_rows = []
+    expense_total = 0.0
+    try:
+        cursor.execute("""
+            SELECT id, title, category, amount, timestamp
+            FROM expenses
+            ORDER BY id DESC
+        """)
+        for er in cursor.fetchall():
+            e_ts = str(er["timestamp"] or "").strip()
+            e_date = e_ts.split(" ")[0] if e_ts else ""
+            if start_date and e_date and e_date < start_date:
+                continue
+            if end_date and e_date and e_date > end_date:
+                continue
+            amt = round(float(er["amount"] or 0.0), 2)
+            expense_total += amt
+            expense_rows.append({
+                "id": er["id"],
+                "date": e_date or "—",
+                "timestamp": e_ts,
+                "title": er["title"] or "Expense",
+                "category": er["category"] or "General",
+                "amount": amt,
+            })
+    except sqlite3.OperationalError:
+        pass
+
+    khata_rows = []
+    khata_total = 0.0
+    try:
+        cursor.execute("""
+            SELECT id, bill_no, customer_name, customer_phone, total_amount, timestamp
+            FROM bills
+            WHERE payment_mode = 'Credit' AND khata_status = 'Unpaid'
+            ORDER BY id DESC
+        """)
+        for kr in cursor.fetchall():
+            amt = round(float(kr["total_amount"] or 0.0), 2)
+            khata_total += amt
+            khata_rows.append({
+                "id": kr["id"],
+                "bill_no": kr["bill_no"] or str(kr["id"]),
+                "customer_name": kr["customer_name"] or "Customer",
+                "customer_phone": kr["customer_phone"] or "",
+                "total_amount": amt,
+                "timestamp": kr["timestamp"] or "",
+            })
+    except sqlite3.OperationalError:
+        pass
+
+    conn.close()
+
+    return render_template(
+        "tally_report.html",
+        sales_rows=sales_rows,
+        purchase_rows=purchase_rows,
+        expense_rows=expense_rows,
+        khata_rows=khata_rows,
+        sales_taxable=round(sales_taxable, 2),
+        sales_gst=round(sales_gst, 2),
+        sales_total=round(sales_total, 2),
+        purchase_total=round(purchase_total, 2),
+        expense_total=round(expense_total, 2),
+        khata_total=round(khata_total, 2),
+        available_fys=sorted(all_fys, reverse=True),
+        filters={"fy": fy_filter, "start_date": start_date, "end_date": end_date},
+        admin_navbar=ADMIN_NAVBAR_SNIPPET,
+    )
+
+
+@admin_bp.route("/tally_report/export_excel")
+@admin_required
+def export_tally_excel():
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    _ensure_bill_numbers(cursor, conn)
+    _ensure_order_columns(cursor, conn)
+
+    fy_filter = (request.args.get("fy") or "ALL").strip()
+    start_date = (request.args.get("start_date") or "").strip()
+    end_date = (request.args.get("end_date") or "").strip()
+
+    wb = Workbook()
+    ws_vouch = wb.active
+    ws_vouch.title = "Tally Vouchers"
+
+    header_fill = PatternFill("solid", fgColor="1E293B")
+    header_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+    v_headers = [
+        "Voucher Date",
+        "Voucher Type",
+        "Voucher No.",
+        "Party / Account Ledger",
+        "Contra / Tax / Expense Ledger",
+        "Debit (Dr)",
+        "Credit (Cr)",
+        "Narration",
+    ]
+    ws_vouch.append(v_headers)
+    for c_idx in range(1, len(v_headers) + 1):
+        cell = ws_vouch.cell(row=1, column=c_idx)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.border = border
+        cell.alignment = Alignment(horizontal="right" if c_idx in (6, 7) else "left")
+
+    row_cursor = 2
+
+    cursor.execute("""
+        SELECT id, bill_no, customer_name, items_summary, subtotal, gst_amount,
+               total_amount, payment_mode, order_source, timestamp
+        FROM bills
+        ORDER BY id ASC
+    """)
+    for r in cursor.fetchall():
+        b_no = str(r["bill_no"] or r["id"])
+        raw_ts = str(r["timestamp"] or "").strip()
+        b_date = raw_ts.split(" ")[0] if raw_ts else ""
+        fy_code = b_no[:4] if (len(b_no) == 16 and b_no.isdigit()) else _get_indian_financial_year(_parse_bill_dt(raw_ts))
+        fy_label = f"FY {fy_code[:2]}-{fy_code[2:4]}"
+
+        if fy_filter and fy_filter != "ALL" and fy_label != fy_filter:
+            continue
+        if start_date and b_date and b_date < start_date:
+            continue
+        if end_date and b_date and b_date > end_date:
+            continue
+
+        pmode = (r["payment_mode"] or "Cash").strip()
+        party_ledger = (r["customer_name"] or "Walking Customer").strip() if pmode == "Credit" else (
+            "Bank / UPI Account" if "upi" in pmode.lower() or "online" in pmode.lower() or "card" in pmode.lower() else "Cash"
+        )
+        tot_amt = round(float(r["total_amount"] or 0.0), 2)
+        sub_amt = round(float(r["subtotal"] or 0.0), 2)
+        gst_amt = round(float(r["gst_amount"] or 0.0), 2)
+        cgst_amt = round(gst_amt / 2.0, 2)
+        sgst_amt = round(gst_amt - cgst_amt, 2)
+        narr = f"{r['order_source'] or 'POS'} ({pmode}) - {r['items_summary'] or ''}".strip()
+
+        ws_vouch.append([b_date, "Sales", b_no, party_ledger, "Sales - Grocery", tot_amt, 0.0, narr])
+        ws_vouch.append([b_date, "Sales", b_no, "Sales - Grocery", "Taxable Value", 0.0, sub_amt, f"Invoice {b_no} taxable"])
+        if cgst_amt > 0:
+            ws_vouch.append([b_date, "Sales", b_no, "Sales - Grocery", "Output CGST", 0.0, cgst_amt, f"Invoice {b_no} CGST"])
+        if sgst_amt > 0:
+            ws_vouch.append([b_date, "Sales", b_no, "Sales - Grocery", "Output SGST", 0.0, sgst_amt, f"Invoice {b_no} SGST"])
+        row_cursor += 3 if (cgst_amt == 0 and sgst_amt == 0) else 4
+
+    try:
+        cursor.execute("""
+            SELECT id, supplier_name, invoice_no, items_summary, total_amount, timestamp
+            FROM purchases
+            ORDER BY id ASC
+        """)
+        for pr in cursor.fetchall():
+            p_ts = str(pr["timestamp"] or "").strip()
+            p_date = p_ts.split(" ")[0] if p_ts else ""
+            if start_date and p_date and p_date < start_date:
+                continue
+            if end_date and p_date and p_date > end_date:
+                continue
+            amt = round(float(pr["total_amount"] or 0.0), 2)
+            sup = (pr["supplier_name"] or "Supplier").strip()
+            ref_no = (pr["invoice_no"] or f"PUR-{pr['id']}").strip()
+            narr = f"GRN/Purchase {ref_no} - {pr['items_summary'] or ''}".strip()
+            ws_vouch.append([p_date, "Purchase", ref_no, "Purchase - Grocery", sup, amt, amt, narr])
+            row_cursor += 1
+    except sqlite3.OperationalError:
+        pass
+
+    try:
+        cursor.execute("""
+            SELECT id, title, category, amount, timestamp
+            FROM expenses
+            ORDER BY id ASC
+        """)
+        for er in cursor.fetchall():
+            e_ts = str(er["timestamp"] or "").strip()
+            e_date = e_ts.split(" ")[0] if e_ts else ""
+            if start_date and e_date and e_date < start_date:
+                continue
+            if end_date and e_date and e_date > end_date:
+                continue
+            amt = round(float(er["amount"] or 0.0), 2)
+            exp_ledger = (er["category"] or "Indirect Expenses").strip()
+            v_no = f"EXP-{er['id']:05d}"
+            narr = f"{er['title'] or 'Store Expense'} ({exp_ledger})"
+            ws_vouch.append([e_date, "Payment", v_no, exp_ledger, "Cash", amt, amt, narr])
+            row_cursor += 1
+    except sqlite3.OperationalError:
+        pass
+
+    for r_idx in range(2, row_cursor):
+        for c_idx in range(1, len(v_headers) + 1):
+            cell = ws_vouch.cell(row=r_idx, column=c_idx)
+            cell.border = border
+            cell.font = Font(name="Calibri", size=10)
+            if c_idx in (6, 7):
+                cell.number_format = "#,##0.00"
+                cell.alignment = Alignment(horizontal="right")
+
+    v_widths = [14, 14, 20, 26, 26, 14, 14, 46]
+    for idx, w in enumerate(v_widths, start=1):
+        ws_vouch.column_dimensions[ws_vouch.cell(row=1, column=idx).column_letter].width = w
+    ws_vouch.freeze_panes = "A2"
+
+    conn.close()
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    filename = f"Swaraj_Grocery_Tally_Report_{_nagpur_now().strftime('%Y%m%d_%H%M')}.xlsx"
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=filename,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
+
 @admin_bp.route("/expenses", methods=["GET", "POST"])
 @admin_required
 def expenses():
@@ -2339,6 +2669,7 @@ ADMIN_NAVBAR_SNIPPET = """
         <a href="/daybook" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-purple-600 text-slate-200 hover:text-white transition shadow-sm">📊 Day Book</a>
         <a href="/profit_loss" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-700 text-slate-200 hover:text-white transition shadow-sm">📈 P&L</a>
         <a href="/gst_report" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">📑 GST Report</a>
+        <a href="/tally_report" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">📊 Tally Report</a>
         <a href="/gstr_export" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white transition shadow-sm">📥 GSTR JSON</a>
         <a href="/expenses" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white transition shadow-sm">💸 Expenses</a>
         <a href="/settings" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition shadow-sm">⚙️ Bill Settings</a>
