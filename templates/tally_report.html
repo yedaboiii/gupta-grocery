@@ -110,75 +110,104 @@
             </div>
         </div>
 
-        <!-- Sales Vouchers Table -->
-        <div class="space-y-2">
-            <h2 class="text-sm font-extrabold text-slate-900">🧾 Sales Vouchers ({{ sales_rows|length }})</h2>
-            <div class="border border-slate-200 rounded-2xl overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border-collapse">
-                        <thead>
-                            <tr class="bg-slate-900 text-slate-200 text-[10px] uppercase tracking-wider">
-                                <th class="py-2.5 px-3.5 font-bold">Date</th>
-                                <th class="py-2.5 px-3.5 font-bold">Invoice No.</th>
-                                <th class="py-2.5 px-3.5 font-bold">Party / Mode</th>
-                                <th class="py-2.5 px-3.5 font-bold">Items / Narration</th>
-                                <th class="py-2.5 px-3.5 font-bold text-right">Taxable</th>
-                                <th class="py-2.5 px-3.5 font-bold text-right">CGST</th>
-                                <th class="py-2.5 px-3.5 font-bold text-right">SGST</th>
-                                <th class="py-2.5 px-3.5 font-bold text-right">Total</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white">
-                            {% for s in sales_rows %}
-                            <tr class="hover:bg-slate-50">
-                                <td class="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">{{ s.tally_date or s.date }}</td>
-                                <td class="py-2.5 px-3.5 font-mono font-bold text-indigo-700 whitespace-nowrap">{{ s.bill_no }}</td>
-                                <td class="py-2.5 px-3.5 whitespace-nowrap">
-                                    <span class="font-bold text-slate-900">{{ s.customer_name }}</span>
-                                    <span class="block text-[10px] text-slate-500">{{ s.payment_mode }} • {{ s.order_source }}</span>
-                                </td>
-                                <td class="py-2.5 px-3.5 text-slate-700 max-w-xs truncate" title="{{ s.items_summary }}">{{ s.items_summary }}</td>
-                                <td class="py-2.5 px-3.5 text-right font-mono">₹{{ "%.2f"|format(s.subtotal) }}</td>
-                                <td class="py-2.5 px-3.5 text-right font-mono">₹{{ "%.2f"|format(s.cgst) }}</td>
-                                <td class="py-2.5 px-3.5 text-right font-mono">₹{{ "%.2f"|format(s.sgst) }}</td>
-                                <td class="py-2.5 px-3.5 text-right font-mono font-extrabold text-emerald-700">₹{{ "%.2f"|format(s.total_amount) }}</td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="8" class="py-6 text-center text-slate-400">No sales vouchers in selected period.</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+        <!-- Clickable Schedule Tabs -->
+        <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button"
+                            id="tally-tab-btn-sales"
+                            onclick="switchTallyTab('sales')"
+                            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white shadow-xs transition">
+                        🧾 Sales Vouchers ({{ sales_rows|length }})
+                    </button>
+                    <button type="button"
+                            id="tally-tab-btn-purchases"
+                            onclick="switchTallyTab('purchases')"
+                            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        📥 GRN / Purchase ({{ purchase_rows|length }})
+                    </button>
+                    <button type="button"
+                            id="tally-tab-btn-expenses"
+                            onclick="switchTallyTab('expenses')"
+                            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        💸 Expenses ({{ expense_rows|length }})
+                    </button>
+                    <button type="button"
+                            id="tally-tab-btn-khata"
+                            onclick="switchTallyTab('khata')"
+                            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        📒 Unpaid Khata ({{ khata_rows|length }})
+                    </button>
+                </div>
+                <span class="text-[11px] text-slate-500 font-semibold">Click a tab to open its voucher table.</span>
+            </div>
+
+            <!-- TAB 1: SALES VOUCHERS -->
+            <div id="tally-panel-sales" class="space-y-2">
+                <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-900 text-slate-200 text-[10px] uppercase tracking-wider">
+                                    <th class="py-2.5 px-3.5 font-bold">Date</th>
+                                    <th class="py-2.5 px-3.5 font-bold">Invoice No.</th>
+                                    <th class="py-2.5 px-3.5 font-bold">Party / Mode</th>
+                                    <th class="py-2.5 px-3.5 font-bold">Items / Narration</th>
+                                    <th class="py-2.5 px-3.5 font-bold text-right">Taxable</th>
+                                    <th class="py-2.5 px-3.5 font-bold text-right">CGST</th>
+                                    <th class="py-2.5 px-3.5 font-bold text-right">SGST</th>
+                                    <th class="py-2.5 px-3.5 font-bold text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                {% for s in sales_rows %}
+                                <tr class="hover:bg-slate-50">
+                                    <td class="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">{{ s.tally_date or s.date }}</td>
+                                    <td class="py-2.5 px-3.5 font-mono font-bold text-indigo-700 whitespace-nowrap">{{ s.bill_no }}</td>
+                                    <td class="py-2.5 px-3.5 whitespace-nowrap">
+                                        <span class="font-bold text-slate-900">{{ s.customer_name }}</span>
+                                        <span class="block text-[10px] text-slate-500">{{ s.payment_mode }} • {{ s.order_source }}</span>
+                                    </td>
+                                    <td class="py-2.5 px-3.5 text-slate-700 max-w-xs truncate" title="{{ s.items_summary }}">{{ s.items_summary }}</td>
+                                    <td class="py-2.5 px-3.5 text-right font-mono">₹{{ "%.2f"|format(s.subtotal) }}</td>
+                                    <td class="py-2.5 px-3.5 text-right font-mono">₹{{ "%.2f"|format(s.cgst) }}</td>
+                                    <td class="py-2.5 px-3.5 text-right font-mono">₹{{ "%.2f"|format(s.sgst) }}</td>
+                                    <td class="py-2.5 px-3.5 text-right font-mono font-extrabold text-emerald-700">₹{{ "%.2f"|format(s.total_amount) }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="8" class="py-6 text-center text-slate-400">No sales vouchers in selected period.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Purchase / GRN & Expense Summary Tables -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="space-y-2">
-                <h2 class="text-sm font-extrabold text-slate-900">📥 GRN / Purchase Vouchers ({{ purchase_rows|length }})</h2>
+            <!-- TAB 2: GRN / PURCHASE VOUCHERS -->
+            <div id="tally-panel-purchases" class="hidden space-y-2">
                 <div class="border border-slate-200 rounded-2xl overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs border-collapse">
                             <thead>
                                 <tr class="bg-slate-800 text-slate-200 text-[10px] uppercase">
-                                    <th class="py-2.5 px-3">Date</th>
-                                    <th class="py-2.5 px-3">Supplier &amp; Ref</th>
-                                    <th class="py-2.5 px-3">Items</th>
-                                    <th class="py-2.5 px-3 text-right">Amount</th>
+                                    <th class="py-2.5 px-3.5">Date</th>
+                                    <th class="py-2.5 px-3.5">Supplier &amp; Ref</th>
+                                    <th class="py-2.5 px-3.5">Items</th>
+                                    <th class="py-2.5 px-3.5 text-right">Amount</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 {% for p in purchase_rows %}
                                 <tr>
-                                    <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">{{ p.tally_date or p.date }}</td>
-                                    <td class="py-2 px-3">
+                                    <td class="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">{{ p.tally_date or p.date }}</td>
+                                    <td class="py-2.5 px-3.5">
                                         <span class="font-bold text-slate-900">{{ p.supplier_name }}</span>
                                         <span class="block text-[10px] font-mono text-slate-400">{{ p.invoice_no }}</span>
                                     </td>
-                                    <td class="py-2 px-3 text-slate-700">{{ p.items_summary }}</td>
-                                    <td class="py-2 px-3 text-right font-mono font-bold text-indigo-700 whitespace-nowrap">₹{{ "%.2f"|format(p.total_amount) }}</td>
+                                    <td class="py-2.5 px-3.5 text-slate-700">{{ p.items_summary }}</td>
+                                    <td class="py-2.5 px-3.5 text-right font-mono font-bold text-indigo-700 whitespace-nowrap">₹{{ "%.2f"|format(p.total_amount) }}</td>
                                 </tr>
                                 {% else %}
                                 <tr>
@@ -191,27 +220,27 @@
                 </div>
             </div>
 
-            <div class="space-y-2">
-                <h2 class="text-sm font-extrabold text-slate-900">💸 Expense Vouchers ({{ expense_rows|length }})</h2>
+            <!-- TAB 3: EXPENSE VOUCHERS -->
+            <div id="tally-panel-expenses" class="hidden space-y-2">
                 <div class="border border-slate-200 rounded-2xl overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs border-collapse">
                             <thead>
                                 <tr class="bg-slate-800 text-slate-200 text-[10px] uppercase">
-                                    <th class="py-2.5 px-3">Date</th>
-                                    <th class="py-2.5 px-3">Expense / Ledger</th>
-                                    <th class="py-2.5 px-3 text-right">Amount</th>
+                                    <th class="py-2.5 px-3.5">Date</th>
+                                    <th class="py-2.5 px-3.5">Expense / Ledger</th>
+                                    <th class="py-2.5 px-3.5 text-right">Amount</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 {% for e in expense_rows %}
                                 <tr>
-                                    <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">{{ e.tally_date or e.date }}</td>
-                                    <td class="py-2 px-3">
+                                    <td class="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">{{ e.tally_date or e.date }}</td>
+                                    <td class="py-2.5 px-3.5">
                                         <span class="font-bold text-slate-900">{{ e.title }}</span>
                                         <span class="block text-[10px] text-slate-400">{{ e.category }}</span>
                                     </td>
-                                    <td class="py-2 px-3 text-right font-mono font-bold text-rose-700 whitespace-nowrap">₹{{ "%.2f"|format(e.amount) }}</td>
+                                    <td class="py-2.5 px-3.5 text-right font-mono font-bold text-rose-700 whitespace-nowrap">₹{{ "%.2f"|format(e.amount) }}</td>
                                 </tr>
                                 {% else %}
                                 <tr>
@@ -223,42 +252,61 @@
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Unpaid Khata (Sundry Debtors) Schedule -->
-        <div class="space-y-2">
-            <h2 class="text-sm font-extrabold text-slate-900">📒 Unpaid Khata / Sundry Debtors ({{ khata_rows|length }})</h2>
-            <div class="border border-amber-200 rounded-2xl overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border-collapse">
-                        <thead>
-                            <tr class="bg-amber-950 text-amber-100 text-[10px] uppercase tracking-wider">
-                                <th class="py-2.5 px-3.5 font-bold">Bill No.</th>
-                                <th class="py-2.5 px-3.5 font-bold">Customer Name</th>
-                                <th class="py-2.5 px-3.5 font-bold">Phone</th>
-                                <th class="py-2.5 px-3.5 font-bold">Date / Time</th>
-                                <th class="py-2.5 px-3.5 font-bold text-right">Due Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white">
-                            {% for k in khata_rows %}
-                            <tr class="hover:bg-amber-50/30">
-                                <td class="py-2 px-3.5 font-mono font-bold text-indigo-700 whitespace-nowrap">{{ k.bill_no }}</td>
-                                <td class="py-2 px-3.5 font-bold text-slate-900 whitespace-nowrap">{{ k.customer_name }}</td>
-                                <td class="py-2 px-3.5 font-mono text-slate-600 whitespace-nowrap">{{ k.customer_phone or '—' }}</td>
-                                <td class="py-2 px-3.5 font-mono text-slate-500 whitespace-nowrap">{{ k.timestamp }}</td>
-                                <td class="py-2 px-3.5 text-right font-mono font-extrabold text-amber-800 whitespace-nowrap">₹{{ "%.2f"|format(k.total_amount) }}</td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="5" class="py-6 text-center text-slate-400">No unpaid Khata credit bills.</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+            <!-- TAB 4: UNPAID KHATA / SUNDRY DEBTORS -->
+            <div id="tally-panel-khata" class="hidden space-y-2">
+                <div class="border border-amber-200 rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-amber-950 text-amber-100 text-[10px] uppercase tracking-wider">
+                                    <th class="py-2.5 px-3.5 font-bold">Bill No.</th>
+                                    <th class="py-2.5 px-3.5 font-bold">Customer Name</th>
+                                    <th class="py-2.5 px-3.5 font-bold">Phone</th>
+                                    <th class="py-2.5 px-3.5 font-bold">Date / Time</th>
+                                    <th class="py-2.5 px-3.5 font-bold text-right">Due Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                {% for k in khata_rows %}
+                                <tr class="hover:bg-amber-50/30">
+                                    <td class="py-2.5 px-3.5 font-mono font-bold text-indigo-700 whitespace-nowrap">{{ k.bill_no }}</td>
+                                    <td class="py-2.5 px-3.5 font-bold text-slate-900 whitespace-nowrap">{{ k.customer_name }}</td>
+                                    <td class="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">{{ k.customer_phone or '—' }}</td>
+                                    <td class="py-2.5 px-3.5 font-mono text-slate-500 whitespace-nowrap">{{ k.timestamp }}</td>
+                                    <td class="py-2.5 px-3.5 text-right font-mono font-extrabold text-amber-800 whitespace-nowrap">₹{{ "%.2f"|format(k.total_amount) }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="py-6 text-center text-slate-400">No unpaid Khata credit bills.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <script>
+        function switchTallyTab(activeKey) {
+            const keys = ['sales', 'purchases', 'expenses', 'khata'];
+            keys.forEach(function (k) {
+                const panel = document.getElementById('tally-panel-' + k);
+                const btn = document.getElementById('tally-tab-btn-' + k);
+                if (panel) {
+                    panel.classList.toggle('hidden', k !== activeKey);
+                }
+                if (btn) {
+                    if (k === activeKey) {
+                        btn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white shadow-xs transition';
+                    } else {
+                        btn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+                    }
+                }
+            });
+        }
+    </script>
 </body>
 </html>
