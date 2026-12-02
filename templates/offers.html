@@ -5,15 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Swaraj Grocery - Offers &amp; Combos</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-6.rounded-2xl {
+            width: 100%;
+            max-width: 100%;
+        }
+    </style>
 </head>
 <body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
     {{ admin_navbar | safe }}
 
     {% with messages = get_flashed_messages() %}
     {% if messages %}
-    <div class="max-w-6xl mx-auto mb-4 space-y-2">
+    <div class="w-full mb-4 space-y-2">
         {% for msg in messages %}
-        <div class="bg-emerald-600 text-white px-4 py-3 rounded-2xl text-xs font-bold shadow-md flex justify-between items-center">
+        <div class="bg-emerald-600 text-white px-4 py-3 rounded-2xl text-xs font-extrabold shadow-md flex justify-between items-center">
             <span>{{ msg }}</span>
             <button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-black">✕</button>
         </div>
@@ -22,40 +28,40 @@
     {% endif %}
     {% endwith %}
 
-    <div class="max-w-6xl mx-auto bg-white p-6 rounded-2xl shadow-md border border-slate-200 space-y-6">
+    <div class="w-full bg-white p-6 rounded-2xl shadow-md border border-slate-200 space-y-6">
         <div class="border-b border-slate-200 pb-4">
-            <h1 class="text-xl font-extrabold text-slate-900">🎁 Promotional Offers &amp; Free Combos</h1>
-            <p class="text-xs text-slate-500 mt-1">Configure Buy 1 Get 1 Free, Buy 2 Get 1 Free, or cross-item/weight offers like Buy 4 × Sugar 1kg and Get 1 × Sugar 250g Free.</p>
+            <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">🎁 Promotional Offers &amp; Free Combos</h1>
+            <p class="text-xs text-slate-500 mt-1 font-medium">Configure Buy 1 Get 1 Free, Buy 2 Get 1 Free, or cross-item/weight offers like Buy 4 × Sugar 1kg and Get 1 × Sugar 250g Free.</p>
         </div>
 
         <!-- Create Offer Form -->
         <form action="/offers" method="POST" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4 text-xs">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Offer Title *</label>
+                    <label class="block font-extrabold text-slate-800 mb-1">Offer Title *</label>
                     <input type="text" name="title" required placeholder="e.g., Buy 2 Get 1 Free or 4kg Sugar + 250g Free"
-                           class="w-full p-2.5 rounded-xl border border-slate-300 bg-white outline-none focus:border-emerald-600">
+                           class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-emerald-600">
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Offer Type</label>
+                    <label class="block font-extrabold text-slate-800 mb-1">Offer Type</label>
                     <select name="offer_type" id="offer-type" onchange="toggleFreeProductField()"
-                            class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-emerald-600">
+                            class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-emerald-600">
                         <option value="BOGO_SAME">Buy X Get Y Free (Same Item)</option>
                         <option value="BUY_X_GET_Y_ITEM">Buy X of Item A, Get Y of Item B Free</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Valid Until</label>
+                    <label class="block font-extrabold text-slate-800 mb-1">Valid Until</label>
                     <input type="date" name="valid_until" value="2027-12-31"
-                           class="w-full p-2.5 rounded-xl border border-slate-300 bg-white outline-none focus:border-emerald-600">
+                           class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-emerald-600">
                 </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div class="md:col-span-2">
-                    <label class="block font-bold text-slate-700 mb-1">Customer Buys (Trigger Product) *</label>
+                    <label class="block font-extrabold text-slate-800 mb-1">Customer Buys (Trigger Product) *</label>
                     <select name="trigger_product_id" id="trigger-product" required
-                            class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-emerald-600">
+                            class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-emerald-600">
                         <option value="">-- Select Product --</option>
                         {% for p in products %}
                         <option value="{{ p.id }}">{{ p.name }}{% if p.pack_size %} ({{ p.pack_size }}){% endif %} — ₹{{ "%.2f"|format(p.price) }}</option>
@@ -63,21 +69,21 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Buy Qty *</label>
+                    <label class="block font-extrabold text-slate-800 mb-1">Buy Qty *</label>
                     <input type="number" step="0.01" min="0.01" name="buy_qty" value="2" required
-                           class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-emerald-600">
+                           class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-mono font-extrabold outline-none focus:border-emerald-600">
                 </div>
                 <div>
-                    <label class="block font-bold text-emerald-800 mb-1">Free Qty *</label>
+                    <label class="block font-extrabold text-emerald-900 mb-1">Free Qty *</label>
                     <input type="number" step="0.01" min="0.01" name="free_qty" value="1" required
-                           class="w-full p-2.5 rounded-xl border border-emerald-400 bg-white font-bold text-emerald-800 outline-none focus:border-emerald-600">
+                           class="w-full p-2.5 rounded-xl border border-emerald-400 bg-white font-mono font-extrabold text-emerald-800 outline-none focus:border-emerald-600">
                 </div>
             </div>
 
             <div id="free-product-wrap" class="hidden">
-                <label class="block font-bold text-emerald-800 mb-1">Free Item Given to Customer (e.g., Sugar 250g)</label>
+                <label class="block font-extrabold text-emerald-900 mb-1">Free Item Given to Customer (e.g., Sugar 250g)</label>
                 <select name="free_product_id" id="free-product"
-                        class="w-full p-2.5 rounded-xl border border-emerald-400 bg-white font-semibold outline-none focus:border-emerald-600">
+                        class="w-full p-2.5 rounded-xl border border-emerald-400 bg-white font-bold outline-none focus:border-emerald-600">
                     <option value="">-- Select Free Product --</option>
                     {% for p in products %}
                     <option value="{{ p.id }}">{{ p.name }}{% if p.pack_size %} ({{ p.pack_size }}){% endif %} — ₹{{ "%.2f"|format(p.price) }}</option>
@@ -86,7 +92,7 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <label class="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                <label class="inline-flex items-center gap-2 font-extrabold text-slate-800 cursor-pointer">
                     <input type="checkbox" name="is_active" value="1" checked class="w-4 h-4 accent-emerald-600">
                     <span>Active Immediately</span>
                 </label>
@@ -101,37 +107,37 @@
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
-                        <tr class="bg-slate-900 text-slate-200 text-[10px] uppercase tracking-wider">
-                            <th class="py-3 px-3.5 font-bold">Offer Title</th>
-                            <th class="py-3 px-3.5 font-bold">Buy Rule</th>
-                            <th class="py-3 px-3.5 font-bold">Free Reward</th>
-                            <th class="py-3 px-3.5 font-bold text-center">Valid Until</th>
-                            <th class="py-3 px-3.5 font-bold text-center">Status</th>
-                            <th class="py-3 px-3.5 font-bold text-center">Actions</th>
+                        <tr class="bg-slate-900 text-slate-100 text-[10px] uppercase tracking-wider">
+                            <th class="py-3 px-4 font-extrabold">Offer Title</th>
+                            <th class="py-3 px-4 font-extrabold">Buy Rule</th>
+                            <th class="py-3 px-4 font-extrabold">Free Reward</th>
+                            <th class="py-3 px-4 font-extrabold text-center">Valid Until</th>
+                            <th class="py-3 px-4 font-extrabold text-center">Status</th>
+                            <th class="py-3 px-4 font-extrabold text-center">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 bg-white">
+                    <tbody class="divide-y divide-slate-200/80 bg-white">
                         {% for off in offers %}
                         <tr class="hover:bg-slate-50 transition align-middle">
-                            <td class="py-3 px-3.5 font-bold text-slate-900">{{ off.title }}</td>
-                            <td class="py-3 px-3.5">
-                                Buy <strong>{{ off.buy_qty }}</strong> × {{ off.trigger_name or 'Item #' ~ off.trigger_product_id }}
-                                {% if off.trigger_pack %}<span class="text-slate-500">({{ off.trigger_pack }})</span>{% endif %}
+                            <td class="py-3 px-4 font-extrabold text-slate-950">{{ off.title }}</td>
+                            <td class="py-3 px-4 font-semibold text-slate-800">
+                                Buy <strong class="font-black text-slate-950">{{ off.buy_qty }}</strong> × {{ off.trigger_name or 'Item #' ~ off.trigger_product_id }}
+                                {% if off.trigger_pack %}<span class="text-slate-500 font-medium">({{ off.trigger_pack }})</span>{% endif %}
                             </td>
-                            <td class="py-3 px-3.5 text-emerald-800 font-semibold">
-                                Get <strong>{{ off.free_qty }}</strong> × {{ off.free_name or 'Item #' ~ off.free_product_id }}
-                                {% if off.free_pack %}<span class="text-slate-500">({{ off.free_pack }})</span>{% endif %}
+                            <td class="py-3 px-4 text-emerald-900 font-bold">
+                                Get <strong class="font-black text-emerald-700">{{ off.free_qty }}</strong> × {{ off.free_name or 'Item #' ~ off.free_product_id }}
+                                {% if off.free_pack %}<span class="text-slate-500 font-medium">({{ off.free_pack }})</span>{% endif %}
                             </td>
-                            <td class="py-3 px-3.5 text-center font-mono text-[11px]">{{ off.valid_until or '2099-12-31' }}</td>
-                            <td class="py-3 px-3.5 text-center">
+                            <td class="py-3 px-4 text-center font-mono font-bold text-[11px] text-slate-700">{{ off.valid_until or '2099-12-31' }}</td>
+                            <td class="py-3 px-4 text-center">
                                 <a href="{{ url_for('admin.toggle_offer', offer_id=off.id) }}"
-                                   class="px-2.5 py-1 rounded-full text-[10px] font-bold {% if off.is_active == 1 %}bg-emerald-600 text-white{% else %}bg-slate-200 text-slate-700{% endif %}">
+                                   class="px-2.5 py-1 rounded-full text-[10px] font-black {% if off.is_active == 1 %}bg-emerald-600 text-white{% else %}bg-slate-200 text-slate-700{% endif %}">
                                     {{ 'Active' if off.is_active == 1 else 'Paused' }}
                                 </a>
                             </td>
-                            <td class="py-3 px-3.5 text-center">
+                            <td class="py-3 px-4 text-center">
                                 <form action="{{ url_for('admin.delete_offer', offer_id=off.id) }}" method="POST" onsubmit="return confirm('Delete this offer?');" class="inline">
-                                    <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 px-2.5 py-1 rounded-lg font-bold text-[11px] transition">
+                                    <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 px-2.5 py-1 rounded-lg font-extrabold text-[11px] transition">
                                         🗑️ Delete
                                     </button>
                                 </form>
@@ -139,7 +145,7 @@
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="6" class="text-center py-8 text-slate-400">No offers configured yet. Create one above.</td>
+                            <td colspan="6" class="text-center py-8 text-slate-500 font-bold">No offers configured yet. Create one above.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
