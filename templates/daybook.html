@@ -3,31 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Day Book & Sales Report - Swaraj Grocery</title>
+    <title>Day Book &amp; Sales Report - Swaraj Grocery</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-6.rounded-2xl {
+            width: 100%;
+            max-width: 100%;
+        }
+    </style>
 </head>
-<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-800">
+<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
     {{ admin_navbar | safe }}
 
     {% set rev = (total_revenue or 0.0)|float %}
     {% set exp = (total_expenses or 0.0)|float %}
     {% set net_cashflow = rev - exp %}
 
-    <div class="max-w-6xl mx-auto bg-white p-5 md:p-7 rounded-2xl shadow-md border border-slate-200">
+    <div class="w-full bg-white p-5 md:p-7 rounded-2xl shadow-md border border-slate-200">
         <!-- Header Bar -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-6 border-b border-slate-200">
             <div>
                 <h1 class="text-xl md:text-2xl font-extrabold text-purple-800 tracking-tight">📊 Counter Day Book &amp; Financial Audit</h1>
-                <p class="text-xs text-slate-500 mt-0.5">Structured payment-mode &amp; invoice ledger • Swaraj Grocery (Katol Store)</p>
+                <p class="text-xs text-slate-500 mt-0.5 font-medium">Structured payment-mode &amp; invoice ledger • Swaraj Grocery (Katol Store)</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                <span class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-800 border border-purple-200 font-mono">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                <span class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-900 border border-purple-200 font-mono">
                     FY 2026–27
                 </span>
-                <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 tabular-nums">
+                <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 tabular-nums">
                     {{ (bills or [])|length }} Bills
                 </span>
-                <span class="px-3 py-1.5 rounded-xl border tabular-nums {% if net_cashflow >= 0 %}bg-emerald-50 text-emerald-800 border-emerald-200{% else %}bg-rose-50 text-rose-800 border-rose-200{% endif %}">
+                <span class="px-3 py-1.5 rounded-xl border font-mono tabular-nums {% if net_cashflow >= 0 %}bg-emerald-50 text-emerald-900 border-emerald-200{% else %}bg-rose-50 text-rose-900 border-rose-200{% endif %}">
                     Net: ₹{{ "%.2f"|format(net_cashflow) }}
                 </span>
             </div>
@@ -35,38 +41,38 @@
 
         <!-- KPI Summary Cards -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            <div class="bg-green-50/80 p-4 rounded-xl border border-green-200">
-                <p class="text-[11px] text-green-700 font-extrabold uppercase tracking-wider">Total Revenue</p>
-                <p class="text-xl font-black text-green-900 mt-1 tabular-nums">₹{{ "%.2f"|format(rev) }}</p>
+            <div class="bg-green-50/80 p-4 rounded-2xl border border-green-200">
+                <p class="text-[11px] text-green-800 font-black uppercase tracking-wider">Total Revenue</p>
+                <p class="text-xl font-black text-green-950 mt-1 font-mono tabular-nums">₹{{ "%.2f"|format(rev) }}</p>
             </div>
-            <div class="bg-blue-50/80 p-4 rounded-xl border border-blue-200">
-                <p class="text-[11px] text-blue-700 font-extrabold uppercase tracking-wider">💵 Cash Sales</p>
-                <p class="text-xl font-black text-blue-900 mt-1 tabular-nums">₹{{ "%.2f"|format((totals_by_mode or {}).get('Cash', 0.0) or 0.0) }}</p>
+            <div class="bg-blue-50/80 p-4 rounded-2xl border border-blue-200">
+                <p class="text-[11px] text-blue-800 font-black uppercase tracking-wider">💵 Cash Sales</p>
+                <p class="text-xl font-black text-blue-950 mt-1 font-mono tabular-nums">₹{{ "%.2f"|format((totals_by_mode or {}).get('Cash', 0.0) or 0.0) }}</p>
             </div>
-            <div class="bg-indigo-50/80 p-4 rounded-xl border border-indigo-200">
-                <p class="text-[11px] text-indigo-700 font-extrabold uppercase tracking-wider">📱 UPI Sales</p>
-                <p class="text-xl font-black text-indigo-900 mt-1 tabular-nums">₹{{ "%.2f"|format(((totals_by_mode or {}).get('UPI', 0.0) or 0.0) + ((totals_by_mode or {}).get('Online UPI', 0.0) or 0.0)) }}</p>
+            <div class="bg-indigo-50/80 p-4 rounded-2xl border border-indigo-200">
+                <p class="text-[11px] text-indigo-800 font-black uppercase tracking-wider">📱 UPI Sales</p>
+                <p class="text-xl font-black text-indigo-950 mt-1 font-mono tabular-nums">₹{{ "%.2f"|format(((totals_by_mode or {}).get('UPI', 0.0) or 0.0) + ((totals_by_mode or {}).get('Online UPI', 0.0) or 0.0)) }}</p>
             </div>
-            <div class="bg-rose-50/80 p-4 rounded-xl border border-rose-200">
-                <p class="text-[11px] text-rose-700 font-extrabold uppercase tracking-wider">💸 Total Expenses</p>
-                <p class="text-xl font-black text-rose-900 mt-1 tabular-nums">₹{{ "%.2f"|format(exp) }}</p>
+            <div class="bg-rose-50/80 p-4 rounded-2xl border border-rose-200">
+                <p class="text-[11px] text-rose-800 font-black uppercase tracking-wider">💸 Total Expenses</p>
+                <p class="text-xl font-black text-rose-950 mt-1 font-mono tabular-nums">₹{{ "%.2f"|format(exp) }}</p>
             </div>
         </div>
 
         <!-- Structured Ledger Table -->
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
             <table class="w-full border-collapse text-xs">
                 <thead>
-                    <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 uppercase tracking-wider text-[11px]">
-                        <th class="py-3 px-3.5 text-left font-bold">Bill ID (16-Digit)</th>
-                        <th class="py-3 px-3.5 text-left font-bold">Customer</th>
-                        <th class="py-3 px-3.5 text-left font-bold">Mode</th>
-                        <th class="py-3 px-3.5 text-center font-bold">Status</th>
-                        <th class="py-3 px-3.5 text-right font-bold">Amount</th>
-                        <th class="py-3 px-3.5 text-left font-bold">Timestamp</th>
+                    <tr class="bg-slate-900 text-slate-100 uppercase tracking-wider text-[10px]">
+                        <th class="py-3 px-4 text-left font-extrabold">Bill ID (16-Digit)</th>
+                        <th class="py-3 px-4 text-left font-extrabold">Customer</th>
+                        <th class="py-3 px-4 text-left font-extrabold">Mode</th>
+                        <th class="py-3 px-4 text-center font-extrabold">Status</th>
+                        <th class="py-3 px-4 text-right font-extrabold">Amount</th>
+                        <th class="py-3 px-4 text-left font-extrabold">Timestamp</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-200/80 bg-white">
                     {% for b in bills %}
                     {% set row_bill_no = (b.bill_no if b is mapping else (b[1] if b|length > 1 else b[0]))|string %}
                     {% set row_fy = ('FY ' ~ row_bill_no[:2] ~ '-' ~ row_bill_no[2:4]) if row_bill_no|length == 16 and row_bill_no.isdigit() else '' %}
@@ -76,43 +82,43 @@
                     {% set row_amt = (b.total_amount if b is mapping else b[3]) or 0.0 %}
                     {% set row_ts = (b.timestamp if b is mapping else b[6]) or '' %}
                     <tr class="hover:bg-purple-50/40 transition-colors">
-                        <td class="py-3 px-3.5 whitespace-nowrap">
+                        <td class="py-3 px-4 whitespace-nowrap">
                             <div class="flex items-center gap-2">
                                 <a href="{{ url_for('pos.view_receipt', bill_ref=row_bill_no) }}"
-                                   class="font-mono font-bold text-purple-700 hover:text-purple-900 hover:underline tabular-nums">
+                                   class="font-mono font-black text-purple-800 hover:text-purple-950 hover:underline tabular-nums">
                                     {{ row_bill_no }}
                                 </a>
                                 {% if row_fy %}
-                                <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-bold">
+                                <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 text-[10px] font-extrabold">
                                     {{ row_fy }}
                                 </span>
                                 {% endif %}
                             </div>
                         </td>
-                        <td class="py-3 px-3.5 text-slate-800 font-medium">{{ row_cust }}</td>
-                        <td class="py-3 px-3.5 font-bold text-slate-700 whitespace-nowrap">{{ row_mode }}</td>
-                        <td class="py-3 px-3.5 text-center whitespace-nowrap">
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {% if row_status == 'Paid' %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %}">
+                        <td class="py-3 px-4 text-slate-950 font-extrabold">{{ row_cust }}</td>
+                        <td class="py-3 px-4 font-extrabold text-slate-800 whitespace-nowrap">{{ row_mode }}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black {% if row_status == 'Paid' %}bg-emerald-100 text-emerald-900{% else %}bg-rose-100 text-rose-900{% endif %}">
                                 {{ row_status }}
                             </span>
                         </td>
-                        <td class="py-3 px-3.5 text-right font-extrabold text-slate-900 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(row_amt) }}</td>
-                        <td class="py-3 px-3.5 text-slate-500 font-mono text-[11px] whitespace-nowrap">{{ row_ts }}</td>
+                        <td class="py-3 px-4 text-right font-mono font-black text-slate-950 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(row_amt) }}</td>
+                        <td class="py-3 px-4 text-slate-600 font-mono font-bold text-[11px] whitespace-nowrap">{{ row_ts }}</td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6" class="py-8 px-4 text-center text-slate-400 font-medium">No bills generated yet.</td>
+                        <td colspan="6" class="py-8 px-4 text-center text-slate-500 font-bold">No bills generated yet.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
                 {% if bills %}
                 <tfoot>
-                    <tr class="bg-slate-50 border-t-2 border-slate-200 font-extrabold text-slate-900 text-xs">
-                        <td colspan="4" class="py-3 px-3.5 text-left uppercase tracking-wider text-[11px] text-slate-600">
+                    <tr class="bg-slate-50 border-t-2 border-slate-200 font-black text-slate-950 text-xs">
+                        <td colspan="4" class="py-3 px-4 text-left uppercase tracking-wider text-[11px] text-slate-700">
                             Total Billed Revenue ({{ bills|length }} {{ 'Bill' if bills|length == 1 else 'Bills' }})
                         </td>
-                        <td class="py-3 px-3.5 text-right text-emerald-700 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(rev) }}</td>
-                        <td class="py-3 px-3.5"></td>
+                        <td class="py-3 px-4 text-right font-mono text-emerald-700 tabular-nums whitespace-nowrap">₹{{ "%.2f"|format(rev) }}</td>
+                        <td class="py-3 px-4"></td>
                     </tr>
                 </tfoot>
                 {% endif %}
