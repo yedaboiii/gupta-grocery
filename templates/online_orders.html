@@ -107,10 +107,29 @@
             }
             localStorage.setItem('swaraj_online_orders_prev_unpacked', String(renderedUnpacked));
         })();
+
+        function switchOrdersTab(tabName) {
+            const unpackedPanel = document.getElementById('orders-panel-unpacked');
+            const packedPanel = document.getElementById('orders-panel-packed');
+            const unpackedBtn = document.getElementById('orders-tab-btn-unpacked');
+            const packedBtn = document.getElementById('orders-tab-btn-packed');
+
+            if (tabName === 'packed') {
+                unpackedPanel.classList.add('hidden');
+                packedPanel.classList.remove('hidden');
+                packedBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-700 text-white shadow-xs transition';
+                unpackedBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            } else {
+                packedPanel.classList.add('hidden');
+                unpackedPanel.classList.remove('hidden');
+                unpackedBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white shadow-xs transition';
+                packedBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            }
+        }
     </script>
 
     <!-- Main Content Container -->
-    <div class="w-full bg-white p-6 rounded-2xl shadow-md border border-slate-200 space-y-8">
+    <div class="w-full bg-white p-6 rounded-2xl shadow-md border border-slate-200 space-y-6">
         <!-- Page Header & Controls -->
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 pb-5 gap-4">
             <div>
@@ -154,157 +173,178 @@
             </div>
         </div>
 
-        <!-- Unpacked / Active Orders Section -->
-        <div class="border border-amber-200/80 rounded-2xl overflow-hidden">
-            <div class="bg-amber-50 px-4 py-3 border-b border-amber-200 flex items-center justify-between">
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-2">
-                    <span>🔔 Active / Unpacked Orders</span>
-                    <span class="bg-amber-600 text-white px-2 py-0.5 rounded-full text-[10px]">{{ unpacked_orders|length }}</span>
-                </h3>
-                <span class="text-[11px] text-amber-800 font-medium">Awaiting packing</span>
+        <!-- Separate Tabs: Unpacked Queue vs Marked / Packed Orders -->
+        <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button"
+                            id="orders-tab-btn-unpacked"
+                            onclick="switchOrdersTab('unpacked')"
+                            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white shadow-xs transition">
+                        🔔 Active / Unpacked ({{ unpacked_orders|length }})
+                    </button>
+                    <button type="button"
+                            id="orders-tab-btn-packed"
+                            onclick="switchOrdersTab('packed')"
+                            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        ✅ Marked / Packed Orders ({{ packed_orders|length }})
+                    </button>
+                </div>
+                <span class="text-[11px] text-slate-500 font-semibold">Switch between active orders and marked/packed history.</span>
             </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
-                    <thead>
-                        <tr class="bg-white text-slate-500 border-b border-slate-200 text-[11px] uppercase tracking-wider">
-                            <th class="py-3 px-4 font-bold">Order</th>
-                            <th class="py-3 px-4 font-bold">Date &amp; Time</th>
-                            <th class="py-3 px-4 font-bold">Customer</th>
-                            <th class="py-3 px-4 font-bold">📍 Delivery Address</th>
-                            <th class="py-3 px-4 font-bold">Items</th>
-                            <th class="py-3 px-4 font-bold text-right">Amount</th>
-                            <th class="py-3 px-4 font-bold text-center">Payment</th>
-                            <th class="py-3 px-4 font-bold text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 bg-white">
-                        {% for order in unpacked_orders %}
-                        <tr class="hover:bg-amber-50/30 transition align-top">
-                            <td class="py-3.5 px-4 font-mono font-extrabold text-slate-900 whitespace-nowrap">
-                                #{{ order.display_id }}
-                            </td>
-                            <td class="py-3.5 px-4 text-slate-500 font-mono text-[11px] whitespace-nowrap">
-                                {{ order.timestamp }}
-                            </td>
-                            <td class="py-3.5 px-4 whitespace-nowrap">
-                                <div class="font-bold text-slate-900">{{ order.customer_name }}</div>
-                                <div class="font-mono text-[11px] text-slate-500 mt-0.5">{{ order.customer_phone }}</div>
-                            </td>
-                            <td class="py-3.5 px-4 text-slate-700 min-w-[200px] max-w-xs">
-                                <div class="bg-slate-50 border border-slate-200 text-slate-800 px-2.5 py-1.5 rounded-xl font-medium leading-snug">
-                                    {{ order.delivery_address }}
-                                </div>
-                            </td>
-                            <td class="py-3.5 px-4 text-slate-700 min-w-[180px] max-w-sm">
-                                <div class="font-medium text-slate-800 leading-relaxed">
-                                    {{ order.items_summary }}
-                                </div>
-                            </td>
-                            <td class="py-3.5 px-4 text-right font-black text-emerald-700 whitespace-nowrap text-sm">
-                                ₹{{ "%.2f"|format(order.total_amount) }}
-                            </td>
-                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                <span class="inline-block bg-slate-100 border border-slate-200 text-slate-800 px-2.5 py-1 rounded-lg font-bold text-[11px]">
-                                    {{ order.payment_mode }}
-                                </span>
-                            </td>
-                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1.5">
-                                    <a href="/pack_order/{{ order.id }}" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xl font-bold shadow-xs transition">
-                                        📦 Mark Packed
-                                    </a>
-                                    <a href="/customer_receipt/{{ order.id }}" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-bold shadow-xs transition">
-                                        🖨️ Invoice
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="8" class="text-center py-8 text-slate-400 text-xs font-medium">
-                                No pending unpacked online orders. All caught up! 🎉
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
 
-        <!-- Packed Orders Section -->
-        <div class="border border-emerald-200/80 rounded-2xl overflow-hidden">
-            <div class="bg-emerald-50 px-4 py-3 border-b border-emerald-200 flex items-center justify-between">
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-2">
-                    <span>✅ Packed Orders</span>
-                    <span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px]">{{ packed_orders|length }}</span>
-                </h3>
-                <span class="text-[11px] text-emerald-800 font-medium">Completed packing history</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
-                    <thead>
-                        <tr class="bg-white text-slate-500 border-b border-slate-200 text-[11px] uppercase tracking-wider">
-                            <th class="py-3 px-4 font-bold">Order</th>
-                            <th class="py-3 px-4 font-bold">Date &amp; Time</th>
-                            <th class="py-3 px-4 font-bold">Customer</th>
-                            <th class="py-3 px-4 font-bold">📍 Delivery Address</th>
-                            <th class="py-3 px-4 font-bold">Items</th>
-                            <th class="py-3 px-4 font-bold text-right">Amount</th>
-                            <th class="py-3 px-4 font-bold text-center">Payment</th>
-                            <th class="py-3 px-4 font-bold text-center">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 bg-white">
-                        {% for order in packed_orders %}
-                        <tr class="hover:bg-emerald-50/30 transition align-top">
-                            <td class="py-3.5 px-4 font-mono font-extrabold text-slate-900 whitespace-nowrap">
-                                #{{ order.display_id }}
-                            </td>
-                            <td class="py-3.5 px-4 text-slate-500 font-mono text-[11px] whitespace-nowrap">
-                                {{ order.timestamp }}
-                            </td>
-                            <td class="py-3.5 px-4 whitespace-nowrap">
-                                <div class="font-bold text-slate-900">{{ order.customer_name }}</div>
-                                <div class="font-mono text-[11px] text-slate-500 mt-0.5">{{ order.customer_phone }}</div>
-                            </td>
-                            <td class="py-3.5 px-4 text-slate-700 min-w-[200px] max-w-xs">
-                                <div class="bg-emerald-50/60 border border-emerald-200/80 text-slate-800 px-2.5 py-1.5 rounded-xl font-medium leading-snug">
-                                    {{ order.delivery_address }}
-                                </div>
-                            </td>
-                            <td class="py-3.5 px-4 text-slate-700 min-w-[180px] max-w-sm">
-                                <div class="font-medium text-slate-800 leading-relaxed">
-                                    {{ order.items_summary }}
-                                </div>
-                            </td>
-                            <td class="py-3.5 px-4 text-right font-black text-emerald-700 whitespace-nowrap text-sm">
-                                ₹{{ "%.2f"|format(order.total_amount) }}
-                            </td>
-                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                <span class="inline-block bg-slate-100 border border-slate-200 text-slate-800 px-2.5 py-1 rounded-lg font-bold text-[11px]">
-                                    {{ order.payment_mode }}
-                                </span>
-                            </td>
-                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1.5">
-                                    <span class="bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold text-[10px] shadow-xs">
-                                        Packed &amp; Ready
+            <!-- TAB 1: UNPACKED / ACTIVE ORDERS -->
+            <div id="orders-panel-unpacked" class="border border-amber-200/80 rounded-2xl overflow-hidden">
+                <div class="bg-amber-50 px-4 py-3 border-b border-amber-200 flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-2">
+                        <span>🔔 Active / Unpacked Orders</span>
+                        <span class="bg-amber-600 text-white px-2 py-0.5 rounded-full text-[10px]">{{ unpacked_orders|length }}</span>
+                    </h3>
+                    <span class="text-[11px] text-amber-800 font-medium">Awaiting packing</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-white text-slate-500 border-b border-slate-200 text-[11px] uppercase tracking-wider">
+                                <th class="py-3 px-4 font-bold">Order</th>
+                                <th class="py-3 px-4 font-bold">Date &amp; Time</th>
+                                <th class="py-3 px-4 font-bold">Customer</th>
+                                <th class="py-3 px-4 font-bold">📍 Delivery Address</th>
+                                <th class="py-3 px-4 font-bold">Items</th>
+                                <th class="py-3 px-4 font-bold text-right">Amount</th>
+                                <th class="py-3 px-4 font-bold text-center">Payment</th>
+                                <th class="py-3 px-4 font-bold text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            {% for order in unpacked_orders %}
+                            <tr class="hover:bg-amber-50/30 transition align-top">
+                                <td class="py-3.5 px-4 font-mono font-extrabold text-slate-900 whitespace-nowrap">
+                                    #{{ order.display_id }}
+                                </td>
+                                <td class="py-3.5 px-4 text-slate-500 font-mono text-[11px] whitespace-nowrap">
+                                    {{ order.timestamp }}
+                                </td>
+                                <td class="py-3.5 px-4 whitespace-nowrap">
+                                    <div class="font-bold text-slate-900">{{ order.customer_name }}</div>
+                                    <div class="font-mono text-[11px] text-slate-500 mt-0.5">{{ order.customer_phone }}</div>
+                                </td>
+                                <td class="py-3.5 px-4 text-slate-700 min-w-[200px] max-w-xs">
+                                    <div class="bg-slate-50 border border-slate-200 text-slate-800 px-2.5 py-1.5 rounded-xl font-medium leading-snug">
+                                        {{ order.delivery_address }}
+                                    </div>
+                                </td>
+                                <td class="py-3.5 px-4 text-slate-700 min-w-[180px] max-w-sm">
+                                    <div class="font-medium text-slate-800 leading-relaxed">
+                                        {{ order.items_summary }}
+                                    </div>
+                                </td>
+                                <td class="py-3.5 px-4 text-right font-black text-emerald-700 whitespace-nowrap text-sm">
+                                    ₹{{ "%.2f"|format(order.total_amount) }}
+                                </td>
+                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                    <span class="inline-block bg-slate-100 border border-slate-200 text-slate-800 px-2.5 py-1 rounded-lg font-bold text-[11px]">
+                                        {{ order.payment_mode }}
                                     </span>
-                                    <a href="/customer_receipt/{{ order.id }}" target="_blank" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-xl font-bold text-[11px] transition">
-                                        🖨️ Invoice
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="8" class="text-center py-8 text-slate-400 text-xs font-medium">
-                                No packed orders in history yet.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                                </td>
+                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <a href="/pack_order/{{ order.id }}" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xl font-bold shadow-xs transition">
+                                            📦 Mark Packed
+                                        </a>
+                                        <a href="/customer_receipt/{{ order.id }}" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-bold shadow-xs transition">
+                                            🖨️ Invoice
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center py-8 text-slate-400 text-xs font-medium">
+                                    No pending unpacked online orders. All caught up! 🎉
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: MARKED / PACKED ORDERS -->
+            <div id="orders-panel-packed" class="hidden border border-emerald-200/80 rounded-2xl overflow-hidden">
+                <div class="bg-emerald-50 px-4 py-3 border-b border-emerald-200 flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-2">
+                        <span>✅ Marked / Packed Orders</span>
+                        <span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px]">{{ packed_orders|length }}</span>
+                    </h3>
+                    <span class="text-[11px] text-emerald-800 font-medium">Completed packing history</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-white text-slate-500 border-b border-slate-200 text-[11px] uppercase tracking-wider">
+                                <th class="py-3 px-4 font-bold">Order</th>
+                                <th class="py-3 px-4 font-bold">Date &amp; Time</th>
+                                <th class="py-3 px-4 font-bold">Customer</th>
+                                <th class="py-3 px-4 font-bold">📍 Delivery Address</th>
+                                <th class="py-3 px-4 font-bold">Items</th>
+                                <th class="py-3 px-4 font-bold text-right">Amount</th>
+                                <th class="py-3 px-4 font-bold text-center">Payment</th>
+                                <th class="py-3 px-4 font-bold text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            {% for order in packed_orders %}
+                            <tr class="hover:bg-emerald-50/30 transition align-top">
+                                <td class="py-3.5 px-4 font-mono font-extrabold text-slate-900 whitespace-nowrap">
+                                    #{{ order.display_id }}
+                                </td>
+                                <td class="py-3.5 px-4 text-slate-500 font-mono text-[11px] whitespace-nowrap">
+                                    {{ order.timestamp }}
+                                </td>
+                                <td class="py-3.5 px-4 whitespace-nowrap">
+                                    <div class="font-bold text-slate-900">{{ order.customer_name }}</div>
+                                    <div class="font-mono text-[11px] text-slate-500 mt-0.5">{{ order.customer_phone }}</div>
+                                </td>
+                                <td class="py-3.5 px-4 text-slate-700 min-w-[200px] max-w-xs">
+                                    <div class="bg-emerald-50/60 border border-emerald-200/80 text-slate-800 px-2.5 py-1.5 rounded-xl font-medium leading-snug">
+                                        {{ order.delivery_address }}
+                                    </div>
+                                </td>
+                                <td class="py-3.5 px-4 text-slate-700 min-w-[180px] max-w-sm">
+                                    <div class="font-medium text-slate-800 leading-relaxed">
+                                        {{ order.items_summary }}
+                                    </div>
+                                </td>
+                                <td class="py-3.5 px-4 text-right font-black text-emerald-700 whitespace-nowrap text-sm">
+                                    ₹{{ "%.2f"|format(order.total_amount) }}
+                                </td>
+                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                    <span class="inline-block bg-slate-100 border border-slate-200 text-slate-800 px-2.5 py-1 rounded-lg font-bold text-[11px]">
+                                        {{ order.payment_mode }}
+                                    </span>
+                                </td>
+                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <span class="bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold text-[10px] shadow-xs">
+                                            Packed &amp; Ready
+                                        </span>
+                                        <a href="/customer_receipt/{{ order.id }}" target="_blank" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-xl font-bold text-[11px] transition">
+                                            🖨️ Invoice
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center py-8 text-slate-400 text-xs font-medium">
+                                    No marked/packed orders in history yet.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
