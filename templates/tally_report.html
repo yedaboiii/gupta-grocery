@@ -9,11 +9,25 @@
 <body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
     {{ admin_navbar | safe }}
 
+    {% set mode_ns = namespace(cash=0.0, upi=0.0, credit=0.0, other=0.0) %}
+    {% for s in sales_rows %}
+        {% set pm = (s.payment_mode or 'Cash')|lower %}
+        {% if 'credit' in pm or 'khata' in pm %}
+            {% set mode_ns.credit = mode_ns.credit + (s.total_amount or 0.0)|float %}
+        {% elif 'upi' in pm or 'bank' in pm or 'online' in pm or 'card' in pm %}
+            {% set mode_ns.upi = mode_ns.upi + (s.total_amount or 0.0)|float %}
+        {% elif 'cash' in pm %}
+            {% set mode_ns.cash = mode_ns.cash + (s.total_amount or 0.0)|float %}
+        {% else %}
+            {% set mode_ns.other = mode_ns.other + (s.total_amount or 0.0)|float %}
+        {% endif %}
+    {% endfor %}
+
     <div class="max-w-7xl mx-auto bg-white p-6 rounded-2xl shadow-md border border-slate-200 space-y-6">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 pb-5 gap-3">
             <div>
                 <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">📊 CA Tally Accounting &amp; Audit Report</h1>
-                <p class="text-xs text-slate-500 mt-1">Structured sales, CGST/SGST, GRN/purchase, expense, and unpaid Khata schedules for Chartered Accountant review &amp; Tally posting.</p>
+                <p class="text-xs text-slate-500 mt-1">Reconciled sales, taxable value, CGST/SGST, payment mode breakdown, GRN/purchase, expense, and unpaid Khata schedules for Chartered Accountant review &amp; Tally posting.</p>
             </div>
             <a href="/tally_report/export_excel?fy={{ filters.fy }}&start_date={{ filters.start_date }}&end_date={{ filters.end_date }}"
                class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-md transition">
@@ -74,6 +88,28 @@
             </div>
         </div>
 
+        <!-- Payment Mode Reconciliation Strip -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">💳 Payment Mode Summary (Sales Collection)</h2>
+                <span class="text-[11px] text-slate-500">Helps reconcile Cash-in-Hand, Bank/UPI settlements, and Credit Khata</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+                    <span class="font-bold text-slate-700">💵 Cash</span>
+                    <span class="font-mono font-black text-slate-900 text-sm">₹{{ "%.2f"|format(mode_ns.cash) }}</span>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+                    <span class="font-bold text-slate-700">📲 UPI / Bank / Card</span>
+                    <span class="font-mono font-black text-blue-700 text-sm">₹{{ "%.2f"|format(mode_ns.upi) }}</span>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+                    <span class="font-bold text-slate-700">📒 Credit / Khata</span>
+                    <span class="font-mono font-black text-amber-700 text-sm">₹{{ "%.2f"|format(mode_ns.credit + mode_ns.other) }}</span>
+                </div>
+            </div>
+        </div>
+
         <!-- Sales Vouchers Table -->
         <div class="space-y-2">
             <h2 class="text-sm font-extrabold text-slate-900">🧾 Sales Vouchers ({{ sales_rows|length }})</h2>
@@ -95,7 +131,7 @@
                         <tbody class="divide-y divide-slate-100 bg-white">
                             {% for s in sales_rows %}
                             <tr class="hover:bg-slate-50">
-                                <td class="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">{{ s.date }}</td>
+                                <td class="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">{{ s.tally_date or s.date }}</td>
                                 <td class="py-2.5 px-3.5 font-mono font-bold text-indigo-700 whitespace-nowrap">{{ s.bill_no }}</td>
                                 <td class="py-2.5 px-3.5 whitespace-nowrap">
                                     <span class="font-bold text-slate-900">{{ s.customer_name }}</span>
@@ -136,7 +172,7 @@
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 {% for p in purchase_rows %}
                                 <tr>
-                                    <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">{{ p.date }}</td>
+                                    <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">{{ p.tally_date or p.date }}</td>
                                     <td class="py-2 px-3">
                                         <span class="font-bold text-slate-900">{{ p.supplier_name }}</span>
                                         <span class="block text-[10px] font-mono text-slate-400">{{ p.invoice_no }}</span>
@@ -170,7 +206,7 @@
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 {% for e in expense_rows %}
                                 <tr>
-                                    <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">{{ e.date }}</td>
+                                    <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">{{ e.tally_date or e.date }}</td>
                                     <td class="py-2 px-3">
                                         <span class="font-bold text-slate-900">{{ e.title }}</span>
                                         <span class="block text-[10px] text-slate-400">{{ e.category }}</span>
@@ -185,6 +221,41 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Unpaid Khata (Sundry Debtors) Schedule -->
+        <div class="space-y-2">
+            <h2 class="text-sm font-extrabold text-slate-900">📒 Unpaid Khata / Sundry Debtors ({{ khata_rows|length }})</h2>
+            <div class="border border-amber-200 rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-amber-950 text-amber-100 text-[10px] uppercase tracking-wider">
+                                <th class="py-2.5 px-3.5 font-bold">Bill No.</th>
+                                <th class="py-2.5 px-3.5 font-bold">Customer Name</th>
+                                <th class="py-2.5 px-3.5 font-bold">Phone</th>
+                                <th class="py-2.5 px-3.5 font-bold">Date / Time</th>
+                                <th class="py-2.5 px-3.5 font-bold text-right">Due Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            {% for k in khata_rows %}
+                            <tr class="hover:bg-amber-50/30">
+                                <td class="py-2 px-3.5 font-mono font-bold text-indigo-700 whitespace-nowrap">{{ k.bill_no }}</td>
+                                <td class="py-2 px-3.5 font-bold text-slate-900 whitespace-nowrap">{{ k.customer_name }}</td>
+                                <td class="py-2 px-3.5 font-mono text-slate-600 whitespace-nowrap">{{ k.customer_phone or '—' }}</td>
+                                <td class="py-2 px-3.5 font-mono text-slate-500 whitespace-nowrap">{{ k.timestamp }}</td>
+                                <td class="py-2 px-3.5 text-right font-mono font-extrabold text-amber-800 whitespace-nowrap">₹{{ "%.2f"|format(k.total_amount) }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="py-6 text-center text-slate-400">No unpaid Khata credit bills.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
