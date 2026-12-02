@@ -2319,7 +2319,7 @@ ADMIN_NAVBAR_SNIPPET = """
     </div>
     <div class="flex flex-wrap gap-1.5 justify-center md:justify-start text-xs font-medium">
         <a href="/pos" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-green-600 text-slate-200 hover:text-white transition shadow-sm">🛍️ POS Counter</a>
-        <a href="/online_orders" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition shadow-sm flex items-center gap-1">
+        <a id="orders-nav-link" href="/online_orders" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
             🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
         <a href="/categories" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">🏷️ Categories</a>
@@ -2363,6 +2363,18 @@ ADMIN_NAVBAR_SNIPPET = """
         }
     }
 
+    function setOrdersButtonHighlight(active) {
+        const link = document.getElementById('orders-nav-link');
+        if (!link) return;
+        if (active) {
+            link.classList.remove('bg-slate-800', 'text-slate-200');
+            link.classList.add('bg-amber-600', 'hover:bg-amber-700', 'text-white', 'font-bold');
+        } else {
+            link.classList.remove('bg-amber-600', 'hover:bg-amber-700', 'text-white', 'font-bold');
+            link.classList.add('bg-slate-800', 'text-slate-200');
+        }
+    }
+
     let lastOrderCount = localStorage.getItem('swaraj_last_order_count') !== null ? parseInt(localStorage.getItem('swaraj_last_order_count')) : null;
 
     function pollOrders() {
@@ -2370,20 +2382,27 @@ ADMIN_NAVBAR_SNIPPET = """
             .then(res => res.json())
             .then(data => {
                 const badge = document.getElementById('order-badge');
+                const cnt = parseInt(data.count || 0, 10);
                 if (lastOrderCount === null) {
-                    lastOrderCount = data.count;
-                    localStorage.setItem('swaraj_last_order_count', data.count);
-                } else if (data.count > lastOrderCount) {
+                    lastOrderCount = cnt;
+                    localStorage.setItem('swaraj_last_order_count', cnt);
+                } else if (cnt > lastOrderCount) {
                     playBeep();
-                    lastOrderCount = data.count;
-                    localStorage.setItem('swaraj_last_order_count', data.count);
+                    lastOrderCount = cnt;
+                    localStorage.setItem('swaraj_last_order_count', cnt);
                 }
 
-                if (data.count > 0) {
-                    badge.innerText = data.count;
-                    badge.classList.remove('hidden');
+                if (cnt > 0) {
+                    if (badge) {
+                        badge.innerText = cnt;
+                        badge.classList.remove('hidden');
+                    }
+                    setOrdersButtonHighlight(true);
                 } else {
-                    badge.classList.add('hidden');
+                    if (badge) {
+                        badge.classList.add('hidden');
+                    }
+                    setOrdersButtonHighlight(false);
                 }
             }).catch(ext => console.log('Polling error:', ext));
     }
