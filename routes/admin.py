@@ -43,6 +43,17 @@ def _parse_bill_dt(ts_value):
     return None
 
 
+def _format_tally_date(iso_date_str):
+    raw = (iso_date_str or "").strip()
+    if not raw or raw == "—":
+        return "—"
+    try:
+        dt = datetime.strptime(raw[:10], "%Y-%m-%d")
+        return dt.strftime("%d-%m-%Y")
+    except ValueError:
+        return raw
+
+
 def _reconcile_bill_amounts(subtotal_raw, gst_raw, total_raw):
     tot_val = round(float(total_raw or 0.0), 2)
     gst_val = round(float(gst_raw or 0.0), 2)
@@ -2237,6 +2248,7 @@ def tally_report():
             "bill_no": b_no,
             "fy_label": fy_label,
             "date": b_date or "—",
+            "tally_date": _format_tally_date(b_date),
             "timestamp": raw_ts,
             "customer_name": r["customer_name"] or "Walking Customer",
             "customer_phone": r["customer_phone"] or "",
@@ -2271,6 +2283,7 @@ def tally_report():
             purchase_rows.append({
                 "id": pr["id"],
                 "date": p_date or "—",
+                "tally_date": _format_tally_date(p_date),
                 "timestamp": p_ts,
                 "supplier_name": pr["supplier_name"] or "Supplier",
                 "invoice_no": pr["invoice_no"] or "",
@@ -2300,6 +2313,7 @@ def tally_report():
             expense_rows.append({
                 "id": er["id"],
                 "date": e_date or "—",
+                "tally_date": _format_tally_date(e_date),
                 "timestamp": e_ts,
                 "title": er["title"] or "Expense",
                 "category": er["category"] or "General",
@@ -2377,7 +2391,7 @@ def export_tally_excel():
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
     v_headers = [
-        "Voucher Date",
+        "Voucher Date (DD-MM-YYYY)",
         "Voucher Type",
         "Voucher No.",
         "Party / Account Ledger",
@@ -2395,6 +2409,8 @@ def export_tally_excel():
         cell.alignment = Alignment(horizontal="right" if c_idx in (6, 7) else "left")
 
     row_cursor = 2
+    total_debit = 0.0
+    total_credit = 0.0
 
     cursor.execute("""
         SELECT id, bill_no, customer_name, items_summary, subtotal, gst_amount,
@@ -2416,6 +2432,7 @@ def export_tally_excel():
         if end_date and b_date and b_date > end_date:
             continue
 
+        v_date = _format_tally_date(b_date)
         pmode = (r["payment_mode"] or "Cash").strip()
         party_ledger = (r["customer_name"] or "Walking Customer").strip() if pmode == "Credit" else (
             "Bank / UPI Account" if "upi" in pmode.lower() or "online" in pmode.lower() or "card" in pmode.lower() else "Cash"
@@ -2425,13 +2442,20 @@ def export_tally_excel():
         )
         narr = f"{r['order_source'] or 'POS'} ({pmode}) - {r['items_summary'] or ''}".strip()
 
-        ws_vouch.append([b_date, "Sales", b_no, party_ledger, "Sales - Grocery", tot_amt, 0.0, narr])
-        ws_vouch.append([b_date, "Sales", b_no, "Sales - Grocery", "Taxable Value", 0.0, sub_amt, f"Invoice {b_no} taxable"])
+        ws_vouch.append([v_date, "Sales", b_no, party_ledger, "Sales - Grocery", tot_amt, 0.0, narr])
+        ws_vouch.append([v_date, "Sales", b_no, "Sales - Grocery", "Taxable Value", 0.0, sub_amt, f"Invoice {b_no} taxable"])
+        total_debit += tot_amt
+        total_credit += sub_amt
+        row_cursor += 2
+
         if cgst_amt > 0:
-            ws_vouch.append([b_date, "Sales", b_no, "Sales - Grocery", "Output CGST", 0.0, cgst_amt, f"Invoice {b_no} CGST"])
+            ws_vouch.append([v_date, "Sales", b_no, "Sales - Grocery", "Output CGST", 0.0, cgst_amt, f"Invoice {b_no} CGST"])
+            total_credit += cgst_amt
+            row_cursor += 1
         if sgst_amt > 0:
-            ws_vouch.append([b_date, "Sales", b_no, "Sales - Grocery", "Output SGST", 0.0, sgst_amt, f"Invoice {b_no} SGST"])
-        row_cursor += 3 if (cgst_amt == 0 and sgst_amt == 0) else 4
+            ws_vouch.append([v_date, "Sales", b_no, "Sales - Grocery", "Output SGST", 0.0, sgst_amt, f"Invoice {b_no} SGST"])
+            total_credit += sgst_amt
+            row_cursor += 1
 
     try:
         cursor.execute("""
@@ -2450,7 +2474,9 @@ def export_tally_excel():
             sup = (pr["supplier_name"] or "Supplier").strip()
             ref_no = (pr["invoice_no"] or f"PUR-{pr['id']}").strip()
             narr = f"GRN/Purchase {ref_no} - {pr['items_summary'] or ''}".strip()
-            ws_vouch.append([p_date, "Purchase", ref_no, "Purchase - Grocery", sup, amt, amt, narr])
+            ws_vouch.append([_format_tally_date(p_date), "Purchase", ref_no, "Purchase - Grocery", sup, amt, amt, narr])
+            total_debit += amt
+            total_credit += amt
             row_cursor += 1
     except sqlite3.OperationalError:
         pass
@@ -2472,7 +2498,9 @@ def export_tally_excel():
             exp_ledger = (er["category"] or "Indirect Expenses").strip()
             v_no = f"EXP-{er['id']:05d}"
             narr = f"{er['title'] or 'Store Expense'} ({exp_ledger})"
-            ws_vouch.append([e_date, "Payment", v_no, exp_ledger, "Cash", amt, amt, narr])
+            ws_vouch.append([_format_tally_date(e_date), "Payment", v_no, exp_ledger, "Cash", amt, amt, narr])
+            total_debit += amt
+            total_credit += amt
             row_cursor += 1
     except sqlite3.OperationalError:
         pass
@@ -2486,7 +2514,23 @@ def export_tally_excel():
                 cell.number_format = "#,##0.00"
                 cell.alignment = Alignment(horizontal="right")
 
-    v_widths = [14, 14, 20, 26, 26, 14, 14, 46]
+    total_fill = PatternFill("solid", fgColor="E2E8F0")
+    total_font = Font(name="Calibri", size=10, bold=True, color="0F172A")
+    ws_vouch.cell(row=row_cursor, column=1, value="TOTAL")
+    ws_vouch.merge_cells(start_row=row_cursor, start_column=1, end_row=row_cursor, end_column=5)
+    ws_vouch.cell(row=row_cursor, column=6, value=round(total_debit, 2))
+    ws_vouch.cell(row=row_cursor, column=7, value=round(total_credit, 2))
+    ws_vouch.cell(row=row_cursor, column=8, value="Tally Voucher Schedule Total")
+    for c_idx in range(1, len(v_headers) + 1):
+        cell = ws_vouch.cell(row=row_cursor, column=c_idx)
+        cell.fill = total_fill
+        cell.font = total_font
+        cell.border = border
+        if c_idx in (6, 7):
+            cell.number_format = "#,##0.00"
+            cell.alignment = Alignment(horizontal="right")
+
+    v_widths = [24, 14, 20, 26, 26, 14, 14, 46]
     for idx, w in enumerate(v_widths, start=1):
         ws_vouch.column_dimensions[ws_vouch.cell(row=1, column=idx).column_letter].width = w
     ws_vouch.freeze_panes = "A2"
