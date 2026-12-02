@@ -3,44 +3,363 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profit & Loss Statement - Swaraj Grocery</title>
+    <title>Profit &amp; Loss Statement - Swaraj Grocery</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-6.rounded-2xl {
+            width: 100%;
+            max-width: 100%;
+        }
+    </style>
 </head>
-<body class="bg-slate-100 font-sans p-4 md:p-6">
+<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
     {{ admin_navbar | safe }}
-    <div class="max-w-4xl mx-auto bg-white p-6 md:p-8 rounded-2xl shadow-md border border-slate-200">
-        <h1 class="text-2xl font-bold text-yellow-700 mb-2">📈 Profit & Loss (P&L) Statement</h1>
-        <p class="text-xs text-slate-500 mb-6">Financial performance summary for Swaraj Grocery (Katol Store)</p>
-        <div class="space-y-4 text-sm">
-            <div class="flex justify-between items-center bg-green-50 p-4 rounded-xl border border-green-200 shadow-sm">
-                <div>
-                    <p class="font-bold text-green-800">Total Sales Revenue (Inflow)</p>
-                    <p class="text-xs text-green-600">From counter POS and online store tax invoices</p>
-                </div>
-                <span class="text-xl font-bold text-green-700">₹{{ "%.2f"|format(total_revenue) }}</span>
+
+    {% set rev = (total_revenue or 0.0)|float %}
+    {% set pur = (total_purchases or 0.0)|float %}
+    {% set exp = (total_expenses or 0.0)|float %}
+    {% set net = (net_profit if net_profit is defined else (rev - pur - exp))|float %}
+    {% set total_outflow = pur + exp %}
+    {% set margin_pct = ((net / rev) * 100.0) if rev > 0 else 0.0 %}
+
+    <div class="w-full bg-white p-6 md:p-7 rounded-2xl shadow-md border border-slate-200 space-y-6">
+        <!-- Header Bar -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+                <h1 class="text-2xl font-extrabold text-yellow-700 tracking-tight">📈 Profit &amp; Loss (P&amp;L) Statement</h1>
+                <p class="text-xs text-slate-500 mt-0.5 font-medium">Financial performance summary &amp; live visual analytics for Swaraj Grocery (Katol Store)</p>
             </div>
-            <div class="flex justify-between items-center bg-indigo-50 p-4 rounded-xl border border-indigo-200 shadow-sm">
-                <div>
-                    <p class="font-bold text-indigo-800">Total Supplier Purchases (Stock Outflow)</p>
-                    <p class="text-xs text-indigo-600">Total amount paid to wholesalers for inventory restock</p>
-                </div>
-                <span class="text-xl font-bold text-indigo-700">- ₹{{ "%.2f"|format(total_purchases) }}</span>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                <span class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 font-mono">
+                    Katol Store • FY 2026–27
+                </span>
+                <span id="live-margin-badge" class="px-3 py-1.5 rounded-xl border font-mono tabular-nums {% if net >= 0 %}bg-emerald-50 text-emerald-900 border-emerald-200{% else %}bg-rose-50 text-rose-900 border-rose-200{% endif %}">
+                    Margin: {{ "%.1f"|format(margin_pct) }}%
+                </span>
             </div>
-            <div class="flex justify-between items-center bg-rose-50 p-4 rounded-xl border border-rose-200 shadow-sm">
+        </div>
+
+        <!-- P&L Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-green-50/90 p-4 rounded-2xl border border-green-200 shadow-2xs flex flex-col justify-between">
                 <div>
-                    <p class="font-bold text-rose-800">Total Operational Expenses</p>
-                    <p class="text-xs text-rose-600">Utilities, electricity, delivery, and miscellaneous store expenses</p>
+                    <p class="text-xs font-black text-green-900 uppercase tracking-wide">Total Sales Revenue (Inflow)</p>
+                    <p class="text-[11px] text-green-700 font-semibold mt-0.5">Counter POS &amp; online tax invoices</p>
                 </div>
-                <span class="text-xl font-bold text-rose-700">- ₹{{ "%.2f"|format(total_expenses) }}</span>
+                <span id="kpi-rev" class="text-2xl font-black text-green-800 font-mono tabular-nums mt-3">₹{{ "%.2f"|format(rev) }}</span>
             </div>
-            <div class="flex justify-between items-center p-6 rounded-xl border-2 shadow-sm {% if net_profit >= 0 %} bg-emerald-100 border-emerald-400 text-emerald-900 {% else %} bg-red-100 border-red-400 text-red-900 {% endif %}">
+
+            <div class="bg-indigo-50/90 p-4 rounded-2xl border border-indigo-200 shadow-2xs flex flex-col justify-between">
                 <div>
-                    <p class="text-sm font-bold uppercase tracking-wide">Net Profit / (Loss)</p>
-                    <p class="text-xs opacity-75">Revenue minus Purchases & Expenses</p>
+                    <p class="text-xs font-black text-indigo-900 uppercase tracking-wide">Supplier Purchases (Outflow)</p>
+                    <p class="text-[11px] text-indigo-700 font-semibold mt-0.5">Wholesaler stock &amp; GRN restock</p>
                 </div>
-                <span class="text-2xl font-extrabold">₹{{ "%.2f"|format(net_profit) }}</span>
+                <span id="kpi-pur" class="text-2xl font-black text-indigo-800 font-mono tabular-nums mt-3">- ₹{{ "%.2f"|format(pur) }}</span>
+            </div>
+
+            <div class="bg-rose-50/90 p-4 rounded-2xl border border-rose-200 shadow-2xs flex flex-col justify-between">
+                <div>
+                    <p class="text-xs font-black text-rose-900 uppercase tracking-wide">Operational Expenses</p>
+                    <p class="text-[11px] text-rose-700 font-semibold mt-0.5">Utilities, electricity &amp; store costs</p>
+                </div>
+                <span id="kpi-exp" class="text-2xl font-black text-rose-800 font-mono tabular-nums mt-3">- ₹{{ "%.2f"|format(exp) }}</span>
+            </div>
+
+            <div id="kpi-net-card" class="p-4 rounded-2xl border-2 shadow-2xs flex flex-col justify-between {% if net >= 0 %}bg-emerald-100/90 border-emerald-400 text-emerald-950{% else %}bg-rose-100/90 border-rose-400 text-rose-950{% endif %}">
+                <div>
+                    <p class="text-xs font-black uppercase tracking-wider">Net Profit / (Loss)</p>
+                    <p class="text-[11px] font-bold opacity-80 mt-0.5">Revenue minus Purchases &amp; Expenses</p>
+                </div>
+                <span id="kpi-net" class="text-2xl font-black font-mono tabular-nums mt-3">₹{{ "%.2f"|format(net) }}</span>
+            </div>
+        </div>
+
+        <!-- Dynamic Charts & Interactive Scenario Simulator -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <!-- Pie / Doughnut Chart: Cost & Inflow Breakdown -->
+            <div class="lg:col-span-5 bg-slate-50/90 border border-slate-200 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div>
+                        <h2 class="text-sm font-black text-slate-900 uppercase tracking-wider">🥧 Outflow &amp; Profit Mix (Pie Chart)</h2>
+                        <p class="text-[11px] text-slate-500 font-semibold mt-0.5">Toggle between Outflow Split (Purchases vs Expenses) and Inflow Allocation.</p>
+                    </div>
+                    <div class="inline-flex rounded-xl bg-white border border-slate-300 p-0.5 text-[10px] font-extrabold">
+                        <button type="button" id="btn-pie-outflow" onclick="setPieMode('outflow')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white transition">Outflow</button>
+                        <button type="button" id="btn-pie-inflow" onclick="setPieMode('inflow')" class="px-2.5 py-1 rounded-lg text-slate-700 hover:bg-slate-100 transition">Inflow</button>
+                    </div>
+                </div>
+
+                <div class="relative h-64 w-full flex items-center justify-center">
+                    <canvas id="pnlPieChart"></canvas>
+                </div>
+
+                <div id="pie-breakdown-legend" class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-200 font-mono"></div>
+            </div>
+
+            <!-- Dynamic Bar Chart + Live What-If Controls -->
+            <div class="lg:col-span-7 bg-slate-50/90 border border-slate-200 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div>
+                        <h2 class="text-sm font-black text-slate-900 uppercase tracking-wider">📊 Revenue vs Outflows &amp; Net P&amp;L</h2>
+                        <p class="text-[11px] text-slate-500 font-semibold mt-0.5">Adjust sliders below to dynamically preview P&amp;L impact in real time.</p>
+                    </div>
+                    <button type="button" onclick="resetSimToActuals()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-extrabold transition self-start sm:self-auto">
+                        ↺ Reset to Actuals
+                    </button>
+                </div>
+
+                <div class="relative h-60 w-full">
+                    <canvas id="pnlBarChart"></canvas>
+                </div>
+
+                <!-- Live Interactive Adjusters -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                        <div class="flex justify-between font-extrabold text-green-800 mb-1">
+                            <span>Sales Adj.</span>
+                            <span id="lbl-rev-adj" class="font-mono">+0%</span>
+                        </div>
+                        <input type="range" id="rng-rev" min="-50" max="100" step="5" value="0" oninput="recomputeCharts()" class="w-full accent-green-600 cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between font-extrabold text-indigo-800 mb-1">
+                            <span>Purchases Adj.</span>
+                            <span id="lbl-pur-adj" class="font-mono">+0%</span>
+                        </div>
+                        <input type="range" id="rng-pur" min="-50" max="100" step="5" value="0" oninput="recomputeCharts()" class="w-full accent-indigo-600 cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between font-extrabold text-rose-800 mb-1">
+                            <span>Expenses Adj.</span>
+                            <span id="lbl-exp-adj" class="font-mono">+0%</span>
+                        </div>
+                        <input type="range" id="rng-exp" min="-50" max="100" step="5" value="0" oninput="recomputeCharts()" class="w-full accent-rose-600 cursor-pointer">
+                    </div>
+                </div>
             </div>
         </div>
     </div>
+
+    <script>
+        const BASE_REV = {{ "%.2f"|format(rev) }};
+        const BASE_PUR = {{ "%.2f"|format(pur) }};
+        const BASE_EXP = {{ "%.2f"|format(exp) }};
+
+        let pieMode = 'outflow';
+        let pieChart = null;
+        let barChart = null;
+
+        function fmtINR(num) {
+            const val = Number(num || 0);
+            const sign = val < 0 ? '-' : '';
+            return sign + '₹' + Math.abs(val).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function setPieMode(mode) {
+            pieMode = mode;
+            const btnOut = document.getElementById('btn-pie-outflow');
+            const btnIn = document.getElementById('btn-pie-inflow');
+            if (mode === 'outflow') {
+                btnOut.className = 'px-2.5 py-1 rounded-lg bg-slate-900 text-white transition';
+                btnIn.className = 'px-2.5 py-1 rounded-lg text-slate-700 hover:bg-slate-100 transition';
+            } else {
+                btnIn.className = 'px-2.5 py-1 rounded-lg bg-slate-900 text-white transition';
+                btnOut.className = 'px-2.5 py-1 rounded-lg text-slate-700 hover:bg-slate-100 transition';
+            }
+            recomputeCharts();
+        }
+
+        function resetSimToActuals() {
+            document.getElementById('rng-rev').value = 0;
+            document.getElementById('rng-pur').value = 0;
+            document.getElementById('rng-exp').value = 0;
+            recomputeCharts();
+        }
+
+        function renderPieLegend(labels, values, colors) {
+            const legendEl = document.getElementById('pie-breakdown-legend');
+            if (!legendEl) return;
+            const sum = values.reduce((a, b) => a + Math.max(0, b), 0);
+            legendEl.innerHTML = labels.map((lbl, i) => {
+                const v = Math.max(0, values[i] || 0);
+                const pct = sum > 0 ? ((v / sum) * 100).toFixed(1) : '0.0';
+                return `
+                    <div class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-1.5 font-sans font-bold text-slate-800 truncate">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[i]}"></span>
+                            <span class="truncate">${lbl}</span>
+                        </span>
+                        <span class="font-extrabold text-slate-900 whitespace-nowrap">${fmtINR(v)} <span class="text-[10px] text-slate-500">(${pct}%)</span></span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function recomputeCharts() {
+            const revPct = parseFloat(document.getElementById('rng-rev')?.value || '0') || 0;
+            const purPct = parseFloat(document.getElementById('rng-pur')?.value || '0') || 0;
+            const expPct = parseFloat(document.getElementById('rng-exp')?.value || '0') || 0;
+
+            document.getElementById('lbl-rev-adj').innerText = (revPct >= 0 ? '+' : '') + revPct + '%';
+            document.getElementById('lbl-pur-adj').innerText = (purPct >= 0 ? '+' : '') + purPct + '%';
+            document.getElementById('lbl-exp-adj').innerText = (expPct >= 0 ? '+' : '') + expPct + '%';
+
+            const curRev = BASE_REV * (1 + revPct / 100);
+            const curPur = BASE_PUR * (1 + purPct / 100);
+            const curExp = BASE_EXP * (1 + expPct / 100);
+            const curNet = curRev - curPur - curExp;
+
+            document.getElementById('kpi-rev').innerText = fmtINR(curRev);
+            document.getElementById('kpi-pur').innerText = '- ' + fmtINR(curPur);
+            document.getElementById('kpi-exp').innerText = '- ' + fmtINR(curExp);
+            document.getElementById('kpi-net').innerText = fmtINR(curNet);
+
+            const netCard = document.getElementById('kpi-net-card');
+            if (netCard) {
+                netCard.className = 'p-4 rounded-2xl border-2 shadow-2xs flex flex-col justify-between ' + (
+                    curNet >= 0
+                        ? 'bg-emerald-100/90 border-emerald-400 text-emerald-950'
+                        : 'bg-rose-100/90 border-rose-400 text-rose-950'
+                );
+            }
+
+            const marginBadge = document.getElementById('live-margin-badge');
+            if (marginBadge) {
+                const mPct = curRev > 0 ? ((curNet / curRev) * 100).toFixed(1) : '0.0';
+                marginBadge.innerText = 'Margin: ' + mPct + '%';
+                marginBadge.className = 'px-3 py-1.5 rounded-xl border font-mono tabular-nums ' + (
+                    curNet >= 0
+                        ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                        : 'bg-rose-50 text-rose-900 border-rose-200'
+                );
+            }
+
+            let pieLabels, pieData, pieColors;
+            if (pieMode === 'outflow') {
+                pieLabels = ['Supplier Purchases', 'Operational Expenses'];
+                const hasOutflow = (curPur + curExp) > 0;
+                pieData = hasOutflow ? [curPur, curExp] : [1, 1];
+                pieColors = ['#4f46e5', '#e11d48'];
+            } else {
+                const positiveNet = Math.max(0, curNet);
+                pieLabels = ['Purchases Outflow', 'Expenses Outflow', 'Net Profit'];
+                const hasAny = (curPur + curExp + positiveNet) > 0;
+                pieData = hasAny ? [curPur, curExp, positiveNet] : [1, 1, 1];
+                pieColors = ['#4f46e5', '#e11d48', '#16a34a'];
+            }
+
+            renderPieLegend(pieLabels, pieData, pieColors);
+
+            if (pieChart) {
+                pieChart.data.labels = pieLabels;
+                pieChart.data.datasets[0].data = pieData;
+                pieChart.data.datasets[0].backgroundColor = pieColors;
+                pieChart.update();
+            }
+
+            if (barChart) {
+                barChart.data.datasets[0].data = [
+                    curRev,
+                    curPur,
+                    curExp,
+                    curNet
+                ];
+                barChart.data.datasets[0].backgroundColor = [
+                    '#16a34a',
+                    '#4f46e5',
+                    '#e11d48',
+                    curNet >= 0 ? '#059669' : '#dc2626'
+                ];
+                barChart.update();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const pieCtx = document.getElementById('pnlPieChart').getContext('2d');
+            const barCtx = document.getElementById('pnlBarChart').getContext('2d');
+
+            pieChart = new Chart(pieCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Supplier Purchases', 'Operational Expenses'],
+                    datasets: [{
+                        data: [1, 1],
+                        backgroundColor: ['#4f46e5', '#e11d48'],
+                        borderColor: '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { weight: 'bold', size: 11 },
+                                boxWidth: 12
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (ctx) {
+                                    return ' ' + ctx.label + ': ' + fmtINR(ctx.raw);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            barChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Sales Revenue', 'Supplier Purchases', 'Operational Expenses', 'Net Profit / (Loss)'],
+                    datasets: [{
+                        label: 'Amount (₹)',
+                        data: [BASE_REV, BASE_PUR, BASE_EXP, BASE_REV - BASE_PUR - BASE_EXP],
+                        backgroundColor: ['#16a34a', '#4f46e5', '#e11d48', '#059669'],
+                        borderRadius: 10,
+                        maxBarThickness: 64
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (ctx) {
+                                    return ' ' + fmtINR(ctx.raw);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { font: { weight: 'bold', size: 11 } },
+                            grid: { display: false }
+                        },
+                        y: {
+                            ticks: {
+                                font: { weight: 'bold', size: 11 },
+                                callback: function (v) {
+                                    return '₹' + Number(v).toLocaleString('en-IN');
+                                }
+                            },
+                            grid: { color: '#e2e8f0' }
+                        }
+                    }
+                }
+            });
+
+            recomputeCharts();
+        });
+    </script>
 </body>
 </html>
