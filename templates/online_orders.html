@@ -7,38 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
-    <!-- Admin Navigation Header -->
-    <div class="bg-slate-900 text-white p-4 shadow-xl mb-6 rounded-2xl border border-slate-800">
-        <div class="flex flex-col md:flex-row justify-between items-center pb-3 mb-3 border-b border-slate-800 gap-2">
-            <div class="flex items-center space-x-3">
-                <span class="text-xl font-extrabold tracking-wide text-emerald-400">🛡️ SWARAJ GROCERY ADMIN ERP</span>
-                <span class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold shadow-sm">Katol Store</span>
-            </div>
-            <div class="flex items-center space-x-4 text-xs font-mono">
-                <span class="text-green-400 font-bold">● Secure Admin Mode</span>
-                <a href="/admin_logout" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-lg font-bold transition">🔒 Logout</a>
-            </div>
-        </div>
-        <div class="flex flex-wrap gap-1.5 justify-center md:justify-start text-xs font-medium">
-            <a href="/pos" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-green-600 text-slate-200 hover:text-white transition shadow-sm">🛍️ POS Counter</a>
-            <a href="/online_orders" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition shadow-sm flex items-center gap-1">
-                🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
-            </a>
-            <a href="/inventory" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition shadow-sm">📦 Inventory</a>
-            <a href="/product_images" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition shadow-sm">🖼️ Online Images</a>
-            <a href="/low_stock" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm">⚠️ Low Stock</a>
-            <a href="/batches" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition shadow-sm">⏳ Batches</a>
-            <a href="/purchase" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition shadow-sm">📥 Purchases</a>
-            <a href="/khata" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">📒 Khata Dues</a>
-            <a href="/khata_limits" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-600 text-slate-200 hover:text-white transition shadow-sm">🛡️ Credit Limits</a>
-            <a href="/daybook" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-purple-600 text-slate-200 hover:text-white transition shadow-sm">📊 Day Book</a>
-            <a href="/profit_loss" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-700 text-slate-200 hover:text-white transition shadow-sm">📈 P&L</a>
-            <a href="/gst_report" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">📑 GST Report</a>
-            <a href="/gstr_export" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white transition shadow-sm">📥 GSTR JSON</a>
-            <a href="/expenses" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white transition shadow-sm">💸 Expenses</a>
-            <a href="/settings" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition shadow-sm">⚙️ Bill Settings</a>
-        </div>
-    </div>
+    {{ admin_navbar | safe }}
 
     <!-- Incoming Order Sound Alert Banner -->
     <div id="new-order-alert" class="hidden max-w-7xl mx-auto mb-4 bg-amber-500 text-slate-950 px-4 py-3 rounded-2xl shadow-lg border border-amber-300 flex items-center justify-between animate-pulse">
@@ -50,29 +19,29 @@
         </button>
     </div>
 
-    <!-- Background Polling & Alert Sound Script -->
+    <!-- Alert Sound Controls & New-Order Sound Trigger on /online_orders -->
     <script>
-        let audioCtx = null;
-        let soundEnabled = false;
+        let onlineOrdersAudioCtx = null;
+        let onlineOrdersSoundEnabled = false;
 
-        function initAudioContext() {
+        function initOnlineOrdersAudio() {
             const AudioContextClass = window.AudioContext || window.webkitAudioContext;
             if (!AudioContextClass) return null;
-            if (!audioCtx) {
-                audioCtx = new AudioContextClass();
+            if (!onlineOrdersAudioCtx) {
+                onlineOrdersAudioCtx = new AudioContextClass();
             }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume().catch(() => {});
+            if (onlineOrdersAudioCtx.state === 'suspended') {
+                onlineOrdersAudioCtx.resume().catch(() => {});
             }
-            soundEnabled = true;
-            updateSoundStatusUI();
-            return audioCtx;
+            onlineOrdersSoundEnabled = true;
+            updateOnlineOrdersSoundUI();
+            return onlineOrdersAudioCtx;
         }
 
-        function updateSoundStatusUI() {
+        function updateOnlineOrdersSoundUI() {
             const btn = document.getElementById('sound-toggle-btn');
             if (!btn) return;
-            if (soundEnabled) {
+            if (onlineOrdersSoundEnabled) {
                 btn.innerText = '🔊 Alert Sound ON (Test)';
                 btn.classList.remove('bg-amber-100', 'text-amber-900', 'border-amber-300');
                 btn.classList.add('bg-emerald-100', 'text-emerald-900', 'border-emerald-300');
@@ -83,9 +52,9 @@
             }
         }
 
-        function playBeep() {
+        function playOnlineOrderChime() {
             try {
-                const ctx = initAudioContext();
+                const ctx = initOnlineOrdersAudio();
                 if (!ctx) return;
 
                 const notes = [880, 1174.66, 880, 1174.66];
@@ -109,59 +78,29 @@
         }
 
         document.addEventListener('click', () => {
-            if (!soundEnabled) {
-                initAudioContext();
+            if (!onlineOrdersSoundEnabled) {
+                initOnlineOrdersAudio();
             }
         }, { once: true });
 
         document.addEventListener('keydown', () => {
-            if (!soundEnabled) {
-                initAudioContext();
+            if (!onlineOrdersSoundEnabled) {
+                initOnlineOrdersAudio();
             }
         }, { once: true });
 
-        const currentRenderedUnpackedCount = {{ unpacked_orders|length }};
-        let lastOrderCount = localStorage.getItem('swaraj_last_order_count') !== null
-            ? parseInt(localStorage.getItem('swaraj_last_order_count'), 10)
-            : currentRenderedUnpackedCount;
+        (function () {
+            const renderedUnpacked = {{ unpacked_orders|length }};
+            let prevUnpacked = parseInt(localStorage.getItem('swaraj_online_orders_prev_unpacked') || String(renderedUnpacked), 10);
+            if (isNaN(prevUnpacked)) prevUnpacked = renderedUnpacked;
 
-        if (isNaN(lastOrderCount)) {
-            lastOrderCount = currentRenderedUnpackedCount;
-        }
-        localStorage.setItem('swaraj_last_order_count', lastOrderCount);
-
-        function pollOrders() {
-            fetch('/api/unread_orders_count', { cache: 'no-store' })
-                .then(res => res.json())
-                .then(data => {
-                    const count = parseInt(data.count, 10) || 0;
-                    const badge = document.getElementById('order-badge');
-                    const alertBanner = document.getElementById('new-order-alert');
-
-                    if (count > lastOrderCount) {
-                        playBeep();
-                        if (alertBanner) {
-                            alertBanner.classList.remove('hidden');
-                        }
-                    }
-
-                    lastOrderCount = count;
-                    localStorage.setItem('swaraj_last_order_count', count);
-
-                    if (badge) {
-                        if (count > 0) {
-                            badge.innerText = count;
-                            badge.classList.remove('hidden');
-                        } else {
-                            badge.classList.add('hidden');
-                        }
-                    }
-                })
-                .catch(err => console.log('Polling error:', err));
-        }
-
-        setInterval(pollOrders, 5000);
-        pollOrders();
+            if (renderedUnpacked > prevUnpacked) {
+                playOnlineOrderChime();
+                const banner = document.getElementById('new-order-alert');
+                if (banner) banner.classList.remove('hidden');
+            }
+            localStorage.setItem('swaraj_online_orders_prev_unpacked', String(renderedUnpacked));
+        })();
     </script>
 
     <!-- Main Content Container -->
@@ -176,7 +115,7 @@
                 <button type="button" onclick="window.location.reload()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-3.5 py-2 rounded-xl text-xs font-bold transition">
                     🔄 Refresh
                 </button>
-                <button id="sound-toggle-btn" type="button" onclick="playBeep()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition">
+                <button id="sound-toggle-btn" type="button" onclick="playOnlineOrderChime()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition">
                     🔇 Enable Alert Sound
                 </button>
             </div>
@@ -194,7 +133,7 @@
                 </div>
             </div>
             <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">Packed & Ready</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">Packed &amp; Ready</span>
                 <div class="flex items-baseline justify-between mt-1">
                     <span class="text-2xl font-black text-emerald-900">{{ packed_orders|length }}</span>
                     <span class="text-xs font-bold text-emerald-700">₹{{ "%.2f"|format(packed_sum) }}</span>
@@ -223,7 +162,7 @@
                     <thead>
                         <tr class="bg-white text-slate-500 border-b border-slate-200 text-[11px] uppercase tracking-wider">
                             <th class="py-3 px-4 font-bold">Order</th>
-                            <th class="py-3 px-4 font-bold">Date & Time</th>
+                            <th class="py-3 px-4 font-bold">Date &amp; Time</th>
                             <th class="py-3 px-4 font-bold">Customer</th>
                             <th class="py-3 px-4 font-bold">📍 Delivery Address</th>
                             <th class="py-3 px-4 font-bold">Items</th>
@@ -236,7 +175,7 @@
                         {% for order in unpacked_orders %}
                         <tr class="hover:bg-amber-50/30 transition align-top">
                             <td class="py-3.5 px-4 font-mono font-extrabold text-slate-900 whitespace-nowrap">
-                                #{{ order.id }}
+                                #{{ order.display_id }}
                             </td>
                             <td class="py-3.5 px-4 text-slate-500 font-mono text-[11px] whitespace-nowrap">
                                 {{ order.timestamp }}
@@ -300,7 +239,7 @@
                     <thead>
                         <tr class="bg-white text-slate-500 border-b border-slate-200 text-[11px] uppercase tracking-wider">
                             <th class="py-3 px-4 font-bold">Order</th>
-                            <th class="py-3 px-4 font-bold">Date & Time</th>
+                            <th class="py-3 px-4 font-bold">Date &amp; Time</th>
                             <th class="py-3 px-4 font-bold">Customer</th>
                             <th class="py-3 px-4 font-bold">📍 Delivery Address</th>
                             <th class="py-3 px-4 font-bold">Items</th>
@@ -313,7 +252,7 @@
                         {% for order in packed_orders %}
                         <tr class="hover:bg-emerald-50/30 transition align-top">
                             <td class="py-3.5 px-4 font-mono font-extrabold text-slate-900 whitespace-nowrap">
-                                #{{ order.id }}
+                                #{{ order.display_id }}
                             </td>
                             <td class="py-3.5 px-4 text-slate-500 font-mono text-[11px] whitespace-nowrap">
                                 {{ order.timestamp }}
@@ -343,7 +282,7 @@
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1.5">
                                     <span class="bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold text-[10px] shadow-xs">
-                                        Packed & Ready
+                                        Packed &amp; Ready
                                     </span>
                                     <a href="/customer_receipt/{{ order.id }}" target="_blank" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-xl font-bold text-[11px] transition">
                                         🖨️ Invoice
