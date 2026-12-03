@@ -3,26 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0B1917" />
-  <title>Swaraj Grocery — Login &amp; Signup</title>
+  <meta name="theme-color" content="#F4F1EA" />
+  <title>Swaraj Grocery — Account Entry</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-top: #0B1917;
-      --bg-top-2: #11342F;
-      --surface: #FAF8F2;
-      --surface-soft: #F1EDE2;
-      --surface-card: #FFFFFF;
-      --ink: #11181C;
-      --muted: #5E6663;
-      --line: rgba(17, 24, 28, 0.11);
-      --teal: #0F766E;
-      --teal-dark: #0B5B55;
-      --emerald: #10B981;
-      --amber: #F59E0B;
-      --error: #DC2626;
+      --paper: #F4F1EA;
+      --paper-elev: #FAF8F3;
+      --ink: #161615;
+      --ink-soft: #57554F;
+      --ink-faint: #8C887E;
+      --rule: #161615;
+      --rule-soft: rgba(22, 22, 21, 0.14);
+      --accent: #14532D;
+      --accent-wash: rgba(20, 83, 45, 0.08);
+      --err: #991B1B;
+      --ok: #14532D;
     }
 
     * {
@@ -34,7 +32,7 @@
       margin: 0;
       padding: 0;
       min-height: 100dvh;
-      background: var(--bg-top);
+      background: var(--paper);
       color: var(--ink);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 15px;
@@ -42,897 +40,635 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .app {
-      width: 100%;
-      max-width: 460px;
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    .serif {
+      font-family: 'Instrument Serif', Georgia, serif;
+    }
+
+    .page {
+      max-width: 440px;
       min-height: 100dvh;
       margin: 0 auto;
+      padding: 18px 20px 36px;
       display: flex;
       flex-direction: column;
-      position: relative;
-      background:
-        radial-gradient(circle at 90% 4%, rgba(245, 158, 11, 0.24) 0%, transparent 40%),
-        radial-gradient(circle at 10% 16%, rgba(16, 185, 129, 0.25) 0%, transparent 45%),
-        linear-gradient(165deg, var(--bg-top) 0%, var(--bg-top-2) 100%);
     }
 
-    /* Dark Editorial Top Header */
-    .hero {
-      padding: 18px 22px 26px;
-      color: #F8FAFC;
-    }
-
-    .nav-row {
+    /* Ledger Top Bar */
+    .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--rule);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
-    .back-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 13px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.09);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #F8FAFC;
+    .top-bar a {
+      color: var(--ink);
       text-decoration: none;
-      font-size: 13px;
       font-weight: 600;
-      backdrop-filter: blur(8px);
-      transition: background 0.16s ease, transform 0.12s ease;
     }
 
-    .back-pill:active {
-      transform: scale(0.96);
-      background: rgba(255, 255, 255, 0.16);
-    }
-
-    .live-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      color: #A7F3D0;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-    }
-
-    .live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #34D399;
-      box-shadow: 0 0 10px #34D399;
-      animation: pulse 1.8s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
-    }
-
-    .brand-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .brand-tag {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: #FCD34D;
-    }
-
-    .step-counter {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 700;
-      color: rgba(255, 255, 255, 0.65);
-    }
-
-    .hero h1 {
-      margin: 0 0 8px;
-      font-family: 'Fraunces', Georgia, serif;
-      font-weight: 600;
-      font-size: 33px;
-      line-height: 1.08;
-      letter-spacing: -0.02em;
-      color: #FFFFFF;
-    }
-
-    .hero h1 em {
-      font-style: italic;
-      color: #FDE68A;
-    }
-
-    .hero p {
-      margin: 0;
-      font-size: 13.8px;
-      color: rgba(241, 245, 249, 0.8);
-    }
-
-    /* Step Progress Bar */
-    .steps-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 18px;
-    }
-
-    .step-seg {
-      height: 4px;
-      flex: 1;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
-      transition: background 0.25s ease, transform 0.2s ease;
-    }
-
-    .step-seg.active {
-      background: #34D399;
-      box-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
-    }
-
-    .step-seg.done {
-      background: #FBBF24;
-    }
-
-    /* Bottom Sheet Canvas */
-    .sheet {
-      flex: 1;
-      background: var(--surface);
-      border-top-left-radius: 30px;
-      border-top-right-radius: 30px;
-      padding: 24px 22px 34px;
-      box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.25);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .alert {
-      display: none;
-      margin-bottom: 16px;
-      padding: 12px 14px;
-      border-radius: 16px;
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.42;
-    }
-
-    .alert.error {
-      display: block;
-      background: #FEF2F2;
-      color: #991B1B;
-      border: 1px solid #FECACA;
-      animation: shake 0.3s ease;
-    }
-
-    .alert.ok {
-      display: block;
-      background: #ECFDF5;
-      color: #065F46;
-      border: 1px solid #A7F3D0;
-    }
-
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
-    }
-
-    .pane {
-      display: none;
-    }
-
-    .pane.active {
-      display: block;
-      animation: rise 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    @keyframes rise {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .field-group {
-      margin-bottom: 16px;
-    }
-
-    .field-label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--ink);
-      margin-bottom: 7px;
-    }
-
-    .field-label span {
-      font-weight: 500;
-      color: var(--muted);
-      font-size: 11.5px;
-    }
-
-    .input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .input-box {
-      width: 100%;
-      height: 52px;
-      padding: 0 42px 0 16px;
-      border-radius: 16px;
-      border: 1.5px solid var(--line);
-      background: var(--surface-soft);
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ink);
-      transition: all 0.16s ease;
-    }
-
-    .input-box--plain {
-      padding: 0 16px;
-    }
-
-    .input-box:focus {
-      outline: none;
-      background: #FFFFFF;
-      border-color: var(--teal);
-      box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
-    }
-
-    .clear-btn {
-      position: absolute;
-      right: 10px;
-      width: 28px;
-      height: 28px;
-      border-radius: 999px;
-      border: none;
-      background: rgba(17, 24, 28, 0.08);
-      color: var(--muted);
-      font-size: 15px;
-      font-weight: 700;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    .clear-btn.visible {
-      display: inline-flex;
-    }
-
-    .typo-bar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 8px;
-      padding: 8px 12px;
-      border-radius: 12px;
-      background: #FFFBEB;
-      border: 1px solid #FDE68A;
-      font-size: 12px;
-      color: #92400E;
-    }
-
-    .typo-bar.show {
-      display: flex;
-    }
-
-    .typo-bar button {
-      background: none;
-      border: none;
-      padding: 0;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--teal);
-      text-decoration: underline;
-      cursor: pointer;
-    }
-
-    .pill-row {
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-      margin-top: 9px;
-    }
-
-    .pill-chip {
-      border: 1px solid var(--line);
-      background: var(--surface-card);
-      color: var(--muted);
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-
-    .pill-chip--area {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 11.5px;
-      font-weight: 700;
-    }
-
-    .pill-chip:active,
-    .pill-chip:hover,
-    .pill-chip.selected {
-      background: var(--teal);
-      color: #FFFFFF;
-      border-color: var(--teal);
-    }
-
-    /* Collapsible Privacy Accordion */
-    .privacy-card {
-      border-radius: 16px;
-      background: var(--surface-soft);
-      border: 1px solid var(--line);
-      padding: 11px 14px;
-      margin-bottom: 14px;
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-
-    .privacy-summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      cursor: pointer;
-      font-weight: 700;
-      color: var(--ink);
-      list-style: none;
-    }
-
-    .privacy-summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .privacy-body {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid var(--line);
-      line-height: 1.5;
-    }
-
-    .privacy-body a {
-      color: var(--teal);
-      font-weight: 700;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
-
-    /* Consent Checkboxes */
-    .consent-list {
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      margin-bottom: 20px;
-    }
-
-    .consent-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 11px;
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.72);
-      border: 1px solid var(--line);
-      font-size: 12.8px;
-      line-height: 1.42;
-      color: var(--ink);
-      cursor: pointer;
-      user-select: none;
-      transition: border-color 0.14s ease, background 0.14s ease;
-    }
-
-    .consent-row:has(input:checked) {
-      background: #FFFFFF;
-      border-color: rgba(15, 118, 110, 0.35);
-    }
-
-    .consent-row input[type="checkbox"] {
-      appearance: none;
-      -webkit-appearance: none;
-      width: 20px;
-      height: 20px;
-      min-width: 20px;
-      margin-top: 1px;
-      border-radius: 6px;
-      border: 1.5px solid rgba(17, 24, 28, 0.28);
-      background: #FFFFFF;
-      display: grid;
-      place-content: center;
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-
-    .consent-row input[type="checkbox"]:checked {
-      background: var(--teal);
-      border-color: var(--teal);
-    }
-
-    .consent-row input[type="checkbox"]:checked::before {
-      content: "✓";
-      color: #FFFFFF;
-      font-size: 12.5px;
-      font-weight: 800;
-      line-height: 1;
-    }
-
-    .consent-row a {
-      color: var(--teal);
-      font-weight: 700;
-      text-decoration: underline;
-    }
-
-    .badge-req {
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--teal);
-    }
-
-    .badge-opt {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--muted);
-    }
-
-    /* Primary Button */
-    .cta-btn {
-      width: 100%;
-      height: 54px;
-      border: none;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #0B1917 0%, #0F766E 100%);
-      color: #FFFFFF;
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.01em;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 12px 24px -8px rgba(15, 118, 110, 0.45);
-      cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.15s ease;
-    }
-
-    .cta-btn:active {
-      transform: scale(0.98);
-    }
-
-    .cta-btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    /* 6-Box Tactile OTP */
-    .otp-header-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 14px;
-      border-radius: 16px;
-      background: var(--surface-soft);
-      border: 1px solid var(--line);
-      margin-bottom: 18px;
-      font-size: 13px;
-    }
-
-    .otp-header-strip strong {
-      display: block;
-      color: var(--ink);
-      font-size: 13.5px;
-      word-break: break-all;
-    }
-
-    .text-action {
-      background: none;
-      border: none;
-      padding: 4px 0;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--teal);
-      cursor: pointer;
+    .top-bar a:hover {
       text-decoration: underline;
       text-underline-offset: 3px;
     }
 
-    .text-action:disabled {
-      color: var(--muted);
+    .top-meta {
+      color: var(--ink-soft);
+    }
+
+    /* Masthead */
+    .masthead {
+      padding: 22px 0 20px;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+
+    .masthead-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 10px;
+    }
+
+    .masthead h1 {
+      margin: 0;
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-weight: 400;
+      font-size: 40px;
+      line-height: 1.02;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .masthead h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .masthead-sub {
+      margin: 10px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+
+    /* Notice / Alert Line */
+    .status-line {
+      display: none;
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-left: 2.5px solid var(--rule);
+      background: var(--paper-elev);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .status-line.err {
+      display: block;
+      border-left-color: var(--err);
+      color: var(--err);
+      background: #FEF2F2;
+    }
+
+    .status-line.ok {
+      display: block;
+      border-left-color: var(--ok);
+      color: var(--ok);
+      background: #F0FDF4;
+    }
+
+    /* Stage Panes */
+    .stage {
+      display: none;
+      padding-top: 20px;
+    }
+
+    .stage.active {
+      display: block;
+      animation: settle 0.2s ease-out;
+    }
+
+    @keyframes settle {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .row-field {
+      margin-bottom: 18px;
+    }
+
+    .row-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .row-head label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--ink);
+    }
+
+    .row-head .hint {
+      font-size: 11px;
+      color: var(--ink-faint);
+    }
+
+    .line-input {
+      width: 100%;
+      height: 46px;
+      padding: 0 2px;
+      border: none;
+      border-bottom: 1.5px solid var(--rule-soft);
+      background: transparent;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink);
+      border-radius: 0;
+      transition: border-color 0.15s ease;
+    }
+
+    .line-input:focus {
+      outline: none;
+      border-bottom-color: var(--rule);
+    }
+
+    .otp-line {
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: 28px !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.45em;
+      text-align: center;
+      height: 56px !important;
+    }
+
+    .phone-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1.5px solid var(--rule-soft);
+      transition: border-color 0.15s ease;
+    }
+
+    .phone-line:focus-within {
+      border-bottom-color: var(--rule);
+    }
+
+    .phone-line .cc {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      color: var(--ink-soft);
+      user-select: none;
+    }
+
+    .phone-line input {
+      flex: 1;
+      height: 46px;
+      border: none;
+      background: transparent;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink);
+      outline: none;
+    }
+
+    /* Quick Tags */
+    .tag-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .tag-btn {
+      border: 1px solid var(--rule-soft);
+      background: transparent;
+      color: var(--ink-soft);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .tag-btn:hover,
+    .tag-btn.picked {
+      border-color: var(--rule);
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    /* Ledger Disclosure for Data Notice */
+    details.ledger-note {
+      margin: 18px 0 16px;
+      padding: 11px 12px;
+      border: 1px solid var(--rule-soft);
+      background: var(--paper-elev);
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    details.ledger-note summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.ledger-note summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.ledger-note .note-copy {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--rule-soft);
+      line-height: 1.5;
+    }
+
+    details.ledger-note a {
+      color: var(--ink);
+      font-weight: 600;
+      text-underline-offset: 2px;
+    }
+
+    /* Checkboxes */
+    .consent-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .consent-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ink);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .consent-item input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      min-width: 18px;
+      margin-top: 2px;
+      border: 1.5px solid var(--rule);
+      border-radius: 2px;
+      background: transparent;
+      display: grid;
+      place-content: center;
+      cursor: pointer;
+    }
+
+    .consent-item input[type="checkbox"]:checked {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .consent-item input[type="checkbox"]:checked::before {
+      content: "×";
+      color: var(--paper);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      transform: rotate(45deg);
+    }
+
+    .consent-item .req {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .consent-item .opt {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--ink-faint);
+    }
+
+    .consent-item a {
+      color: var(--ink);
+      font-weight: 600;
+      text-underline-offset: 2px;
+    }
+
+    /* Primary Ledger Button */
+    .submit-btn {
+      width: 100%;
+      height: 50px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .submit-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .submit-btn:active {
+      transform: translateY(1px);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .otp-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--rule-soft);
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    .otp-bar strong {
+      color: var(--ink);
+      word-break: break-all;
+    }
+
+    .ghost-btn {
+      background: none;
+      border: none;
+      padding: 2px 0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+
+    .ghost-btn:disabled {
+      color: var(--ink-faint);
       text-decoration: none;
       cursor: default;
     }
 
-    .otp-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .otp-cell {
-      width: 100%;
-      height: 54px;
-      border-radius: 15px;
-      border: 1.5px solid var(--line);
-      background: var(--surface-soft);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 21px;
-      font-weight: 700;
-      text-align: center;
-      color: var(--ink);
-      transition: all 0.15s ease;
-    }
-
-    .otp-cell:focus {
-      outline: none;
-      background: #FFFFFF;
-      border-color: var(--teal);
-      box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.13);
-      transform: translateY(-1px);
-    }
-
-    .otp-cell.filled {
-      background: #FFFFFF;
-      border-color: var(--teal);
-    }
-
-    .otp-meta {
+    .otp-foot-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 12.5px;
-      color: var(--muted);
+      margin-top: 10px;
       margin-bottom: 20px;
-    }
-
-    /* Phone Input */
-    .phone-wrap {
-      display: flex;
-      align-items: center;
-      height: 52px;
-      border-radius: 16px;
-      border: 1.5px solid var(--line);
-      background: var(--surface-soft);
-      overflow: hidden;
-      transition: all 0.16s ease;
-    }
-
-    .phone-wrap:focus-within {
-      background: #FFFFFF;
-      border-color: var(--teal);
-      box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
-    }
-
-    .phone-prefix {
-      padding: 0 13px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--teal);
-      border-right: 1px solid var(--line);
-    }
-
-    .phone-wrap input {
-      flex: 1;
-      height: 100%;
-      border: none;
-      background: transparent;
-      padding: 0 14px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 15.5px;
-      font-weight: 700;
-      color: var(--ink);
-      outline: none;
-    }
-
-    .address-preview {
-      margin-bottom: 16px;
-      padding: 10px 13px;
-      border-radius: 14px;
-      background: var(--surface-soft);
-      border: 1px dashed rgba(15, 118, 110, 0.35);
       font-size: 12px;
-      color: var(--muted);
+      color: var(--ink-faint);
     }
 
-    .address-preview strong {
-      color: var(--ink);
-    }
-
-    .session-footer {
+    .session-strip {
       display: none;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
-      font-size: 13px;
-      color: var(--muted);
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule-soft);
+      font-size: 12px;
+      color: var(--ink-soft);
     }
 
-    .session-footer.show {
+    .session-strip.show {
       display: flex;
     }
 
-    .session-footer strong {
-      color: var(--ink);
-    }
-
-    .danger-link {
+    .session-strip button {
       background: none;
       border: none;
       padding: 0;
       font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--error);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--err);
+      text-decoration: underline;
       cursor: pointer;
     }
 
-    .sheet-foot {
+    .colophon {
       margin-top: auto;
-      padding-top: 22px;
-      text-align: center;
-      font-size: 12px;
-      color: var(--muted);
+      padding-top: 28px;
+      border-top: 1px solid var(--rule-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-faint);
     }
 
-    .sheet-foot a {
+    .colophon a {
+      color: var(--ink-soft);
+      text-decoration: none;
+    }
+
+    .colophon a:hover {
       color: var(--ink);
-      font-weight: 600;
       text-decoration: underline;
-    }
-
-    /* Floating Mini Toast */
-    .mini-toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%) translateY(16px);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 50;
-      background: #0B1917;
-      color: #F8FAFC;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 9px 15px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 700;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
-      transition: all 0.22s ease;
-      white-space: nowrap;
-    }
-
-    .mini-toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <!-- Top Dark Editorial Header -->
-    <header class="hero">
-      <div class="nav-row">
-        <a href="/" class="back-pill">← Store</a>
-        <span class="live-badge">
-          <span class="live-dot"></span>
-          Katol Express
-        </span>
-      </div>
+  <div class="page">
+    <nav class="top-bar">
+      <a href="/">← Storefront</a>
+      <span class="top-meta mono">KATOL · MH</span>
+    </nav>
 
-      <div class="brand-row">
-        <div class="brand-tag">Swaraj Grocery</div>
-        <div id="step-counter" class="step-counter">STEP 1 / 3</div>
+    <header class="masthead">
+      <div class="masthead-kicker mono">
+        <span>SWARAJ GROCERY</span>
+        <span id="step-code">01 / EMAIL</span>
       </div>
-
-      <h1 id="hero-title">Fresh groceries, <em>zero OTP fee.</em></h1>
-      <p id="hero-sub">Verify your email in seconds to unlock Katol doorstep delivery.</p>
-
-      <div class="steps-bar" aria-hidden="true">
-        <div id="seg-1" class="step-seg active"></div>
-        <div id="seg-2" class="step-seg"></div>
-        <div id="seg-3" class="step-seg"></div>
-      </div>
+      <h1 id="head-title">Daily pantry, <em>verified by mail.</em></h1>
+      <p id="head-sub" class="masthead-sub">One-time 6-digit code over email — free, fast, and built for Katol delivery.</p>
     </header>
 
-    <!-- Bottom Sheet Form Area -->
-    <main class="sheet">
-      <div id="alert-box" class="alert" role="alert"></div>
+    <div id="status-line" class="status-line" role="alert"></div>
 
-      <!-- STEP 1: EMAIL & CONSENT -->
-      <section id="pane-email" class="pane active">
-        <div class="field-group">
-          <label class="field-label" for="email-input">
-            Email address
-            <span>Free 6-digit OTP</span>
-          </label>
-
-          <div class="input-wrap">
-            <input id="email-input"
-                   class="input-box"
-                   type="email"
-                   autocomplete="email"
-                   placeholder="you@gmail.com"
-                   oninput="handleEmailChange()"
-                   onkeydown="if(event.key==='Enter'){event.preventDefault();sendOtp();}" />
-            <button id="clear-email-btn"
-                    type="button"
-                    class="clear-btn"
-                    aria-label="Clear email"
-                    onclick="clearEmail()">×</button>
-          </div>
-
-          <div id="typo-bar" class="typo-bar">
-            <span>Did you mean <strong id="typo-suggestion"></strong>?</span>
-            <button type="button" onclick="acceptTypo()">Use this</button>
-          </div>
-
-          <div class="pill-row">
-            <button type="button" class="pill-chip" onclick="appendDomain('@gmail.com')">@gmail.com</button>
-            <button type="button" class="pill-chip" onclick="appendDomain('@yahoo.com')">@yahoo.com</button>
-            <button type="button" class="pill-chip" onclick="appendDomain('@outlook.com')">@outlook.com</button>
-          </div>
+    <!-- 01 / EMAIL -->
+    <section id="stage-email" class="stage active">
+      <div class="row-field">
+        <div class="row-head">
+          <label for="email-input">Email Address</label>
+          <span class="hint mono">6-digit OTP</span>
         </div>
-
-        <details class="privacy-card">
-          <summary class="privacy-summary">
-            <span>Privacy &amp; data notice (Katol delivery)</span>
-            <span style="color: var(--teal); font-size: 12px;">Details ▾</span>
-          </summary>
-          <div class="privacy-body">
-            We collect your email, name, mobile/WhatsApp number, and Katol address for OTP login, doorstep delivery, and billing records. Review your rights in our <a href="/privacy">Privacy Policy</a>.
-          </div>
-        </details>
-
-        <div class="consent-list">
-          <label class="consent-row">
-            <input id="cb-privacy" type="checkbox" />
-            <span>I agree to the <a href="/privacy" onclick="event.stopPropagation()">Privacy Policy</a> and allow Swaraj Grocery to process my details for login and order delivery. <span class="badge-req">(Required)</span></span>
-          </label>
-
-          <label class="consent-row">
-            <input id="cb-age" type="checkbox" />
-            <span>I confirm I am 18+ or have parent/guardian consent. <span class="badge-req">(Required)</span></span>
-          </label>
-
-          <label class="consent-row">
-            <input id="cb-promo" type="checkbox" />
-            <span>Send me Katol grocery deals &amp; restock updates. <span class="badge-opt">(Optional)</span></span>
-          </label>
+        <input id="email-input"
+               class="line-input"
+               type="email"
+               autocomplete="email"
+               placeholder="name@gmail.com"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();sendOtp();}" />
+        <div class="tag-strip">
+          <button type="button" class="tag-btn mono" onclick="addDomain('@gmail.com')">@gmail.com</button>
+          <button type="button" class="tag-btn mono" onclick="addDomain('@yahoo.com')">@yahoo.com</button>
+          <button type="button" class="tag-btn mono" onclick="addDomain('@outlook.com')">@outlook.com</button>
         </div>
-
-        <button id="send-btn" class="cta-btn" type="button" onclick="sendOtp()">
-          Send Free OTP →
-        </button>
-      </section>
-
-      <!-- STEP 2: 6-DIGIT OTP -->
-      <section id="pane-otp" class="pane">
-        <div class="otp-header-strip">
-          <div>
-            <span style="color: var(--muted); font-size: 11.5px;">Code sent to</span>
-            <strong id="sent-email-text"></strong>
-          </div>
-          <button type="button" class="text-action" onclick="switchPane('email')">Edit</button>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="otp-0">
-            Enter 6-digit OTP
-            <span id="otp-timer">05:00</span>
-          </label>
-
-          <div class="otp-grid" onpaste="handleOtpPaste(event)">
-            <input id="otp-0" class="otp-cell" type="text" inputmode="numeric" maxlength="1" oninput="onOtpInput(0)" onkeydown="onOtpKey(0, event)" />
-            <input id="otp-1" class="otp-cell" type="text" inputmode="numeric" maxlength="1" oninput="onOtpInput(1)" onkeydown="onOtpKey(1, event)" />
-            <input id="otp-2" class="otp-cell" type="text" inputmode="numeric" maxlength="1" oninput="onOtpInput(2)" onkeydown="onOtpKey(2, event)" />
-            <input id="otp-3" class="otp-cell" type="text" inputmode="numeric" maxlength="1" oninput="onOtpInput(3)" onkeydown="onOtpKey(3, event)" />
-            <input id="otp-4" class="otp-cell" type="text" inputmode="numeric" maxlength="1" oninput="onOtpInput(4)" onkeydown="onOtpKey(4, event)" />
-            <input id="otp-5" class="otp-cell" type="text" inputmode="numeric" maxlength="1" oninput="onOtpInput(5)" onkeydown="onOtpKey(5, event)" />
-          </div>
-        </div>
-
-        <div class="otp-meta">
-          <button id="resend-btn" type="button" class="text-action" onclick="sendOtp()">Resend OTP</button>
-          <span>Check Spam if not in Inbox</span>
-        </div>
-
-        <button id="verify-btn" class="cta-btn" type="button" onclick="verifyOtp()">
-          Verify &amp; Continue →
-        </button>
-      </section>
-
-      <!-- STEP 3: KATOL DELIVERY PROFILE -->
-      <section id="pane-profile" class="pane">
-        <div class="field-group">
-          <label class="field-label" for="p-name">Full name</label>
-          <input id="p-name" class="input-box input-box--plain" type="text" autocomplete="name" placeholder="Rohan Deshmukh" oninput="refreshAddressPreview()" />
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="p-phone">Mobile / WhatsApp number</label>
-          <div class="phone-wrap">
-            <span class="phone-prefix">+91</span>
-            <input id="p-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="98XXXXXXXX" oninput="this.value=this.value.replace(/\D+/g,'').slice(0,10)" />
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="p-area">
-            Area / Chowk in Katol
-            <span>Tap to quick-fill</span>
-          </label>
-          <input id="p-area" class="input-box input-box--plain" type="text" placeholder="Ambedkar Chowk" oninput="refreshAddressPreview()" />
-          <div class="pill-row" id="area-pills">
-            <button type="button" class="pill-chip pill-chip--area" onclick="selectArea('Ambedkar Chowk', this)">Ambedkar Chowk</button>
-            <button type="button" class="pill-chip pill-chip--area" onclick="selectArea('Gandhi Chowk', this)">Gandhi Chowk</button>
-            <button type="button" class="pill-chip pill-chip--area" onclick="selectArea('Jaising Lay Out', this)">Jaising Lay Out</button>
-            <button type="button" class="pill-chip pill-chip--area" onclick="selectArea('Near Bus Stand', this)">Bus Stand</button>
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="p-house">House no. &amp; landmark</label>
-          <input id="p-house" class="input-box input-box--plain" type="text" placeholder="Plot 12, Shanti Nagar" oninput="refreshAddressPreview()" />
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="p-city">Town</label>
-          <input id="p-city" class="input-box input-box--plain" type="text" value="Katol" oninput="refreshAddressPreview()" />
-        </div>
-
-        <div class="address-preview">
-          Delivering to: <strong id="addr-preview">Katol</strong>
-        </div>
-
-        <button id="save-btn" class="cta-btn" type="button" onclick="saveProfile()">
-          Complete &amp; Start Shopping →
-        </button>
-      </section>
-
-      <!-- Active Session Bar -->
-      <div id="session-bar" class="session-footer">
-        <span>Signed in: <strong id="session-id"></strong></span>
-        <button type="button" class="danger-link" onclick="signOut()">Sign out</button>
       </div>
 
-      <footer class="sheet-foot">
-        Swaraj Grocery • Katol · <a href="/privacy">Privacy Policy</a>
-      </footer>
-    </main>
-  </div>
+      <details class="ledger-note">
+        <summary>
+          <span>Data &amp; Privacy Summary</span>
+          <span class="mono" style="font-size: 11px;">[READ]</span>
+        </summary>
+        <div class="note-copy">
+          We record your email, name, mobile number, and Katol address to send OTPs, pack and deliver orders, and issue invoices. Full terms in our <a href="/privacy">Privacy Policy</a>.
+        </div>
+      </details>
 
-  <div id="mini-toast" class="mini-toast" role="status" aria-live="polite"></div>
+      <div class="consent-stack">
+        <label class="consent-item">
+          <input id="cb-privacy" type="checkbox" />
+          <span>I accept the <a href="/privacy" onclick="event.stopPropagation()">Privacy Policy</a> for account verification and grocery delivery. <span class="req">[REQUIRED]</span></span>
+        </label>
+
+        <label class="consent-item">
+          <input id="cb-age" type="checkbox" />
+          <span>I am 18+ or ordering with parent/guardian consent. <span class="req">[REQUIRED]</span></span>
+        </label>
+
+        <label class="consent-item">
+          <input id="cb-promo" type="checkbox" />
+          <span>Notify me about Katol offers and restocks. <span class="opt">[OPTIONAL]</span></span>
+        </label>
+      </div>
+
+      <button id="send-btn" class="submit-btn" type="button" onclick="sendOtp()">
+        Request Verification Code
+      </button>
+    </section>
+
+    <!-- 02 / CODE -->
+    <section id="stage-otp" class="stage">
+      <div class="otp-bar">
+        <span>Code dispatched to <strong id="sent-to"></strong></span>
+        <button type="button" class="ghost-btn" onclick="goStage('email')">Edit email</button>
+      </div>
+
+      <div class="row-field">
+        <div class="row-head">
+          <label for="otp-input">6-Digit Code</label>
+          <span id="otp-clock" class="hint mono">05:00</span>
+        </div>
+        <input id="otp-input"
+               class="line-input otp-line"
+               type="text"
+               inputmode="numeric"
+               maxlength="6"
+               placeholder="······"
+               oninput="this.value=this.value.replace(/\D+/g,'').slice(0,6)"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();verifyOtp();}" />
+      </div>
+
+      <div class="otp-foot-row">
+        <button id="resend-btn" type="button" class="ghost-btn" onclick="sendOtp()">Resend code</button>
+        <span>Check Spam if missing</span>
+      </div>
+
+      <button id="verify-btn" class="submit-btn" type="button" onclick="verifyOtp()">
+        Confirm Code
+      </button>
+    </section>
+
+    <!-- 03 / KATOL -->
+    <section id="stage-profile" class="stage">
+      <div class="row-field">
+        <div class="row-head">
+          <label for="p-name">Full Name</label>
+        </div>
+        <input id="p-name" class="line-input" type="text" autocomplete="name" placeholder="Rohan Deshmukh" />
+      </div>
+
+      <div class="row-field">
+        <div class="row-head">
+          <label for="p-phone">Mobile / WhatsApp</label>
+          <span class="hint mono">10 digits</span>
+        </div>
+        <div class="phone-line">
+          <span class="cc">+91</span>
+          <input id="p-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="98XXXXXXXX" oninput="this.value=this.value.replace(/\D+/g,'').slice(0,10)" />
+        </div>
+      </div>
+
+      <div class="row-field">
+        <div class="row-head">
+          <label for="p-area">Area / Chowk</label>
+          <span class="hint">Katol</span>
+        </div>
+        <input id="p-area" class="line-input" type="text" placeholder="Ambedkar Chowk" />
+        <div class="tag-strip" id="area-tags">
+          <button type="button" class="tag-btn" onclick="pickArea('Ambedkar Chowk', this)">Ambedkar Chowk</button>
+          <button type="button" class="tag-btn" onclick="pickArea('Gandhi Chowk', this)">Gandhi Chowk</button>
+          <button type="button" class="tag-btn" onclick="pickArea('Jaising Lay Out', this)">Jaising Lay Out</button>
+          <button type="button" class="tag-btn" onclick="pickArea('Near Bus Stand', this)">Bus Stand</button>
+        </div>
+      </div>
+
+      <div class="row-field">
+        <div class="row-head">
+          <label for="p-house">House No. &amp; Landmark</label>
+        </div>
+        <input id="p-house" class="line-input" type="text" placeholder="Plot 12, Shanti Nagar" />
+      </div>
+
+      <div class="row-field">
+        <div class="row-head">
+          <label for="p-city">Town</label>
+        </div>
+        <input id="p-city" class="line-input" type="text" value="Katol" />
+      </div>
+
+      <button id="save-btn" class="submit-btn" type="button" onclick="saveProfile()">
+        Enter Storefront
+      </button>
+    </section>
+
+    <div id="session-strip" class="session-strip">
+      <span>Active: <strong id="session-who" class="mono"></strong></span>
+      <button type="button" onclick="clearSession()">Sign out</button>
+    </div>
+
+    <footer class="colophon">
+      <span class="mono">SWARAJ GROCERY</span>
+      <a href="/privacy">Privacy Policy</a>
+    </footer>
+  </div>
 
   <script>
     const PROFILE_STORAGE_KEY = 'swaraj_grocery_profile_v1';
@@ -942,141 +678,73 @@
     const CONSENT_STORAGE_KEY = 'swaraj_grocery_consent_v1';
 
     let activeEmail = '';
-    let resendInterval = null;
-    let expiryInterval = null;
-    let toastTimeout = null;
-    let typoCandidate = '';
-    let isVerifyingOtp = false;
+    let resendTimer = null;
+    let clockTimer = null;
 
-    function popToast(text) {
-      const t = document.getElementById('mini-toast');
-      if (!t || !text) return;
-      t.textContent = text;
-      t.classList.add('show');
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => t.classList.remove('show'), 2100);
-    }
-
-    function showAlert(msg, type) {
-      const el = document.getElementById('alert-box');
+    function setStatus(msg, kind) {
+      const el = document.getElementById('status-line');
       if (!msg) {
-        el.className = 'alert';
+        el.className = 'status-line';
         el.textContent = '';
         return;
       }
-      el.className = 'alert ' + (type === 'ok' ? 'ok' : 'error');
+      el.className = 'status-line ' + (kind === 'ok' ? 'ok' : 'err');
       el.textContent = msg;
     }
 
-    function switchPane(name) {
-      showAlert('');
-      document.getElementById('pane-email').classList.toggle('active', name === 'email');
-      document.getElementById('pane-otp').classList.toggle('active', name === 'otp');
-      document.getElementById('pane-profile').classList.toggle('active', name === 'profile');
+    function goStage(stage) {
+      setStatus('');
+      document.getElementById('stage-email').classList.toggle('active', stage === 'email');
+      document.getElementById('stage-otp').classList.toggle('active', stage === 'otp');
+      document.getElementById('stage-profile').classList.toggle('active', stage === 'profile');
 
-      const s1 = document.getElementById('seg-1');
-      const s2 = document.getElementById('seg-2');
-      const s3 = document.getElementById('seg-3');
-      const counter = document.getElementById('step-counter');
-      const title = document.getElementById('hero-title');
-      const sub = document.getElementById('hero-sub');
+      const code = document.getElementById('step-code');
+      const title = document.getElementById('head-title');
+      const sub = document.getElementById('head-sub');
 
-      if (name === 'email') {
-        s1.className = 'step-seg active';
-        s2.className = 'step-seg';
-        s3.className = 'step-seg';
-        counter.textContent = 'STEP 1 / 3';
-        title.innerHTML = 'Fresh groceries, <em>zero OTP fee.</em>';
-        sub.textContent = 'Verify your email in seconds to unlock Katol doorstep delivery.';
-      } else if (name === 'otp') {
-        s1.className = 'step-seg done';
-        s2.className = 'step-seg active';
-        s3.className = 'step-seg';
-        counter.textContent = 'STEP 2 / 3';
-        title.innerHTML = 'Check your <em>inbox</em> for OTP.';
-        sub.textContent = 'Paste or tap all 6 digits to verify automatically.';
-        clearOtpCells();
-        document.getElementById('otp-0').focus();
-      } else if (name === 'profile') {
-        s1.className = 'step-seg done';
-        s2.className = 'step-seg done';
-        s3.className = 'step-seg active';
-        counter.textContent = 'STEP 3 / 3';
-        title.innerHTML = 'Where in <em>Katol?</em>';
-        sub.textContent = 'Save your delivery address once for one-tap checkout.';
-        refreshAddressPreview();
+      if (stage === 'email') {
+        code.textContent = '01 / EMAIL';
+        title.innerHTML = 'Daily pantry, <em>verified by mail.</em>';
+        sub.textContent = 'One-time 6-digit code over email — free, fast, and built for Katol delivery.';
+      } else if (stage === 'otp') {
+        code.textContent = '02 / CODE';
+        title.innerHTML = 'Check your <em>inbox.</em>';
+        sub.textContent = 'Enter the 6-digit code we sent. Check Spam if it is not in Primary.';
+        document.getElementById('otp-input').value = '';
+        document.getElementById('otp-input').focus();
+      } else if (stage === 'profile') {
+        code.textContent = '03 / KATOL';
+        title.innerHTML = 'Delivery <em>address.</em>';
+        sub.textContent = 'Saved once for quick checkout across Katol.';
         document.getElementById('p-name').focus();
       }
     }
 
-    function handleEmailChange() {
-      const inp = document.getElementById('email-input');
-      const clearBtn = document.getElementById('clear-email-btn');
-      const typoBar = document.getElementById('typo-bar');
-      const typoText = document.getElementById('typo-suggestion');
-      const val = (inp.value || '').trim();
-
-      clearBtn.classList.toggle('visible', val.length > 0);
-
-      const fixes = {
-        'gmial.com': 'gmail.com',
-        'gmai.com': 'gmail.com',
-        'gamil.com': 'gmail.com',
-        'yaho.com': 'yahoo.com',
-        'outlok.com': 'outlook.com'
-      };
-      const parts = val.toLowerCase().split('@');
-      if (parts.length === 2 && fixes[parts[1]]) {
-        typoCandidate = parts[0] + '@' + fixes[parts[1]];
-        typoText.textContent = typoCandidate;
-        typoBar.classList.add('show');
-      } else {
-        typoCandidate = '';
-        typoBar.classList.remove('show');
-      }
-    }
-
-    function acceptTypo() {
-      if (!typoCandidate) return;
-      document.getElementById('email-input').value = typoCandidate;
-      handleEmailChange();
-      popToast('Updated to ' + typoCandidate);
-    }
-
-    function clearEmail() {
-      const inp = document.getElementById('email-input');
-      inp.value = '';
-      handleEmailChange();
-      inp.focus();
-    }
-
-    function appendDomain(domain) {
+    function addDomain(domain) {
       const inp = document.getElementById('email-input');
       const raw = (inp.value || '').trim();
-      const userPart = raw.includes('@') ? raw.split('@')[0] : raw;
-      if (!userPart) {
+      const handle = raw.includes('@') ? raw.split('@')[0] : raw;
+      if (!handle) {
         inp.focus();
-        popToast('Type your name or handle first');
         return;
       }
-      inp.value = userPart + domain;
-      handleEmailChange();
+      inp.value = handle + domain;
       inp.focus();
     }
 
-    function checkConsents() {
+    function requireConsents() {
       if (!document.getElementById('cb-privacy').checked) {
-        showAlert('Please tick the required Privacy Policy box first.', 'error');
+        setStatus('Tick the required Privacy Policy box to continue.', 'err');
         return false;
       }
       if (!document.getElementById('cb-age').checked) {
-        showAlert('Please confirm you are 18+ or have guardian consent.', 'error');
+        setStatus('Confirm you are 18+ or have parent/guardian consent.', 'err');
         return false;
       }
       return true;
     }
 
-    function getConsentMeta() {
+    function collectConsents() {
       return {
         privacy_accepted: Boolean(document.getElementById('cb-privacy').checked),
         age_18_plus: Boolean(document.getElementById('cb-age').checked),
@@ -1085,131 +753,54 @@
       };
     }
 
-    function startResendTimer(sec) {
-      if (resendInterval) clearInterval(resendInterval);
-      let left = sec || 45;
+    function runResendCooldown(sec) {
+      if (resendTimer) clearInterval(resendTimer);
+      let n = sec || 45;
       const btn = document.getElementById('resend-btn');
       btn.disabled = true;
-      btn.textContent = 'Resend in ' + left + 's';
-      resendInterval = setInterval(function () {
-        left -= 1;
-        if (left <= 0) {
-          clearInterval(resendInterval);
+      btn.textContent = 'Resend in ' + n + 's';
+      resendTimer = setInterval(() => {
+        n -= 1;
+        if (n <= 0) {
+          clearInterval(resendTimer);
           btn.disabled = false;
-          btn.textContent = 'Resend OTP';
+          btn.textContent = 'Resend code';
         } else {
-          btn.textContent = 'Resend in ' + left + 's';
+          btn.textContent = 'Resend in ' + n + 's';
         }
       }, 1000);
     }
 
-    function startExpiryClock() {
-      if (expiryInterval) clearInterval(expiryInterval);
-      let left = 300;
-      const label = document.getElementById('otp-timer');
-      expiryInterval = setInterval(function () {
-        left -= 1;
-        if (left <= 0) {
-          clearInterval(expiryInterval);
-          label.textContent = 'Expired';
+    function runExpiryClock() {
+      if (clockTimer) clearInterval(clockTimer);
+      let sec = 300;
+      const el = document.getElementById('otp-clock');
+      clockTimer = setInterval(() => {
+        sec -= 1;
+        if (sec <= 0) {
+          clearInterval(clockTimer);
+          el.textContent = 'EXPIRED';
           return;
         }
-        const m = String(Math.floor(left / 60)).padStart(2, '0');
-        const s = String(left % 60).padStart(2, '0');
-        label.textContent = m + ':' + s;
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        el.textContent = m + ':' + s;
       }, 1000);
-    }
-
-    function clearOtpCells() {
-      for (let i = 0; i < 6; i++) {
-        const c = document.getElementById('otp-' + i);
-        c.value = '';
-        c.classList.remove('filled');
-      }
-    }
-
-    function readOtpCode() {
-      let code = '';
-      for (let i = 0; i < 6; i++) {
-        const c = document.getElementById('otp-' + i);
-        const d = (c.value || '').replace(/\D+/g, '').slice(0, 1);
-        c.value = d;
-        c.classList.toggle('filled', d.length === 1);
-        code += d;
-      }
-      return code;
-    }
-
-    function maybeAutoVerifyOtp() {
-      const code = readOtpCode();
-      if (code.length === 6 && !isVerifyingOtp) {
-        verifyOtp();
-      }
-    }
-
-    function onOtpInput(idx) {
-      const c = document.getElementById('otp-' + idx);
-      const val = (c.value || '').replace(/\D+/g, '');
-      if (val.length > 1) {
-        val.slice(0, 6).split('').forEach((ch, i) => {
-          const cell = document.getElementById('otp-' + i);
-          if (cell) {
-            cell.value = ch;
-            cell.classList.add('filled');
-          }
-        });
-        document.getElementById('otp-' + Math.min(val.length, 5)).focus();
-        maybeAutoVerifyOtp();
-        return;
-      }
-      c.value = val;
-      c.classList.toggle('filled', val.length === 1);
-      if (val && idx < 5) {
-        document.getElementById('otp-' + (idx + 1)).focus();
-      }
-      maybeAutoVerifyOtp();
-    }
-
-    function onOtpKey(idx, e) {
-      const c = document.getElementById('otp-' + idx);
-      if (e.key === 'Backspace' && !c.value && idx > 0) {
-        const prev = document.getElementById('otp-' + (idx - 1));
-        prev.value = '';
-        prev.classList.remove('filled');
-        prev.focus();
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        verifyOtp();
-      }
-    }
-
-    function handleOtpPaste(e) {
-      const digits = (e.clipboardData?.getData('text') || '').replace(/\D+/g, '').slice(0, 6);
-      if (!digits) return;
-      e.preventDefault();
-      for (let i = 0; i < 6; i++) {
-        const c = document.getElementById('otp-' + i);
-        c.value = digits[i] || '';
-        c.classList.toggle('filled', Boolean(digits[i]));
-      }
-      document.getElementById('otp-' + Math.min(digits.length, 5)).focus();
-      popToast('Pasted 6-digit OTP');
-      maybeAutoVerifyOtp();
     }
 
     async function sendOtp() {
-      showAlert('');
-      if (!checkConsents()) return;
+      setStatus('');
+      if (!requireConsents()) return;
 
       const email = (document.getElementById('email-input').value || '').trim().toLowerCase();
       if (!email || !email.includes('@') || !email.split('@')[1]?.includes('.')) {
-        showAlert('Enter a valid email address.', 'error');
+        setStatus('Enter a valid email address.', 'err');
         return;
       }
 
       const btn = document.getElementById('send-btn');
       btn.disabled = true;
-      btn.textContent = 'Sending OTP…';
+      btn.textContent = 'Sending…';
 
       try {
         const res = await fetch('/api/send_otp', {
@@ -1219,40 +810,37 @@
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
-          showAlert(data.error || 'Could not send OTP.', 'error');
+          setStatus(data.error || 'Could not send verification code.', 'err');
           return;
         }
 
         activeEmail = email;
-        document.getElementById('sent-email-text').textContent = email;
-        switchPane('otp');
-        showAlert(data.message || ('6-digit OTP sent to ' + email), 'ok');
-        startResendTimer(45);
-        startExpiryClock();
-        popToast('OTP sent to ' + email);
-      } catch (err) {
-        showAlert('Network error while sending OTP.', 'error');
+        document.getElementById('sent-to').textContent = email;
+        goStage('otp');
+        setStatus(data.message || ('6-digit code sent to ' + email), 'ok');
+        runResendCooldown(45);
+        runExpiryClock();
+      } catch (e) {
+        setStatus('Network error while sending code.', 'err');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Send Free OTP →';
+        btn.textContent = 'Request Verification Code';
       }
     }
 
     async function verifyOtp() {
-      if (isVerifyingOtp) return;
-      showAlert('');
-      if (!checkConsents()) return;
+      setStatus('');
+      if (!requireConsents()) return;
 
-      const otp = readOtpCode();
+      const otp = (document.getElementById('otp-input').value || '').replace(/\D+/g, '');
       if (!activeEmail || otp.length !== 6) {
-        showAlert('Enter all 6 digits of your OTP.', 'error');
+        setStatus('Enter the 6-digit code from your email.', 'err');
         return;
       }
 
-      isVerifyingOtp = true;
       const btn = document.getElementById('verify-btn');
       btn.disabled = true;
-      btn.textContent = 'Verifying…';
+      btn.textContent = 'Checking…';
 
       try {
         const res = await fetch('/api/verify_otp', {
@@ -1262,48 +850,34 @@
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
-          showAlert(data.error || 'Incorrect or expired OTP.', 'error');
+          setStatus(data.error || 'Invalid or expired code.', 'err');
           return;
         }
 
         if (data.exists && data.customer) {
-          popToast('Welcome back!');
-          completeAndRedirect(data.customer);
+          persistAndEnter(data.customer);
           return;
         }
 
-        switchPane('profile');
-        showAlert('Email verified! Complete your Katol delivery address.', 'ok');
-        popToast('Email verified');
-      } catch (err) {
-        showAlert('Network error while verifying OTP.', 'error');
+        goStage('profile');
+        setStatus('Email verified. Add your Katol delivery address.', 'ok');
+      } catch (e) {
+        setStatus('Network error while verifying code.', 'err');
       } finally {
-        isVerifyingOtp = false;
         btn.disabled = false;
-        btn.textContent = 'Verify & Continue →';
+        btn.textContent = 'Confirm Code';
       }
     }
 
-    function selectArea(name, chipEl) {
-      document.getElementById('p-area').value = name;
-      document.querySelectorAll('#area-pills .pill-chip').forEach(el => el.classList.remove('selected'));
-      if (chipEl) chipEl.classList.add('selected');
-      refreshAddressPreview();
-      popToast(name);
-    }
-
-    function refreshAddressPreview() {
-      const house = (document.getElementById('p-house')?.value || '').trim();
-      const area = (document.getElementById('p-area')?.value || '').trim();
-      const city = (document.getElementById('p-city')?.value || 'Katol').trim() || 'Katol';
-      const parts = [house, area, city].filter(Boolean);
-      const out = document.getElementById('addr-preview');
-      if (out) out.textContent = parts.join(', ') || 'Katol';
+    function pickArea(areaName, btnEl) {
+      document.getElementById('p-area').value = areaName;
+      document.querySelectorAll('#area-tags .tag-btn').forEach(b => b.classList.remove('picked'));
+      if (btnEl) btnEl.classList.add('picked');
     }
 
     function saveProfile() {
-      showAlert('');
-      if (!checkConsents()) return;
+      setStatus('');
+      if (!requireConsents()) return;
 
       const name = (document.getElementById('p-name').value || '').trim();
       const phone = (document.getElementById('p-phone').value || '').replace(/\D+/g, '').slice(0, 10);
@@ -1312,7 +886,7 @@
       const locality_town = (document.getElementById('p-city').value || 'Katol').trim() || 'Katol';
 
       if (!name || phone.length !== 10 || !area || !house_no) {
-        showAlert('Fill your full name, 10-digit mobile number, area, and house no.', 'error');
+        setStatus('Enter your name, 10-digit mobile number, area, and house no.', 'err');
         return;
       }
 
@@ -1320,7 +894,7 @@
       btn.disabled = true;
       btn.textContent = 'Saving…';
 
-      completeAndRedirect({
+      persistAndEnter({
         name,
         phone,
         email: activeEmail,
@@ -1330,10 +904,10 @@
       });
     }
 
-    function completeAndRedirect(cust) {
+    function persistAndEnter(cust) {
       const cleanPhone = (cust.phone || '').replace(/\D+/g, '').slice(0, 10);
       const emailVal = (cust.email || activeEmail || '').trim().toLowerCase();
-      const consent = getConsentMeta();
+      const consent = collectConsents();
 
       try {
         if (emailVal) localStorage.setItem(VERIFIED_EMAIL_KEY, emailVal);
@@ -1364,35 +938,31 @@
           age_18_plus: consent.age_18_plus,
           marketing_opt_in: consent.marketing_opt_in
         })
-      }).catch(function () {}).finally(function () {
+      }).catch(() => {}).finally(() => {
         window.location.href = '/';
       });
     }
 
-    function signOut() {
+    function clearSession() {
       try {
         localStorage.removeItem(VERIFIED_EMAIL_KEY);
         localStorage.removeItem(VERIFIED_PHONE_KEY);
         localStorage.removeItem(SIGNED_UP_FLAG_KEY);
       } catch (e) {}
-      document.getElementById('session-bar').classList.remove('show');
-      switchPane('email');
-      showAlert('Signed out. Enter your email to get a fresh OTP.', 'ok');
-      popToast('Signed out');
+      document.getElementById('session-strip').classList.remove('show');
+      goStage('email');
+      setStatus('Signed out. Enter your email for a new code.', 'ok');
     }
 
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', () => {
       try {
         const signedUp = localStorage.getItem(SIGNED_UP_FLAG_KEY) === '1';
-        const savedEmail = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim();
-        const savedPhone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
-        if (savedEmail) {
-          document.getElementById('email-input').value = savedEmail;
-          handleEmailChange();
-        }
-        if (signedUp && (savedEmail || savedPhone)) {
-          document.getElementById('session-id').textContent = savedEmail || ('+91 ' + savedPhone);
-          document.getElementById('session-bar').classList.add('show');
+        const email = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim();
+        const phone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
+        if (email) document.getElementById('email-input').value = email;
+        if (signedUp && (email || phone)) {
+          document.getElementById('session-who').textContent = email || ('+91 ' + phone);
+          document.getElementById('session-strip').classList.add('show');
         }
       } catch (e) {}
     });
