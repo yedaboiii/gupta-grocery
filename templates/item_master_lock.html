@@ -6,693 +6,160 @@
     <title>Unlock Item Master - Swaraj Grocery</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Ensure admin_navbar spans full width cleanly */
         body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-6.rounded-2xl,
         body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-5.rounded-2xl {
             width: 100%;
             max-width: 100%;
-            position: relative;
-            z-index: 30;
         }
 
-        @keyframes floatSlow {
-            0%, 100% { transform: translateY(0px) rotate(0deg); }
-            50% { transform: translateY(-8px) rotate(2deg); }
+        @keyframes floatLock {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
         }
 
-        @keyframes pulseRing {
-            0% { transform: scale(0.92); opacity: 0.75; }
-            70% { transform: scale(1.25); opacity: 0; }
-            100% { transform: scale(1.25); opacity: 0; }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 18px 40px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(16, 185, 129, 0.2); }
+            50% { box-shadow: 0 22px 48px -15px rgba(16, 185, 129, 0.3), 0 0 0 1px rgba(245, 158, 11, 0.35); }
         }
 
-        @keyframes spinOrbit {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        @keyframes spinOrbitReverse {
-            0% { transform: rotate(360deg); }
-            100% { transform: rotate(0deg); }
-        }
-
-        @keyframes shimmerSweep {
-            0% { transform: translateX(-120%) skewX(-18deg); }
-            100% { transform: translateX(260%) skewX(-18deg); }
-        }
-
-        @keyframes shakeError {
+        @keyframes shakeCard {
             0%, 100% { transform: translateX(0); }
-            18% { transform: translateX(-8px); }
-            36% { transform: translateX(8px); }
-            54% { transform: translateX(-6px); }
-            72% { transform: translateX(6px); }
-            90% { transform: translateX(-3px); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
         }
 
-        @keyframes borderGlow {
-            0%, 100% { box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(16, 185, 129, 0.25); }
-            50% { box-shadow: 0 25px 60px -12px rgba(16, 185, 129, 0.28), 0 0 0 1px rgba(245, 158, 11, 0.45); }
+        .lock-card {
+            animation: pulseGlow 4s ease-in-out infinite;
+            transition: transform 0.16s ease-out;
         }
 
-        .vault-card-shell {
-            animation: borderGlow 5s ease-in-out infinite;
-            transform-style: preserve-3d;
-            transition: transform 0.18s ease-out, box-shadow 0.25s ease;
+        .lock-card-shake {
+            animation: shakeCard 0.42s ease-in-out !important;
         }
 
-        .vault-card-shake {
-            animation: shakeError 0.45s cubic-bezier(.36,.07,.19,.97) both !important;
-        }
-
-        .shield-float {
-            animation: floatSlow 4.2s ease-in-out infinite;
-        }
-
-        .ring-pulse {
-            animation: pulseRing 2.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-        }
-
-        .orbit-cw {
-            animation: spinOrbit 14s linear infinite;
-        }
-
-        .orbit-ccw {
-            animation: spinOrbitReverse 20s linear infinite;
-        }
-
-        .btn-shimmer {
-            position: relative;
-            overflow: hidden;
-        }
-
-        .btn-shimmer::after {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 45%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
-            animation: shimmerSweep 3.2s infinite;
-        }
-
-        .bg-grid-pattern {
-            background-image:
-                radial-gradient(circle at 15% 20%, rgba(16, 185, 129, 0.14), transparent 36%),
-                radial-gradient(circle at 85% 80%, rgba(245, 158, 11, 0.14), transparent 38%),
-                linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+        .lock-icon-float {
+            animation: floatLock 3.2s ease-in-out infinite;
         }
     </style>
 </head>
-<body class="bg-slate-100 bg-grid-pattern font-sans p-4 md:p-6 text-slate-900 min-h-screen relative overflow-x-hidden">
-    <!-- Interactive Particle Background Canvas -->
-    <canvas id="vault-particle-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900 min-h-screen">
+    {{ admin_navbar | safe }}
 
-    <!-- Pointer Ambient Spotlight -->
-    <div id="pointer-spotlight"
-         class="fixed w-96 h-96 rounded-full pointer-events-none z-0 opacity-60 blur-3xl transition-transform duration-150"
-         style="background: radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(245,158,11,0.08) 45%, transparent 72%); transform: translate(-999px, -999px);">
-    </div>
-
-    <!-- Admin Navbar -->
-    <div class="relative z-20">
-        {{ admin_navbar | safe }}
-    </div>
-
-    <!-- Flash Error Alerts -->
     {% with messages = get_flashed_messages() %}
     {% if messages %}
-    <div id="vault-flash-wrap" class="relative z-20 max-w-xl mx-auto mb-5 space-y-2">
+    <div id="flash-alerts" class="max-w-md mx-auto mb-4 space-y-2">
         {% for msg in messages %}
-        <div class="bg-gradient-to-r from-rose-600 to-red-600 text-white px-4 py-3.5 rounded-2xl text-xs font-extrabold shadow-lg border border-rose-400/40 flex justify-between items-center gap-3">
-            <div class="flex items-center gap-2.5">
-                <span class="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center text-sm shrink-0">🚨</span>
-                <span>{{ msg }}</span>
-            </div>
-            <button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-black px-1.5 py-0.5 rounded-lg hover:bg-white/10 transition cursor-pointer">✕</button>
+        <div class="bg-rose-600 text-white px-4 py-3 rounded-2xl text-xs font-bold shadow-md flex justify-between items-center">
+            <span>{{ msg }}</span>
+            <button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-black cursor-pointer">✕</button>
         </div>
         {% endfor %}
     </div>
     {% endif %}
     {% endwith %}
 
-    <!-- Main Dynamic Security Vault Stage -->
-    <main class="relative z-10 max-w-5xl mx-auto mt-2 md:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+    <div id="lock-card" class="lock-card max-w-md mx-auto bg-white p-6 md:p-8 rounded-3xl border border-slate-200 mt-6 relative overflow-hidden">
+        <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-400"></div>
 
-        <!-- Left 5 Cols: Swaraj Grocery Security Telemetry & Protected Modules Panel -->
-        <section class="lg:col-span-5 bg-slate-900/95 backdrop-blur-md text-white rounded-3xl p-6 border border-slate-800 shadow-2xl space-y-5">
-            <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-4">
-                <div>
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-black uppercase tracking-wider">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                        Restricted Catalog Vault
-                    </span>
-                    <h2 class="text-lg font-black tracking-tight text-white mt-1.5">Swaraj Grocery ERP</h2>
-                    <p class="text-[11px] text-slate-400 font-medium">Katol Store • SKU &amp; Margin Protection</p>
-                </div>
-                <div class="text-right font-mono">
-                    <span id="vault-live-clock" class="block text-xs font-black text-amber-300 tabular-nums">--:--:--</span>
-                    <span id="vault-live-date" class="block text-[10px] text-slate-400 mt-0.5">-- --- ----</span>
-                </div>
+        <div class="text-center mb-6">
+            <div id="lock-badge" class="lock-icon-float w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-100 to-emerald-50 border border-amber-300/80 flex items-center justify-center text-3xl mb-3 shadow-xs transition-transform duration-200">
+                🔐
             </div>
+            <h1 class="text-xl font-black text-slate-900 tracking-tight">Item Master Lock</h1>
+            <p class="text-xs text-slate-500 mt-1">Swaraj Grocery • Katol Store</p>
+        </div>
 
-            <!-- Interactive Security Status Badges -->
-            <div class="grid grid-cols-2 gap-3 text-xs">
-                <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Vault State</span>
-                    <span id="vault-state-label" class="text-sm font-black text-amber-400 mt-0.5 flex items-center gap-1.5">
-                        <span>🔒</span>
-                        <span>LOCKED</span>
-                    </span>
-                </div>
-                <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Acoustic Feedback</span>
-                    <button type="button" id="vault-sound-btn" onclick="toggleVaultAudio()" class="mt-0.5 text-xs font-black text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 cursor-pointer transition">
-                        <span id="vault-sound-icon">🔊</span>
-                        <span id="vault-sound-text">Chimes ON</span>
+        <div id="caps-warning" class="hidden mb-3 bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 rounded-xl text-[11px] font-bold">
+            ⚠️ Caps Lock is ON
+        </div>
+
+        <form id="unlock-form" method="POST" action="{{ url_for('admin.unlock_item_master') }}" class="space-y-4 text-xs">
+            <div>
+                <label for="item-master-password" class="block font-bold text-slate-700 mb-1.5">Password</label>
+                <div class="relative">
+                    <input type="password"
+                           id="item-master-password"
+                           name="password"
+                           required
+                           autofocus
+                           placeholder="Enter password"
+                           class="w-full pl-3.5 pr-11 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none font-mono font-semibold text-sm transition">
+                    <button type="button"
+                            id="toggle-visibility"
+                            onclick="togglePwd()"
+                            title="Show / Hide"
+                            class="absolute inset-y-0 right-0 pr-3 text-slate-500 hover:text-slate-900 text-sm cursor-pointer">
+                        👁️
                     </button>
                 </div>
             </div>
 
-            <!-- Protected Operations List -->
-            <div class="space-y-2.5">
-                <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Protected Item Master Controls</p>
-                <div class="space-y-2 text-xs">
-                    <div class="flex items-center gap-3 bg-slate-800/50 border border-slate-800 rounded-2xl p-2.5 hover:border-emerald-500/40 transition">
-                        <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center font-bold shrink-0">🏷️</span>
-                        <div>
-                            <p class="font-extrabold text-slate-100">SKU &amp; Barcode Master</p>
-                            <p class="text-[11px] text-slate-400">Create, edit, or delete store product codes &amp; packs</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3 bg-slate-800/50 border border-slate-800 rounded-2xl p-2.5 hover:border-amber-500/40 transition">
-                        <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center font-bold shrink-0">💰</span>
-                        <div>
-                            <p class="font-extrabold text-slate-100">Purchase Rate &amp; MRP Lock</p>
-                            <p class="text-[11px] text-slate-400">Safeguard cost margins, GST slabs, and selling rates</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3 bg-slate-800/50 border border-slate-800 rounded-2xl p-2.5 hover:border-teal-500/40 transition">
-                        <span class="w-8 h-8 rounded-xl bg-teal-500/15 text-teal-300 flex items-center justify-center font-bold shrink-0">📊</span>
-                        <div>
-                            <p class="font-extrabold text-slate-100">Opening Stock &amp; CSV Sync</p>
-                            <p class="text-[11px] text-slate-400">Prevent unauthorized stock overrides &amp; bulk imports</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Keyboard Shortcuts Footer -->
-            <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400 font-semibold">
-                <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono">Enter</kbd> Unlock</span>
-                <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono">Alt+V</kbd> Show/Hide</span>
-                <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono">Esc</kbd> Clear</span>
-            </div>
-        </section>
-
-        <!-- Right 7 Cols: 3D Interactive Password Vault Card -->
-        <section class="lg:col-span-7">
-            <div id="vault-card"
-                 class="vault-card-shell bg-white/95 backdrop-blur-md p-6 md:p-8 rounded-3xl border border-slate-200/90 relative overflow-hidden">
-
-                <!-- Top Accent Gradient Strip -->
-                <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500"></div>
-
-                <!-- Animated Orbital Shield Emblem -->
-                <div class="text-center mb-6">
-                    <div class="relative w-24 h-24 mx-auto mb-3 flex items-center justify-center">
-                        <!-- Outer Pulse Ring -->
-                        <span id="shield-pulse-ring" class="ring-pulse absolute inset-1 rounded-full border-2 border-amber-400/60"></span>
-                        <!-- Orbital Dashed Rings -->
-                        <span class="orbit-cw absolute inset-0 rounded-full border border-dashed border-emerald-400/70"></span>
-                        <span class="orbit-ccw absolute inset-2 rounded-full border border-dotted border-amber-500/70"></span>
-                        <!-- Center Floating Shield -->
-                        <div id="shield-core"
-                             class="shield-float relative w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-100 via-amber-50 to-emerald-100 border border-amber-300 shadow-md flex items-center justify-center text-3xl select-none transition-all duration-300">
-                            <span id="shield-emoji">🔐</span>
-                        </div>
-                    </div>
-
-                    <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-700 mb-1.5">
-                        <span>🛡️ Admin Verification Required</span>
-                    </div>
-                    <h1 class="text-xl md:text-2xl font-black text-slate-900 tracking-tight">Item Master Password Lock</h1>
-                    <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto font-medium">
-                        Enter the Item Master password to view or edit SKUs, pricing, and stock for Swaraj Grocery.
-                    </p>
-                </div>
-
-                <!-- Caps Lock Live Warning Banner -->
-                <div id="caps-lock-banner" class="hidden mb-4 bg-amber-50 border border-amber-300 text-amber-900 px-3.5 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-between gap-2">
-                    <span class="flex items-center gap-1.5">
-                        <span>⚠️</span>
-                        <span>Caps Lock is ON — passwords are case-sensitive.</span>
-                    </span>
-                    <span class="font-mono text-[10px] bg-amber-200/80 px-1.5 py-0.5 rounded">CAPS</span>
-                </div>
-
-                <!-- Unlock Form (Preserves exact POST endpoint and field name="password") -->
-                <form id="unlock-vault-form" method="POST" action="{{ url_for('admin.unlock_item_master') }}" class="space-y-4 text-xs">
-                    <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label for="item-master-password" class="font-extrabold text-slate-800">Item Master Password</label>
-                            <span id="password-char-counter" class="font-mono text-[11px] font-bold text-slate-400 tabular-nums">0 chars</span>
-                        </div>
-
-                        <div id="password-input-wrap" class="relative group">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 group-focus-within:text-emerald-600 transition pointer-events-none text-sm">
-                                🔑
-                            </span>
-                            <input type="password"
-                                   id="item-master-password"
-                                   name="password"
-                                   required
-                                   autofocus
-                                   autocomplete="current-password"
-                                   placeholder="Enter Item Master password..."
-                                   class="w-full pl-10 pr-20 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50/80 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none font-mono font-bold text-sm text-slate-900 tracking-wider transition">
-
-                            <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
-                                <button type="button"
-                                        id="btn-clear-pwd"
-                                        onclick="clearPasswordField()"
-                                        title="Clear password (Esc)"
-                                        class="hidden px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-black text-xs transition cursor-pointer">
-                                    ✕
-                                </button>
-                                <button type="button"
-                                        id="btn-toggle-pwd"
-                                        onclick="togglePasswordVisibility()"
-                                        title="Show / Hide Password (Alt+V)"
-                                        class="px-2.5 py-1 rounded-xl bg-slate-200/80 hover:bg-slate-300 text-slate-700 font-extrabold text-[11px] transition cursor-pointer">
-                                    👁️
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Dynamic Keystroke Activity Meter -->
-                        <div class="mt-2 flex items-center gap-1.5">
-                            <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                                <div id="pwd-activity-bar" class="h-full w-0 bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-500 transition-all duration-200 rounded-full"></div>
-                            </div>
-                            <span id="pwd-status-hint" class="text-[10px] font-bold text-slate-400">Ready for key</span>
-                        </div>
-                    </div>
-
-                    <!-- Collapsible Quick Touch Keypad Toggle -->
-                    <div class="pt-1">
-                        <div class="flex items-center justify-between">
-                            <button type="button"
-                                    id="toggle-keypad-btn"
-                                    onclick="toggleTouchKeypad()"
-                                    class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-slate-600 hover:text-emerald-700 transition cursor-pointer">
-                                <span>🔢</span>
-                                <span id="toggle-keypad-label">Show Touch Numeric Keypad</span>
-                            </button>
-                            <a href="/pos" class="text-[11px] font-extrabold text-slate-500 hover:text-slate-900 transition">
-                                ← Return to POS Counter
-                            </a>
-                        </div>
-
-                        <!-- Touch Numeric Keypad (Great for POS Touchscreen Monitors) -->
-                        <div id="touch-keypad-panel" class="hidden mt-3 p-3 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2">
-                            <button type="button" onclick="appendKeypadDigit('1')" class="py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-slate-200 font-mono font-black text-sm text-slate-900 shadow-2xs transition cursor-pointer">1</button>
-                            <button type="button" onclick="appendKeypadDigit('2')" class="py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-slate-200 font-mono font-black text-sm text-slate-900 shadow-2xs transition cursor-pointer">2</button>
-                            <button type="button" onclick="appendKeypadDigit('3')" class="py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-slate-200 font-mono font-black text-sm text-slate-900 shadow-2xs transition cursor-pointer">3</button>
-                            <button type="button" onclick="appendKeypadDigit('4')" class="py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-slate-200 font-mono font-black text-sm text-slate-900 shadow-2xs transition cursor-pointer">4</button>
-                            <button type="button" onclick="appendKeypadDigit('5')" class="py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-slate-200 font-mono font-black text-sm text-slate-900 shadow-2xs transition cursor-pointer">5</button>
-                            <button type="button" onclick="appendKeypadDigit('6')" class="py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-slate-200 font-mono font-black text-sm text-slate-900 shadow-2xs transition cursor-pointer">6</button>
-                            <button type="button" onclick="appendKeypadDigit('7')" class="py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-slate-200 font-mono font-black text-sm text-slate-900 shadow-2xs transition cursor-pointer">7</button>
-                            <button type="button" onclick="appendKeypadDigit('8')" class="py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-slate-200 font-mono font-black text-sm text-slate-900 shadow-2xs transition cursor-pointer">8</button>
-                            <button type="button" onclick="appendKeypadDigit('9')" class="py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-slate-200 font-mono font-black text-sm text-slate-900 shadow-2xs transition cursor-pointer">9</button>
-                            <button type="button" onclick="clearPasswordField()" class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 border border-rose-200 font-extrabold text-xs text-rose-700 transition cursor-pointer">Clear</button>
-                            <button type="button" onclick="appendKeypadDigit('0')" class="py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-slate-200 font-mono font-black text-sm text-slate-900 shadow-2xs transition cursor-pointer">0</button>
-                            <button type="button" onclick="backspaceKeypadDigit()" class="py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200 font-extrabold text-xs text-amber-900 transition cursor-pointer">⌫ Back</button>
-                        </div>
-                    </div>
-
-                    <!-- Primary Submit Button -->
-                    <button type="submit"
-                            id="unlock-submit-btn"
-                            class="btn-shimmer w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-black text-xs md:text-sm tracking-wide shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
-                        <span id="unlock-btn-icon">🔓</span>
-                        <span id="unlock-btn-text">Unlock Item Master</span>
-                    </button>
-                </form>
-            </div>
-        </section>
-    </main>
+            <button type="submit"
+                    id="unlock-btn"
+                    class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-extrabold shadow-md transition cursor-pointer">
+                🔓 Unlock Item Master
+            </button>
+        </form>
+    </div>
 
     <script>
         (function () {
-            const AUDIO_PREF_KEY = 'swaraj_vault_audio_enabled';
-            const pwdInput = document.getElementById('item-master-password');
-            const vaultCard = document.getElementById('vault-card');
-            const formEl = document.getElementById('unlock-vault-form');
-            const charCounter = document.getElementById('password-char-counter');
-            const activityBar = document.getElementById('pwd-activity-bar');
-            const statusHint = document.getElementById('pwd-status-hint');
-            const clearBtn = document.getElementById('btn-clear-pwd');
-            const toggleBtn = document.getElementById('btn-toggle-pwd');
-            const capsBanner = document.getElementById('caps-lock-banner');
-            const shieldEmoji = document.getElementById('shield-emoji');
-            const shieldCore = document.getElementById('shield-core');
-            const vaultStateLabel = document.getElementById('vault-state-label');
-            const submitBtn = document.getElementById('unlock-submit-btn');
-            const submitIcon = document.getElementById('unlock-btn-icon');
-            const submitText = document.getElementById('unlock-btn-text');
+            const card = document.getElementById('lock-card');
+            const input = document.getElementById('item-master-password');
+            const badge = document.getElementById('lock-badge');
+            const caps = document.getElementById('caps-warning');
+            const form = document.getElementById('unlock-form');
+            const btn = document.getElementById('unlock-btn');
 
-            /* --- 1. Acoustic Feedback Engine (Web Audio API) --- */
-            function isAudioEnabled() {
-                try {
-                    return localStorage.getItem(AUDIO_PREF_KEY) !== '0';
-                } catch (e) {
-                    return true;
-                }
-            }
-
-            function syncAudioButtonUI() {
-                const iconEl = document.getElementById('vault-sound-icon');
-                const textEl = document.getElementById('vault-sound-text');
-                const enabled = isAudioEnabled();
-                if (iconEl) iconEl.innerText = enabled ? '🔊' : '🔇';
-                if (textEl) textEl.innerText = enabled ? 'Chimes ON' : 'Chimes OFF';
-            }
-
-            window.toggleVaultAudio = function () {
-                try {
-                    const next = !isAudioEnabled();
-                    localStorage.setItem(AUDIO_PREF_KEY, next ? '1' : '0');
-                    syncAudioButtonUI();
-                    if (next) playTone(880, 0.06, 'sine', 0.12);
-                } catch (e) {}
+            window.togglePwd = function () {
+                if (!input) return;
+                const hidden = input.type === 'password';
+                input.type = hidden ? 'text' : 'password';
+                const eye = document.getElementById('toggle-visibility');
+                if (eye) eye.innerText = hidden ? '🙈' : '👁️';
+                input.focus();
             };
 
-            function playTone(freq, duration, type, volume) {
-                if (!isAudioEnabled()) return;
-                try {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioCtx) return;
-                    const ctx = new AudioCtx();
-                    if (ctx.state === 'suspended') ctx.resume();
-                    const now = ctx.currentTime;
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = type || 'triangle';
-                    osc.frequency.setValueAtTime(freq, now);
-                    gain.gain.setValueAtTime(0.001, now);
-                    gain.gain.exponentialRampToValueAtTime(volume || 0.12, now + 0.01);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + duration + 0.015);
-                } catch (e) {}
+            function syncCaps(e) {
+                if (!caps || !e || typeof e.getModifierState !== 'function') return;
+                caps.classList.toggle('hidden', !e.getModifierState('CapsLock'));
             }
 
-            function playKeyTick() {
-                playTone(740 + Math.random() * 120, 0.035, 'sine', 0.06);
-            }
-
-            function playUnlockChord() {
-                playTone(587.33, 0.11, 'triangle', 0.16);
-                setTimeout(function () { playTone(880, 0.14, 'triangle', 0.18); }, 70);
-                setTimeout(function () { playTone(1174.66, 0.18, 'triangle', 0.18); }, 140);
-            }
-
-            function playErrorBuzz() {
-                playTone(210, 0.22, 'sawtooth', 0.15);
-            }
-
-            /* --- 2. Live Store Clock & Date --- */
-            function startVaultClock() {
-                const clockEl = document.getElementById('vault-live-clock');
-                const dateEl = document.getElementById('vault-live-date');
-                if (!clockEl) return;
-                function update() {
-                    const now = new Date();
-                    clockEl.innerText = now.toLocaleTimeString('en-IN', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit',
-                        hour12: true
-                    });
-                    if (dateEl) {
-                        dateEl.innerText = now.toLocaleDateString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric'
-                        });
-                    }
-                }
-                update();
-                setInterval(update, 1000);
-            }
-
-            /* --- 3. Dynamic Password State & Visual Feedback --- */
-            function updatePasswordTelemetry(playSound) {
-                if (!pwdInput) return;
-                const val = pwdInput.value || '';
-                const len = val.length;
-
-                if (charCounter) {
-                    charCounter.innerText = len + (len === 1 ? ' char' : ' chars');
-                }
-                if (clearBtn) {
-                    clearBtn.classList.toggle('hidden', len === 0);
-                }
-                if (activityBar) {
-                    const pct = Math.min(100, len * 12.5);
-                    activityBar.style.width = pct + '%';
-                }
-                if (statusHint) {
-                    if (len === 0) {
-                        statusHint.innerText = 'Ready for key';
-                        statusHint.className = 'text-[10px] font-bold text-slate-400';
-                    } else if (len < 4) {
-                        statusHint.innerText = 'Typing key...';
-                        statusHint.className = 'text-[10px] font-extrabold text-amber-600';
-                    } else {
-                        statusHint.innerText = 'Key entered • Press Enter';
-                        statusHint.className = 'text-[10px] font-extrabold text-emerald-700';
-                    }
-                }
-                if (shieldEmoji && shieldCore) {
-                    if (len > 0) {
-                        shieldEmoji.innerText = '🗝️';
-                        shieldCore.classList.add('ring-4', 'ring-emerald-400/30');
-                    } else {
-                        shieldEmoji.innerText = '🔐';
-                        shieldCore.classList.remove('ring-4', 'ring-emerald-400/30');
-                    }
-                }
-                if (playSound && len > 0) {
-                    playKeyTick();
-                }
-            }
-
-            window.togglePasswordVisibility = function () {
-                if (!pwdInput) return;
-                const isHidden = pwdInput.type === 'password';
-                pwdInput.type = isHidden ? 'text' : 'password';
-                if (toggleBtn) {
-                    toggleBtn.innerText = isHidden ? '🙈' : '👁️';
-                }
-                pwdInput.focus();
-                playTone(620, 0.04, 'sine', 0.08);
-            };
-
-            window.clearPasswordField = function () {
-                if (!pwdInput) return;
-                pwdInput.value = '';
-                updatePasswordTelemetry(false);
-                pwdInput.focus();
-                playTone(420, 0.05, 'sine', 0.08);
-            };
-
-            /* --- 4. Touch Numeric Keypad Controls --- */
-            window.toggleTouchKeypad = function () {
-                const panel = document.getElementById('touch-keypad-panel');
-                const lbl = document.getElementById('toggle-keypad-label');
-                if (!panel) return;
-                const nowHidden = panel.classList.toggle('hidden');
-                if (lbl) {
-                    lbl.innerText = nowHidden ? 'Show Touch Numeric Keypad' : 'Hide Touch Numeric Keypad';
-                }
-                if (pwdInput) pwdInput.focus();
-            };
-
-            window.appendKeypadDigit = function (digit) {
-                if (!pwdInput) return;
-                pwdInput.value = (pwdInput.value || '') + String(digit);
-                updatePasswordTelemetry(true);
-                pwdInput.focus();
-            };
-
-            window.backspaceKeypadDigit = function () {
-                if (!pwdInput) return;
-                pwdInput.value = (pwdInput.value || '').slice(0, -1);
-                updatePasswordTelemetry(false);
-                pwdInput.focus();
-                playTone(460, 0.04, 'sine', 0.07);
-            };
-
-            /* --- 5. Caps Lock Detection & Shortcuts --- */
-            function checkCapsLock(e) {
-                if (!capsBanner || !e || typeof e.getModifierState !== 'function') return;
-                const isCaps = e.getModifierState('CapsLock');
-                capsBanner.classList.toggle('hidden', !isCaps);
-            }
-
-            if (pwdInput) {
-                pwdInput.addEventListener('input', function () {
-                    updatePasswordTelemetry(true);
-                });
-                pwdInput.addEventListener('keydown', function (e) {
-                    checkCapsLock(e);
-                    if (e.key === 'Escape') {
-                        e.preventDefault();
-                        window.clearPasswordField();
+            if (input) {
+                input.addEventListener('input', function () {
+                    if (badge) {
+                        badge.innerText = input.value.length > 0 ? '🗝️' : '🔐';
                     }
                 });
-                pwdInput.addEventListener('keyup', checkCapsLock);
+                input.addEventListener('keydown', syncCaps);
+                input.addEventListener('keyup', syncCaps);
             }
 
-            document.addEventListener('keydown', function (e) {
-                checkCapsLock(e);
-                if (e.altKey && (e.key === 'v' || e.key === 'V')) {
-                    e.preventDefault();
-                    window.togglePasswordVisibility();
-                } else if (e.ctrlKey && (e.key === 'l' || e.key === 'L')) {
-                    e.preventDefault();
-                    if (pwdInput) {
-                        pwdInput.focus();
-                        pwdInput.select();
-                    }
-                }
-            });
-
-            /* --- 6. Unlock Submit Animation --- */
-            if (formEl) {
-                formEl.addEventListener('submit', function () {
-                    playUnlockChord();
-                    if (shieldEmoji) shieldEmoji.innerText = '🔓';
-                    if (vaultStateLabel) {
-                        vaultStateLabel.innerHTML = '<span>⚡</span><span>VERIFYING...</span>';
-                        vaultStateLabel.className = 'text-sm font-black text-emerald-400 mt-0.5 flex items-center gap-1.5';
-                    }
-                    if (submitBtn && submitIcon && submitText) {
-                        submitIcon.innerText = '⏳';
-                        submitText.innerText = 'Verifying Access Key...';
-                        submitBtn.classList.add('opacity-90');
-                    }
+            if (form) {
+                form.addEventListener('submit', function () {
+                    if (badge) badge.innerText = '🔓';
+                    if (btn) btn.innerText = 'Unlocking...';
                 });
             }
 
-            /* --- 7. Subtle 3D Card Tilt & Pointer Spotlight --- */
-            const spotlight = document.getElementById('pointer-spotlight');
-            document.addEventListener('mousemove', function (e) {
-                if (spotlight) {
-                    spotlight.style.transform = 'translate(' + (e.clientX - 192) + 'px, ' + (e.clientY - 192) + 'px)';
-                }
-                if (vaultCard && window.innerWidth >= 1024) {
-                    const rect = vaultCard.getBoundingClientRect();
-                    const centerX = rect.left + rect.width / 2;
-                    const centerY = rect.top + rect.height / 2;
-                    const deltaX = (e.clientX - centerX) / (rect.width / 2);
-                    const deltaY = (e.clientY - centerY) / (rect.height / 2);
-                    const clampedX = Math.max(-1, Math.min(1, deltaX));
-                    const clampedY = Math.max(-1, Math.min(1, deltaY));
-                    vaultCard.style.transform = 'perspective(1100px) rotateY(' + (clampedX * 2.4).toFixed(2) + 'deg) rotateX(' + (-clampedY * 2.4).toFixed(2) + 'deg)';
-                }
-            });
-
-            document.addEventListener('mouseleave', function () {
-                if (vaultCard) {
-                    vaultCard.style.transform = 'perspective(1100px) rotateY(0deg) rotateX(0deg)';
-                }
-            });
-
-            /* --- 8. Ambient Security Particle Network Canvas --- */
-            function initVaultParticles() {
-                const canvas = document.getElementById('vault-particle-canvas');
-                if (!canvas) return;
-                const ctx = canvas.getContext('2d');
-                if (!ctx) return;
-
-                let width = canvas.width = window.innerWidth;
-                let height = canvas.height = window.innerHeight;
-                const particleCount = Math.min(42, Math.max(18, Math.floor(width / 36)));
-                const colors = ['rgba(16, 185, 129, 0.35)', 'rgba(20, 184, 166, 0.3)', 'rgba(245, 158, 11, 0.3)'];
-
-                const nodes = Array.from({ length: particleCount }, function (_, idx) {
-                    return {
-                        x: Math.random() * width,
-                        y: Math.random() * height,
-                        vx: (Math.random() - 0.5) * 0.45,
-                        vy: (Math.random() - 0.5) * 0.45,
-                        r: 1.8 + Math.random() * 2.2,
-                        color: colors[idx % colors.length]
-                    };
+            if (card && window.innerWidth >= 1024) {
+                card.addEventListener('mousemove', function (e) {
+                    const r = card.getBoundingClientRect();
+                    const dx = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 2;
+                    const dy = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * 2;
+                    card.style.transform = 'perspective(900px) rotateY(' + dx.toFixed(2) + 'deg) rotateX(' + (-dy).toFixed(2) + 'deg)';
                 });
-
-                window.addEventListener('resize', function () {
-                    width = canvas.width = window.innerWidth;
-                    height = canvas.height = window.innerHeight;
+                card.addEventListener('mouseleave', function () {
+                    card.style.transform = 'perspective(900px) rotateY(0deg) rotateX(0deg)';
                 });
-
-                function draw() {
-                    ctx.clearRect(0, 0, width, height);
-                    for (let i = 0; i < nodes.length; i++) {
-                        const a = nodes[i];
-                        a.x += a.vx;
-                        a.y += a.vy;
-                        if (a.x < 0 || a.x > width) a.vx *= -1;
-                        if (a.y < 0 || a.y > height) a.vy *= -1;
-
-                        ctx.beginPath();
-                        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-                        ctx.fillStyle = a.color;
-                        ctx.fill();
-
-                        for (let j = i + 1; j < nodes.length; j++) {
-                            const b = nodes[j];
-                            const dx = a.x - b.x;
-                            const dy = a.y - b.y;
-                            const dist = Math.hypot(dx, dy);
-                            if (dist < 135) {
-                                ctx.beginPath();
-                                ctx.moveTo(a.x, a.y);
-                                ctx.lineTo(b.x, b.y);
-                                ctx.strokeStyle = 'rgba(16, 185, 129, ' + ((1 - dist / 135) * 0.14).toFixed(3) + ')';
-                                ctx.lineWidth = 1;
-                                ctx.stroke();
-                            }
-                        }
-                    }
-                    requestAnimationFrame(draw);
-                }
-                draw();
             }
 
-            /* --- 9. Initialize Page & Trigger Shake If Wrong Password Flashed --- */
-            document.addEventListener('DOMContentLoaded', function () {
-                syncAudioButtonUI();
-                startVaultClock();
-                updatePasswordTelemetry(false);
-                initVaultParticles();
-
-                if (document.getElementById('vault-flash-wrap') && vaultCard) {
-                    vaultCard.classList.add('vault-card-shake');
-                    playErrorBuzz();
-                    setTimeout(function () {
-                        vaultCard.classList.remove('vault-card-shake');
-                    }, 550);
-                }
-            });
+            if (document.getElementById('flash-alerts') && card) {
+                card.classList.add('lock-card-shake');
+                setTimeout(function () { card.classList.remove('lock-card-shake'); }, 450);
+            }
         })();
     </script>
 </body>
