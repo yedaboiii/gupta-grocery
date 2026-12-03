@@ -6,15 +6,47 @@
     <title>Swaraj Grocery - Marg POS Counter</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-6.rounded-2xl {
+        body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-5.rounded-2xl {
             width: 100%;
             max-width: 100%;
         }
     </style>
     <script>
         const POS_SCAN_BEEP_KEY = 'swaraj_pos_play_scan_beep';
+        const POS_MUTE_KEY = 'swaraj_pos_mute_audio';
+        let activeStockFilter = 'all';
+
+        function isPosMuted() {
+            try {
+                return localStorage.getItem(POS_MUTE_KEY) === '1';
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function togglePosMute() {
+            try {
+                const next = !isPosMuted();
+                localStorage.setItem(POS_MUTE_KEY, next ? '1' : '0');
+                updateMuteBtnUI();
+                if (!next) playScanSuccessBeep();
+            } catch (e) {}
+        }
+
+        function updateMuteBtnUI() {
+            const btn = document.getElementById('pos-sound-toggle');
+            if (!btn) return;
+            if (isPosMuted()) {
+                btn.innerText = '🔇 Sound OFF';
+                btn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-extrabold transition cursor-pointer';
+            } else {
+                btn.innerText = '🔊 Beep ON';
+                btn.className = 'px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold transition cursor-pointer';
+            }
+        }
 
         function playScanSuccessBeep() {
+            if (isPosMuted()) return;
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return;
@@ -46,6 +78,7 @@
         }
 
         function playScanErrorBeep() {
+            if (isPosMuted()) return;
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return;
@@ -79,6 +112,9 @@
         function toggleCashInput(mode) {
             const box = document.getElementById('cash-tendered-box');
             const cashInput = document.getElementById('cash_tendered');
+            const khataHint = document.getElementById('khata-phone-hint');
+            if (!box || !cashInput) return;
+
             if (mode === 'Cash') {
                 box.style.display = 'block';
                 cashInput.required = false;
@@ -86,32 +122,120 @@
                 box.style.display = 'none';
                 cashInput.required = false;
             }
+            if (khataHint) {
+                khataHint.classList.toggle('hidden', mode !== 'Credit');
+            }
+        }
+
+        function getNetPayable() {
+            const grandTotal = parseFloat(document.getElementById('grand-total-val')?.getAttribute('data-total') || '0') || 0;
+            const discAmt = parseFloat(document.getElementById('discount_input')?.value || '0') || 0;
+            return Math.max(0, grandTotal - discAmt);
         }
 
         function updateRupeeDiscount() {
             const percentInput = document.getElementById('discount_percent_input');
-            const subtotal = parseFloat(percentInput.getAttribute('data-subtotal')) || 0;
+            const subtotal = parseFloat(percentInput?.getAttribute('data-subtotal') || '0') || 0;
             const rupeeInput = document.getElementById('discount_input');
-            const percent = parseFloat(percentInput.value) || 0;
-            if (percent >= 0) {
+            const percent = parseFloat(percentInput?.value || '0') || 0;
+            if (percent >= 0 && rupeeInput) {
                 const rupeeVal = (subtotal * percent) / 100;
                 rupeeInput.value = rupeeVal.toFixed(2);
             }
             updateLiveChange();
         }
 
+        function syncPercentFromRupee() {
+            const percentInput = document.getElementById('discount_percent_input');
+            const rupeeInput = document.getElementById('discount_input');
+            const subtotal = parseFloat(percentInput?.getAttribute('data-subtotal') || '0') || 0;
+            const rupeeVal = parseFloat(rupeeInput?.value || '0') || 0;
+            if (subtotal > 0 && rupeeVal >= 0 && percentInput) {
+                percentInput.value = ((rupeeVal / subtotal) * 100).toFixed(2);
+            }
+            updateLiveChange();
+        }
+
+        function setQuickCash(amount, additive) {
+            const cashInput = document.getElementById('cash_tendered');
+            if (!cashInput) return;
+            if (amount === 'exact') {
+                cashInput.value = getNetPayable().toFixed(2);
+            } else if (additive) {
+                const cur = parseFloat(cashInput.value || '0') || 0;
+                cashInput.value = (cur + Number(amount)).toFixed(2);
+            } else {
+                cashInput.value = Number(amount).toFixed(2);
+            }
+            updateLiveChange();
+        }
+
         function updateLiveChange() {
-            const grandTotal = parseFloat(document.getElementById('grand-total-val')?.getAttribute('data-total') || '0') || 0;
-            const discAmt = parseFloat(document.getElementById('discount_input')?.value || '0') || 0;
+            const payable = getNetPayable();
+            const netPayEl = document.getElementById('net-payable-display');
+            if (netPayEl) {
+                netPayEl.innerText = '₹' + payable.toFixed(2);
+            }
+
             const cashAmt = parseFloat(document.getElementById('cash_tendered')?.value || '0') || 0;
             const changeEl = document.getElementById('change-display');
+            const changeLabel = document.getElementById('change-label');
+            const changeBox = document.getElementById('change-box');
             if (!changeEl) return;
-            const payable = Math.max(0, grandTotal - discAmt);
-            const changeVal = cashAmt > 0 ? Math.max(0, cashAmt - payable) : 0;
-            changeEl.innerText = '₹' + changeVal.toFixed(2);
+
+            if (cashAmt > 0 && cashAmt < payable) {
+                const due = payable - cashAmt;
+                if (changeLabel) changeLabel.innerText = 'SHORTFALL:';
+                changeEl.innerText = '-₹' + due.toFixed(2);
+                if (changeBox) changeBox.className = 'w-1/2 bg-rose-50 p-2 rounded-xl border border-rose-300 text-center';
+                changeEl.className = 'text-sm font-black font-mono tabular-nums text-rose-700';
+            } else {
+                const changeVal = cashAmt > 0 ? Math.max(0, cashAmt - payable) : 0;
+                if (changeLabel) changeLabel.innerText = 'CHANGE RETURN:';
+                changeEl.innerText = '₹' + changeVal.toFixed(2);
+                if (changeBox) changeBox.className = 'w-1/2 bg-emerald-50 p-2 rounded-xl border border-emerald-300 text-center';
+                changeEl.className = 'text-sm font-black font-mono tabular-nums text-emerald-800';
+            }
+        }
+
+        function setStockFilter(filterType) {
+            activeStockFilter = filterType;
+            ['all', 'in', 'low', 'out'].forEach(function (key) {
+                const btn = document.getElementById('filter-chip-' + key);
+                if (!btn) return;
+                if (key === filterType) {
+                    btn.className = 'px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white shadow-xs transition cursor-pointer';
+                } else {
+                    btn.className = 'px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer';
+                }
+            });
+            const scanInput = document.getElementById('barcode_scan');
+            if (window.filterPosCatalog) {
+                window.filterPosCatalog(scanInput ? scanInput.value : '');
+            }
+        }
+
+        function startPosClock() {
+            const clockEl = document.getElementById('pos-live-clock');
+            if (!clockEl) return;
+            function tick() {
+                const now = new Date();
+                clockEl.innerText = now.toLocaleTimeString('en-IN', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true
+                });
+            }
+            tick();
+            setInterval(tick, 1000);
         }
 
         window.addEventListener('DOMContentLoaded', function () {
+            updateMuteBtnUI();
+            startPosClock();
+            updateLiveChange();
+
             const hasErrorFlash = Boolean(document.getElementById('pos-flash-container'));
             try {
                 if (sessionStorage.getItem(POS_SCAN_BEEP_KEY) === '1') {
@@ -133,12 +257,38 @@
             const discInput = document.getElementById('discount_input');
 
             if (cashInput) cashInput.addEventListener('input', updateLiveChange);
-            if (discInput) discInput.addEventListener('input', updateLiveChange);
+            if (discInput) discInput.addEventListener('input', syncPercentFromRupee);
 
             document.querySelectorAll('.pos-product-card').forEach(function (cardForm) {
                 cardForm.addEventListener('submit', function () {
                     markScanBeepForNextLoad();
                 });
+            });
+
+            // Global POS keyboard shortcuts: F2 or '/' focuses scanner, F8 focuses cash, F9 submits checkout
+            document.addEventListener('keydown', function (e) {
+                const tag = (document.activeElement?.tagName || '').toLowerCase();
+                if (e.key === 'F2' || (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select')) {
+                    e.preventDefault();
+                    if (scanInput) {
+                        scanInput.focus();
+                        scanInput.select();
+                    }
+                } else if (e.key === 'F8') {
+                    e.preventDefault();
+                    const modeSel = document.querySelector('select[name="payment_mode"]');
+                    if (modeSel) {
+                        modeSel.value = 'Cash';
+                        toggleCashInput('Cash');
+                    }
+                    if (cashInput) {
+                        cashInput.focus();
+                        cashInput.select();
+                    }
+                } else if (e.key === 'F9') {
+                    e.preventDefault();
+                    document.getElementById('pos-checkout-form')?.requestSubmit();
+                }
             });
 
             if (scanInput && scanForm) {
@@ -164,10 +314,23 @@
                         const name = (card.getAttribute('data-name') || '').toLowerCase();
                         const code = (card.getAttribute('data-code') || '').toLowerCase();
                         const barcode = (card.getAttribute('data-barcode') || '').toLowerCase();
-                        const matches = !q || name.includes(q) || code.includes(q) || barcode.includes(q);
-                        card.style.display = matches ? '' : 'none';
-                        if (matches) shown++;
+                        const stock = parseFloat(card.getAttribute('data-stock') || '0') || 0;
+
+                        const textMatches = !q || name.includes(q) || code.includes(q) || barcode.includes(q);
+                        let stockMatches = true;
+                        if (activeStockFilter === 'in') stockMatches = stock > 0;
+                        else if (activeStockFilter === 'low') stockMatches = stock > 0 && stock <= 5;
+                        else if (activeStockFilter === 'out') stockMatches = stock <= 0;
+
+                        const visible = textMatches && stockMatches;
+                        card.style.display = visible ? '' : 'none';
+                        if (visible) shown++;
                     });
+
+                    const countBadge = document.getElementById('pos-visible-count');
+                    if (countBadge) {
+                        countBadge.innerText = shown + ' / ' + cards.length + ' items';
+                    }
 
                     const emptyMsg = document.getElementById('pos-no-match');
                     if (emptyMsg) {
@@ -183,6 +346,10 @@
                 };
 
                 scanInput.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') {
+                        window.clearPosSearch();
+                        return;
+                    }
                     if (e.key === 'Enter') {
                         e.preventDefault();
                         if (autoSubmitTimer) clearTimeout(autoSubmitTimer);
@@ -216,26 +383,32 @@
                         }, 80);
                     }
                 });
+
+                window.filterPosCatalog(scanInput.value || '');
             }
         });
     </script>
 </head>
-<body class="bg-slate-100 font-sans p-4 md:p-6">
+<body class="bg-slate-100 font-sans p-3 md:p-5 text-slate-900">
     <!-- Admin Navigation Header -->
-    <div class="bg-slate-900 text-white p-4 shadow-xl mb-6 rounded-2xl border border-slate-800">
+    <div class="w-full bg-slate-900 text-white p-4 shadow-xl mb-5 rounded-2xl border border-slate-800">
         <div class="flex flex-col md:flex-row justify-between items-center pb-3 mb-3 border-b border-slate-800 gap-2">
-            <div class="flex items-center space-x-3">
-                <span class="text-xl font-extrabold tracking-wide text-emerald-400">🛡️ SWARAJ GROCERY ADMIN ERP</span>
-                <span class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold shadow-sm">Katol Store</span>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-lg md:text-xl font-extrabold tracking-wide text-emerald-400">🛡️ SWARAJ GROCERY ADMIN ERP</span>
+                <span class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-full font-extrabold shadow-sm">Katol Store</span>
+                <span id="pos-live-clock" class="text-xs font-mono font-extrabold bg-slate-800 text-amber-300 border border-slate-700 px-2.5 py-1 rounded-lg tabular-nums">--:--:--</span>
             </div>
-            <div class="flex items-center space-x-4 text-xs font-mono">
-                <span class="text-green-400 font-bold">● Secure Admin Mode</span>
-                <a href="/admin_logout" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-lg font-bold transition">🔒 Logout</a>
+            <div class="flex items-center space-x-2.5 text-xs font-mono">
+                <button type="button" id="pos-sound-toggle" onclick="togglePosMute()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold transition cursor-pointer">
+                    🔊 Beep ON
+                </button>
+                <span class="text-green-400 font-extrabold hidden sm:inline">● Secure Admin Mode</span>
+                <a href="/admin_logout" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-lg font-extrabold transition">🔒 Logout</a>
             </div>
         </div>
-        <div class="flex flex-wrap gap-1.5 justify-center md:justify-start text-xs font-medium">
-            <a href="/pos" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-green-600 text-slate-200 hover:text-white transition shadow-sm">🛍️ POS Counter</a>
-            <a href="/online_orders" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition shadow-sm flex items-center gap-1">
+        <div class="flex flex-wrap gap-1.5 justify-center md:justify-start text-xs font-bold">
+            <a href="/pos" class="px-3 py-1.5 rounded-lg bg-green-600 text-white font-extrabold transition shadow-sm">🛍️ POS Counter</a>
+            <a href="/online_orders" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-extrabold transition shadow-sm flex items-center gap-1">
                 🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
             </a>
             <a href="/categories" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">🏷️ Categories</a>
@@ -264,6 +437,7 @@
     <!-- Background Polling Script for Orders, Low Stock & Expiring Batches -->
     <script>
         function playBeep() {
+            if (isPosMuted()) return;
             try {
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
                 const osc = ctx.createOscillator();
@@ -347,8 +521,8 @@
     {% if messages %}
     <div id="pos-flash-container" class="w-full mb-4 space-y-2">
         {% for msg in messages %}
-        <div class="bg-amber-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow flex justify-between items-center">
-            <span>{{ msg }}</span>
+        <div class="bg-amber-600 text-white px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-md flex justify-between items-center">
+            <span>⚠️ {{ msg }}</span>
             <button type="button" onclick="this.parentElement.remove()" class="font-black">✕</button>
         </div>
         {% endfor %}
@@ -356,32 +530,70 @@
     {% endif %}
     {% endwith %}
 
-    <div class="w-full flex flex-col lg:flex-row gap-6">
-        <!-- Product Catalog Section -->
-        <div class="w-full lg:w-2/3 bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200 flex flex-col justify-between">
-            <div>
-                <h2 class="text-lg font-bold text-slate-800 mb-3">🏷️ Store Product Catalog &amp; Quick Scanner</h2>
-                <form id="pos-scan-form" action="/add_to_cart" method="POST" class="mb-4 bg-emerald-50 p-3 rounded-xl border border-emerald-300 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-                    <span class="text-xs font-bold text-emerald-800 shrink-0">📸 Scan / Search:</span>
+    {% set total_qty_ns = namespace(val=0) %}
+    {% for it in (cart or []) %}
+        {% set total_qty_ns.val = total_qty_ns.val + ((it.qty or 0)|int) %}
+    {% endfor %}
+
+    <!-- Full-Width POS Terminal Split -->
+    <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Left 8 Cols: Product Catalog & Barcode Scanner -->
+        <div class="lg:col-span-8 bg-white p-4 md:p-5 rounded-2xl shadow-md border border-slate-200 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+                <!-- Catalog Title + Shortcut Legend -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div>
+                        <h1 class="text-lg md:text-xl font-extrabold text-slate-900 tracking-tight">🏷️ Store Product Catalog &amp; Quick Scanner</h1>
+                        <p class="text-[11px] text-slate-500 font-semibold">
+                            Shortcuts: <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[10px]">F2</kbd> Scan • <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[10px]">F8</kbd> Cash • <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[10px]">F9</kbd> Finalize Bill
+                        </p>
+                    </div>
+                    <span id="pos-visible-count" class="px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 font-mono text-xs font-extrabold tabular-nums self-start sm:self-auto">
+                        {{ (products or [])|length }} items
+                    </span>
+                </div>
+
+                <!-- Scanner / Search Bar -->
+                <form id="pos-scan-form" action="/add_to_cart" method="POST" class="bg-emerald-50/90 p-3 rounded-2xl border border-emerald-300 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                    <span class="text-xs font-black text-emerald-900 shrink-0">📸 Scan / Search:</span>
                     <div class="relative flex-1">
                         <input type="text"
                                id="barcode_scan"
                                name="barcode_scan"
                                autocomplete="off"
-                               placeholder="Scan barcode OR search by Name / Product Code (e.g. SG-0001)..."
+                               placeholder="Scan barcode OR search by Name / SKU Code (e.g. SG-0001)..."
                                oninput="filterPosCatalog(this.value)"
                                autofocus
-                               class="w-full p-2 pr-8 border border-emerald-400 rounded-lg text-xs bg-white font-semibold outline-none focus:border-emerald-700">
+                               class="w-full p-2.5 pr-8 border border-emerald-400 rounded-xl text-xs bg-white font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700">
                         <button type="button"
                                 id="clear-pos-search"
                                 onclick="clearPosSearch()"
-                                title="Clear"
-                                class="hidden absolute inset-y-0 right-0 pr-2.5 text-slate-400 hover:text-slate-700 font-bold text-xs">✕</button>
+                                title="Clear (Esc)"
+                                class="hidden absolute inset-y-0 right-0 pr-3 text-slate-400 hover:text-slate-800 font-black text-xs cursor-pointer">✕</button>
                     </div>
-                    <button type="submit" class="bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-emerald-800 shadow shrink-0">Scan / Add</button>
+                    <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-xs shrink-0 transition cursor-pointer">
+                        ➕ Scan / Add
+                    </button>
                 </form>
 
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto max-h-[45vh]">
+                <!-- Quick Stock Filter Chips -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="filter-chip-all" onclick="setStockFilter('all')" class="px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white shadow-xs transition cursor-pointer">
+                        All Products
+                    </button>
+                    <button type="button" id="filter-chip-in" onclick="setStockFilter('in')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                        ✅ In Stock
+                    </button>
+                    <button type="button" id="filter-chip-low" onclick="setStockFilter('low')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                        ⚠️ Low Stock (≤5)
+                    </button>
+                    <button type="button" id="filter-chip-out" onclick="setStockFilter('out')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                        🚫 Out of Stock
+                    </button>
+                </div>
+
+                <!-- Responsive Product Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 overflow-y-auto max-h-[60vh] pr-1">
                     {% for p in products %}
                     {% set p_id = p.id if p is mapping else p[0] %}
                     {% set p_barcode = (p.barcode if p is mapping else p[1]) or '' %}
@@ -389,127 +601,167 @@
                     {% set p_price = (p.price if p is mapping else p[3]) or 0 %}
                     {% set p_stock = (p.stock if p is mapping else p[4]) or 0 %}
                     {% set p_code = (p.sku_code if (p is mapping and p.get('sku_code')) else ('SG-%04d'|format(p_id|int))) %}
+                    {% set is_out = (p_stock|float) <= 0 %}
+                    {% set is_low = (p_stock|float) > 0 and (p_stock|float) <= 5 %}
                     <form action="/add_to_cart"
                           method="POST"
                           data-name="{{ p_name | e }}"
                           data-code="{{ p_code | e }}"
                           data-barcode="{{ p_barcode | e }}"
-                          class="pos-product-card bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col justify-between">
+                          data-stock="{{ p_stock }}"
+                          class="pos-product-card bg-slate-50/90 hover:bg-white p-3 rounded-2xl border {% if is_out %}border-rose-200 opacity-75{% elif is_low %}border-amber-300{% else %}border-slate-200 hover:border-emerald-400{% endif %} shadow-2xs hover:shadow transition flex flex-col justify-between">
                         <input type="hidden" name="product_id" value="{{ p_id }}">
                         <div>
-                            <div class="flex items-center justify-between gap-1 mb-0.5">
-                                <span class="text-[10px] font-mono font-bold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded">{{ p_code }}</span>
-                                {% if p_barcode %}
-                                <span class="text-[10px] font-mono text-slate-400 truncate">{{ p_barcode }}</span>
-                                {% endif %}
+                            <div class="flex items-center justify-between gap-1 mb-1">
+                                <span class="text-[10px] font-mono font-extrabold text-slate-700 bg-slate-200/80 px-1.5 py-0.5 rounded">{{ p_code }}</span>
+                                <span class="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded {% if is_out %}bg-rose-100 text-rose-800{% elif is_low %}bg-amber-100 text-amber-900{% else %}bg-emerald-100 text-emerald-800{% endif %} tabular-nums">
+                                    Stock: {{ p_stock }}
+                                </span>
                             </div>
-                            <h3 class="font-bold text-sm text-slate-900">{{ p_name }}</h3>
-                            <p class="text-xs text-slate-500">Stock: <span class="font-semibold text-slate-700">{{ p_stock }}</span></p>
-                            <p class="text-green-600 font-bold text-base mt-1">₹{{ p_price }}</p>
+                            <h3 class="font-extrabold text-xs md:text-sm text-slate-950 leading-snug line-clamp-2">{{ p_name }}</h3>
+                            {% if p_barcode %}
+                            <p class="text-[10px] font-mono text-slate-400 truncate mt-0.5">{{ p_barcode }}</p>
+                            {% endif %}
+                            <p class="text-emerald-700 font-black font-mono tabular-nums text-base mt-1.5">₹{{ "%.2f"|format(p_price|float) }}</p>
                         </div>
-                        <button type="submit" class="mt-3 bg-green-600 text-white py-1.5 rounded-lg text-xs font-bold hover:bg-green-700 transition">Add to Bill</button>
+                        <button type="submit" class="mt-2.5 w-full {% if is_out %}bg-slate-600 hover:bg-slate-700{% else %}bg-emerald-600 hover:bg-emerald-700{% endif %} text-white py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+                            + Add to Bill
+                        </button>
                     </form>
                     {% endfor %}
                 </div>
-                <p id="pos-no-match" class="hidden text-center text-xs text-slate-400 py-6 font-medium">No matching product found. Press Enter or click Scan / Add to search directly.</p>
+                <p id="pos-no-match" class="hidden text-center text-xs text-slate-500 py-8 font-bold">No matching product found. Press Enter or click Scan / Add to search directly.</p>
             </div>
         </div>
 
-        <!-- Active Bill Section -->
-        <div class="w-full lg:w-1/3 bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200 flex flex-col justify-between">
-            <div>
-                <h2 class="text-lg font-bold text-slate-800 mb-2 border-b pb-2">Active Bill &amp; Schemes</h2>
-                <div class="overflow-y-auto max-h-[20vh] space-y-1.5">
+        <!-- Right 4 Cols: Active Bill & Checkout Terminal -->
+        <div class="lg:col-span-4 bg-white p-4 md:p-5 rounded-2xl shadow-md border border-slate-200 flex flex-col justify-between space-y-3">
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                    <h2 class="text-lg font-extrabold text-slate-900 tracking-tight">🧾 Active Bill &amp; Schemes</h2>
+                    <span class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-xs font-extrabold tabular-nums">
+                        {{ (cart or [])|length }} Lines • {{ total_qty_ns.val }} Qty
+                    </span>
+                </div>
+
+                <!-- Cart Line Items -->
+                <div class="overflow-y-auto max-h-[28vh] space-y-2 pr-1">
                     {% set paid_idx = namespace(val=0) %}
                     {% for item in cart %}
                     {% set is_free = item.is_free_offer or (item.price|float == 0) %}
-                    <div class="flex justify-between items-center {% if is_free %}bg-emerald-50 border-emerald-200{% else %}bg-slate-50 border-slate-200{% endif %} p-2 rounded-lg border text-xs">
-                        <div>
-                            <h4 class="font-semibold text-slate-800">{{ item.name }}</h4>
-                            <p class="text-[10px] text-slate-500">
+                    <div class="flex justify-between items-center gap-2 {% if is_free %}bg-emerald-50 border-emerald-300{% else %}bg-slate-50 border-slate-200{% endif %} p-2.5 rounded-xl border text-xs">
+                        <div class="min-w-0 flex-1">
+                            <h4 class="font-extrabold text-slate-900 truncate">{{ item.name }}</h4>
+                            <p class="text-[11px] font-mono font-bold text-slate-600 tabular-nums mt-0.5">
                                 {% if is_free %}
-                                <span class="text-emerald-700 font-bold">FREE (₹0.00) × {{ item.qty }}</span>
+                                <span class="text-emerald-700 font-black">FREE OFFER (₹0.00) × {{ item.qty }}</span>
                                 {% else %}
-                                ₹{{ item.price }} x {{ item.qty }} (GST: {{ item.gst }}%)
+                                ₹{{ "%.2f"|format(item.price|float) }} × {{ item.qty }} • GST {{ item.gst }}%
                                 {% endif %}
                             </p>
                         </div>
                         {% if not is_free %}
-                        <div class="flex items-center space-x-1.5">
-                            <a href="/update_cart/{{ paid_idx.val }}/decrease" class="px-2 bg-slate-200 rounded font-bold">-</a>
-                            <span class="font-semibold">{{ item.qty }}</span>
-                            <a href="/update_cart/{{ paid_idx.val }}/increase" class="px-2 bg-slate-200 rounded font-bold">+</a>
-                            <a href="/update_cart/{{ paid_idx.val }}/remove" class="text-red-500 font-bold ml-1">🗑️</a>
+                        <div class="flex items-center space-x-1.5 shrink-0">
+                            <a href="/update_cart/{{ paid_idx.val }}/decrease" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition">-</a>
+                            <span class="font-mono font-black text-slate-950 px-1 tabular-nums">{{ item.qty }}</span>
+                            <a href="/update_cart/{{ paid_idx.val }}/increase" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition">+</a>
+                            <a href="/update_cart/{{ paid_idx.val }}/remove" title="Remove item" class="text-rose-600 hover:text-rose-800 font-black ml-1">🗑️</a>
                         </div>
                         {% set paid_idx.val = paid_idx.val + 1 %}
                         {% else %}
-                        <span class="bg-emerald-700 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">FREE × {{ item.qty }}</span>
+                        <span class="bg-emerald-700 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shrink-0">FREE × {{ item.qty }}</span>
                         {% endif %}
                     </div>
                     {% else %}
-                    <p class="text-slate-400 text-center py-6 text-xs">Bill is empty. Select products or scan barcode.</p>
+                    <div class="text-slate-400 text-center py-8 text-xs font-bold bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        Bill is empty. Select products or scan a barcode.
+                    </div>
                     {% endfor %}
                 </div>
             </div>
-            <div class="border-t pt-2 space-y-1.5">
-                <div class="flex justify-between text-slate-600 text-xs">
-                    <span>Subtotal:</span>
-                    <span>₹{{ "%.2f"|format(subtotal) }}</span>
+
+            <!-- Totals & Checkout Form -->
+            <div class="border-t border-slate-200 pt-3 space-y-2.5">
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1 text-xs font-mono tabular-nums">
+                    <div class="flex justify-between text-slate-700 font-bold">
+                        <span class="font-sans">Subtotal:</span>
+                        <span>₹{{ "%.2f"|format((subtotal or 0)|float) }}</span>
+                    </div>
+                    <div class="flex justify-between text-slate-600 font-semibold">
+                        <span class="font-sans">CGST (Central Tax):</span>
+                        <span>₹{{ "%.2f"|format((cgst_total or 0)|float) }}</span>
+                    </div>
+                    <div class="flex justify-between text-slate-600 font-semibold">
+                        <span class="font-sans">SGST (State Tax):</span>
+                        <span>₹{{ "%.2f"|format((sgst_total or 0)|float) }}</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-black text-slate-950 border-t border-slate-200 pt-1.5">
+                        <span class="font-sans uppercase tracking-wide">Grand Total:</span>
+                        <span id="grand-total-val" data-total="{{ '%.2f'|format((grand_total or 0)|float) }}" class="text-emerald-700">₹{{ "%.2f"|format((grand_total or 0)|float) }}</span>
+                    </div>
+                    <div class="flex justify-between text-xs font-black text-indigo-900 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 mt-1">
+                        <span class="font-sans">Net Payable (After Disc.):</span>
+                        <span id="net-payable-display">₹{{ "%.2f"|format((grand_total or 0)|float) }}</span>
+                    </div>
                 </div>
-                <div class="flex justify-between text-slate-600 text-xs">
-                    <span>CGST (Central Tax):</span>
-                    <span>₹{{ "%.2f"|format(cgst_total) }}</span>
-                </div>
-                <div class="flex justify-between text-slate-600 text-xs">
-                    <span>SGST (State Tax):</span>
-                    <span>₹{{ "%.2f"|format(sgst_total) }}</span>
-                </div>
-                <div class="flex justify-between text-sm font-bold text-slate-900 border-t pt-1">
-                    <span>Grand Total:</span>
-                    <span id="grand-total-val" data-total="{{ '%.2f'|format(grand_total) }}" class="text-green-600">₹{{ "%.2f"|format(grand_total) }}</span>
-                </div>
-                <form action="/checkout" method="POST" class="space-y-1.5 mt-1">
-                    <div class="grid grid-cols-2 gap-1.5">
+
+                <form id="pos-checkout-form" action="/checkout" method="POST" class="space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-700">Customer Name:</label>
-                            <input type="text" name="customer_name" placeholder="Walking Customer" value="Walking Customer" required class="w-full p-1.5 border rounded-lg text-xs">
+                            <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-0.5">Customer Name:</label>
+                            <input type="text" name="customer_name" placeholder="Walking Customer" value="Walking Customer" required class="w-full p-2 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-emerald-600">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-700">Phone (for Khata):</label>
-                            <input type="text" name="customer_phone" placeholder="10-digit no." class="w-full p-1.5 border rounded-lg text-xs">
+                            <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-0.5">Phone (for Khata):</label>
+                            <input type="text" name="customer_phone" placeholder="10-digit mobile" class="w-full p-2 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 outline-none focus:border-emerald-600">
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-1.5">
+
+                    <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-700">Discount (%):</label>
-                            <input type="number" step="0.01" id="discount_percent_input" name="discount_percent" value="0.00" placeholder="e.g. 5%" data-subtotal="{{ subtotal }}" oninput="updateRupeeDiscount()" class="w-full p-1.5 border rounded-lg text-xs">
+                            <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-0.5">Discount (%):</label>
+                            <input type="number" step="0.01" id="discount_percent_input" name="discount_percent" value="0.00" placeholder="0.00" data-subtotal="{{ subtotal or 0 }}" oninput="updateRupeeDiscount()" class="w-full p-2 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 outline-none focus:border-emerald-600">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-700">Discount (₹):</label>
-                            <input type="number" step="0.01" id="discount_input" name="discount" value="0.00" class="w-full p-1.5 border rounded-lg text-xs">
+                            <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-0.5">Discount (₹):</label>
+                            <input type="number" step="0.01" id="discount_input" name="discount" value="0.00" class="w-full p-2 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 outline-none focus:border-emerald-600">
                         </div>
                     </div>
+
                     <div>
-                        <label class="block text-[10px] font-bold text-slate-700">Payment Mode:</label>
-                        <select name="payment_mode" required onchange="toggleCashInput(this.value)" class="w-full p-1.5 border rounded-lg text-xs bg-slate-50 font-semibold">
+                        <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-0.5">Payment Mode:</label>
+                        <select name="payment_mode" required onchange="toggleCashInput(this.value)" class="w-full p-2 border border-slate-300 rounded-xl text-xs bg-slate-50 font-extrabold text-slate-900 outline-none focus:border-emerald-600">
                             <option value="Cash">💵 Cash</option>
                             <option value="UPI">📱 UPI / QR</option>
                             <option value="Credit">📒 Credit / Khata</option>
                         </select>
+                        <p id="khata-phone-hint" class="hidden text-[10px] text-amber-800 font-bold mt-1">📒 Enter customer name &amp; 10-digit phone above for Khata ledger tracking.</p>
                     </div>
-                    <div id="cash-tendered-box">
-                        <div class="flex gap-1.5 items-center">
+
+                    <div id="cash-tendered-box" class="space-y-1.5">
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" onclick="setQuickCash('exact', false)" class="px-2 py-0.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px] font-extrabold transition cursor-pointer">Exact</button>
+                            <button type="button" onclick="setQuickCash(50, false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono text-[10px] font-extrabold transition cursor-pointer">₹50</button>
+                            <button type="button" onclick="setQuickCash(100, false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono text-[10px] font-extrabold transition cursor-pointer">₹100</button>
+                            <button type="button" onclick="setQuickCash(200, false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono text-[10px] font-extrabold transition cursor-pointer">₹200</button>
+                            <button type="button" onclick="setQuickCash(500, false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono text-[10px] font-extrabold transition cursor-pointer">₹500</button>
+                            <button type="button" onclick="setQuickCash(2000, false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono text-[10px] font-extrabold transition cursor-pointer">₹2000</button>
+                        </div>
+                        <div class="flex gap-2 items-stretch">
                             <div class="w-1/2">
-                                <label class="block text-[10px] text-slate-600">Cash Tendered:</label>
-                                <input type="number" step="0.01" id="cash_tendered" name="cash_tendered" placeholder="₹ Amt" class="w-full p-1.5 border rounded-lg text-xs">
+                                <label class="block text-[10px] font-extrabold text-slate-700 mb-0.5">Cash Tendered (F8):</label>
+                                <input type="number" step="0.01" id="cash_tendered" name="cash_tendered" placeholder="₹ Amt" class="w-full p-2 border border-slate-300 rounded-xl text-xs font-mono font-extrabold text-slate-900 outline-none focus:border-emerald-600">
                             </div>
-                            <div class="w-1/2 bg-green-50 p-1.5 rounded-lg border border-green-200 text-center">
-                                <span class="block text-[9px] text-green-700 font-bold">CHANGE:</span>
-                                <span id="change-display" class="text-xs font-bold text-green-800">₹0.00</span>
+                            <div id="change-box" class="w-1/2 bg-emerald-50 p-2 rounded-xl border border-emerald-300 text-center flex flex-col justify-center">
+                                <span id="change-label" class="block text-[9px] text-emerald-800 font-black uppercase">CHANGE RETURN:</span>
+                                <span id="change-display" class="text-sm font-black font-mono tabular-nums text-emerald-800">₹0.00</span>
                             </div>
                         </div>
                     </div>
-                    <button type="submit" class="w-full bg-green-700 text-white py-2 rounded-xl font-bold text-xs hover:bg-green-800 transition shadow">Finalize &amp; Open Cash Drawer</button>
+
+                    <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-3 rounded-xl font-extrabold text-xs transition shadow-md cursor-pointer">
+                        ✅ Finalize &amp; Open Cash Drawer (F9)
+                    </button>
                 </form>
             </div>
         </div>
