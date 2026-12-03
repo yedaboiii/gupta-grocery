@@ -5,32 +5,127 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Categories - Swaraj Grocery Admin ERP</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-6.rounded-2xl {
             width: 100%;
             max-width: 100%;
         }
+        .cat-icon-slot svg {
+            width: 1.15rem;
+            height: 1.15rem;
+            stroke-width: 2.1;
+            display: inline-block;
+        }
+        .cat-quick-btn svg {
+            width: 1rem;
+            height: 1rem;
+            stroke-width: 2;
+        }
+        .cat-btn-icon svg {
+            width: 0.9rem;
+            height: 0.9rem;
+            stroke-width: 2.2;
+            display: inline-block;
+            vertical-align: -2px;
+        }
     </style>
     <script>
         let activeCategoryFilter = 'all';
 
-        function pickCategoryEmoji(emojiChar) {
+        const LEGACY_EMOJI_TO_ICON = {
+            '🛒': 'shopping-cart',
+            '🌾': 'wheat',
+            '🫙': 'jar',
+            '🥛': 'milk',
+            '🍪': 'cookie',
+            '🧼': 'sparkles',
+            '🥬': 'leaf',
+            '🥤': 'cup-soda',
+            '🍬': 'candy',
+            '🧂': 'droplet',
+            '🌻': 'sun',
+            '🫘': 'bean',
+            '☕': 'coffee',
+            '🏷️': 'tag',
+            '✅': 'check-circle-2'
+        };
+
+        const QUICK_ICON_ITEMS = [
+            { icon: 'shopping-cart', label: 'Cart' },
+            { icon: 'wheat', label: 'Grains' },
+            { icon: 'jar', label: 'Jars' },
+            { icon: 'milk', label: 'Dairy' },
+            { icon: 'cookie', label: 'Snacks' },
+            { icon: 'sparkles', label: 'Home & Care' },
+            { icon: 'leaf', label: 'Produce' },
+            { icon: 'cup-soda', label: 'Beverages' },
+            { icon: 'candy', label: 'Sweets' },
+            { icon: 'droplet', label: 'Oils & Salt' }
+        ];
+
+        function normalizeIconName(rawVal) {
+            const clean = String(rawVal || '').trim();
+            if (!clean) return 'shopping-cart';
+            if (LEGACY_EMOJI_TO_ICON[clean]) return LEGACY_EMOJI_TO_ICON[clean];
+            return clean.replace(/^icon:/i, '').replace(/[^a-z0-9\-]/gi, '').toLowerCase() || 'tag';
+        }
+
+        function renderLucideIn(container, iconName) {
+            if (!container) return;
+            const safeName = normalizeIconName(iconName);
+            container.innerHTML = '<i data-lucide="' + safeName + '"></i>';
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons({ root: container });
+            }
+        }
+
+        function pickCategoryIcon(iconName) {
+            const safeIcon = normalizeIconName(iconName);
             const inp = document.getElementById('new-cat-emoji');
             if (inp) {
-                inp.value = emojiChar;
+                inp.value = safeIcon;
                 inp.focus();
             }
-            const pv = document.getElementById('new-cat-preview-emoji');
-            if (pv) pv.innerText = emojiChar;
+            syncNewCategoryPreview();
         }
 
         function syncNewCategoryPreview() {
-            const emojiVal = document.getElementById('new-cat-emoji')?.value.trim() || '🛒';
+            const rawIcon = document.getElementById('new-cat-emoji')?.value || 'shopping-cart';
             const nameVal = document.getElementById('new-cat-name')?.value.trim() || 'New Category';
-            const pvEmoji = document.getElementById('new-cat-preview-emoji');
+            const pvIcon = document.getElementById('new-cat-preview-icon');
             const pvName = document.getElementById('new-cat-preview-name');
-            if (pvEmoji) pvEmoji.innerText = emojiVal;
+            const inputIconSlot = document.getElementById('new-cat-input-icon');
+
+            renderLucideIn(pvIcon, rawIcon);
+            renderLucideIn(inputIconSlot, rawIcon);
             if (pvName) pvName.innerText = nameVal;
+        }
+
+        function buildQuickIconButtons() {
+            const wrap = document.getElementById('quick-icons-container');
+            if (!wrap) return;
+            wrap.innerHTML = QUICK_ICON_ITEMS.map(function (item) {
+                return (
+                    '<button type="button" title="' + item.label + '" onclick="pickCategoryIcon(\'' + item.icon + '\')" ' +
+                    'class="cat-quick-btn px-2.5 py-1.5 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 transition cursor-pointer inline-flex items-center justify-center">' +
+                        '<i data-lucide="' + item.icon + '"></i>' +
+                    '</button>'
+                );
+            }).join('');
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons({ root: wrap });
+            }
+        }
+
+        function syncRowIcons() {
+            document.querySelectorAll('tr.category-row').forEach(function (row) {
+                const inp = row.querySelector('input[name="emoji"]');
+                const slot = row.querySelector('.row-icon-preview');
+                if (inp && slot) {
+                    renderLucideIn(slot, inp.value);
+                }
+            });
         }
 
         function setCategoryFilter(mode) {
@@ -74,10 +169,10 @@
             let visibleCount = 0;
             rows.forEach(function (row) {
                 const name = (row.querySelector('input[name="name"]')?.value || '').toLowerCase();
-                const emoji = (row.querySelector('input[name="emoji"]')?.value || '').toLowerCase();
+                const iconVal = (row.querySelector('input[name="emoji"]')?.value || '').toLowerCase();
                 const items = parseInt(row.getAttribute('data-items') || '0', 10) || 0;
 
-                const textOk = !query || name.includes(query) || emoji.includes(query);
+                const textOk = !query || name.includes(query) || iconVal.includes(query);
                 let filterOk = true;
                 if (activeCategoryFilter === 'populated') filterOk = items > 0;
                 else if (activeCategoryFilter === 'empty') filterOk = items === 0;
@@ -100,7 +195,12 @@
         }
 
         document.addEventListener('DOMContentLoaded', function () {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+            buildQuickIconButtons();
             syncNewCategoryPreview();
+            syncRowIcons();
             filterAndSortCategories();
         });
     </script>
@@ -113,7 +213,10 @@
             <div class="w-full mb-4 space-y-2">
                 {% for msg in messages %}
                     <div class="bg-emerald-50 border border-emerald-300 text-emerald-950 px-4 py-3 rounded-2xl text-xs font-extrabold shadow-2xs flex justify-between items-center">
-                        <span>✅ {{ msg }}</span>
+                        <span class="inline-flex items-center gap-2">
+                            <span class="cat-btn-icon text-emerald-700"><i data-lucide="check-circle-2"></i></span>
+                            <span>{{ msg }}</span>
+                        </span>
                         <button type="button" onclick="this.parentElement.remove()" class="font-black text-emerald-700 hover:text-emerald-950 cursor-pointer">✕</button>
                     </div>
                 {% endfor %}
@@ -136,12 +239,15 @@
         <div class="w-full bg-white rounded-2xl p-6 shadow-md border border-slate-200 space-y-5">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
-                    <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">🏷️ Manage Store Categories</h1>
+                    <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight inline-flex items-center gap-2">
+                        <span class="cat-icon-slot text-teal-700"><i data-lucide="tag"></i></span>
+                        <span>Manage Store Categories</span>
+                    </h1>
                     <p class="text-xs text-slate-500 mt-1 font-medium">Add, edit, reorder, or delete categories—changes sync directly to the Swaraj Grocery online storefront and Android app.</p>
                 </div>
                 <div class="inline-flex items-center gap-2 bg-teal-50 border border-teal-200 px-3.5 py-2 rounded-2xl text-xs self-start lg:self-auto">
                     <span class="text-[10px] font-black uppercase tracking-wider text-teal-800">Preview:</span>
-                    <span id="new-cat-preview-emoji" class="text-base">🛒</span>
+                    <span id="new-cat-preview-icon" class="cat-icon-slot text-teal-800"><i data-lucide="shopping-cart"></i></span>
                     <span id="new-cat-preview-name" class="font-extrabold text-teal-950">New Category</span>
                 </div>
             </div>
@@ -165,29 +271,29 @@
             <form action="/categories" method="POST" class="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-3">
                 <input type="hidden" name="action" value="add">
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                    <div class="sm:col-span-2">
-                        <label for="new-cat-emoji" class="block text-[11px] font-extrabold text-slate-800 mb-1.5">Emoji</label>
-                        <input id="new-cat-emoji" type="text" name="emoji" value="🛒" oninput="syncNewCategoryPreview()" required class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-bold text-center bg-white focus:border-teal-600 outline-none">
+                    <div class="sm:col-span-3">
+                        <label for="new-cat-emoji" class="block text-[11px] font-extrabold text-slate-800 mb-1.5">Icon</label>
+                        <div class="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 focus-within:border-teal-600">
+                            <span id="new-cat-input-icon" class="cat-icon-slot text-teal-700 shrink-0"><i data-lucide="shopping-cart"></i></span>
+                            <input id="new-cat-emoji" type="text" name="emoji" value="shopping-cart" oninput="syncNewCategoryPreview()" required class="w-full text-xs font-mono font-bold text-slate-800 bg-transparent outline-none">
+                        </div>
                     </div>
-                    <div class="sm:col-span-7">
+                    <div class="sm:col-span-6">
                         <label for="new-cat-name" class="block text-[11px] font-extrabold text-slate-800 mb-1.5">Category Name</label>
                         <input id="new-cat-name" type="text" name="name" placeholder="e.g., Snacks &amp; Biscuits, Atta &amp; Grains, Dairy" oninput="syncNewCategoryPreview()" required class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-900 bg-white focus:border-teal-600 outline-none">
                     </div>
                     <div class="sm:col-span-3">
-                        <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl transition shadow-xs cursor-pointer">
-                            + Add Category
+                        <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5">
+                            <span class="cat-btn-icon"><i data-lucide="plus"></i></span>
+                            <span>Add Category</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- Quick Grocery Emoji Chips -->
+                <!-- Quick Grocery Vector Icon Chips -->
                 <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
                     <span class="font-extrabold text-slate-600 mr-1">Quick Icons:</span>
-                    {% for em in ['🛒', '🌾', '🫙', '🥛', '🍪', '🧼', '🥬', '🥤', '🍬', '🧂'] %}
-                    <button type="button" onclick="pickCategoryEmoji('{{ em }}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-sm transition cursor-pointer">
-                        {{ em }}
-                    </button>
-                    {% endfor %}
+                    <div id="quick-icons-container" class="flex flex-wrap items-center gap-1.5"></div>
                 </div>
             </form>
         </div>
@@ -204,7 +310,7 @@
 
                 <!-- Filter & Sort Controls -->
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <input id="cat-search-input" type="text" placeholder="Search category or emoji..." oninput="filterAndSortCategories()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white font-bold text-slate-900 outline-none focus:border-teal-600">
+                    <input id="cat-search-input" type="text" placeholder="Search category or icon..." oninput="filterAndSortCategories()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white font-bold text-slate-900 outline-none focus:border-teal-600">
                     <button type="button" id="cat-filter-all" onclick="setCategoryFilter('all')" class="px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white shadow-xs transition cursor-pointer">All</button>
                     <button type="button" id="cat-filter-populated" onclick="setCategoryFilter('populated')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">Has Items</button>
                     <button type="button" id="cat-filter-empty" onclick="setCategoryFilter('empty')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">Empty</button>
@@ -222,7 +328,7 @@
                         <thead>
                             <tr class="bg-slate-900 text-slate-100 uppercase text-[10px] tracking-wider">
                                 <th class="py-3 px-4 font-extrabold w-28">Order</th>
-                                <th class="py-3 px-4 font-extrabold w-24">Emoji</th>
+                                <th class="py-3 px-4 font-extrabold w-36">Icon</th>
                                 <th class="py-3 px-4 font-extrabold">Category Name</th>
                                 <th class="py-3 px-4 font-extrabold text-center w-28">Products</th>
                                 <th class="py-3 px-4 font-extrabold text-right w-48">Actions</th>
@@ -237,7 +343,10 @@
                                         <input type="number" name="sort_order" value="{{ c.sort_order }}" onchange="filterAndSortCategories()" class="w-20 p-2 border border-slate-300 rounded-xl text-xs font-mono font-extrabold text-center bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
                                     </td>
                                     <td class="py-3 px-4">
-                                        <input type="text" name="emoji" value="{{ c.emoji }}" class="w-16 p-2 border border-slate-300 rounded-xl text-sm font-bold text-center bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                                        <div class="flex items-center gap-2">
+                                            <span class="row-icon-preview cat-icon-slot w-8 h-8 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 inline-flex items-center justify-center shrink-0"></span>
+                                            <input type="text" name="emoji" value="{{ c.emoji }}" oninput="syncRowIcons(); filterAndSortCategories();" class="w-24 p-2 border border-slate-300 rounded-xl text-[11px] font-mono font-bold bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                                        </div>
                                     </td>
                                     <td class="py-3 px-4">
                                         <input type="text" name="name" value="{{ c.name }}" oninput="filterAndSortCategories()" required class="w-full min-w-[200px] p-2 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-950 bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
@@ -248,13 +357,15 @@
                                         </span>
                                     </td>
                                     <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
-                                        <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer">
-                                            💾 Save
+                                        <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer inline-flex items-center gap-1">
+                                            <span class="cat-btn-icon"><i data-lucide="save"></i></span>
+                                            <span>Save</span>
                                         </button>
                                 </form>
                                         <form action="/categories/delete/{{ c.id }}" method="POST" class="inline" onsubmit="return confirm('Delete category {{ c.name | e }}? Linked items move to Essentials.');">
-                                            <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-extrabold px-3 py-2 rounded-xl transition cursor-pointer">
-                                                🗑️ Delete
+                                            <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-extrabold px-3 py-2 rounded-xl transition cursor-pointer inline-flex items-center gap-1">
+                                                <span class="cat-btn-icon"><i data-lucide="trash-2"></i></span>
+                                                <span>Delete</span>
                                             </button>
                                         </form>
                                     </td>
