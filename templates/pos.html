@@ -14,6 +14,7 @@
     <script>
         const POS_SCAN_BEEP_KEY = 'swaraj_pos_play_scan_beep';
         const POS_MUTE_KEY = 'swaraj_pos_mute_audio';
+        const POS_HOLD_BILL_KEY = 'swaraj_pos_held_bill_draft';
         let activeStockFilter = 'all';
 
         function isPosMuted() {
@@ -171,7 +172,14 @@
         }
 
         function updateLiveChange() {
+            const discAmt = parseFloat(document.getElementById('discount_input')?.value || '0') || 0;
             const payable = getNetPayable();
+
+            const discBadge = document.getElementById('discount-savings-badge');
+            if (discBadge) {
+                discBadge.innerText = discAmt > 0 ? ('-₹' + discAmt.toFixed(2) + ' saved') : '₹0.00';
+            }
+
             const netPayEl = document.getElementById('net-payable-display');
             if (netPayEl) {
                 netPayEl.innerText = '₹' + payable.toFixed(2);
@@ -215,6 +223,102 @@
             }
         }
 
+        function sortPosCatalog(mode) {
+            const grid = document.getElementById('pos-catalog-grid');
+            if (!grid) return;
+            const cards = Array.from(grid.querySelectorAll('.pos-product-card'));
+            cards.sort(function (a, b) {
+                const idxA = parseInt(a.getAttribute('data-index') || '0', 10);
+                const idxB = parseInt(b.getAttribute('data-index') || '0', 10);
+                const nameA = (a.getAttribute('data-name') || '').toLowerCase();
+                const nameB = (b.getAttribute('data-name') || '').toLowerCase();
+                const priceA = parseFloat(a.getAttribute('data-price') || '0') || 0;
+                const priceB = parseFloat(b.getAttribute('data-price') || '0') || 0;
+                const stockA = parseFloat(a.getAttribute('data-stock') || '0') || 0;
+                const stockB = parseFloat(b.getAttribute('data-stock') || '0') || 0;
+
+                if (mode === 'price_asc') return priceA - priceB;
+                if (mode === 'price_desc') return priceB - priceA;
+                if (mode === 'stock_desc') return stockB - stockA;
+                if (mode === 'name_asc') return nameA.localeCompare(nameB);
+                return idxA - idxB;
+            });
+            cards.forEach(function (c) { grid.appendChild(c); });
+        }
+
+        function filterActiveBillItems(query) {
+            const q = (query || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('.pos-bill-item');
+            rows.forEach(function (r) {
+                const name = (r.getAttribute('data-item-name') || '').toLowerCase();
+                r.style.display = (!q || name.includes(q)) ? '' : 'none';
+            });
+        }
+
+        function holdCurrentCustomerNote() {
+            const form = document.getElementById('pos-checkout-form');
+            if (!form) return;
+            const payload = {
+                customer_name: form.querySelector('input[name="customer_name"]')?.value || 'Walking Customer',
+                customer_phone: form.querySelector('input[name="customer_phone"]')?.value || '',
+                discount_percent: form.querySelector('input[name="discount_percent"]')?.value || '0.00',
+                discount: form.querySelector('input[name="discount"]')?.value || '0.00',
+                payment_mode: form.querySelector('select[name="payment_mode"]')?.value || 'Cash',
+                cash_tendered: form.querySelector('input[name="cash_tendered"]')?.value || '',
+                saved_at: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+            };
+            try {
+                localStorage.setItem(POS_HOLD_BILL_KEY, JSON.stringify(payload));
+                updateHoldDraftButton();
+            } catch (e) {}
+        }
+
+        function restoreHeldCustomerNote() {
+            try {
+                const raw = localStorage.getItem(POS_HOLD_BILL_KEY);
+                if (!raw) return;
+                const payload = JSON.parse(raw);
+                const form = document.getElementById('pos-checkout-form');
+                if (!form || !payload) return;
+                if (payload.customer_name) form.querySelector('input[name="customer_name"]').value = payload.customer_name;
+                if (payload.customer_phone !== undefined) form.querySelector('input[name="customer_phone"]').value = payload.customer_phone;
+                if (payload.discount_percent) form.querySelector('input[name="discount_percent"]').value = payload.discount_percent;
+                if (payload.discount) form.querySelector('input[name="discount"]').value = payload.discount;
+                if (payload.payment_mode) {
+                    const sel = form.querySelector('select[name="payment_mode"]');
+                    sel.value = payload.payment_mode;
+                    toggleCashInput(payload.payment_mode);
+                }
+                if (payload.cash_tendered !== undefined) form.querySelector('input[name="cash_tendered"]').value = payload.cash_tendered;
+                updateLiveChange();
+            } catch (e) {}
+        }
+
+        function clearHeldCustomerNote() {
+            try {
+                localStorage.removeItem(POS_HOLD_BILL_KEY);
+                updateHoldDraftButton();
+            } catch (e) {}
+        }
+
+        function updateHoldDraftButton() {
+            const btnRestore = document.getElementById('btn-restore-draft');
+            const btnClear = document.getElementById('btn-clear-draft');
+            if (!btnRestore) return;
+            try {
+                const raw = localStorage.getItem(POS_HOLD_BILL_KEY);
+                if (!raw) {
+                    btnRestore.classList.add('hidden');
+                    if (btnClear) btnClear.classList.add('hidden');
+                    return;
+                }
+                const parsed = JSON.parse(raw);
+                btnRestore.innerText = '↩ Restore (' + (parsed.customer_name || 'Draft') + ' @ ' + (parsed.saved_at || '') + ')';
+                btnRestore.classList.remove('hidden');
+                if (btnClear) btnClear.classList.remove('hidden');
+            } catch (e) {}
+        }
+
         function startPosClock() {
             const clockEl = document.getElementById('pos-live-clock');
             if (!clockEl) return;
@@ -235,6 +339,7 @@
             updateMuteBtnUI();
             startPosClock();
             updateLiveChange();
+            updateHoldDraftButton();
 
             const hasErrorFlash = Boolean(document.getElementById('pos-flash-container'));
             try {
@@ -265,7 +370,6 @@
                 });
             });
 
-            // Global POS keyboard shortcuts: F2 or '/' focuses scanner, F8 focuses cash, F9 submits checkout
             document.addEventListener('keydown', function (e) {
                 const tag = (document.activeElement?.tagName || '').toLowerCase();
                 if (e.key === 'F2' || (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select')) {
@@ -531,8 +635,18 @@
     {% endwith %}
 
     {% set total_qty_ns = namespace(val=0) %}
+    {% set low_cnt_ns = namespace(val=0) %}
+    {% set out_cnt_ns = namespace(val=0) %}
     {% for it in (cart or []) %}
         {% set total_qty_ns.val = total_qty_ns.val + ((it.qty or 0)|int) %}
+    {% endfor %}
+    {% for pr in (products or []) %}
+        {% set pr_stk = (pr.stock if pr is mapping else pr[4]) or 0 %}
+        {% if (pr_stk|float) <= 0 %}
+            {% set out_cnt_ns.val = out_cnt_ns.val + 1 %}
+        {% elif (pr_stk|float) <= 5 %}
+            {% set low_cnt_ns.val = low_cnt_ns.val + 1 %}
+        {% endif %}
     {% endfor %}
 
     <!-- Full-Width POS Terminal Split -->
@@ -540,17 +654,28 @@
         <!-- Left 8 Cols: Product Catalog & Barcode Scanner -->
         <div class="lg:col-span-8 bg-white p-4 md:p-5 rounded-2xl shadow-md border border-slate-200 flex flex-col justify-between space-y-4">
             <div class="space-y-3">
-                <!-- Catalog Title + Shortcut Legend -->
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-3">
+                <!-- Catalog Title + Mini Telemetry Strip -->
+                <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 border-b border-slate-200 pb-3">
                     <div>
                         <h1 class="text-lg md:text-xl font-extrabold text-slate-900 tracking-tight">🏷️ Store Product Catalog &amp; Quick Scanner</h1>
                         <p class="text-[11px] text-slate-500 font-semibold">
                             Shortcuts: <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[10px]">F2</kbd> Scan • <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[10px]">F8</kbd> Cash • <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[10px]">F9</kbd> Finalize Bill
                         </p>
                     </div>
-                    <span id="pos-visible-count" class="px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 font-mono text-xs font-extrabold tabular-nums self-start sm:self-auto">
-                        {{ (products or [])|length }} items
-                    </span>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono font-extrabold tabular-nums">
+                        <span class="px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-800">
+                            SKU: {{ (products or [])|length }}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+                            Low: {{ low_cnt_ns.val }}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">
+                            Out: {{ out_cnt_ns.val }}
+                        </span>
+                        <span id="pos-visible-count" class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                            {{ (products or [])|length }} shown
+                        </span>
+                    </div>
                 </div>
 
                 <!-- Scanner / Search Bar -->
@@ -576,24 +701,37 @@
                     </button>
                 </form>
 
-                <!-- Quick Stock Filter Chips -->
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" id="filter-chip-all" onclick="setStockFilter('all')" class="px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white shadow-xs transition cursor-pointer">
-                        All Products
-                    </button>
-                    <button type="button" id="filter-chip-in" onclick="setStockFilter('in')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
-                        ✅ In Stock
-                    </button>
-                    <button type="button" id="filter-chip-low" onclick="setStockFilter('low')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
-                        ⚠️ Low Stock (≤5)
-                    </button>
-                    <button type="button" id="filter-chip-out" onclick="setStockFilter('out')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
-                        🚫 Out of Stock
-                    </button>
+                <!-- Quick Stock Filter Chips + Sort Dropdown -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" id="filter-chip-all" onclick="setStockFilter('all')" class="px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white shadow-xs transition cursor-pointer">
+                            All Products
+                        </button>
+                        <button type="button" id="filter-chip-in" onclick="setStockFilter('in')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                            ✅ In Stock
+                        </button>
+                        <button type="button" id="filter-chip-low" onclick="setStockFilter('low')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                            ⚠️ Low Stock (≤5)
+                        </button>
+                        <button type="button" id="filter-chip-out" onclick="setStockFilter('out')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                            🚫 Out of Stock
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 text-[11px]">
+                        <label for="pos-sort-select" class="font-extrabold text-slate-600">Sort:</label>
+                        <select id="pos-sort-select" onchange="sortPosCatalog(this.value)" class="px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-300 font-bold text-slate-800 outline-none focus:border-emerald-600 cursor-pointer">
+                            <option value="default">Default Catalog</option>
+                            <option value="name_asc">Name (A → Z)</option>
+                            <option value="price_asc">Price (Low → High)</option>
+                            <option value="price_desc">Price (High → Low)</option>
+                            <option value="stock_desc">Stock (High → Low)</option>
+                        </select>
+                    </div>
                 </div>
 
                 <!-- Responsive Product Grid -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 overflow-y-auto max-h-[60vh] pr-1">
+                <div id="pos-catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 overflow-y-auto max-h-[60vh] pr-1">
                     {% for p in products %}
                     {% set p_id = p.id if p is mapping else p[0] %}
                     {% set p_barcode = (p.barcode if p is mapping else p[1]) or '' %}
@@ -605,9 +743,11 @@
                     {% set is_low = (p_stock|float) > 0 and (p_stock|float) <= 5 %}
                     <form action="/add_to_cart"
                           method="POST"
+                          data-index="{{ loop.index0 }}"
                           data-name="{{ p_name | e }}"
                           data-code="{{ p_code | e }}"
                           data-barcode="{{ p_barcode | e }}"
+                          data-price="{{ p_price }}"
                           data-stock="{{ p_stock }}"
                           class="pos-product-card bg-slate-50/90 hover:bg-white p-3 rounded-2xl border {% if is_out %}border-rose-200 opacity-75{% elif is_low %}border-amber-300{% else %}border-slate-200 hover:border-emerald-400{% endif %} shadow-2xs hover:shadow transition flex flex-col justify-between">
                         <input type="hidden" name="product_id" value="{{ p_id }}">
@@ -637,19 +777,35 @@
         <!-- Right 4 Cols: Active Bill & Checkout Terminal -->
         <div class="lg:col-span-4 bg-white p-4 md:p-5 rounded-2xl shadow-md border border-slate-200 flex flex-col justify-between space-y-3">
             <div class="space-y-2.5">
-                <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
                     <h2 class="text-lg font-extrabold text-slate-900 tracking-tight">🧾 Active Bill &amp; Schemes</h2>
-                    <span class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-xs font-extrabold tabular-nums">
-                        {{ (cart or [])|length }} Lines • {{ total_qty_ns.val }} Qty
-                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="holdCurrentCustomerNote()" title="Save current customer/discount draft" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold transition cursor-pointer">
+                            📌 Hold Note
+                        </button>
+                        <button type="button" id="btn-restore-draft" onclick="restoreHeldCustomerNote()" class="hidden px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 text-[10px] font-extrabold transition cursor-pointer"></button>
+                        <button type="button" id="btn-clear-draft" onclick="clearHeldCustomerNote()" title="Clear held draft" class="hidden px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-[10px] font-black transition cursor-pointer">✕</button>
+                        <span class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-xs font-extrabold tabular-nums">
+                            {{ (cart or [])|length }} Lines • {{ total_qty_ns.val }} Qty
+                        </span>
+                    </div>
                 </div>
 
+                {% if (cart or [])|length > 2 %}
+                <div>
+                    <input type="text"
+                           placeholder="Filter items in current bill..."
+                           oninput="filterActiveBillItems(this.value)"
+                           class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-bold text-slate-800 outline-none focus:border-emerald-500">
+                </div>
+                {% endif %}
+
                 <!-- Cart Line Items -->
-                <div class="overflow-y-auto max-h-[28vh] space-y-2 pr-1">
+                <div class="overflow-y-auto max-h-[26vh] space-y-2 pr-1">
                     {% set paid_idx = namespace(val=0) %}
                     {% for item in cart %}
                     {% set is_free = item.is_free_offer or (item.price|float == 0) %}
-                    <div class="flex justify-between items-center gap-2 {% if is_free %}bg-emerald-50 border-emerald-300{% else %}bg-slate-50 border-slate-200{% endif %} p-2.5 rounded-xl border text-xs">
+                    <div data-item-name="{{ (item.name or '') | e }}" class="pos-bill-item flex justify-between items-center gap-2 {% if is_free %}bg-emerald-50 border-emerald-300{% else %}bg-slate-50 border-slate-200{% endif %} p-2.5 rounded-xl border text-xs">
                         <div class="min-w-0 flex-1">
                             <h4 class="font-extrabold text-slate-900 truncate">{{ item.name }}</h4>
                             <p class="text-[11px] font-mono font-bold text-slate-600 tabular-nums mt-0.5">
@@ -699,8 +855,12 @@
                         <span class="font-sans uppercase tracking-wide">Grand Total:</span>
                         <span id="grand-total-val" data-total="{{ '%.2f'|format((grand_total or 0)|float) }}" class="text-emerald-700">₹{{ "%.2f"|format((grand_total or 0)|float) }}</span>
                     </div>
-                    <div class="flex justify-between text-xs font-black text-indigo-900 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 mt-1">
-                        <span class="font-sans">Net Payable (After Disc.):</span>
+                    <div class="flex justify-between items-center text-[11px] font-extrabold text-amber-800 pt-0.5">
+                        <span class="font-sans">Discount Impact:</span>
+                        <span id="discount-savings-badge">₹0.00</span>
+                    </div>
+                    <div class="flex justify-between text-xs font-black text-indigo-950 bg-indigo-50 px-2.5 py-1.5 rounded-xl border border-indigo-200 mt-1">
+                        <span class="font-sans">Net Payable:</span>
                         <span id="net-payable-display">₹{{ "%.2f"|format((grand_total or 0)|float) }}</span>
                     </div>
                 </div>
@@ -745,7 +905,8 @@
                             <button type="button" onclick="setQuickCash(100, false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono text-[10px] font-extrabold transition cursor-pointer">₹100</button>
                             <button type="button" onclick="setQuickCash(200, false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono text-[10px] font-extrabold transition cursor-pointer">₹200</button>
                             <button type="button" onclick="setQuickCash(500, false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono text-[10px] font-extrabold transition cursor-pointer">₹500</button>
-                            <button type="button" onclick="setQuickCash(2000, false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono text-[10px] font-extrabold transition cursor-pointer">₹2000</button>
+                            <button type="button" onclick="setQuickCash(100, true)" class="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-mono text-[10px] font-extrabold transition cursor-pointer">+₹100</button>
+                            <button type="button" onclick="setQuickCash(500, true)" class="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-mono text-[10px] font-extrabold transition cursor-pointer">+₹500</button>
                         </div>
                         <div class="flex gap-2 items-stretch">
                             <div class="w-1/2">
