@@ -128,10 +128,18 @@
             }
         }
 
-        function getNetPayable() {
+        function roundHalfUpRupee(val) {
+            return Math.floor(Math.max(0, Number(val || 0)) + 0.5000001);
+        }
+
+        function getRawPayable() {
             const grandTotal = parseFloat(document.getElementById('grand-total-val')?.getAttribute('data-total') || '0') || 0;
             const discAmt = parseFloat(document.getElementById('discount_input')?.value || '0') || 0;
-            return Math.max(0, grandTotal - discAmt);
+            return Math.max(0, Number((grandTotal - discAmt).toFixed(2)));
+        }
+
+        function getNetPayable() {
+            return roundHalfUpRupee(getRawPayable());
         }
 
         function updateRupeeDiscount() {
@@ -173,12 +181,26 @@
 
         function updateLiveChange() {
             const discAmt = parseFloat(document.getElementById('discount_input')?.value || '0') || 0;
+            const rawPayable = getRawPayable();
             const payable = getNetPayable();
+            const roundOff = Number((payable - rawPayable).toFixed(2));
 
             const discBadge = document.getElementById('discount-savings-badge');
             if (discBadge) {
                 discBadge.innerText = discAmt > 0 ? ('-₹' + discAmt.toFixed(2) + ' saved') : '₹0.00';
             }
+
+            const roundOffEl = document.getElementById('roundoff-display');
+            if (roundOffEl) {
+                const sign = roundOff > 0 ? '+' : (roundOff < 0 ? '-' : '');
+                roundOffEl.innerText = sign + '₹' + Math.abs(roundOff).toFixed(2);
+            }
+
+            const roundOffInput = document.getElementById('round_off_input');
+            if (roundOffInput) roundOffInput.value = roundOff.toFixed(2);
+
+            const roundedTotalInput = document.getElementById('rounded_total_input');
+            if (roundedTotalInput) roundedTotalInput.value = payable.toFixed(2);
 
             const netPayEl = document.getElementById('net-payable-display');
             if (netPayEl) {
@@ -838,6 +860,9 @@
 
             <!-- Totals & Checkout Form -->
             <div class="border-t border-slate-200 pt-3 space-y-2.5">
+                {% set gt_val = (grand_total or 0)|float %}
+                {% set init_rounded = (rounded_total if rounded_total is defined else (gt_val|round(0, 'common'))) %}
+                {% set init_roundoff = (round_off if round_off is defined else (init_rounded - gt_val)) %}
                 <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1 text-xs font-mono tabular-nums">
                     <div class="flex justify-between text-slate-700 font-bold">
                         <span class="font-sans">Subtotal:</span>
@@ -853,19 +878,26 @@
                     </div>
                     <div class="flex justify-between text-sm font-black text-slate-950 border-t border-slate-200 pt-1.5">
                         <span class="font-sans uppercase tracking-wide">Grand Total:</span>
-                        <span id="grand-total-val" data-total="{{ '%.2f'|format((grand_total or 0)|float) }}" class="text-emerald-700">₹{{ "%.2f"|format((grand_total or 0)|float) }}</span>
+                        <span id="grand-total-val" data-total="{{ '%.2f'|format(gt_val) }}" class="text-emerald-700">₹{{ "%.2f"|format(gt_val) }}</span>
                     </div>
                     <div class="flex justify-between items-center text-[11px] font-extrabold text-amber-800 pt-0.5">
                         <span class="font-sans">Discount Impact:</span>
                         <span id="discount-savings-badge">₹0.00</span>
                     </div>
+                    <div class="flex justify-between items-center text-[11px] font-bold text-slate-600">
+                        <span class="font-sans">Round-Off:</span>
+                        <span id="roundoff-display">{{ '+' if init_roundoff > 0 else '' }}₹{{ "%.2f"|format(init_roundoff) }}</span>
+                    </div>
                     <div class="flex justify-between text-xs font-black text-indigo-950 bg-indigo-50 px-2.5 py-1.5 rounded-xl border border-indigo-200 mt-1">
-                        <span class="font-sans">Net Payable:</span>
-                        <span id="net-payable-display">₹{{ "%.2f"|format((grand_total or 0)|float) }}</span>
+                        <span class="font-sans">Net Payable (Rounded):</span>
+                        <span id="net-payable-display">₹{{ "%.2f"|format(init_rounded) }}</span>
                     </div>
                 </div>
 
                 <form id="pos-checkout-form" action="/checkout" method="POST" class="space-y-2">
+                    <input type="hidden" id="round_off_input" name="round_off" value="{{ '%.2f'|format(init_roundoff) }}">
+                    <input type="hidden" id="rounded_total_input" name="rounded_total" value="{{ '%.2f'|format(init_rounded) }}">
+
                     <div class="grid grid-cols-2 gap-2">
                         <div>
                             <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-0.5">Customer Name:</label>
