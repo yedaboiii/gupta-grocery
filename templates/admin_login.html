@@ -5,35 +5,721 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login - Swaraj Grocery</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --emerald-glow: rgba(16, 185, 129, 0.36);
+            --teal-glow: rgba(20, 184, 166, 0.30);
+            --amber-glow: rgba(245, 158, 11, 0.28);
+            --slate-deep: #020617;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--slate-deep);
+            background-image:
+                radial-gradient(circle at 14% 18%, rgba(16, 185, 129, 0.18), transparent 38%),
+                radial-gradient(circle at 86% 82%, rgba(245, 158, 11, 0.16), transparent 40%),
+                radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.94), #020617 100%);
+            overflow-x: hidden;
+        }
+
+        .cyber-grid {
+            background-size: 36px 36px;
+            background-image:
+                linear-gradient(to right, rgba(148, 163, 184, 0.065) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.065) 1px, transparent 1px);
+            mask-image: radial-gradient(ellipse at center, black 46%, transparent 90%);
+            -webkit-mask-image: radial-gradient(ellipse at center, black 46%, transparent 90%);
+        }
+
+        @keyframes orbFloatA {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            33% { transform: translate3d(42px, -30px, 0) scale(1.09); }
+            66% { transform: translate3d(-28px, 26px, 0) scale(0.95); }
+        }
+
+        @keyframes orbFloatB {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            33% { transform: translate3d(-38px, 30px, 0) scale(1.07); }
+            66% { transform: translate3d(32px, -24px, 0) scale(0.94); }
+        }
+
+        @keyframes spinClockwise {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes spinCounterClockwise {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        @keyframes pulseHalo {
+            0% { transform: scale(0.86); opacity: 0.85; }
+            75% { transform: scale(1.42); opacity: 0; }
+            100% { transform: scale(1.42); opacity: 0; }
+        }
+
+        @keyframes levitateEmblem {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-7px) rotate(2.5deg); }
+        }
+
+        @keyframes borderBeam {
+            0%, 100% {
+                box-shadow:
+                    0 28px 65px -16px rgba(0, 0, 0, 0.82),
+                    0 0 0 1px rgba(16, 185, 129, 0.32),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+            }
+            50% {
+                box-shadow:
+                    0 34px 80px -16px rgba(16, 185, 129, 0.28),
+                    0 0 0 1px rgba(245, 158, 11, 0.42),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            }
+        }
+
+        @keyframes cardShake {
+            0%, 100% { transform: translateX(0); }
+            16% { transform: translateX(-9px); }
+            32% { transform: translateX(9px); }
+            48% { transform: translateX(-7px); }
+            64% { transform: translateX(7px); }
+            80% { transform: translateX(-4px); }
+        }
+
+        @keyframes buttonSheen {
+            0% { transform: translateX(-140%) skewX(-20deg); }
+            100% { transform: translateX(280%) skewX(-20deg); }
+        }
+
+        @keyframes scanLine {
+            0% { top: 0%; opacity: 0; }
+            15% { opacity: 0.72; }
+            85% { opacity: 0.72; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        @keyframes rippleWave {
+            0% { transform: scale(0.2); opacity: 0.6; }
+            100% { transform: scale(2.9); opacity: 0; }
+        }
+
+        .ambient-orb-a { animation: orbFloatA 16s ease-in-out infinite; }
+        .ambient-orb-b { animation: orbFloatB 19s ease-in-out infinite; }
+        .orbit-ring-1 { animation: spinClockwise 14s linear infinite; }
+        .orbit-ring-2 { animation: spinCounterClockwise 21s linear infinite; }
+        .halo-ring { animation: pulseHalo 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+        .emblem-levitate { animation: levitateEmblem 3.6s ease-in-out infinite; }
+
+        .login-glass-card {
+            animation: borderBeam 5.2s ease-in-out infinite;
+            transform-style: preserve-3d;
+            transition: transform 0.15s ease-out, box-shadow 0.25s ease;
+        }
+
+        .login-card-shake {
+            animation: cardShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+        }
+
+        .sheen-cta {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sheen-cta::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 44%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+            animation: buttonSheen 2.9s infinite;
+        }
+
+        .scanner-beam {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #34d399, #fbbf24, transparent);
+            box-shadow: 0 0 14px rgba(52, 211, 153, 0.85);
+            animation: scanLine 2.2s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .tap-ripple {
+            position: absolute;
+            border-radius: 9999px;
+            background: rgba(52, 211, 153, 0.38);
+            pointer-events: none;
+            animation: rippleWave 0.55s ease-out forwards;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #10b981; }
+    </style>
 </head>
-<body class="bg-slate-900 flex items-center justify-center min-h-screen font-sans">
-    <div class="bg-slate-800 p-8 rounded-2xl shadow-2xl w-full max-w-md border border-slate-700">
-        <div class="text-center mb-6">
-            <span class="text-4xl">🔐</span>
-            <h1 class="text-xl font-black text-white mt-2">Swaraj Grocery Admin</h1>
-            <p class="text-xs text-slate-400 mt-1">Enter your secure administrator password</p>
+<body class="min-h-screen font-sans text-slate-100 flex items-center justify-center p-4 sm:p-6 relative select-none">
+
+    <canvas id="admin-particle-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+    <div class="fixed inset-0 cyber-grid pointer-events-none z-0"></div>
+    <div class="ambient-orb-a fixed -top-24 -left-20 w-96 h-96 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none z-0"></div>
+    <div class="ambient-orb-b fixed -bottom-24 -right-20 w-96 h-96 rounded-full bg-amber-500/15 blur-3xl pointer-events-none z-0"></div>
+
+    <div id="cursor-aura"
+         class="fixed w-[440px] h-[440px] rounded-full pointer-events-none z-0 opacity-75 blur-3xl transition-transform duration-150"
+         style="background: radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(20,184,166,0.09) 45%, transparent 72%); transform: translate(-999px, -999px);">
+    </div>
+
+    <div class="relative z-10 w-full max-w-md space-y-4">
+
+        <div class="flex items-center justify-between gap-2 px-4 py-2 rounded-2xl bg-slate-900/85 backdrop-blur-md border border-slate-800/90 text-[11px] font-mono shadow-lg">
+            <div class="flex items-center gap-2">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span class="font-extrabold text-emerald-400 tracking-wide">KATOL STORE ERP</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+                <span id="live-ist-clock" class="text-amber-300 font-bold tabular-nums">--:--:--</span>
+                <button type="button"
+                        id="sound-toggle-btn"
+                        onclick="toggleLoginAudio()"
+                        title="Toggle UI Chimes (Alt+S)"
+                        class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 font-bold transition cursor-pointer">
+                    🔊
+                </button>
+            </div>
         </div>
 
         {% with messages = get_flashed_messages() %}
           {% if messages %}
-            <div class="mb-4 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs p-3 rounded-xl font-bold text-center">
-              {{ messages[0] }}
+            <div id="flash-error-box" class="bg-gradient-to-r from-rose-950/95 to-red-950/95 backdrop-blur-md border border-rose-500/50 text-rose-200 text-xs p-3.5 rounded-2xl font-bold shadow-xl flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center text-sm shrink-0">⚠️</span>
+                <span>{{ messages[0] }}</span>
+              </div>
+              <button type="button" onclick="this.parentElement.remove()" class="text-rose-300 hover:text-white font-black px-1.5 py-0.5 rounded-lg hover:bg-rose-500/20 transition cursor-pointer">✕</button>
             </div>
           {% endif %}
         {% endwith %}
 
-        <form action="/admin_login" method="POST" class="space-y-4">
-            <div>
-                <label class="block text-xs font-bold text-slate-300 mb-1">Password:</label>
-                <input type="password" name="passcode" placeholder="Enter admin password" required autofocus class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-emerald-500">
+        <div id="admin-login-card"
+             class="login-glass-card bg-slate-900/85 backdrop-blur-xl p-7 sm:p-8 rounded-3xl border border-slate-700/80 relative overflow-hidden">
+
+            <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400"></div>
+            <div id="vault-scanner-line" class="scanner-beam hidden"></div>
+
+            <div class="text-center mb-6">
+                <div class="relative w-24 h-24 mx-auto mb-3 flex items-center justify-center">
+                    <span class="halo-ring absolute inset-1 rounded-full border-2 border-emerald-400/55"></span>
+                    <span class="orbit-ring-1 absolute inset-0 rounded-full border border-dashed border-emerald-400/65"></span>
+                    <span class="orbit-ring-2 absolute inset-2.5 rounded-full border border-dotted border-amber-400/65"></span>
+                    <div id="emblem-core"
+                         class="emblem-levitate relative w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-800 via-slate-900 to-emerald-950 border border-emerald-500/40 shadow-xl flex items-center justify-center text-3xl transition-all duration-300">
+                        <span id="emblem-icon">🔐</span>
+                    </div>
+                </div>
+
+                <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                    <span>🛡️ Secure POS &amp; ERP Access</span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">Swaraj Grocery Admin</h1>
+                <p class="text-xs text-slate-400 mt-1">Enter your administrator passcode to unlock billing &amp; inventory</p>
             </div>
-            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-black text-xs transition shadow-lg">
-                Login to POS & Dashboard
-            </button>
-        </form>
-        <div class="mt-6 text-center">
-            <a href="/" class="text-xs text-emerald-400 hover:underline">← Return to Online Store</a>
+
+            <div id="caps-lock-alert" class="hidden mb-4 px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-extrabold flex items-center justify-between">
+                <span class="flex items-center gap-1.5">
+                    <span>⚠️</span>
+                    <span>Caps Lock is ON</span>
+                </span>
+                <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200">CAPS</span>
+            </div>
+
+            <form id="admin-login-form" action="/admin_login" method="POST" class="space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="admin-passcode-input" class="block text-xs font-extrabold text-slate-300">Password:</label>
+                        <span id="passcode-char-pill" class="font-mono text-[11px] font-bold text-slate-500 tabular-nums">0 chars</span>
+                    </div>
+
+                    <div class="relative group">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 group-focus-within:text-emerald-400 transition pointer-events-none text-sm">
+                            🔑
+                        </span>
+                        <input type="password"
+                               id="admin-passcode-input"
+                               name="passcode"
+                               placeholder="Enter admin password"
+                               required
+                               autofocus
+                               autocomplete="current-password"
+                               class="w-full pl-10 pr-20 py-3 bg-slate-950/90 border-2 border-slate-700/90 rounded-2xl text-sm text-white font-mono font-bold tracking-wider outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition">
+
+                        <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
+                            <button type="button"
+                                    id="btn-clear-passcode"
+                                    onclick="clearPasscodeInput()"
+                                    title="Clear (Esc)"
+                                    class="hidden px-2 py-1 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 font-black text-xs transition cursor-pointer">
+                                ✕
+                            </button>
+                            <button type="button"
+                                    id="btn-toggle-passcode"
+                                    onclick="togglePasscodeMask()"
+                                    title="Show / Hide (Alt+V)"
+                                    class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold border border-slate-700 transition cursor-pointer">
+                                👁️
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-2 flex items-center gap-2">
+                        <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                            <div id="passcode-energy-bar" class="h-full w-0 bg-gradient-to-r from-amber-400 via-emerald-400 to-teal-400 rounded-full transition-all duration-200"></div>
+                        </div>
+                        <span id="passcode-status-text" class="text-[10px] font-bold text-slate-500">Awaiting key</span>
+                    </div>
+                </div>
+
+                <div class="pt-0.5">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <button type="button"
+                                id="btn-toggle-pinpad"
+                                onclick="togglePinKeypad()"
+                                class="inline-flex items-center gap-1.5 font-extrabold text-slate-400 hover:text-emerald-400 transition cursor-pointer">
+                            <span>🔢</span>
+                            <span id="pinpad-toggle-label">Touch Keypad</span>
+                        </button>
+                        <span class="text-[10px] text-slate-500 font-mono">
+                            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">Enter</kbd> to Login
+                        </span>
+                    </div>
+
+                    <div id="pin-keypad-grid" class="hidden mt-3 p-3 rounded-2xl bg-slate-950/85 border border-slate-800 grid grid-cols-3 gap-2">
+                        <button type="button" onclick="pushPinDigit('1')" class="py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 active:scale-95 border border-slate-800 hover:border-emerald-500/40 font-mono font-black text-sm text-white transition cursor-pointer">1</button>
+                        <button type="button" onclick="pushPinDigit('2')" class="py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 active:scale-95 border border-slate-800 hover:border-emerald-500/40 font-mono font-black text-sm text-white transition cursor-pointer">2</button>
+                        <button type="button" onclick="pushPinDigit('3')" class="py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 active:scale-95 border border-slate-800 hover:border-emerald-500/40 font-mono font-black text-sm text-white transition cursor-pointer">3</button>
+                        <button type="button" onclick="pushPinDigit('4')" class="py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 active:scale-95 border border-slate-800 hover:border-emerald-500/40 font-mono font-black text-sm text-white transition cursor-pointer">4</button>
+                        <button type="button" onclick="pushPinDigit('5')" class="py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 active:scale-95 border border-slate-800 hover:border-emerald-500/40 font-mono font-black text-sm text-white transition cursor-pointer">5</button>
+                        <button type="button" onclick="pushPinDigit('6')" class="py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 active:scale-95 border border-slate-800 hover:border-emerald-500/40 font-mono font-black text-sm text-white transition cursor-pointer">6</button>
+                        <button type="button" onclick="pushPinDigit('7')" class="py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 active:scale-95 border border-slate-800 hover:border-emerald-500/40 font-mono font-black text-sm text-white transition cursor-pointer">7</button>
+                        <button type="button" onclick="pushPinDigit('8')" class="py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 active:scale-95 border border-slate-800 hover:border-emerald-500/40 font-mono font-black text-sm text-white transition cursor-pointer">8</button>
+                        <button type="button" onclick="pushPinDigit('9')" class="py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 active:scale-95 border border-slate-800 hover:border-emerald-500/40 font-mono font-black text-sm text-white transition cursor-pointer">9</button>
+                        <button type="button" onclick="clearPasscodeInput()" class="py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 active:scale-95 border border-rose-500/30 font-extrabold text-xs text-rose-300 transition cursor-pointer">Clear</button>
+                        <button type="button" onclick="pushPinDigit('0')" class="py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 active:scale-95 border border-slate-800 hover:border-emerald-500/40 font-mono font-black text-sm text-white transition cursor-pointer">0</button>
+                        <button type="button" onclick="popPinDigit()" class="py-2.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/70 active:scale-95 border border-amber-500/30 font-extrabold text-xs text-amber-300 transition cursor-pointer">⌫</button>
+                    </div>
+                </div>
+
+                <button type="submit"
+                        id="admin-submit-btn"
+                        class="sheen-cta w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99] text-white py-3.5 rounded-2xl font-black text-xs sm:text-sm tracking-wide transition shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 cursor-pointer">
+                    <span id="submit-btn-icon">🚀</span>
+                    <span id="submit-btn-label">Login to POS &amp; Dashboard</span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-slate-800/90 flex items-center justify-between text-xs">
+                <a href="/" class="text-emerald-400 hover:text-emerald-300 font-bold hover:underline inline-flex items-center gap-1 transition">
+                    <span>← Return to Online Store</span>
+                </a>
+                <span class="text-[10px] font-mono text-slate-500">v2026.12</span>
+            </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            const SOUND_KEY = 'swaraj_admin_login_audio';
+            const cardEl = document.getElementById('admin-login-card');
+            const inputEl = document.getElementById('admin-passcode-input');
+            const formEl = document.getElementById('admin-login-form');
+            const charPill = document.getElementById('passcode-char-pill');
+            const energyBar = document.getElementById('passcode-energy-bar');
+            const statusText = document.getElementById('passcode-status-text');
+            const clearBtn = document.getElementById('btn-clear-passcode');
+            const toggleBtn = document.getElementById('btn-toggle-passcode');
+            const capsAlert = document.getElementById('caps-lock-alert');
+            const emblemIcon = document.getElementById('emblem-icon');
+            const emblemCore = document.getElementById('emblem-core');
+            const scannerLine = document.getElementById('vault-scanner-line');
+            const submitBtn = document.getElementById('admin-submit-btn');
+            const submitIcon = document.getElementById('submit-btn-icon');
+            const submitLabel = document.getElementById('submit-btn-label');
+
+            const VAULT_CONFIG = Object.freeze({
+                storeName: 'Swaraj Grocery',
+                branchCode: 'KATOL-01',
+                maxBarChars: 8,
+                tiltSensitivity: 3.2,
+                particleMaxCount: 72,
+                particleConnectDistance: 155,
+                pointerPullRadius: 200,
+                pointerPullForce: 0.48
+            });
+
+            function isAudioOn() {
+                try {
+                    return localStorage.getItem(SOUND_KEY) !== '0';
+                } catch (e) {
+                    return true;
+                }
+            }
+
+            function renderSoundButton() {
+                const btn = document.getElementById('sound-toggle-btn');
+                if (!btn) return;
+                const on = isAudioOn();
+                btn.innerText = on ? '🔊' : '🔇';
+                btn.className = on
+                    ? 'px-2 py-0.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold transition cursor-pointer'
+                    : 'px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 font-bold transition cursor-pointer';
+            }
+
+            window.toggleLoginAudio = function () {
+                try {
+                    const next = !isAudioOn();
+                    localStorage.setItem(SOUND_KEY, next ? '1' : '0');
+                    renderSoundButton();
+                    if (next) playTone(920, 0.05, 'sine', 0.1);
+                } catch (e) {}
+            };
+
+            function playTone(freq, dur, wave, vol) {
+                if (!isAudioOn()) return;
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    const ctx = new AudioCtx();
+                    if (ctx.state === 'suspended') ctx.resume();
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = wave || 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(vol || 0.1, now + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + dur + 0.015);
+                } catch (e) {}
+            }
+
+            function playKeyPulse() {
+                const len = (inputEl && inputEl.value) ? inputEl.value.length : 1;
+                const slot = ((len - 1) % 35) + 1;
+                playTone(740 + slot * 8.5, 0.032, 'sine', 0.055);
+            }
+
+            function playLaunchArpeggio() {
+                playTone(587.33, 0.10, 'triangle', 0.14);
+                setTimeout(function () { playTone(880.00, 0.12, 'triangle', 0.16); }, 65);
+                setTimeout(function () { playTone(1174.66, 0.16, 'triangle', 0.16); }, 130);
+            }
+
+            function playAlertTone() {
+                playTone(215, 0.22, 'sawtooth', 0.14);
+            }
+
+            function startIstClock() {
+                const el = document.getElementById('live-ist-clock');
+                if (!el) return;
+                function tick() {
+                    const now = new Date();
+                    el.innerText = now.toLocaleTimeString('en-IN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: true
+                    });
+                }
+                tick();
+                setInterval(tick, 1000);
+            }
+
+            function computeChargeWidth(length) {
+                const clamped = Math.max(0, Math.min(VAULT_CONFIG.maxBarChars, length));
+                return Math.round((clamped / VAULT_CONFIG.maxBarChars) * 100);
+            }
+
+            function syncPasscodeState(withSound) {
+                if (!inputEl) return;
+                const val = inputEl.value || '';
+                const len = val.length;
+
+                if (charPill) {
+                    charPill.innerText = len + (len === 1 ? ' char' : ' chars');
+                }
+                if (clearBtn) {
+                    clearBtn.classList.toggle('hidden', len === 0);
+                }
+                if (energyBar) {
+                    energyBar.style.width = computeChargeWidth(len) + '%';
+                }
+                if (statusText) {
+                    if (len === 0) {
+                        statusText.innerText = 'Awaiting key';
+                        statusText.className = 'text-[10px] font-bold text-slate-500';
+                    } else if (len < 4) {
+                        statusText.innerText = 'Typing...';
+                        statusText.className = 'text-[10px] font-extrabold text-amber-400';
+                    } else {
+                        statusText.innerText = 'Ready • Press Enter';
+                        statusText.className = 'text-[10px] font-extrabold text-emerald-400';
+                    }
+                }
+                if (emblemIcon && emblemCore) {
+                    if (len > 0) {
+                        emblemIcon.innerText = '🗝️';
+                        emblemCore.classList.add('ring-4', 'ring-emerald-400/25');
+                    } else {
+                        emblemIcon.innerText = '🔐';
+                        emblemCore.classList.remove('ring-4', 'ring-emerald-400/25');
+                    }
+                }
+                if (withSound && len > 0) {
+                    playKeyPulse();
+                }
+            }
+
+            function spawnButtonRipple(btn, clientX, clientY) {
+                if (!btn) return;
+                const rect = btn.getBoundingClientRect();
+                const ripple = document.createElement('span');
+                const size = Math.max(rect.width, rect.height) * 0.45;
+                ripple.className = 'tap-ripple';
+                ripple.style.width = size + 'px';
+                ripple.style.height = size + 'px';
+                const x = (clientX ? clientX - rect.left : rect.width / 2) - size / 2;
+                const y = (clientY ? clientY - rect.top : rect.height / 2) - size / 2;
+                ripple.style.left = x + 'px';
+                ripple.style.top = y + 'px';
+                btn.appendChild(ripple);
+                setTimeout(function () {
+                    ripple.remove();
+                }, 580);
+            }
+
+            window.togglePasscodeMask = function () {
+                if (!inputEl) return;
+                const isPwd = inputEl.type === 'password';
+                inputEl.type = isPwd ? 'text' : 'password';
+                if (toggleBtn) toggleBtn.innerText = isPwd ? '🙈' : '👁️';
+                inputEl.focus();
+                playTone(640, 0.04, 'sine', 0.07);
+            };
+
+            window.clearPasscodeInput = function () {
+                if (!inputEl) return;
+                inputEl.value = '';
+                syncPasscodeState(false);
+                inputEl.focus();
+                playTone(430, 0.05, 'sine', 0.07);
+            };
+
+            window.togglePinKeypad = function () {
+                const grid = document.getElementById('pin-keypad-grid');
+                const lbl = document.getElementById('pinpad-toggle-label');
+                if (!grid) return;
+                const hidden = grid.classList.toggle('hidden');
+                if (lbl) lbl.innerText = hidden ? 'Touch Keypad' : 'Hide Keypad';
+                if (inputEl) inputEl.focus();
+                playTone(680, 0.04, 'sine', 0.06);
+            };
+
+            window.pushPinDigit = function (digit) {
+                if (!inputEl) return;
+                inputEl.value = (inputEl.value || '') + String(digit);
+                syncPasscodeState(true);
+                inputEl.focus();
+            };
+
+            window.popPinDigit = function () {
+                if (!inputEl) return;
+                inputEl.value = (inputEl.value || '').slice(0, -1);
+                syncPasscodeState(false);
+                inputEl.focus();
+                playTone(470, 0.04, 'sine', 0.07);
+            };
+
+            function updateCapsWarning(e) {
+                if (!capsAlert || !e || typeof e.getModifierState !== 'function') return;
+                capsAlert.classList.toggle('hidden', !e.getModifierState('CapsLock'));
+            }
+
+            if (inputEl) {
+                inputEl.addEventListener('input', function () {
+                    syncPasscodeState(true);
+                });
+                inputEl.addEventListener('keydown', function (e) {
+                    updateCapsWarning(e);
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        window.clearPasscodeInput();
+                    }
+                });
+                inputEl.addEventListener('keyup', updateCapsWarning);
+            }
+
+            document.addEventListener('keydown', function (e) {
+                updateCapsWarning(e);
+                if (e.altKey && (e.key === 'v' || e.key === 'V')) {
+                    e.preventDefault();
+                    window.togglePasscodeMask();
+                } else if (e.altKey && (e.key === 's' || e.key === 'S')) {
+                    e.preventDefault();
+                    window.toggleLoginAudio();
+                }
+            });
+
+            if (formEl) {
+                formEl.addEventListener('submit', function (e) {
+                    spawnButtonRipple(submitBtn, e.clientX, e.clientY);
+                    playLaunchArpeggio();
+                    if (emblemIcon) emblemIcon.innerText = '🔓';
+                    if (scannerLine) scannerLine.classList.remove('hidden');
+                    if (submitBtn && submitIcon && submitLabel) {
+                        submitIcon.innerText = '⏳';
+                        submitLabel.innerText = 'Authenticating Admin...';
+                        submitBtn.classList.add('opacity-90');
+                    }
+                });
+            }
+
+            const auraEl = document.getElementById('cursor-aura');
+            document.addEventListener('mousemove', function (e) {
+                if (auraEl) {
+                    auraEl.style.transform = 'translate(' + (e.clientX - 220) + 'px, ' + (e.clientY - 220) + 'px)';
+                }
+                if (cardEl && window.innerWidth >= 768) {
+                    const rect = cardEl.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const nx = Math.max(-1, Math.min(1, (e.clientX - cx) / (rect.width / 2)));
+                    const ny = Math.max(-1, Math.min(1, (e.clientY - cy) / (rect.height / 2)));
+                    const rx = (nx * VAULT_CONFIG.tiltSensitivity).toFixed(2);
+                    const ry = (-ny * VAULT_CONFIG.tiltSensitivity).toFixed(2);
+                    cardEl.style.transform = 'perspective(1000px) rotateY(' + rx + 'deg) rotateX(' + ry + 'deg)';
+                }
+            });
+
+            document.addEventListener('mouseleave', function () {
+                if (cardEl) {
+                    cardEl.style.transform = 'perspective(1000px) rotateY(0deg) rotateX(0deg)';
+                }
+            });
+
+            function startParticleField() {
+                const canvas = document.getElementById('admin-particle-canvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+
+                let w = canvas.width = window.innerWidth;
+                let h = canvas.height = window.innerHeight;
+                const pointer = { x: -9999, y: -9999 };
+                const count = Math.min(VAULT_CONFIG.particleMaxCount, Math.max(32, Math.floor(w / 24)));
+                const palette = [
+                    'rgba(52, 211, 153, 0.65)',
+                    'rgba(45, 212, 191, 0.55)',
+                    'rgba(251, 191, 36, 0.50)'
+                ];
+
+                const particles = Array.from({ length: count }, function (_, i) {
+                    return {
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        vx: (Math.random() - 0.5) * 0.72,
+                        vy: (Math.random() - 0.5) * 0.72,
+                        r: 1.8 + Math.random() * 2.3,
+                        color: palette[i % palette.length]
+                    };
+                });
+
+                window.addEventListener('resize', function () {
+                    w = canvas.width = window.innerWidth;
+                    h = canvas.height = window.innerHeight;
+                });
+
+                document.addEventListener('mousemove', function (e) {
+                    pointer.x = e.clientX;
+                    pointer.y = e.clientY;
+                });
+
+                function frame() {
+                    ctx.clearRect(0, 0, w, h);
+
+                    for (let i = 0; i < particles.length; i++) {
+                        const p = particles[i];
+                        p.x += p.vx;
+                        p.y += p.vy;
+
+                        if (p.x < 0 || p.x > w) p.vx *= -1;
+                        if (p.y < 0 || p.y > h) p.vy *= -1;
+
+                        const mdx = pointer.x - p.x;
+                        const mdy = pointer.y - p.y;
+                        const mDist = Math.hypot(mdx, mdy);
+                        if (mDist < VAULT_CONFIG.pointerPullRadius && mDist > 1) {
+                            p.x += (mdx / mDist) * VAULT_CONFIG.pointerPullForce;
+                            p.y += (mdy / mDist) * VAULT_CONFIG.pointerPullForce;
+                        }
+
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fillStyle = p.color;
+                        ctx.fill();
+
+                        for (let j = i + 1; j < particles.length; j++) {
+                            const q = particles[j];
+                            const dx = p.x - q.x;
+                            const dy = p.y - q.y;
+                            const d = Math.hypot(dx, dy);
+                            if (d < VAULT_CONFIG.particleConnectDistance) {
+                                const lineAlpha = ((1 - d / VAULT_CONFIG.particleConnectDistance) * 0.22).toFixed(3);
+                                ctx.beginPath();
+                                ctx.moveTo(p.x, p.y);
+                                ctx.lineTo(q.x, q.y);
+                                ctx.strokeStyle = 'rgba(16, 185, 129, ' + lineAlpha + ')';
+                                ctx.lineWidth = 1;
+                                ctx.stroke();
+                            }
+                        }
+                    }
+
+                    requestAnimationFrame(frame);
+                }
+
+                frame();
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                renderSoundButton();
+                startIstClock();
+                syncPasscodeState(false);
+                startParticleField();
+
+                if (document.getElementById('flash-error-box') && cardEl) {
+                    cardEl.classList.add('login-card-shake');
+                    playAlertTone();
+                    setTimeout(function () {
+                        cardEl.classList.remove('login-card-shake');
+                    }, 520);
+                }
+            });
+        })();
+    </script>
 </body>
 </html>
