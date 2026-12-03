@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0F766E">
+    <title>Login or Signup - Swaraj Grocery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #F7F5EE;
+            background-image:
+                radial-gradient(circle at 85% 10%, rgba(15, 118, 110, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 15% 88%, rgba(217, 119, 6, 0.12) 0%, transparent 42%),
+                linear-gradient(180deg, #F8F6F0 0%, #EFECE2 100%);
+            min-height: 100vh;
+            color: #0F172A;
+        }
+    </style>
+</head>
+<body class="font-sans flex flex-col justify-between min-h-screen p-4">
+    <header class="w-full max-w-md mx-auto pt-2 flex items-center justify-between">
+        <a href="/" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-teal-900 bg-[#FFFDF9] border border-stone-200 px-3.5 py-2 rounded-2xl shadow-2xs hover:bg-teal-50 transition">
+            <span>←</span>
+            <span>Back to Store</span>
+        </a>
+        <span class="text-[11px] font-black uppercase tracking-wider text-teal-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+            Katol Express
+        </span>
+    </header>
+
+    <main class="w-full max-w-md mx-auto my-auto py-6">
+        <div class="bg-[#FFFDF9] rounded-3xl border border-stone-200/90 shadow-xl overflow-hidden">
+            <div style="background: linear-gradient(135deg, #0F172A 0%, #115E59 65%, #0F766E 100%);" class="px-6 py-5 text-white">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Swaraj Grocery</p>
+                        <h1 id="auth-card-title" class="text-xl font-black tracking-tight mt-0.5">Login or Signup</h1>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-xl">🛒</div>
+                </div>
+                <p id="auth-card-subtitle" class="text-xs text-teal-100/90 mt-1.5">
+                    Enter your mobile number to get started
+                </p>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div id="auth-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2.5 rounded-2xl"></div>
+                <div id="auth-info-box" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold px-3.5 py-2.5 rounded-2xl"></div>
+
+                <!-- Step 1: Mobile Number -->
+                <div id="step-mobile" class="space-y-4">
+                    <div>
+                        <label for="mobile-input" class="block text-xs font-extrabold text-slate-800 mb-1.5">
+                            Mobile Number
+                        </label>
+                        <div class="flex items-center rounded-2xl border border-stone-300 bg-[#F7F5EE] focus-within:bg-white focus-within:border-teal-600 overflow-hidden transition">
+                            <span class="px-3.5 py-3 text-sm font-black text-teal-900 bg-stone-100/80 border-r border-stone-200 select-none">
+                                +91
+                            </span>
+                            <input type="tel"
+                                   id="mobile-input"
+                                   maxlength="10"
+                                   inputmode="numeric"
+                                   placeholder="Enter 10-digit mobile number"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault();requestOtp();}"
+                                   class="w-full px-3.5 py-3 bg-transparent text-sm font-mono font-extrabold text-slate-900 outline-none">
+                        </div>
+                    </div>
+
+                    <button type="button"
+                            onclick="requestOtp()"
+                            class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
+                        Continue with OTP →
+                    </button>
+
+                    <p class="text-[11px] text-slate-500 text-center leading-relaxed">
+                        By continuing, you agree to Swaraj Grocery store terms &amp;
+                        <a href="/privacy" class="font-bold text-teal-800 underline">Privacy Policy</a>.
+                    </p>
+                </div>
+
+                <!-- Step 2: OTP Verification -->
+                <div id="step-otp" class="hidden space-y-4">
+                    <div class="flex items-center justify-between bg-[#F7F5EE] border border-stone-200/80 px-3.5 py-2.5 rounded-2xl text-xs">
+                        <div>
+                            <span class="text-slate-500">OTP sent to</span>
+                            <strong id="otp-phone-display" class="font-mono font-black text-slate-900 ml-1"></strong>
+                        </div>
+                        <button type="button" onclick="editMobileNumber()" class="text-teal-800 font-extrabold hover:underline cursor-pointer">
+                            Edit
+                        </button>
+                    </div>
+
+                    <div>
+                        <label for="otp-input" class="block text-xs font-extrabold text-slate-800 mb-1.5">
+                            Enter 6-Digit OTP
+                        </label>
+                        <input type="text"
+                               id="otp-input"
+                               maxlength="6"
+                               inputmode="numeric"
+                               placeholder="• • • • • •"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();verifyOtpCode();}"
+                               class="w-full px-4 py-3 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-center text-lg font-mono font-black tracking-[0.35em] text-slate-900 outline-none">
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs">
+                        <button type="button"
+                                id="resend-otp-btn"
+                                onclick="requestOtp()"
+                                class="font-extrabold text-teal-800 hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer">
+                            Resend OTP
+                        </button>
+                        <span class="text-[11px] text-slate-400">6-digit code</span>
+                    </div>
+
+                    <button type="button"
+                            onclick="verifyOtpCode()"
+                            class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
+                        Verify &amp; Continue
+                    </button>
+                </div>
+
+                <!-- Step 3: First-Time Customer Signup -->
+                <div id="step-signup" class="hidden space-y-3.5">
+                    <div class="bg-amber-50 border border-amber-200/90 text-amber-950 px-3.5 py-2.5 rounded-2xl text-xs font-bold">
+                        New to Swaraj Grocery? Complete your quick profile to finish signup.
+                    </div>
+
+                    <div>
+                        <label for="signup-name" class="block text-[11px] font-extrabold text-slate-700 mb-1">Full Name *</label>
+                        <input type="text"
+                               id="signup-name"
+                               placeholder="e.g., Rohan Deshmukh"
+                               class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="signup-area" class="block text-[11px] font-extrabold text-slate-700 mb-1">Area / Chowk *</label>
+                            <input type="text"
+                                   id="signup-area"
+                                   placeholder="e.g., Ambedkar Chowk"
+                                   class="w-full px-3 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none">
+                        </div>
+                        <div>
+                            <label for="signup-house" class="block text-[11px] font-extrabold text-slate-700 mb-1">House No / Landmark *</label>
+                            <input type="text"
+                                   id="signup-house"
+                                   placeholder="e.g., Plot 12, Near Bus Stand"
+                                   class="w-full px-3 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="signup-city" class="block text-[11px] font-extrabold text-slate-700 mb-1">City / Town</label>
+                        <input type="text"
+                               id="signup-city"
+                               value="Katol"
+                               class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none">
+                    </div>
+
+                    <button type="button"
+                            onclick="completeCustomerSignup()"
+                            class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
+                        Create Account &amp; Start Shopping →
+                    </button>
+                </div>
+
+                <!-- Active Session Footer inside Card -->
+                <div id="existing-session-bar" class="hidden pt-3 border-t border-stone-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-600 font-semibold">
+                        Logged in: <strong id="active-session-phone" class="font-mono text-slate-900"></strong>
+                    </span>
+                    <button type="button" onclick="logoutCustomer()" class="text-rose-600 font-extrabold hover:underline cursor-pointer">
+                        Switch / Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="w-full max-w-md mx-auto pb-2 text-center text-[11px] text-slate-500">
+        Swaraj Grocery • Katol Customer Portal
+    </footer>
+
+    <script>
+        const PROFILE_STORAGE_KEY = 'swaraj_grocery_profile_v1';
+        const CUSTOMERS_DIR_KEY = 'swaraj_grocery_customers_v1';
+        const VERIFIED_PHONE_KEY = 'swaraj_customer_verified_phone_v1';
+
+        let activeMobile = '';
+        let generatedOtp = '';
+        let cooldownTimer = null;
+        let cooldownSec = 0;
+
+        function showError(msg) {
+            const box = document.getElementById('auth-error-box');
+            const info = document.getElementById('auth-info-box');
+            if (info) info.classList.add('hidden');
+            if (!box) return;
+            box.innerText = msg;
+            box.classList.remove('hidden');
+        }
+
+        function showInfo(msg) {
+            const box = document.getElementById('auth-info-box');
+            const err = document.getElementById('auth-error-box');
+            if (err) err.classList.add('hidden');
+            if (!box) return;
+            box.innerText = msg;
+            box.classList.remove('hidden');
+        }
+
+        function clearAlerts() {
+            document.getElementById('auth-error-box')?.classList.add('hidden');
+            document.getElementById('auth-info-box')?.classList.add('hidden');
+        }
+
+        function loadCustomersMap() {
+            try {
+                return JSON.parse(localStorage.getItem(CUSTOMERS_DIR_KEY) || '{}') || {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveCustomersMap(map) {
+            try {
+                localStorage.setItem(CUSTOMERS_DIR_KEY, JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function setStep(stepName) {
+            document.getElementById('step-mobile')?.classList.toggle('hidden', stepName !== 'mobile');
+            document.getElementById('step-otp')?.classList.toggle('hidden', stepName !== 'otp');
+            document.getElementById('step-signup')?.classList.toggle('hidden', stepName !== 'signup');
+
+            const titleEl = document.getElementById('auth-card-title');
+            const subEl = document.getElementById('auth-card-subtitle');
+            if (titleEl && subEl) {
+                if (stepName === 'mobile') {
+                    titleEl.innerText = 'Login or Signup';
+                    subEl.innerText = 'Enter your mobile number to get started';
+                } else if (stepName === 'otp') {
+                    titleEl.innerText = 'Verify OTP';
+                    subEl.innerText = 'Enter the 6-digit one-time password';
+                } else if (stepName === 'signup') {
+                    titleEl.innerText = 'Create Customer Profile';
+                    subEl.innerText = 'First-time mobile number detected — quick signup';
+                }
+            }
+        }
+
+        function startResendCooldown(sec) {
+            if (cooldownTimer) clearInterval(cooldownTimer);
+            cooldownSec = sec || 45;
+            const btn = document.getElementById('resend-otp-btn');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = 'Resend in ' + cooldownSec + 's';
+            }
+            cooldownTimer = setInterval(function () {
+                cooldownSec -= 1;
+                if (cooldownSec <= 0) {
+                    clearInterval(cooldownTimer);
+                    cooldownTimer = null;
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerText = 'Resend OTP';
+                    }
+                } else if (btn) {
+                    btn.innerText = 'Resend in ' + cooldownSec + 's';
+                }
+            }, 1000);
+        }
+
+        function requestOtp() {
+            clearAlerts();
+            const raw = (document.getElementById('mobile-input')?.value || '').replace(/\D+/g, '');
+            if (raw.length !== 10) {
+                showError('Please enter a valid 10-digit mobile number.');
+                return;
+            }
+
+            activeMobile = raw;
+            generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+
+            const phoneDisp = document.getElementById('otp-phone-display');
+            if (phoneDisp) phoneDisp.innerText = '+91 ' + activeMobile;
+
+            setStep('otp');
+            showInfo('OTP sent to +91 ' + activeMobile + ' (Demo OTP: ' + generatedOtp + ')');
+            startResendCooldown(45);
+
+            const otpInp = document.getElementById('otp-input');
+            if (otpInp) {
+                otpInp.value = '';
+                otpInp.focus();
+            }
+        }
+
+        function editMobileNumber() {
+            clearAlerts();
+            setStep('mobile');
+            document.getElementById('mobile-input')?.focus();
+        }
+
+        function finishLoginAndRedirect(customerRecord) {
+            try {
+                localStorage.setItem(VERIFIED_PHONE_KEY, activeMobile);
+                localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
+                    name: customerRecord.name || '',
+                    phone: activeMobile,
+                    area: customerRecord.area || '',
+                    house_no: customerRecord.house_no || '',
+                    locality_town: customerRecord.locality_town || 'Katol'
+                }));
+            } catch (e) {}
+            window.location.href = '/';
+        }
+
+        function verifyOtpCode() {
+            clearAlerts();
+            const entered = (document.getElementById('otp-input')?.value || '').replace(/\D+/g, '');
+            if (!generatedOtp || entered.length !== 6) {
+                showError('Please enter the 6-digit OTP.');
+                return;
+            }
+            if (entered !== generatedOtp) {
+                showError('Incorrect OTP. Please try again.');
+                return;
+            }
+
+            const customers = loadCustomersMap();
+            if (customers[activeMobile]) {
+                finishLoginAndRedirect(customers[activeMobile]);
+            } else {
+                setStep('signup');
+                showInfo('Mobile +91 ' + activeMobile + ' verified! Fill your details to sign up.');
+                document.getElementById('signup-name')?.focus();
+            }
+        }
+
+        function completeCustomerSignup() {
+            clearAlerts();
+            const name = (document.getElementById('signup-name')?.value || '').trim();
+            const area = (document.getElementById('signup-area')?.value || '').trim();
+            const houseNo = (document.getElementById('signup-house')?.value || '').trim();
+            const city = (document.getElementById('signup-city')?.value || 'Katol').trim();
+
+            if (!name || !area || !houseNo) {
+                showError('Please fill your Full Name, Area, and House No / Landmark.');
+                return;
+            }
+
+            const record = {
+                name: name,
+                phone: activeMobile,
+                area: area,
+                house_no: houseNo,
+                locality_town: city || 'Katol'
+            };
+
+            const customers = loadCustomersMap();
+            customers[activeMobile] = record;
+            saveCustomersMap(customers);
+            finishLoginAndRedirect(record);
+        }
+
+        function logoutCustomer() {
+            try {
+                localStorage.removeItem(VERIFIED_PHONE_KEY);
+            } catch (e) {}
+            document.getElementById('existing-session-bar')?.classList.add('hidden');
+            setStep('mobile');
+            showInfo('Logged out. Enter a mobile number to login or sign up.');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            try {
+                const verified = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
+                if (verified) {
+                    const bar = document.getElementById('existing-session-bar');
+                    const lbl = document.getElementById('active-session-phone');
+                    if (lbl) lbl.innerText = '+91 ' + verified;
+                    if (bar) bar.classList.remove('hidden');
+                }
+            } catch (e) {}
+        });
+    </script>
+</body>
+</html>

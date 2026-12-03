@@ -2,7 +2,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 import json
 import sqlite3
-from flask import Blueprint, Response, flash, redirect, render_template, request, send_from_directory, url_for
+from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, send_from_directory, url_for
 from offers_engine import (
     apply_stock_and_tracks_for_items,
     calculate_checkout_items_and_totals,
@@ -149,6 +149,31 @@ def _ensure_storefront_columns(cursor, conn):
 
   try:
     cursor.execute(
+        "CREATE TABLE IF NOT EXISTS customers ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " name TEXT DEFAULT '',"
+        " phone TEXT UNIQUE,"
+        " area TEXT DEFAULT '',"
+        " house_no TEXT DEFAULT '',"
+        " locality_town TEXT DEFAULT 'Katol',"
+        " loyalty_points REAL DEFAULT 0.0"
+        ")"
+    )
+    for col_sql in [
+        "ALTER TABLE customers ADD COLUMN area TEXT DEFAULT ''",
+        "ALTER TABLE customers ADD COLUMN house_no TEXT DEFAULT ''",
+        "ALTER TABLE customers ADD COLUMN locality_town TEXT DEFAULT 'Katol'",
+    ]:
+      try:
+        cursor.execute(col_sql)
+      except sqlite3.OperationalError:
+        pass
+    conn.commit()
+  except sqlite3.OperationalError:
+    pass
+
+  try:
+    cursor.execute(
         "UPDATE products SET mrp = price WHERE mrp IS NULL OR mrp <= 0"
     )
     cursor.execute(
@@ -160,6 +185,86 @@ def _ensure_storefront_columns(cursor, conn):
     conn.commit()
   except sqlite3.OperationalError:
     pass
+
+
+@customer_bp.route("/customer_login")
+def customer_login():
+  return render_template("customer_login.html")
+
+
+@customer_bp.route("/api/customer_lookup", methods=["POST"])
+def api_customer_lookup():
+  data = request.get_json(silent=True) or {}
+  phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())
+  if len(phone) != 10:
+    return jsonify({"found": False, "error": "Invalid 10-digit mobile number"}), 400
+
+  conn = sqlite3.connect("store_pos.db")
+  conn.row_factory = sqlite3.Row
+  cursor = conn.cursor()
+  _ensure_storefront_columns(cursor, conn)
+  cursor.execute(
+      "SELECT name, phone, area, house_no, locality_town FROM customers WHERE phone = ?",
+      (phone,),
+  )
+  row = cursor.fetchone()
+  conn.close()
+
+  if not row:
+    return jsonify({"found": False})
+
+  return jsonify({
+      "found": True,
+      "customer": {
+          "name": row["name"] or "",
+          "phone": row["phone"] or phone,
+          "area": row["area"] or "",
+          "house_no": row["house_no"] or "",
+          "locality_town": row["locality_town"] or "Katol",
+      },
+  })
+
+
+@customer_bp.route("/api/customer_signup", methods=["POST"])
+def api_customer_signup():
+  data = request.get_json(silent=True) or {}
+  phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())
+  name = (data.get("name") or "").strip()
+  area = (data.get("area") or "").strip()
+  house_no = (data.get("house_no") or "").strip()
+  locality_town = (data.get("locality_town") or "Katol").strip() or "Katol"
+
+  if len(phone) != 10 or not name:
+    return jsonify({"ok": False, "error": "Mobile number and full name are required"}), 400
+
+  conn = sqlite3.connect("store_pos.db")
+  cursor = conn.cursor()
+  _ensure_storefront_columns(cursor, conn)
+  cursor.execute(
+      """
+      INSERT INTO customers (name, phone, area, house_no, locality_town, loyalty_points)
+      VALUES (?, ?, ?, ?, ?, 0.0)
+      ON CONFLICT(phone) DO UPDATE SET
+          name = excluded.name,
+          area = excluded.area,
+          house_no = excluded.house_no,
+          locality_town = excluded.locality_town
+      """,
+      (name, phone, area, house_no, locality_town),
+  )
+  conn.commit()
+  conn.close()
+
+  return jsonify({
+      "ok": True,
+      "customer": {
+          "name": name,
+          "phone": phone,
+          "area": area,
+          "house_no": house_no,
+          "locality_town": locality_town,
+      },
+  })
 
 
 @customer_bp.route("/.well-known/assetlinks.json")
@@ -335,7 +440,6 @@ def online_checkout():
     _ensure_storefront_columns(cursor, conn)
     ensure_inventory_track_table(cursor, conn)
 
-    # Hydrate paid items with authoritative DB price/name/gst before evaluating offers
     hydrated_cart = {}
     for key, entry in (raw_cart.items() if isinstance(raw_cart, dict) else []):
       if not isinstance(entry, dict) or entry.get("is_free_offer"):
@@ -442,10 +546,16 @@ def online_checkout():
       earned_points = round(grand_total / 100.0, 2)
       cursor.execute(
           """
-            INSERT INTO customers (name, phone, loyalty_points) VALUES (?, ?, ?)
-            ON CONFLICT(phone) DO UPDATE SET loyalty_points = loyalty_points + ?
+            INSERT INTO customers (name, phone, area, house_no, locality_town, loyalty_points)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(phone) DO UPDATE SET
+                name = COALESCE(NULLIF(excluded.name, ''), customers.name),
+                area = COALESCE(NULLIF(excluded.area, ''), customers.area),
+                house_no = COALESCE(NULLIF(excluded.house_no, ''), customers.house_no),
+                locality_town = COALESCE(NULLIF(excluded.locality_town, ''), customers.locality_town),
+                loyalty_points = loyalty_points + ?
         """,
-          (customer_name, customer_phone, earned_points, earned_points),
+          (customer_name, customer_phone, area, house_no, locality_town, earned_points, earned_points),
       )
 
     conn.commit()
