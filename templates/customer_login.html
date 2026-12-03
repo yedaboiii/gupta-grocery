@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0F766E">
-    <title>Login or Signup - Swaraj Grocery</title>
+    <title>Customer Signup &amp; Login - Swaraj Grocery</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
@@ -22,7 +22,7 @@
     <header class="w-full max-w-md mx-auto pt-2 flex items-center justify-between">
         <a href="/" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-teal-900 bg-[#FFFDF9] border border-stone-200 px-3.5 py-2 rounded-2xl shadow-2xs hover:bg-teal-50 transition">
             <span>←</span>
-            <span>Back to Store</span>
+            <span>Browse Store</span>
         </a>
         <span class="text-[11px] font-black uppercase tracking-wider text-teal-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
             Katol Express
@@ -35,12 +35,12 @@
                 <div class="flex items-center justify-between gap-2">
                     <div>
                         <p class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Swaraj Grocery</p>
-                        <h1 id="auth-card-title" class="text-xl font-black tracking-tight mt-0.5">Login or Signup</h1>
+                        <h1 id="auth-card-title" class="text-xl font-black tracking-tight mt-0.5">Customer Signup</h1>
                     </div>
                     <div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-xl">🛒</div>
                 </div>
                 <p id="auth-card-subtitle" class="text-xs text-teal-100/90 mt-1.5">
-                    Enter your mobile number to get started
+                    Sign up with your mobile number &amp; OTP before adding items to cart
                 </p>
             </div>
 
@@ -71,7 +71,7 @@
                     <button type="button"
                             onclick="requestOtp()"
                             class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
-                        Continue with OTP →
+                        Send OTP to Sign Up →
                     </button>
 
                     <p class="text-[11px] text-slate-500 text-center leading-relaxed">
@@ -118,14 +118,14 @@
                     <button type="button"
                             onclick="verifyOtpCode()"
                             class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
-                        Verify &amp; Continue
+                        Verify OTP
                     </button>
                 </div>
 
-                <!-- Step 3: First-Time Customer Signup -->
+                <!-- Step 3: Customer Signup Form -->
                 <div id="step-signup" class="hidden space-y-3.5">
                     <div class="bg-amber-50 border border-amber-200/90 text-amber-950 px-3.5 py-2.5 rounded-2xl text-xs font-bold">
-                        New to Swaraj Grocery? Complete your quick profile to finish signup.
+                        Complete your customer signup details to unlock cart &amp; ordering.
                     </div>
 
                     <div>
@@ -164,17 +164,16 @@
                     <button type="button"
                             onclick="completeCustomerSignup()"
                             class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
-                        Create Account &amp; Start Shopping →
+                        Complete Signup &amp; Continue →
                     </button>
                 </div>
 
-                <!-- Active Session Footer inside Card -->
                 <div id="existing-session-bar" class="hidden pt-3 border-t border-stone-100 flex items-center justify-between text-xs">
                     <span class="text-slate-600 font-semibold">
-                        Logged in: <strong id="active-session-phone" class="font-mono text-slate-900"></strong>
+                        Signed up: <strong id="active-session-phone" class="font-mono text-slate-900"></strong>
                     </span>
                     <button type="button" onclick="logoutCustomer()" class="text-rose-600 font-extrabold hover:underline cursor-pointer">
-                        Switch / Logout
+                        Reset / New Signup
                     </button>
                 </div>
             </div>
@@ -189,6 +188,7 @@
         const PROFILE_STORAGE_KEY = 'swaraj_grocery_profile_v1';
         const CUSTOMERS_DIR_KEY = 'swaraj_grocery_customers_v1';
         const VERIFIED_PHONE_KEY = 'swaraj_customer_verified_phone_v1';
+        const SIGNED_UP_FLAG_KEY = 'swaraj_customer_signed_up_v1';
 
         let activeMobile = '';
         let generatedOtp = '';
@@ -241,14 +241,14 @@
             const subEl = document.getElementById('auth-card-subtitle');
             if (titleEl && subEl) {
                 if (stepName === 'mobile') {
-                    titleEl.innerText = 'Login or Signup';
-                    subEl.innerText = 'Enter your mobile number to get started';
+                    titleEl.innerText = 'Customer Signup';
+                    subEl.innerText = 'Sign up with your mobile number & OTP before adding items to cart';
                 } else if (stepName === 'otp') {
                     titleEl.innerText = 'Verify OTP';
                     subEl.innerText = 'Enter the 6-digit one-time password';
                 } else if (stepName === 'signup') {
-                    titleEl.innerText = 'Create Customer Profile';
-                    subEl.innerText = 'First-time mobile number detected — quick signup';
+                    titleEl.innerText = 'Complete Signup';
+                    subEl.innerText = 'Add your name and Katol delivery address';
                 }
             }
         }
@@ -307,9 +307,10 @@
             document.getElementById('mobile-input')?.focus();
         }
 
-        function finishLoginAndRedirect(customerRecord) {
+        function finishSignupAndRedirect(customerRecord) {
             try {
                 localStorage.setItem(VERIFIED_PHONE_KEY, activeMobile);
+                localStorage.setItem(SIGNED_UP_FLAG_KEY, '1');
                 localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
                     name: customerRecord.name || '',
                     phone: activeMobile,
@@ -318,7 +319,20 @@
                     locality_town: customerRecord.locality_town || 'Katol'
                 }));
             } catch (e) {}
-            window.location.href = '/';
+
+            fetch('/api/customer_signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    phone: activeMobile,
+                    name: customerRecord.name || '',
+                    area: customerRecord.area || '',
+                    house_no: customerRecord.house_no || '',
+                    locality_town: customerRecord.locality_town || 'Katol'
+                })
+            }).catch(function () {}).finally(function () {
+                window.location.href = '/';
+            });
         }
 
         function verifyOtpCode() {
@@ -334,13 +348,23 @@
             }
 
             const customers = loadCustomersMap();
-            if (customers[activeMobile]) {
-                finishLoginAndRedirect(customers[activeMobile]);
-            } else {
-                setStep('signup');
-                showInfo('Mobile +91 ' + activeMobile + ' verified! Fill your details to sign up.');
-                document.getElementById('signup-name')?.focus();
+            const existing = customers[activeMobile] || {};
+            if (existing.name) {
+                document.getElementById('signup-name').value = existing.name;
             }
+            if (existing.area) {
+                document.getElementById('signup-area').value = existing.area;
+            }
+            if (existing.house_no) {
+                document.getElementById('signup-house').value = existing.house_no;
+            }
+            if (existing.locality_town) {
+                document.getElementById('signup-city').value = existing.locality_town;
+            }
+
+            setStep('signup');
+            showInfo('OTP verified for +91 ' + activeMobile + '! Complete signup below.');
+            document.getElementById('signup-name')?.focus();
         }
 
         function completeCustomerSignup() {
@@ -366,22 +390,24 @@
             const customers = loadCustomersMap();
             customers[activeMobile] = record;
             saveCustomersMap(customers);
-            finishLoginAndRedirect(record);
+            finishSignupAndRedirect(record);
         }
 
         function logoutCustomer() {
             try {
                 localStorage.removeItem(VERIFIED_PHONE_KEY);
+                localStorage.removeItem(SIGNED_UP_FLAG_KEY);
             } catch (e) {}
             document.getElementById('existing-session-bar')?.classList.add('hidden');
             setStep('mobile');
-            showInfo('Logged out. Enter a mobile number to login or sign up.');
+            showInfo('Session cleared. Complete signup with your mobile number and OTP.');
         }
 
         document.addEventListener('DOMContentLoaded', function () {
             try {
+                const signedUp = localStorage.getItem(SIGNED_UP_FLAG_KEY) === '1';
                 const verified = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
-                if (verified) {
+                if (signedUp && verified) {
                     const bar = document.getElementById('existing-session-bar');
                     const lbl = document.getElementById('active-session-phone');
                     if (lbl) lbl.innerText = '+91 ' + verified;

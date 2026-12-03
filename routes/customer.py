@@ -168,6 +168,12 @@ def _ensure_storefront_columns(cursor, conn):
         cursor.execute(col_sql)
       except sqlite3.OperationalError:
         pass
+    try:
+      cursor.execute(
+          "CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_phone_unique ON customers(phone)"
+      )
+    except sqlite3.OperationalError:
+      pass
     conn.commit()
   except sqlite3.OperationalError:
     pass
@@ -185,6 +191,53 @@ def _ensure_storefront_columns(cursor, conn):
     conn.commit()
   except sqlite3.OperationalError:
     pass
+
+
+def _upsert_customer_record(cursor, *, name="", phone="", area="", house_no="", locality_town="Katol", add_points=0.0):
+  clean_phone = "".join(ch for ch in str(phone or "") if ch.isdigit())
+  if len(clean_phone) != 10:
+    return
+  clean_name = (name or "").strip()
+  clean_area = (area or "").strip()
+  clean_house = (house_no or "").strip()
+  clean_town = (locality_town or "Katol").strip() or "Katol"
+  pts = float(add_points or 0.0)
+
+  try:
+    cursor.execute(
+        """
+        INSERT INTO customers (name, phone, area, house_no, locality_town, loyalty_points)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(phone) DO UPDATE SET
+            name = COALESCE(NULLIF(excluded.name, ''), customers.name),
+            area = COALESCE(NULLIF(excluded.area, ''), customers.area),
+            house_no = COALESCE(NULLIF(excluded.house_no, ''), customers.house_no),
+            locality_town = COALESCE(NULLIF(excluded.locality_town, ''), customers.locality_town),
+            loyalty_points = COALESCE(customers.loyalty_points, 0.0) + excluded.loyalty_points
+        """,
+        (clean_name, clean_phone, clean_area, clean_house, clean_town, pts),
+    )
+  except sqlite3.OperationalError:
+    cursor.execute("SELECT id, COALESCE(loyalty_points, 0.0) FROM customers WHERE phone = ?", (clean_phone,))
+    existing = cursor.fetchone()
+    if existing:
+      cursor.execute(
+          """
+          UPDATE customers
+          SET name = CASE WHEN ? != '' THEN ? ELSE name END,
+              area = CASE WHEN ? != '' THEN ? ELSE area END,
+              house_no = CASE WHEN ? != '' THEN ? ELSE house_no END,
+              locality_town = CASE WHEN ? != '' THEN ? ELSE locality_town END,
+              loyalty_points = ?
+          WHERE phone = ?
+          """,
+          (clean_name, clean_name, clean_area, clean_area, clean_house, clean_house, clean_town, clean_town, float(existing[1] or 0.0) + pts, clean_phone),
+      )
+    else:
+      cursor.execute(
+          "INSERT INTO customers (name, phone, area, house_no, locality_town, loyalty_points) VALUES (?, ?, ?, ?, ?, ?)",
+          (clean_name, clean_phone, clean_area, clean_house, clean_town, pts),
+      )
 
 
 @customer_bp.route("/customer_login")
@@ -240,17 +293,14 @@ def api_customer_signup():
   conn = sqlite3.connect("store_pos.db")
   cursor = conn.cursor()
   _ensure_storefront_columns(cursor, conn)
-  cursor.execute(
-      """
-      INSERT INTO customers (name, phone, area, house_no, locality_town, loyalty_points)
-      VALUES (?, ?, ?, ?, ?, 0.0)
-      ON CONFLICT(phone) DO UPDATE SET
-          name = excluded.name,
-          area = excluded.area,
-          house_no = excluded.house_no,
-          locality_town = excluded.locality_town
-      """,
-      (name, phone, area, house_no, locality_town),
+  _upsert_customer_record(
+      cursor,
+      name=name,
+      phone=phone,
+      area=area,
+      house_no=house_no,
+      locality_town=locality_town,
+      add_points=0.0,
   )
   conn.commit()
   conn.close()
@@ -544,18 +594,14 @@ def online_checkout():
 
     if customer_phone:
       earned_points = round(grand_total / 100.0, 2)
-      cursor.execute(
-          """
-            INSERT INTO customers (name, phone, area, house_no, locality_town, loyalty_points)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT(phone) DO UPDATE SET
-                name = COALESCE(NULLIF(excluded.name, ''), customers.name),
-                area = COALESCE(NULLIF(excluded.area, ''), customers.area),
-                house_no = COALESCE(NULLIF(excluded.house_no, ''), customers.house_no),
-                locality_town = COALESCE(NULLIF(excluded.locality_town, ''), customers.locality_town),
-                loyalty_points = loyalty_points + ?
-        """,
-          (customer_name, customer_phone, area, house_no, locality_town, earned_points, earned_points),
+      _upsert_customer_record(
+          cursor,
+          name=customer_name,
+          phone=customer_phone,
+          area=area,
+          house_no=house_no,
+          locality_town=locality_town,
+          add_points=earned_points,
       )
 
     conn.commit()

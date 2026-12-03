@@ -103,6 +103,9 @@
         const PROFILE_STORAGE_KEY = 'swaraj_grocery_profile_v1';
         const ORDERS_STORAGE_KEY = 'swaraj_grocery_orders_v1';
         const WISHLIST_STORAGE_KEY = 'swaraj_grocery_wishlist_v1';
+        const VERIFIED_PHONE_KEY = 'swaraj_customer_verified_phone_v1';
+        const SIGNED_UP_FLAG_KEY = 'swaraj_customer_signed_up_v1';
+        const PENDING_CART_ITEM_KEY = 'swaraj_pending_cart_item_v1';
         const FREE_DELIVERY_THRESHOLD = 499;
         const ACTIVE_OFFERS = JSON.parse('{{ (active_offers or []) | tojson | replace("\\\\", "\\\\\\\\") | replace("\'", "\\\\\'") }}');
 
@@ -142,6 +145,65 @@
             try {
                 localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist));
             } catch (e) {}
+        }
+
+        function isCustomerSignedUp() {
+            try {
+                const signedFlag = localStorage.getItem(SIGNED_UP_FLAG_KEY) === '1';
+                const phone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
+                let hasProfileName = false;
+                const rawProf = localStorage.getItem(PROFILE_STORAGE_KEY);
+                if (rawProf) {
+                    const prof = JSON.parse(rawProf) || {};
+                    hasProfileName = Boolean((prof.name || '').trim());
+                }
+                return Boolean(phone) && (signedFlag || hasProfileName);
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function requireCustomerSignupBeforeCart(pendingItem) {
+            if (isCustomerSignedUp()) return true;
+            try {
+                if (pendingItem) {
+                    localStorage.setItem(PENDING_CART_ITEM_KEY, JSON.stringify(pendingItem));
+                }
+            } catch (e) {}
+            showAddedToast('Please sign up first to add items to cart');
+            setTimeout(function () {
+                window.location.href = '/customer_login?next=cart';
+            }, 350);
+            return false;
+        }
+
+        function consumePendingCartItemAfterSignup() {
+            if (!isCustomerSignedUp()) return;
+            try {
+                const raw = localStorage.getItem(PENDING_CART_ITEM_KEY);
+                if (!raw) return;
+                localStorage.removeItem(PENDING_CART_ITEM_KEY);
+                const item = JSON.parse(raw);
+                if (item && item.id) {
+                    addToCart(item.id, item.name, item.price, item.gst, item.mrp, true);
+                }
+            } catch (e) {}
+        }
+
+        function renderCustomerAuthBadges() {
+            let phone = '';
+            try {
+                phone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
+            } catch (e) {}
+            const signed = isCustomerSignedUp();
+            const desktopBtn = document.getElementById('customer-login-btn-desktop');
+            const mobileBtn = document.getElementById('customer-login-btn-mobile');
+            if (desktopBtn) {
+                desktopBtn.innerText = (signed && phone) ? ('✓ ' + phone) : 'Sign Up / Login';
+            }
+            if (mobileBtn) {
+                mobileBtn.innerText = (signed && phone) ? ('✓ ' + phone.slice(-4)) : 'Sign Up';
+            }
         }
 
         function updateNetworkStatusBanner() {
@@ -199,7 +261,7 @@
             const toast = document.getElementById('added-toast');
             const label = document.getElementById('added-toast-text');
             if (!toast || !label) return;
-            label.innerText = itemName.startsWith('Added ') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline')
+            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline')
                 ? itemName
                 : 'Added ' + itemName;
             toast.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
@@ -297,13 +359,25 @@
         function addToCart(id, name, price, gst, mrp, showToastFlag) {
             const pPrice = parseFloat(price) || 0;
             const pMrp = parseFloat(mrp) || pPrice;
+            const pGst = parseFloat(gst) || 0;
+
+            if (!requireCustomerSignupBeforeCart({
+                id: id,
+                name: name,
+                price: pPrice,
+                gst: pGst,
+                mrp: pMrp
+            })) {
+                return;
+            }
+
             if (!cart[id]) {
                 cart[id] = {
                     product_id: parseInt(id, 10) || id,
                     name: name,
                     price: pPrice,
                     mrp: pMrp,
-                    gst: parseFloat(gst) || 0,
+                    gst: pGst,
                     qty: 1
                 };
             } else {
@@ -328,6 +402,12 @@
             const trigPrice = parseFloat(btnEl.getAttribute('data-trigger-price') || '0') || 0;
             const buyQty = Math.max(1, parseInt(btnEl.getAttribute('data-buy-qty') || '1', 10) || 1);
             const offerTitle = btnEl.getAttribute('data-offer-title') || 'Offer';
+
+            if (!requireCustomerSignupBeforeCart(
+                trigId ? { id: trigId, name: trigName, price: trigPrice, gst: 0, mrp: trigPrice } : null
+            )) {
+                return;
+            }
 
             if (!trigId) {
                 setCartDrawerOpen(true);
@@ -422,6 +502,7 @@
         }
 
         function decrementCart(id) {
+            if (!requireCustomerSignupBeforeCart(null)) return;
             if (cart[id]) {
                 cart[id].qty -= 1;
                 if (cart[id].qty <= 0) {
@@ -547,6 +628,7 @@
         }
 
         function setCartDrawerOpen(open) {
+            if (open && !requireCustomerSignupBeforeCart(null)) return;
             const drawer = document.getElementById('cart-drawer');
             const backdrop = document.getElementById('drawer-backdrop');
             if (!drawer || !backdrop) return;
@@ -632,14 +714,21 @@
         function loadSavedCustomerProfile() {
             try {
                 const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-                if (!raw) return;
-                const prof = JSON.parse(raw);
-                if (prof.name) document.getElementById('customer_name_input').value = prof.name;
-                if (prof.phone) document.getElementById('customer_phone_input').value = prof.phone;
-                if (prof.area) document.getElementById('area_input').value = prof.area;
-                if (prof.house_no) document.getElementById('house_no_input').value = prof.house_no;
-                if (prof.locality_town) document.getElementById('locality_town_input').value = prof.locality_town;
-                syncHeaderLocation();
+                let verifiedPhone = '';
+                try {
+                    verifiedPhone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
+                } catch (e) {}
+                if (raw) {
+                    const prof = JSON.parse(raw);
+                    if (prof.name) document.getElementById('customer_name_input').value = prof.name;
+                    if (prof.phone || verifiedPhone) document.getElementById('customer_phone_input').value = verifiedPhone || prof.phone;
+                    if (prof.area) document.getElementById('area_input').value = prof.area;
+                    if (prof.house_no) document.getElementById('house_no_input').value = prof.house_no;
+                    if (prof.locality_town) document.getElementById('locality_town_input').value = prof.locality_town;
+                    syncHeaderLocation();
+                } else if (verifiedPhone) {
+                    document.getElementById('customer_phone_input').value = verifiedPhone;
+                }
             } catch (e) {}
         }
 
@@ -699,6 +788,7 @@
         }
 
         function reorderPastOrder(orderIndex) {
+            if (!requireCustomerSignupBeforeCart(null)) return;
             try {
                 const orders = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '[]');
                 const order = orders[orderIndex];
@@ -1166,9 +1256,19 @@
         });
 
         window.addEventListener('DOMContentLoaded', function () {
+            const isStandaloneApk =
+                window.matchMedia('(display-mode: standalone)').matches ||
+                window.navigator.standalone === true;
+            if (isStandaloneApk && !isCustomerSignedUp()) {
+                window.location.replace('/customer_login');
+                return;
+            }
+
             updateNetworkStatusBanner();
             initHeroSlider();
             loadSavedCustomerProfile();
+            renderCustomerAuthBadges();
+            consumePendingCartItemAfterSignup();
             syncWishlistButtons();
             syncSortSheetUI('default', 'Sort: Featured');
             updateUI(false);
@@ -1199,6 +1299,7 @@
                 <span id="header-delivery-area" class="text-[11px] text-teal-100/90 font-medium whitespace-nowrap">Ambedkar Chowk ▾</span>
             </div>
             <div class="flex items-center gap-1.5 md:hidden shrink-0">
+                <a href="/customer_login" id="customer-login-btn-mobile" class="px-2.5 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-[10px] font-black active:scale-95 transition whitespace-nowrap shadow-2xs">Sign Up</a>
                 <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
                 <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-rose-50 text-rose-800 border border-rose-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">❤️ Wishlist (<span id="saved-count-pill-mobile">0</span>)</button>
                 <a href="/admin_login" class="admin-only-link text-[11px] font-bold text-teal-100 hover:text-white px-1 transition whitespace-nowrap">Admin</a>
@@ -1212,6 +1313,7 @@
             </div>
         </div>
         <div class="hidden md:flex items-center gap-2 shrink-0">
+            <a href="/customer_login" id="customer-login-btn-desktop" class="px-3 py-2 rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs font-black active:scale-95 transition whitespace-nowrap shadow-2xs">Sign Up / Login</a>
             <button type="button" onclick="pickCategoryFromGrid('Deals')" class="px-3 py-2 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">🔥 Latest Deals</button>
             <button type="button" onclick="pickCategoryFromGrid('Saved')" class="px-3 py-2 rounded-2xl bg-[#FFFDF9] hover:bg-rose-50 text-rose-800 border border-rose-200/80 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">❤️ Wishlist (<span id="saved-count-pill">0</span>)</button>
             <button type="button" onclick="switchAppTab('orders')" class="px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">📦 Orders</button>
