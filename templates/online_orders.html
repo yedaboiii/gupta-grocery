@@ -96,7 +96,7 @@
         }, { once: true });
 
         (function () {
-            const renderedUnpacked = {{ unpacked_orders|length }};
+            const renderedUnpacked = {{ (unpacked_orders or [])|length | tojson }};
             let prevUnpacked = parseInt(localStorage.getItem('swaraj_online_orders_prev_unpacked') || String(renderedUnpacked), 10);
             if (isNaN(prevUnpacked)) prevUnpacked = renderedUnpacked;
 
