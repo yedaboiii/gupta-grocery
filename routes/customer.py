@@ -1,13 +1,13 @@
 from datetime import datetime, timedelta
+from email.message import EmailMessage
 from zoneinfo import ZoneInfo
 import hashlib
 import hmac
 import json
 import os
 import random
+import smtplib
 import sqlite3
-import urllib.parse
-import urllib.request
 from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, send_from_directory, url_for
 from offers_engine import (
     apply_stock_and_tracks_for_items,
@@ -135,15 +135,15 @@ customer_bp = Blueprint("customer", __name__)
 OTP_SECRET = os.environ.get("OTP_SIGNING_SECRET", "swaraj-grocery-katol-otp-secret")
 
 
-def _hash_otp(phone: str, code: str) -> str:
-  msg = f"{phone}:{code}".encode("utf-8")
+def _hash_otp(email: str, code: str) -> str:
+  msg = f"{email.lower().strip()}:{code}".encode("utf-8")
   return hmac.new(OTP_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
 
 
 def _ensure_otp_table(cursor, conn):
   cursor.execute("""
-      CREATE TABLE IF NOT EXISTS customer_otps (
-          phone TEXT PRIMARY KEY,
+      CREATE TABLE IF NOT EXISTS customer_email_otps (
+          email TEXT PRIMARY KEY,
           otp_hash TEXT NOT NULL,
           expires_at TEXT NOT NULL,
           attempts INTEGER DEFAULT 0
@@ -152,51 +152,34 @@ def _ensure_otp_table(cursor, conn):
   conn.commit()
 
 
-def _dispatch_sms_otp(phone10: str, otp_code: str) -> tuple[bool, str]:
-  api_key = (os.environ.get("FAST2SMS_API_KEY") or "").strip()
-  if not api_key:
-    return False, "SMS gateway is not configured yet. Set FAST2SMS_API_KEY in Render environment variables."
+def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
+  sender_email = (os.environ.get("SMTP_EMAIL") or "").strip()
+  app_password = (os.environ.get("SMTP_APP_PASSWORD") or "").replace(" ", "").strip()
 
-  message = f"Your Swaraj Grocery OTP is {otp_code}. Valid for 5 minutes."
-  route = (os.environ.get("FAST2SMS_ROUTE") or "q").strip()
+  if not sender_email or not app_password:
+    return False, "Email OTP not configured yet. Set SMTP_EMAIL and SMTP_APP_PASSWORD in Render Environment."
+
+  msg = EmailMessage()
+  msg["Subject"] = f"{otp_code} is your Swaraj Grocery verification code"
+  msg["From"] = f"Swaraj Grocery <{sender_email}>"
+  msg["To"] = recipient_email
+  msg.set_content(
+      f"Hello,\n\n"
+      f"Your one-time verification code for Swaraj Grocery (Katol) is: {otp_code}\n\n"
+      f"This code is valid for 5 minutes. Please do not share it with anyone.\n\n"
+      f"Thank you,\nSwaraj Grocery"
+  )
 
   try:
-    if route == "otp":
-      query = urllib.parse.urlencode({
-          "authorization": api_key,
-          "variables_values": otp_code,
-          "route": "otp",
-          "numbers": phone10,
-      })
-      url = f"https://www.fast2sms.com/dev/bulkV2?{query}"
-      req = urllib.request.Request(url, method="GET")
-    else:
-      payload = json.dumps({
-          "route": "q",
-          "message": message,
-          "language": "english",
-          "flash": 0,
-          "numbers": phone10,
-      }).encode("utf-8")
-      req = urllib.request.Request(
-          "https://www.fast2sms.com/dev/bulkV2",
-          data=payload,
-          method="POST",
-          headers={
-              "authorization": api_key,
-              "Content-Type": "application/json",
-          },
-      )
-
-    with urllib.request.urlopen(req, timeout=12) as resp:
-      body = resp.read().decode("utf-8", errors="ignore")
-      parsed = json.loads(body) if body else {}
-      if parsed.get("return") is True:
-        return True, "SMS sent"
-      err_msg = parsed.get("message") or "Failed to send SMS via gateway."
-      return False, str(err_msg)
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
+      server.ehlo()
+      server.starttls()
+      server.ehlo()
+      server.login(sender_email, app_password)
+      server.send_message(msg)
+    return True, "OTP sent"
   except Exception as exc:
-    return False, f"SMS delivery error: {str(exc)}"
+    return False, f"Email delivery failed: {str(exc)}"
 
 
 def _ensure_storefront_columns(cursor, conn):
@@ -225,6 +208,7 @@ def _ensure_storefront_columns(cursor, conn):
         " id INTEGER PRIMARY KEY AUTOINCREMENT,"
         " name TEXT DEFAULT '',"
         " phone TEXT UNIQUE,"
+        " email TEXT DEFAULT '',"
         " area TEXT DEFAULT '',"
         " house_no TEXT DEFAULT '',"
         " locality_town TEXT DEFAULT 'Katol',"
@@ -232,6 +216,7 @@ def _ensure_storefront_columns(cursor, conn):
         ")"
     )
     for col_sql in [
+        "ALTER TABLE customers ADD COLUMN email TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN area TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN house_no TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN locality_town TEXT DEFAULT 'Katol'",
@@ -265,11 +250,12 @@ def _ensure_storefront_columns(cursor, conn):
     pass
 
 
-def _upsert_customer_record(cursor, *, name="", phone="", area="", house_no="", locality_town="Katol", add_points=0.0):
+def _upsert_customer_record(cursor, *, name="", phone="", email="", area="", house_no="", locality_town="Katol", add_points=0.0):
   clean_phone = "".join(ch for ch in str(phone or "") if ch.isdigit())
   if len(clean_phone) != 10:
     return
   clean_name = (name or "").strip()
+  clean_email = (email or "").strip().lower()
   clean_area = (area or "").strip()
   clean_house = (house_no or "").strip()
   clean_town = (locality_town or "Katol").strip() or "Katol"
@@ -278,16 +264,17 @@ def _upsert_customer_record(cursor, *, name="", phone="", area="", house_no="", 
   try:
     cursor.execute(
         """
-        INSERT INTO customers (name, phone, area, house_no, locality_town, loyalty_points)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO customers (name, phone, email, area, house_no, locality_town, loyalty_points)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(phone) DO UPDATE SET
             name = COALESCE(NULLIF(excluded.name, ''), customers.name),
+            email = COALESCE(NULLIF(excluded.email, ''), customers.email),
             area = COALESCE(NULLIF(excluded.area, ''), customers.area),
             house_no = COALESCE(NULLIF(excluded.house_no, ''), customers.house_no),
             locality_town = COALESCE(NULLIF(excluded.locality_town, ''), customers.locality_town),
             loyalty_points = COALESCE(customers.loyalty_points, 0.0) + excluded.loyalty_points
         """,
-        (clean_name, clean_phone, clean_area, clean_house, clean_town, pts),
+        (clean_name, clean_phone, clean_email, clean_area, clean_house, clean_town, pts),
     )
   except sqlite3.OperationalError:
     cursor.execute("SELECT id, COALESCE(loyalty_points, 0.0) FROM customers WHERE phone = ?", (clean_phone,))
@@ -297,18 +284,19 @@ def _upsert_customer_record(cursor, *, name="", phone="", area="", house_no="", 
           """
           UPDATE customers
           SET name = CASE WHEN ? != '' THEN ? ELSE name END,
+              email = CASE WHEN ? != '' THEN ? ELSE email END,
               area = CASE WHEN ? != '' THEN ? ELSE area END,
               house_no = CASE WHEN ? != '' THEN ? ELSE house_no END,
               locality_town = CASE WHEN ? != '' THEN ? ELSE locality_town END,
               loyalty_points = ?
           WHERE phone = ?
           """,
-          (clean_name, clean_name, clean_area, clean_area, clean_house, clean_house, clean_town, clean_town, float(existing[1] or 0.0) + pts, clean_phone),
+          (clean_name, clean_name, clean_email, clean_email, clean_area, clean_area, clean_house, clean_house, clean_town, clean_town, float(existing[1] or 0.0) + pts, clean_phone),
       )
     else:
       cursor.execute(
-          "INSERT INTO customers (name, phone, area, house_no, locality_town, loyalty_points) VALUES (?, ?, ?, ?, ?, ?)",
-          (clean_name, clean_phone, clean_area, clean_house, clean_town, pts),
+          "INSERT INTO customers (name, phone, email, area, house_no, locality_town, loyalty_points) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          (clean_name, clean_phone, clean_email, clean_area, clean_house, clean_town, pts),
       )
 
 
@@ -320,46 +308,46 @@ def customer_login():
 @customer_bp.route("/api/send_otp", methods=["POST"])
 def api_send_otp():
   data = request.get_json(silent=True) or {}
-  phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())
-  if len(phone) != 10:
-    return jsonify({"ok": False, "error": "Enter a valid 10-digit mobile number."}), 400
+  email = (data.get("email") or "").strip().lower()
+  if "@" not in email or "." not in email.split("@")[-1]:
+    return jsonify({"ok": False, "error": "Please enter a valid email address."}), 400
 
   otp_code = f"{random.randint(100000, 999999)}"
-  sent_ok, status_msg = _dispatch_sms_otp(phone, otp_code)
+  sent_ok, status_msg = _send_email_otp(email, otp_code)
   if not sent_ok:
     return jsonify({"ok": False, "error": status_msg}), 502
 
   expires_at = (datetime.utcnow() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
-  otp_digest = _hash_otp(phone, otp_code)
+  otp_digest = _hash_otp(email, otp_code)
 
   conn = sqlite3.connect("store_pos.db")
   cursor = conn.cursor()
   _ensure_otp_table(cursor, conn)
   cursor.execute(
       """
-      INSERT INTO customer_otps (phone, otp_hash, expires_at, attempts)
+      INSERT INTO customer_email_otps (email, otp_hash, expires_at, attempts)
       VALUES (?, ?, ?, 0)
-      ON CONFLICT(phone) DO UPDATE SET
+      ON CONFLICT(email) DO UPDATE SET
           otp_hash = excluded.otp_hash,
           expires_at = excluded.expires_at,
           attempts = 0
       """,
-      (phone, otp_digest, expires_at),
+      (email, otp_digest, expires_at),
   )
   conn.commit()
   conn.close()
 
-  return jsonify({"ok": True, "message": f"OTP sent via SMS to +91 {phone}."})
+  return jsonify({"ok": True, "message": f"6-digit OTP sent to {email}. Check your inbox (and Spam folder)."})
 
 
 @customer_bp.route("/api/verify_otp", methods=["POST"])
 def api_verify_otp():
   data = request.get_json(silent=True) or {}
-  phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())
+  email = (data.get("email") or "").strip().lower()
   otp_code = "".join(ch for ch in str(data.get("otp") or "") if ch.isdigit())
 
-  if len(phone) != 10 or len(otp_code) != 6:
-    return jsonify({"ok": False, "error": "Enter your 10-digit mobile number and 6-digit OTP."}), 400
+  if "@" not in email or len(otp_code) != 6:
+    return jsonify({"ok": False, "error": "Enter your email address and the 6-digit OTP."}), 400
 
   conn = sqlite3.connect("store_pos.db")
   conn.row_factory = sqlite3.Row
@@ -367,48 +355,46 @@ def api_verify_otp():
   _ensure_otp_table(cursor, conn)
   _ensure_storefront_columns(cursor, conn)
 
-  cursor.execute("SELECT otp_hash, expires_at, attempts FROM customer_otps WHERE phone = ?", (phone,))
+  cursor.execute("SELECT otp_hash, expires_at, attempts FROM customer_email_otps WHERE email = ?", (email,))
   otp_row = cursor.fetchone()
   if not otp_row:
     conn.close()
     return jsonify({"ok": False, "error": "No active OTP found. Please request a new OTP."}), 400
 
-  attempts = int(otp_row["attempts"] or 0)
-  if attempts >= 5:
+  if int(otp_row["attempts"] or 0) >= 5:
     conn.close()
     return jsonify({"ok": False, "error": "Too many wrong attempts. Please resend a new OTP."}), 429
 
   now_utc = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
   if str(otp_row["expires_at"] or "") < now_utc:
-    cursor.execute("DELETE FROM customer_otps WHERE phone = ?", (phone,))
+    cursor.execute("DELETE FROM customer_email_otps WHERE email = ?", (email,))
     conn.commit()
     conn.close()
-    return jsonify({"ok": False, "error": "OTP expired. Please resend a new OTP."}), 400
+    return jsonify({"ok": False, "error": "OTP expired. Please click Resend OTP."}), 400
 
-  expected_hash = str(otp_row["otp_hash"] or "")
-  actual_hash = _hash_otp(phone, otp_code)
-  if not hmac.compare_digest(expected_hash, actual_hash):
-    cursor.execute("UPDATE customer_otps SET attempts = attempts + 1 WHERE phone = ?", (phone,))
+  if not hmac.compare_digest(str(otp_row["otp_hash"] or ""), _hash_otp(email, otp_code)):
+    cursor.execute("UPDATE customer_email_otps SET attempts = attempts + 1 WHERE email = ?", (email,))
     conn.commit()
     conn.close()
-    return jsonify({"ok": False, "error": "Invalid OTP. Please check the SMS code and try again."}), 400
+    return jsonify({"ok": False, "error": "Incorrect OTP. Please check your email and try again."}), 400
 
-  cursor.execute("DELETE FROM customer_otps WHERE phone = ?", (phone,))
+  cursor.execute("DELETE FROM customer_email_otps WHERE email = ?", (email,))
   cursor.execute(
-      "SELECT name, phone, area, house_no, locality_town FROM customers WHERE phone = ?",
-      (phone,),
+      "SELECT name, phone, email, area, house_no, locality_town FROM customers WHERE LOWER(email) = ?",
+      (email,),
   )
   cust_row = cursor.fetchone()
   conn.commit()
   conn.close()
 
-  if cust_row and (cust_row["name"] or "").strip():
+  if cust_row and (cust_row["name"] or "").strip() and (cust_row["phone"] or "").strip():
     return jsonify({
         "ok": True,
         "exists": True,
         "customer": {
             "name": cust_row["name"] or "",
-            "phone": cust_row["phone"] or phone,
+            "phone": cust_row["phone"] or "",
+            "email": cust_row["email"] or email,
             "area": cust_row["area"] or "",
             "house_no": cust_row["house_no"] or "",
             "locality_town": cust_row["locality_town"] or "Katol",
@@ -430,7 +416,7 @@ def api_customer_lookup():
   cursor = conn.cursor()
   _ensure_storefront_columns(cursor, conn)
   cursor.execute(
-      "SELECT name, phone, area, house_no, locality_town FROM customers WHERE phone = ?",
+      "SELECT name, phone, email, area, house_no, locality_town FROM customers WHERE phone = ?",
       (phone,),
   )
   row = cursor.fetchone()
@@ -444,6 +430,7 @@ def api_customer_lookup():
       "customer": {
           "name": row["name"] or "",
           "phone": row["phone"] or phone,
+          "email": row["email"] or "",
           "area": row["area"] or "",
           "house_no": row["house_no"] or "",
           "locality_town": row["locality_town"] or "Katol",
@@ -455,13 +442,14 @@ def api_customer_lookup():
 def api_customer_signup():
   data = request.get_json(silent=True) or {}
   phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())
+  email = (data.get("email") or "").strip().lower()
   name = (data.get("name") or "").strip()
   area = (data.get("area") or "").strip()
   house_no = (data.get("house_no") or "").strip()
   locality_town = (data.get("locality_town") or "Katol").strip() or "Katol"
 
   if len(phone) != 10 or not name:
-    return jsonify({"ok": False, "error": "Mobile number and full name are required"}), 400
+    return jsonify({"ok": False, "error": "Full name and 10-digit mobile number are required"}), 400
 
   conn = sqlite3.connect("store_pos.db")
   cursor = conn.cursor()
@@ -470,6 +458,7 @@ def api_customer_signup():
       cursor,
       name=name,
       phone=phone,
+      email=email,
       area=area,
       house_no=house_no,
       locality_town=locality_town,
@@ -483,6 +472,7 @@ def api_customer_signup():
       "customer": {
           "name": name,
           "phone": phone,
+          "email": email,
           "area": area,
           "house_no": house_no,
           "locality_town": locality_town,
@@ -536,7 +526,7 @@ def privacy_policy():
     </div>
     <p class="text-slate-600"><strong>Swaraj Grocery</strong> respects your privacy. When you place an online grocery order, we collect only the details needed to prepare and deliver your order:</p>
     <ul class="list-disc pl-5 space-y-1.5 text-slate-700">
-      <li><strong>Contact & Delivery Details:</strong> Your name, phone/WhatsApp number, area, house number, and locality/town in Katol are used strictly for order confirmation, doorstep delivery, and invoice generation.</li>
+      <li><strong>Contact & Delivery Details:</strong> Your name, email, phone/WhatsApp number, area, house number, and locality/town in Katol are used strictly for order confirmation, doorstep delivery, and invoice generation.</li>
       <li><strong>Order & Payment Records:</strong> Selected grocery items, quantities, tax breakdown, and payment mode (Online UPI or Cash on Delivery) are recorded for billing and order fulfillment.</li>
       <li><strong>No Third-Party Ad Selling:</strong> We do not sell or rent your personal contact details to third-party advertisers.</li>
     </ul>

@@ -104,6 +104,7 @@
         const ORDERS_STORAGE_KEY = 'swaraj_grocery_orders_v1';
         const WISHLIST_STORAGE_KEY = 'swaraj_grocery_wishlist_v1';
         const VERIFIED_PHONE_KEY = 'swaraj_customer_verified_phone_v1';
+        const VERIFIED_EMAIL_KEY = 'swaraj_customer_verified_email_v1';
         const SIGNED_UP_FLAG_KEY = 'swaraj_customer_signed_up_v1';
         const PENDING_CART_ITEM_KEY = 'swaraj_pending_cart_item_v1';
         const FREE_DELIVERY_THRESHOLD = 499;
@@ -151,13 +152,14 @@
             try {
                 const signedFlag = localStorage.getItem(SIGNED_UP_FLAG_KEY) === '1';
                 const phone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
+                const email = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim();
                 let hasProfileName = false;
                 const rawProf = localStorage.getItem(PROFILE_STORAGE_KEY);
                 if (rawProf) {
                     const prof = JSON.parse(rawProf) || {};
                     hasProfileName = Boolean((prof.name || '').trim());
                 }
-                return Boolean(phone) && (signedFlag || hasProfileName);
+                return (Boolean(phone) || Boolean(email)) && (signedFlag || hasProfileName);
             } catch (e) {
                 return false;
             }
@@ -191,18 +193,20 @@
         }
 
         function renderCustomerAuthBadges() {
-            let phone = '';
+            let label = '';
             try {
-                phone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
+                const email = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim();
+                const phone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
+                label = email || phone;
             } catch (e) {}
             const signed = isCustomerSignedUp();
             const desktopBtn = document.getElementById('customer-login-btn-desktop');
             const mobileBtn = document.getElementById('customer-login-btn-mobile');
             if (desktopBtn) {
-                desktopBtn.innerText = (signed && phone) ? ('✓ ' + phone) : 'Sign Up / Login';
+                desktopBtn.innerText = (signed && label) ? ('✓ ' + label) : 'Sign Up / Login';
             }
             if (mobileBtn) {
-                mobileBtn.innerText = (signed && phone) ? ('✓ ' + phone.slice(-4)) : 'Sign Up';
+                mobileBtn.innerText = (signed && label) ? '✓ Verified' : 'Sign Up';
             }
         }
 
