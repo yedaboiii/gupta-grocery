@@ -15,7 +15,9 @@
 <body class="bg-slate-100 font-sans p-4 md:p-8 flex flex-col items-center">
 
     {% set resolved_bill_no = (bill_no or (bill[13] if bill|length > 13 and bill[13] else bill[0]))|string %}
-    {% set resolved_addr = (delivery_address or (bill[15] if bill|length > 15 else ''))|trim %}
+    {% set resolved_addr = (delivery_address or (bill[15] if bill|length > 15 and bill[15] is string else ''))|trim %}
+    {% set resolved_back_url = back_url or url_for('pos.pos_terminal') %}
+    {% set resolved_roundoff = (round_off if round_off is defined and round_off is not none else (bill[15] if bill|length > 15 and (bill[15] is number or bill[15] is float or bill[15] is integer) else 0.0))|float %}
 
     <!-- Order Placed Success Pop-Up Modal (Shown right after online checkout when placed=1) -->
     {% if order_placed %}
@@ -71,7 +73,7 @@
                     </button>
                 </div>
 
-                <a href="/" class="block w-full text-center bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 px-4 rounded-2xl font-bold transition">
+                <a href="{{ resolved_back_url }}" class="block w-full text-center bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 px-4 rounded-2xl font-bold transition">
                     ← Back to Store
                 </a>
             </div>
@@ -181,6 +183,12 @@
                 <span>GST Amount Included <span class="text-[9px] text-slate-400 font-bold">(item prices all include gst):</span></span>
                 <span class="font-bold text-slate-800">₹{{ "%.2f"|format(bill[6] or 0.0) }}</span>
             </div>
+            {% if resolved_roundoff != 0.0 %}
+            <div class="flex justify-between font-bold text-slate-700">
+                <span>Round-Off:</span>
+                <span class="font-bold">{{ '+' if resolved_roundoff > 0 else '' }}₹{{ "%.2f"|format(resolved_roundoff) }}</span>
+            </div>
+            {% endif %}
             <div class="flex justify-between text-sm font-black text-slate-900 pt-2 border-t border-slate-200">
                 <span class="font-bold">Total payable amount:</span>
                 <span class="font-bold text-emerald-600 text-base">₹{{ "%.2f"|format(bill[7] or 0.0) }}</span>
@@ -242,7 +250,7 @@
             <button type="button" onclick="saveReceiptToDevice()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2.5 px-3 rounded-xl font-bold text-xs transition shadow">
                 💾 Save to Device
             </button>
-            <a href="/" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 py-2.5 px-3 rounded-xl font-bold text-xs text-center transition flex items-center justify-center">
+            <a href="{{ resolved_back_url }}" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 py-2.5 px-3 rounded-xl font-bold text-xs text-center transition flex items-center justify-center">
                 ← Back to Store
             </a>
         </div>

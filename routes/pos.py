@@ -811,12 +811,17 @@ def view_receipt(bill_ref=None):
           safe_float(r_item["total"]),
       ])
 
+    safe_next = (request.args.get("next") or "").strip()
+    if not safe_next.startswith("/") or safe_next.startswith("//"):
+      safe_next = url_for("pos.pos_terminal")
+
     return render_template(
         "receipt.html",
         bill=bill,
         bill_no=display_bill_no,
         fy_code=fy_code,
         round_off=stored_round_off,
+        back_url=safe_next,
         items=items,
         settings=settings,
     )
