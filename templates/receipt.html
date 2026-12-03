@@ -16,7 +16,8 @@
 
     {% set resolved_bill_no = (bill_no or (bill[13] if bill|length > 13 and bill[13] else bill[0]))|string %}
     {% set resolved_addr = (delivery_address or (bill[15] if bill|length > 15 and bill[15] is string else ''))|trim %}
-    {% set resolved_back_url = back_url or url_for('pos.pos_terminal') %}
+    {% set is_online_context = order_placed or ('online' in (bill[8]|string)|lower) or ('online' in (bill[11]|string)|lower) %}
+    {% set resolved_back_url = back_url or ('/' if is_online_context else url_for('pos.pos_terminal')) %}
     {% set resolved_roundoff = (round_off if round_off is defined and round_off is not none else (bill[15] if bill|length > 15 and (bill[15] is number or bill[15] is float or bill[15] is integer) else 0.0))|float %}
 
     <!-- Order Placed Success Pop-Up Modal (Shown right after online checkout when placed=1) -->

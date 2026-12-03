@@ -782,6 +782,14 @@ def view_receipt(bill_ref=None):
         or f"{fy_code}{STORE_COUNTER_CODE}{int(raw_bill['id']):06d}0000"
     )
 
+    pay_mode_str = raw_bill["payment_mode"] or "Cash"
+    khata_str = raw_bill["khata_status"] or "Paid"
+    is_online_bill = (
+        bool(request.args.get("placed") or request.args.get("online"))
+        or ("online" in pay_mode_str.lower())
+        or ("online" in khata_str.lower())
+    )
+
     bill = [
         raw_bill["id"],
         raw_bill["customer_name"] or "Walking Customer",
@@ -791,10 +799,10 @@ def view_receipt(bill_ref=None):
         safe_float(raw_bill["discount"]),
         safe_float(raw_bill["gst_amount"]),
         safe_float(raw_bill["total_amount"]),
-        raw_bill["payment_mode"] or "Cash",
+        pay_mode_str,
         safe_float(raw_bill["cash_tendered"]),
         safe_float(raw_bill["change_returned"]),
-        raw_bill["khata_status"] or "Paid",
+        khata_str,
         raw_bill["timestamp"] or _current_timestamp(),
         display_bill_no,
         fy_code,
@@ -813,7 +821,7 @@ def view_receipt(bill_ref=None):
 
     safe_next = (request.args.get("next") or "").strip()
     if not safe_next.startswith("/") or safe_next.startswith("//"):
-      safe_next = url_for("pos.pos_terminal")
+      safe_next = "/" if is_online_bill else url_for("pos.pos_terminal")
 
     return render_template(
         "receipt.html",
@@ -822,6 +830,7 @@ def view_receipt(bill_ref=None):
         fy_code=fy_code,
         round_off=stored_round_off,
         back_url=safe_next,
+        order_placed=bool(request.args.get("placed")),
         items=items,
         settings=settings,
     )
