@@ -1,7 +1,13 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+import hashlib
+import hmac
 import json
+import os
+import random
 import sqlite3
+import urllib.parse
+import urllib.request
 from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, send_from_directory, url_for
 from offers_engine import (
     apply_stock_and_tracks_for_items,
@@ -126,6 +132,72 @@ except ImportError:
 
 customer_bp = Blueprint("customer", __name__)
 
+OTP_SECRET = os.environ.get("OTP_SIGNING_SECRET", "swaraj-grocery-katol-otp-secret")
+
+
+def _hash_otp(phone: str, code: str) -> str:
+  msg = f"{phone}:{code}".encode("utf-8")
+  return hmac.new(OTP_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+def _ensure_otp_table(cursor, conn):
+  cursor.execute("""
+      CREATE TABLE IF NOT EXISTS customer_otps (
+          phone TEXT PRIMARY KEY,
+          otp_hash TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          attempts INTEGER DEFAULT 0
+      )
+  """)
+  conn.commit()
+
+
+def _dispatch_sms_otp(phone10: str, otp_code: str) -> tuple[bool, str]:
+  api_key = (os.environ.get("FAST2SMS_API_KEY") or "").strip()
+  if not api_key:
+    return False, "SMS gateway is not configured yet. Set FAST2SMS_API_KEY in Render environment variables."
+
+  message = f"Your Swaraj Grocery OTP is {otp_code}. Valid for 5 minutes."
+  route = (os.environ.get("FAST2SMS_ROUTE") or "q").strip()
+
+  try:
+    if route == "otp":
+      query = urllib.parse.urlencode({
+          "authorization": api_key,
+          "variables_values": otp_code,
+          "route": "otp",
+          "numbers": phone10,
+      })
+      url = f"https://www.fast2sms.com/dev/bulkV2?{query}"
+      req = urllib.request.Request(url, method="GET")
+    else:
+      payload = json.dumps({
+          "route": "q",
+          "message": message,
+          "language": "english",
+          "flash": 0,
+          "numbers": phone10,
+      }).encode("utf-8")
+      req = urllib.request.Request(
+          "https://www.fast2sms.com/dev/bulkV2",
+          data=payload,
+          method="POST",
+          headers={
+              "authorization": api_key,
+              "Content-Type": "application/json",
+          },
+      )
+
+    with urllib.request.urlopen(req, timeout=12) as resp:
+      body = resp.read().decode("utf-8", errors="ignore")
+      parsed = json.loads(body) if body else {}
+      if parsed.get("return") is True:
+        return True, "SMS sent"
+      err_msg = parsed.get("message") or "Failed to send SMS via gateway."
+      return False, str(err_msg)
+  except Exception as exc:
+    return False, f"SMS delivery error: {str(exc)}"
+
 
 def _ensure_storefront_columns(cursor, conn):
   for col_sql in [
@@ -243,6 +315,107 @@ def _upsert_customer_record(cursor, *, name="", phone="", area="", house_no="", 
 @customer_bp.route("/customer_login")
 def customer_login():
   return render_template("customer_login.html")
+
+
+@customer_bp.route("/api/send_otp", methods=["POST"])
+def api_send_otp():
+  data = request.get_json(silent=True) or {}
+  phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())
+  if len(phone) != 10:
+    return jsonify({"ok": False, "error": "Enter a valid 10-digit mobile number."}), 400
+
+  otp_code = f"{random.randint(100000, 999999)}"
+  sent_ok, status_msg = _dispatch_sms_otp(phone, otp_code)
+  if not sent_ok:
+    return jsonify({"ok": False, "error": status_msg}), 502
+
+  expires_at = (datetime.utcnow() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
+  otp_digest = _hash_otp(phone, otp_code)
+
+  conn = sqlite3.connect("store_pos.db")
+  cursor = conn.cursor()
+  _ensure_otp_table(cursor, conn)
+  cursor.execute(
+      """
+      INSERT INTO customer_otps (phone, otp_hash, expires_at, attempts)
+      VALUES (?, ?, ?, 0)
+      ON CONFLICT(phone) DO UPDATE SET
+          otp_hash = excluded.otp_hash,
+          expires_at = excluded.expires_at,
+          attempts = 0
+      """,
+      (phone, otp_digest, expires_at),
+  )
+  conn.commit()
+  conn.close()
+
+  return jsonify({"ok": True, "message": f"OTP sent via SMS to +91 {phone}."})
+
+
+@customer_bp.route("/api/verify_otp", methods=["POST"])
+def api_verify_otp():
+  data = request.get_json(silent=True) or {}
+  phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())
+  otp_code = "".join(ch for ch in str(data.get("otp") or "") if ch.isdigit())
+
+  if len(phone) != 10 or len(otp_code) != 6:
+    return jsonify({"ok": False, "error": "Enter your 10-digit mobile number and 6-digit OTP."}), 400
+
+  conn = sqlite3.connect("store_pos.db")
+  conn.row_factory = sqlite3.Row
+  cursor = conn.cursor()
+  _ensure_otp_table(cursor, conn)
+  _ensure_storefront_columns(cursor, conn)
+
+  cursor.execute("SELECT otp_hash, expires_at, attempts FROM customer_otps WHERE phone = ?", (phone,))
+  otp_row = cursor.fetchone()
+  if not otp_row:
+    conn.close()
+    return jsonify({"ok": False, "error": "No active OTP found. Please request a new OTP."}), 400
+
+  attempts = int(otp_row["attempts"] or 0)
+  if attempts >= 5:
+    conn.close()
+    return jsonify({"ok": False, "error": "Too many wrong attempts. Please resend a new OTP."}), 429
+
+  now_utc = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+  if str(otp_row["expires_at"] or "") < now_utc:
+    cursor.execute("DELETE FROM customer_otps WHERE phone = ?", (phone,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": False, "error": "OTP expired. Please resend a new OTP."}), 400
+
+  expected_hash = str(otp_row["otp_hash"] or "")
+  actual_hash = _hash_otp(phone, otp_code)
+  if not hmac.compare_digest(expected_hash, actual_hash):
+    cursor.execute("UPDATE customer_otps SET attempts = attempts + 1 WHERE phone = ?", (phone,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": False, "error": "Invalid OTP. Please check the SMS code and try again."}), 400
+
+  cursor.execute("DELETE FROM customer_otps WHERE phone = ?", (phone,))
+  cursor.execute(
+      "SELECT name, phone, area, house_no, locality_town FROM customers WHERE phone = ?",
+      (phone,),
+  )
+  cust_row = cursor.fetchone()
+  conn.commit()
+  conn.close()
+
+  if cust_row and (cust_row["name"] or "").strip():
+    return jsonify({
+        "ok": True,
+        "exists": True,
+        "customer": {
+            "name": cust_row["name"] or "",
+            "phone": cust_row["phone"] or phone,
+            "area": cust_row["area"] or "",
+            "house_no": cust_row["house_no"] or "",
+            "locality_town": cust_row["locality_town"] or "Katol",
+        },
+    })
+
+  return jsonify({"ok": True, "exists": False})
 
 
 @customer_bp.route("/api/customer_lookup", methods=["POST"])
