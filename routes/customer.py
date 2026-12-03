@@ -1,13 +1,13 @@
 from datetime import datetime, timedelta
-from email.message import EmailMessage
 from zoneinfo import ZoneInfo
 import hashlib
 import hmac
 import json
 import os
 import random
-import smtplib
 import sqlite3
+import urllib.error
+import urllib.request
 from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, send_from_directory, url_for
 from offers_engine import (
     apply_stock_and_tracks_for_items,
@@ -153,33 +153,67 @@ def _ensure_otp_table(cursor, conn):
 
 
 def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
-  sender_email = (os.environ.get("SMTP_EMAIL") or "").strip()
-  app_password = (os.environ.get("SMTP_APP_PASSWORD") or "").replace(" ", "").strip()
-
-  if not sender_email or not app_password:
-    return False, "Email OTP not configured yet. Set SMTP_EMAIL and SMTP_APP_PASSWORD in Render Environment."
-
-  msg = EmailMessage()
-  msg["Subject"] = f"{otp_code} is your Swaraj Grocery verification code"
-  msg["From"] = f"Swaraj Grocery <{sender_email}>"
-  msg["To"] = recipient_email
-  msg.set_content(
+  subject = f"{otp_code} is your Swaraj Grocery verification code"
+  body_text = (
       f"Hello,\n\n"
       f"Your one-time verification code for Swaraj Grocery (Katol) is: {otp_code}\n\n"
       f"This code is valid for 5 minutes. Please do not share it with anyone.\n\n"
       f"Thank you,\nSwaraj Grocery"
   )
 
-  try:
-    with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
-      server.ehlo()
-      server.starttls()
-      server.ehlo()
-      server.login(sender_email, app_password)
-      server.send_message(msg)
-    return True, "OTP sent"
-  except Exception as exc:
-    return False, f"Email delivery failed: {str(exc)}"
+  apps_script_url = (os.environ.get("APPS_SCRIPT_EMAIL_URL") or "").strip()
+  if apps_script_url:
+    try:
+      req = urllib.request.Request(
+          apps_script_url,
+          data=json.dumps({
+              "to": recipient_email,
+              "subject": subject,
+              "body": body_text,
+          }).encode("utf-8"),
+          method="POST",
+          headers={"Content-Type": "application/json"},
+      )
+      with urllib.request.urlopen(req, timeout=15) as resp:
+        if 200 <= resp.status < 300:
+          return True, "OTP sent"
+      return False, "Email webhook returned an unexpected status."
+    except urllib.error.HTTPError as exc:
+      return False, f"Email webhook HTTP error: {exc.code}"
+    except Exception as exc:
+      return False, f"Email webhook error: {str(exc)}"
+
+  brevo_key = (os.environ.get("BREVO_API_KEY") or "").strip()
+  sender_email = (os.environ.get("SMTP_EMAIL") or os.environ.get("SENDER_EMAIL") or "").strip()
+  if brevo_key and sender_email:
+    try:
+      payload = json.dumps({
+          "sender": {"name": "Swaraj Grocery", "email": sender_email},
+          "to": [{"email": recipient_email}],
+          "subject": subject,
+          "textContent": body_text,
+      }).encode("utf-8")
+      req = urllib.request.Request(
+          "https://api.brevo.com/v3/smtp/email",
+          data=payload,
+          method="POST",
+          headers={
+              "api-key": brevo_key,
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+          },
+      )
+      with urllib.request.urlopen(req, timeout=15) as resp:
+        if 200 <= resp.status < 300:
+          return True, "OTP sent"
+      return False, "Brevo API returned an unexpected status."
+    except urllib.error.HTTPError as exc:
+      detail = exc.read().decode("utf-8", errors="ignore")
+      return False, f"Brevo API error ({exc.code}): {detail[:140]}"
+    except Exception as exc:
+      return False, f"Brevo request error: {str(exc)}"
+
+  return False, "Render blocks SMTP ports. Set APPS_SCRIPT_EMAIL_URL or BREVO_API_KEY (with SMTP_EMAIL) in Render Environment."
 
 
 def _ensure_storefront_columns(cursor, conn):
@@ -880,3 +914,25 @@ def customer_receipt(bill_id):
       delivery_address=delivery_address,
       order_placed=order_placed,
   )
+```[cite: 16, 17]
+
+### Free Google Apps Script Setup (Zero Extra Account Needed)
+Because you already have your Google Account open, you can use Google Apps Script's free `MailApp` webhook to send OTP emails over HTTPS without hitting Render's blocked SMTP ports[cite: 16]:
+
+1. Go to `script.google.com`, click **New project**, and paste:
+   ```javascript
+   function doPost(e) {
+     try {
+       const data = JSON.parse(e.postData.contents || '{}');
+       MailApp.sendEmail({
+         to: data.to,
+         subject: data.subject,
+         body: data.body
+       });
+       return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+         .setMimeType(ContentService.MimeType.JSON);
+     } catch (err) {
+       return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+         .setMimeType(ContentService.MimeType.JSON);
+     }
+   }
