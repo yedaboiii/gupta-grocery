@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bill Header &amp; Footer Customization - Swaraj Grocery</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-6.rounded-2xl {
+            width: 100%;
+            max-width: 100%;
+        }
+        .receipt-paper {
+            background-image: radial-gradient(#cbd5e1 0.6px, transparent 0.6px);
+            background-size: 12px 12px;
+        }
+    </style>
 </head>
 <body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
     <!-- Admin Navigation Header -->
@@ -37,12 +47,30 @@
         </div>
     </div>
 
-    <div class="w-full bg-white p-6 md:p-7 rounded-2xl shadow-md border border-slate-200 space-y-5">
-        <div class="border-b border-slate-200 pb-4">
-            <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-                <span>⚙️</span> Bill Header &amp; Footer Customization
-            </h1>
-            <p class="text-xs text-slate-500 mt-0.5 font-medium">Customize store name, address, GSTIN, and receipt footer policies printed on tax invoices.</p>
+    {% set s = settings if settings is mapping else {} %}
+
+    <div class="w-full bg-white p-6 md:p-7 rounded-2xl shadow-md border border-slate-200 space-y-6">
+        <!-- Header & Quick Actions -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
+            <div>
+                <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+                    <span>⚙️</span> Bill Header &amp; Footer Customization
+                </h1>
+                <p class="text-xs text-slate-500 mt-0.5 font-medium">
+                    Customize store branding, GSTIN, contact info, and receipt policies with a live tax invoice preview • Tip: Press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[10px] font-bold">Ctrl+S</kbd> to save
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button type="button" onclick="applyPolicyPreset('standard')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-extrabold transition">
+                    ✨ 3-Day Grocery Policy
+                </button>
+                <button type="button" onclick="applyPolicyPreset('perishable')" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 font-extrabold transition">
+                    🥬 Fresh &amp; Sealed Policy
+                </button>
+                <button type="button" onclick="copyHeaderSummary()" id="btn-copy-summary" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-extrabold transition">
+                    📋 Copy Store Header
+                </button>
+            </div>
         </div>
 
         {% with messages = get_flashed_messages() %}
@@ -50,7 +78,7 @@
             <div class="w-full space-y-2">
               {% for msg in messages %}
               <div class="bg-emerald-600 text-white px-4 py-3 rounded-2xl text-xs font-extrabold shadow-md flex justify-between items-center">
-                <span>{{ msg }}</span>
+                <span>✅ {{ msg }}</span>
                 <button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-black">✕</button>
               </div>
               {% endfor %}
@@ -58,46 +86,278 @@
           {% endif %}
         {% endwith %}
 
-        <form action="/settings" method="POST" class="space-y-4 text-xs">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Split Workspace: Form (7 cols) + Live Thermal/Tax Invoice Preview (5 cols) -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <form id="settings-form" action="/settings" method="POST" class="xl:col-span-7 space-y-4 text-xs bg-slate-50/70 p-5 rounded-2xl border border-slate-200">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="inp-store-name" class="font-extrabold text-slate-800">Store Name *</label>
+                            <span id="cnt-store-name" class="text-[10px] font-mono text-slate-500 font-bold">0/40</span>
+                        </div>
+                        <input id="inp-store-name" type="text" name="store_name" maxlength="40"
+                               value="{{ s.get('store_name', 'SWARAJ GROCERY') }}"
+                               oninput="syncPreview()" required
+                               class="w-full p-3 border border-slate-300 rounded-xl bg-white font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none transition">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="inp-gstin" class="font-extrabold text-slate-800">GSTIN Number *</label>
+                            <span id="gstin-badge" class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Checking...</span>
+                        </div>
+                        <input id="inp-gstin" type="text" name="gstin" maxlength="15"
+                               value="{{ s.get('gstin', '27AAAAA0000A1Z5') }}"
+                               oninput="this.value = this.value.toUpperCase(); syncPreview()" required
+                               class="w-full p-3 border border-slate-300 rounded-xl bg-white font-mono font-extrabold text-slate-900 uppercase tracking-wider focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none transition">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="md:col-span-2">
+                        <label for="inp-store-address" class="block font-extrabold text-slate-800 mb-1">Store Address / Location *</label>
+                        <input id="inp-store-address" type="text" name="store_address"
+                               value="{{ s.get('store_address', 'Main Road, Katol, Nagpur, Maharashtra') }}"
+                               oninput="syncPreview()" required
+                               class="w-full p-3 border border-slate-300 rounded-xl bg-white font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none transition">
+                    </div>
+
+                    <div>
+                        <label for="inp-phone" class="block font-extrabold text-slate-800 mb-1">Contact Phone Number *</label>
+                        <input id="inp-phone" type="text" name="phone"
+                               value="{{ s.get('phone', '9876543210') }}"
+                               oninput="syncPreview()" required
+                               class="w-full p-3 border border-slate-300 rounded-xl bg-white font-mono font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none transition">
+                    </div>
+                </div>
+
                 <div>
-                    <label class="block font-extrabold text-slate-800 mb-1">Store Name:</label>
-                    <input type="text" name="store_name" value="{{ settings.get('store_name', 'SWARAJ GROCERY') if settings is mapping else 'SWARAJ GROCERY' }}" required class="w-full p-3 border border-slate-300 rounded-xl bg-white font-bold text-slate-900 focus:ring-2 focus:ring-slate-400 outline-none">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="inp-footer" class="font-extrabold text-slate-800">Return / Replacement Policy (Multi-line) *</label>
+                        <span id="cnt-footer-lines" class="text-[10px] font-mono text-slate-500 font-bold">0 lines</span>
+                    </div>
+                    <textarea id="inp-footer" name="receipt_footer" rows="4"
+                              oninput="syncPreview()" required
+                              class="w-full p-3 border border-slate-300 rounded-xl bg-white font-semibold text-slate-900 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none font-sans transition">{{ s.get('receipt_footer', 'Goods once sold will be replaced within 3 days.\nNo exchange without bill.\nVisit Again! 🙏') }}</textarea>
+                    <p class="text-[11px] text-slate-500 font-medium mt-1">Press <b class="font-extrabold text-slate-700">Enter</b> to add multiple policy lines printed at the bottom of bills.</p>
                 </div>
+
                 <div>
-                    <label class="block font-extrabold text-slate-800 mb-1">GSTIN Number:</label>
-                    <input type="text" name="gstin" value="{{ settings.get('gstin', '27AAAAA0000A1Z5') if settings is mapping else '27AAAAA0000A1Z5' }}" required class="w-full p-3 border border-slate-300 rounded-xl bg-white font-mono font-extrabold text-slate-900 focus:ring-2 focus:ring-slate-400 outline-none">
+                    <label for="inp-header" class="block font-extrabold text-slate-800 mb-1">Footer Note (Thank you message) *</label>
+                    <input id="inp-header" type="text" name="receipt_header"
+                           value="{{ s.get('receipt_header', 'Thank you for shopping at Swaraj Grocery!') }}"
+                           oninput="syncPreview()" required
+                           class="w-full p-3 border border-slate-300 rounded-xl bg-white font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none transition">
+                </div>
+
+                <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <span id="unsaved-indicator" class="text-[11px] font-extrabold text-emerald-700 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-600 inline-block"></span>
+                        <span>All changes synced to form</span>
+                    </span>
+                    <button type="submit" class="px-6 bg-slate-900 hover:bg-slate-800 text-white py-3.5 rounded-xl font-extrabold transition shadow-md flex items-center justify-center gap-2 text-xs cursor-pointer">
+                        <span>💾</span> Save Bill Header &amp; Footer Settings
+                    </button>
+                </div>
+            </form>
+
+            <!-- Live Bill / Invoice Preview Card -->
+            <div class="xl:col-span-5 bg-slate-900 text-white p-5 rounded-2xl shadow-lg border border-slate-800 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                    <div>
+                        <h2 class="text-sm font-black uppercase tracking-wider text-emerald-400">🧾 Live Bill Preview</h2>
+                        <p class="text-[11px] text-slate-400 font-medium">Updates live as you type</p>
+                    </div>
+                    <div class="inline-flex rounded-xl bg-slate-800 p-0.5 text-[10px] font-extrabold">
+                        <button type="button" id="btn-mode-80mm" onclick="setBillPreviewMode('80mm')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white transition">80mm POS</button>
+                        <button type="button" id="btn-mode-a4" onclick="setBillPreviewMode('a4')" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition">Tax Invoice</button>
+                    </div>
+                </div>
+
+                <div class="receipt-paper bg-white text-slate-900 rounded-2xl p-4 shadow-inner border border-slate-300 transition-all duration-200" id="preview-paper-wrap">
+                    <div id="preview-sheet" class="mx-auto max-w-[340px] font-mono text-[11px] leading-relaxed space-y-2.5 transition-all duration-200">
+                        <!-- Store Header -->
+                        <div class="text-center border-b border-dashed border-slate-400 pb-2.5">
+                            <div id="pv-store-name" class="text-sm font-black tracking-wide text-slate-950 uppercase">SWARAJ GROCERY</div>
+                            <div id="pv-store-address" class="text-[10px] text-slate-700 font-bold mt-0.5">Main Road, Katol, Nagpur, Maharashtra</div>
+                            <div class="text-[10px] text-slate-700 font-bold mt-0.5">
+                                Ph: <span id="pv-phone" class="font-black">9876543210</span> • GSTIN: <span id="pv-gstin" class="font-black text-teal-800">27AAAAA0000A1Z5</span>
+                            </div>
+                        </div>
+
+                        <!-- Sample Bill Meta -->
+                        <div class="flex justify-between text-[10px] font-bold text-slate-600 border-b border-dashed border-slate-300 pb-1.5 tabular-nums">
+                            <span>BILL: 2627010000000001</span>
+                            <span>FY 26-27</span>
+                        </div>
+
+                        <!-- Sample Line Items -->
+                        <div class="space-y-1 text-[10px] border-b border-dashed border-slate-300 pb-2 tabular-nums">
+                            <div class="flex justify-between font-bold text-slate-800">
+                                <span>Aashirvaad Atta 5kg × 1</span>
+                                <span>₹245.00</span>
+                            </div>
+                            <div class="flex justify-between font-bold text-slate-800">
+                                <span>Fortune Sunflower Oil 1L × 2</span>
+                                <span>₹270.00</span>
+                            </div>
+                            <div class="flex justify-between font-black text-slate-950 pt-1 border-t border-slate-200 text-xs">
+                                <span>TOTAL PAYABLE</span>
+                                <span>₹515.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Thank You Note -->
+                        <div id="pv-header-note" class="text-center font-extrabold text-slate-900 text-[11px] pt-0.5">
+                            Thank you for shopping at Swaraj Grocery!
+                        </div>
+
+                        <!-- Return / Replacement Policy Lines -->
+                        <div id="pv-footer-lines" class="text-center text-[10px] text-slate-600 font-semibold bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-0.5"></div>
+                    </div>
                 </div>
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="md:col-span-2">
-                    <label class="block font-extrabold text-slate-800 mb-1">Store Address / Location:</label>
-                    <input type="text" name="store_address" value="{{ settings.get('store_address', 'Main Road, Katol, Nagpur, Maharashtra') if settings is mapping else 'Main Road, Katol, Nagpur, Maharashtra' }}" required class="w-full p-3 border border-slate-300 rounded-xl bg-white font-bold text-slate-900 focus:ring-2 focus:ring-slate-400 outline-none">
-                </div>
-                <div>
-                    <label class="block font-extrabold text-slate-800 mb-1">Contact Phone Number:</label>
-                    <input type="text" name="phone" value="{{ settings.get('phone', '9876543210') if settings is mapping else '9876543210' }}" required class="w-full p-3 border border-slate-300 rounded-xl bg-white font-mono font-extrabold text-slate-900 focus:ring-2 focus:ring-slate-400 outline-none">
-                </div>
-            </div>
-
-            <div>
-                <label class="block font-extrabold text-slate-800 mb-1">Return / Replacement Policy (Multi-line):</label>
-                <textarea name="receipt_footer" rows="4" required class="w-full p-3 border border-slate-300 rounded-xl bg-white font-semibold text-slate-900 focus:ring-2 focus:ring-slate-400 outline-none font-sans">{{ settings.get('receipt_footer', 'Goods once sold will be replaced within 3 days.\nNo exchange without bill.\nVisit Again! 🙏') if settings is mapping else 'Goods once sold will be replaced within 3 days.\nNo exchange without bill.\nVisit Again! 🙏' }}</textarea>
-                <p class="text-[11px] text-slate-500 font-medium mt-1">Press <b class="font-extrabold text-slate-700">Enter</b> to add multiple lines line-by-line.</p>
-            </div>
-
-            <div>
-                <label class="block font-extrabold text-slate-800 mb-1">Footer Note (Thank you message):</label>
-                <input type="text" name="receipt_header" value="{{ settings.get('receipt_header', 'Thank you for shopping at Swaraj Grocery!') if settings is mapping else 'Thank you for shopping at Swaraj Grocery!' }}" required class="w-full p-3 border border-slate-300 rounded-xl bg-white font-bold text-slate-900 focus:ring-2 focus:ring-slate-400 outline-none">
-            </div>
-
-            <div class="pt-1">
-                <button type="submit" class="w-full sm:w-auto px-6 bg-slate-900 hover:bg-slate-800 text-white py-3.5 rounded-xl font-extrabold transition shadow-md flex items-center justify-center gap-2 text-xs">
-                    <span>💾</span> Save Bill Header &amp; Footer Settings
-                </button>
-            </div>
-        </form>
+        </div>
     </div>
+
+    <script>
+        let initialSnapshot = '';
+
+        function validateGSTIN(val) {
+            const clean = (val || '').trim().toUpperCase();
+            const regex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+            return regex.test(clean);
+        }
+
+        function setBillPreviewMode(mode) {
+            const sheet = document.getElementById('preview-sheet');
+            const btn80 = document.getElementById('btn-mode-80mm');
+            const btnA4 = document.getElementById('btn-mode-a4');
+            if (!sheet || !btn80 || !btnA4) return;
+
+            if (mode === 'a4') {
+                sheet.classList.remove('max-w-[340px]');
+                sheet.classList.add('w-full', 'p-2');
+                btnA4.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white transition';
+                btn80.className = 'px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition';
+            } else {
+                sheet.classList.remove('w-full', 'p-2');
+                sheet.classList.add('max-w-[340px]');
+                btn80.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white transition';
+                btnA4.className = 'px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition';
+            }
+        }
+
+        function applyPolicyPreset(type) {
+            const footerEl = document.getElementById('inp-footer');
+            const headerEl = document.getElementById('inp-header');
+            if (!footerEl) return;
+
+            if (type === 'perishable') {
+                footerEl.value = [
+                    'Perishable & loose items checked at counter.',
+                    'Sealed packs exchangeable within 48 hrs with bill.',
+                    'Thank you for choosing Swaraj Grocery!'
+                ].join('\n');
+            } else {
+                footerEl.value = [
+                    'Goods once sold will be replaced within 3 days.',
+                    'No exchange without bill.',
+                    'Visit Again! 🙏'
+                ].join('\n');
+            }
+            if (headerEl && !headerEl.value.trim()) {
+                headerEl.value = 'Thank you for shopping at Swaraj Grocery!';
+            }
+            syncPreview();
+        }
+
+        function copyHeaderSummary() {
+            const name = document.getElementById('inp-store-name')?.value.trim() || '';
+            const addr = document.getElementById('inp-store-address')?.value.trim() || '';
+            const phone = document.getElementById('inp-phone')?.value.trim() || '';
+            const gstin = document.getElementById('inp-gstin')?.value.trim() || '';
+            const text = `${name}\n${addr}\nPhone: ${phone} | GSTIN: ${gstin}`;
+
+            navigator.clipboard?.writeText(text).then(() => {
+                const btn = document.getElementById('btn-copy-summary');
+                if (!btn) return;
+                const prev = btn.innerText;
+                btn.innerText = '✅ Copied!';
+                setTimeout(() => { btn.innerText = prev; }, 1600);
+            }).catch(() => {});
+        }
+
+        function getFormSnapshot() {
+            const form = document.getElementById('settings-form');
+            if (!form) return '';
+            const data = new FormData(form);
+            return JSON.stringify(Array.from(data.entries()));
+        }
+
+        function syncPreview() {
+            const nameVal = document.getElementById('inp-store-name')?.value || 'SWARAJ GROCERY';
+            const gstinVal = (document.getElementById('inp-gstin')?.value || '27AAAAA0000A1Z5').toUpperCase();
+            const addrVal = document.getElementById('inp-store-address')?.value || 'Main Road, Katol, Nagpur, Maharashtra';
+            const phoneVal = document.getElementById('inp-phone')?.value || '9876543210';
+            const footerRaw = document.getElementById('inp-footer')?.value || '';
+            const headerVal = document.getElementById('inp-header')?.value || 'Thank you for shopping at Swaraj Grocery!';
+
+            document.getElementById('pv-store-name').innerText = nameVal || 'SWARAJ GROCERY';
+            document.getElementById('pv-store-address').innerText = addrVal || 'Main Road, Katol, Nagpur, Maharashtra';
+            document.getElementById('pv-phone').innerText = phoneVal || '9876543210';
+            document.getElementById('pv-gstin').innerText = gstinVal || '27AAAAA0000A1Z5';
+            document.getElementById('pv-header-note').innerText = headerVal || 'Thank you for shopping at Swaraj Grocery!';
+
+            const cntName = document.getElementById('cnt-store-name');
+            if (cntName) cntName.innerText = `${nameVal.length}/40`;
+
+            const badge = document.getElementById('gstin-badge');
+            if (badge) {
+                if (validateGSTIN(gstinVal)) {
+                    badge.innerText = 'Valid GSTIN';
+                    badge.className = 'text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                } else {
+                    badge.innerText = 'Check Format';
+                    badge.className = 'text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                }
+            }
+
+            const lines = footerRaw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const cntLines = document.getElementById('cnt-footer-lines');
+            if (cntLines) cntLines.innerText = `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}`;
+
+            const footerBox = document.getElementById('pv-footer-lines');
+            if (footerBox) {
+                if (lines.length === 0) {
+                    footerBox.innerHTML = '<div class="text-slate-400 italic">Policy lines will appear here</div>';
+                } else {
+                    footerBox.innerHTML = lines
+                        .map(line => `<div class="text-slate-800 font-bold">${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`)
+                        .join('');
+                }
+            }
+
+            const unsavedEl = document.getElementById('unsaved-indicator');
+            if (unsavedEl && initialSnapshot) {
+                const dirty = getFormSnapshot() !== initialSnapshot;
+                unsavedEl.innerHTML = dirty
+                    ? '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse inline-block"></span><span class="text-amber-800">Unsaved edits — click Save to apply</span>'
+                    : '<span class="w-2 h-2 rounded-full bg-emerald-600 inline-block"></span><span class="text-emerald-700">Saved / up to date</span>';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initialSnapshot = getFormSnapshot();
+            syncPreview();
+
+            document.addEventListener('keydown', function (e) {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                    e.preventDefault();
+                    document.getElementById('settings-form')?.requestSubmit();
+                }
+            });
+        });
+    </script>
 </body>
 </html>
