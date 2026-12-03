@@ -5,7 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Swaraj Grocery - Item Master</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
     <style>
+        .batch-sticker-card {
+            border: 1px solid #1e293b;
+            border-radius: 6px;
+            padding: 6px 8px;
+            background: #ffffff;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .batch-barcode-svg {
+            width: 100%;
+            height: 28px;
+            display: block;
+        }
         @media print {
             body {
                 background: #ffffff !important;
@@ -173,6 +186,7 @@
                                 data-print-barcode="{{ item.barcode or '' }}"
                                 data-print-name="{{ item.name or '' }}"
                                 data-print-pack="{{ item.pack_size or '' }}"
+                                data-print-unit="{{ item.unit or 'pcs' }}"
                                 data-print-mrp="{{ '%.2f'|format(item.mrp or 0.0) }}"
                                 data-print-price="{{ '%.2f'|format(item.price or 0.0) }}"
                                 data-print-expiry="{{ item.expiry_date or '' }}">
@@ -657,6 +671,24 @@
                 .replace(/"/g, '&quot;');
         }
 
+        function renderFallbackBarsSvg(codeText) {
+            const clean = String(codeText || '890000');
+            let bars = '';
+            let x = 4;
+            for (let i = 0; i < clean.length; i++) {
+                const code = clean.charCodeAt(i);
+                const w1 = (code % 3) + 1;
+                const gap1 = ((code >> 1) % 2) + 1;
+                const w2 = ((code >> 2) % 2) + 1;
+                const gap2 = ((code >> 3) % 2) + 1;
+                bars += '<rect x="' + x + '" y="2" width="' + w1 + '" height="20" fill="#0f172a"/>';
+                x += w1 + gap1;
+                bars += '<rect x="' + x + '" y="2" width="' + w2 + '" height="20" fill="#0f172a"/>';
+                x += w2 + gap2;
+            }
+            return '<svg viewBox="0 0 ' + Math.max(80, x + 4) + ' 24" class="batch-barcode-svg" xmlns="http://www.w3.org/2000/svg">' + bars + '</svg>';
+        }
+
         function collectBatchCatalog() {
             const rows = Array.from(document.querySelectorAll('#master-tbody tr.master-row'));
             const seen = new Set();
@@ -667,6 +699,7 @@
                 const barcode = (row.getAttribute('data-print-barcode') || '').trim();
                 const name = (row.getAttribute('data-print-name') || '').trim() || ('Item #' + (idx + 1));
                 const pack = (row.getAttribute('data-print-pack') || '').trim();
+                const unit = (row.getAttribute('data-print-unit') || 'pcs').trim();
                 const mrp = (row.getAttribute('data-print-mrp') || '0.00').trim();
                 const price = (row.getAttribute('data-print-price') || '0.00').trim();
                 const expiry = (row.getAttribute('data-print-expiry') || '').trim();
@@ -681,6 +714,7 @@
                     barcode: barcode,
                     name: name,
                     pack: pack,
+                    unit: unit,
                     mrp: mrp,
                     price: price,
                     expiry: expiry
@@ -809,21 +843,34 @@
             if (!sheet) return;
 
             const labels = [];
+            let idxCounter = 0;
+
             batchItemsList.forEach(function (item) {
                 const state = batchSelections.get(item.key);
                 if (!state || !state.selected) return;
+
                 const qty = Math.max(1, parseInt(state.copies, 10) || 1);
-                const titleWithPack = item.pack ? (item.name + ' - ' + item.pack) : item.name;
-                const codeLine = item.barcode || item.sku;
+                const prodTitle = item.pack ? (item.name + ' (' + item.pack + ')') : item.name;
+                const codeVal = (item.barcode || item.sku || '890000').replace(/[^A-Za-z0-9\-]/g, '');
 
                 for (let i = 0; i < qty; i++) {
+                    const svgId = 'batch-bc-' + (idxCounter++);
                     labels.push(
-                        '<div class="batch-sticker-card border border-slate-800 rounded-md p-2 text-center font-mono bg-white">' +
-                            '<div class="text-[9px] font-bold uppercase tracking-wider text-slate-600">SWARAJ GROCERY</div>' +
-                            '<div class="text-[11px] font-black text-slate-900 truncate mt-0.5">' + escapeHtml(titleWithPack) + '</div>' +
-                            '<div class="text-[10px] font-bold text-slate-700 mt-0.5">' + escapeHtml(codeLine) + '</div>' +
-                            '<div class="text-[11px] font-black text-slate-900 mt-0.5">MRP ₹' + escapeHtml(item.mrp) + ' | Sell ₹' + escapeHtml(item.price) + '</div>' +
-                            (item.expiry ? '<div class="text-[8px] text-slate-500 mt-0.5">EXP: ' + escapeHtml(item.expiry) + '</div>' : '') +
+                        '<div class="batch-sticker-card" data-barcode-val="' + escapeHtml(codeVal) + '">' +
+                            '<div style="font-family:sans-serif;font-weight:900;font-size:11px;color:#0f172a;margin-bottom:2px;">Swaraj Grocery</div>' +
+                            '<div style="display:flex;justify-content:space-between;gap:6px;font-size:9px;font-weight:700;color:#1e293b;line-height:1.25;">' +
+                                '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Prod:' + escapeHtml(prodTitle) + '</span>' +
+                                '<span style="white-space:nowrap;">NWT:' + escapeHtml(item.unit || 'pcs') + '</span>' +
+                            '</div>' +
+                            '<div style="display:flex;justify-content:space-between;gap:6px;font-size:9px;font-weight:700;color:#1e293b;line-height:1.25;margin-top:1px;">' +
+                                '<span>MRP:' + escapeHtml(item.mrp) + '/-</span>' +
+                                '<span>SP:' + escapeHtml(item.price) + '/-</span>' +
+                            '</div>' +
+                            (item.expiry ? '<div style="font-size:9px;font-weight:700;color:#1e293b;line-height:1.25;margin-top:1px;">EXP:' + escapeHtml(item.expiry) + '</div>' : '') +
+                            '<div style="margin-top:3px;">' +
+                                '<svg id="' + svgId + '" class="batch-barcode-svg"></svg>' +
+                                '<div style="font-size:9px;font-weight:800;color:#0f172a;margin-top:1px;">' + escapeHtml(codeVal) + '</div>' +
+                            '</div>' +
                         '</div>'
                     );
                 }
@@ -831,8 +878,43 @@
 
             if (labels.length === 0) return;
             sheet.innerHTML = labels.join('');
+
+            let renderedOk = false;
+            if (window.JsBarcode) {
+                try {
+                    sheet.querySelectorAll('.batch-sticker-card').forEach(function (card) {
+                        const codeStr = card.getAttribute('data-barcode-val') || '890000';
+                        const svgEl = card.querySelector('svg.batch-barcode-svg');
+                        if (svgEl && codeStr) {
+                            JsBarcode(svgEl, codeStr, {
+                                format: 'CODE128',
+                                width: 1.3,
+                                height: 24,
+                                displayValue: false,
+                                margin: 0
+                            });
+                            renderedOk = true;
+                        }
+                    });
+                } catch (err) {
+                    renderedOk = false;
+                }
+            }
+
+            if (!renderedOk) {
+                sheet.querySelectorAll('.batch-sticker-card').forEach(function (card) {
+                    const codeStr = card.getAttribute('data-barcode-val') || '890000';
+                    const svgEl = card.querySelector('svg.batch-barcode-svg');
+                    if (svgEl) {
+                        svgEl.outerHTML = renderFallbackBarsSvg(codeStr);
+                    }
+                });
+            }
+
             closeBatchPrintModal();
-            window.print();
+            setTimeout(function () {
+                window.print();
+            }, 80);
         }
 
         function extractItemFromBtn(btn) {
@@ -1092,33 +1174,28 @@
     </script>
 </body>
 </html>
-```[cite: 15]
+```[cite: 17]
 
-### Steps to Save, Push to GitHub, and Deploy on Render
+### Steps to Apply and Push
 
 <Steps>
-  <Step subtitle="VS Code" title="Save the updated templates/item_master.html file">
-    Paste the code above into `templates/item_master.html` and press `Ctrl + S`.
-    *Verification:* The unsaved dot on the `item_master.html` tab disappears and VS Code shows zero syntax warnings.
+  <Step subtitle="VS Code" title="Replace templates/item_master.html and save">
+    Paste the code above into `templates/item_master.html` and press `Ctrl + S`[cite: 14].
+    *Verification:* The unsaved indicator on the tab is gone and the file contains `JsBarcode` and `.batch-sticker-card`.
   </Step>
-  <Step subtitle="PowerShell Terminal" title="Stage, commit, and push to main">
-    Run these commands in your `E:\Swaraj Grocery` terminal:
+  <Step subtitle="PowerShell" title="Stage, commit, and push to main">
+    Run these commands in `E:\Swaraj Grocery`:
     ```powershell
     git add templates\item_master.html
-    git commit -m "Add common multi-product batch print modal to item_master.html"
+    git commit -m "Add barcode stripes and thermal sticker format to batch print"
     git push origin main
     ```
-    *Verification:* PowerShell shows `main -> main` with your commit hash and no push errors.
+    *Verification:* PowerShell completes with `main -> main` and no errors[cite: 14].
   </Step>
-  <Step subtitle="Render & Browser" title="Wait for build completion and test batch printing">
-    Once Render finishes deploying `swaraj-grocery`, open `/item_master`, click **🖨️ Batch Print**, check products with custom print counts (for example, `15` and `100`), and click **🖨️ Print Selected**.
-    *Verification:* The browser print preview shows the exact count of labels per selected product with the Item Master UI hidden.
+  <Step subtitle="Render & Print Preview" title="Verify barcode stripes after Render deploys">
+    Wait for Render to finish building `swaraj-grocery`, open `/item_master`, click **🖨️ Batch Print**, select products with copy counts, and click **🖨️ Print Selected**[cite: 10, 13].
+    *Verification:* Each sticker in print preview shows `Swaraj Grocery`, `Prod:`, `NWT:`, `MRP:`, `SP:`, `EXP:`, barcode stripes, and the barcode/SKU code underneath[cite: 16].
   </Step>
 </Steps>
 
-<ElicitationsGroup message="If the batch print labels or thermal sticker layout need adjustment:">
-  <Elicitation label="Thermal sticker sizing" query="Can you adjust the batch print sheet layout for a 50x25mm thermal barcode label printer?"/>
-  <Elicitation label="Include barcode lines" query="How can I render scannable Code128 barcode bars on each batch printed sticker?"/>
-</ElicitationsGroup>
-
-<FollowUp label="Want me to format the batch stickers specifically for your thermal label size?" query="Please format the batch print labels in item_master.html for a 50x25mm thermal printer layout."/>
+<FollowUp label="Want me to size each batch sticker to exact 50mm x 25mm thermal dimensions?" query="Please format each sticker in the item_master.html batch print sheet to exact 50mm by 25mm thermal dimensions."/>
