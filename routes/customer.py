@@ -246,7 +246,9 @@ def _ensure_storefront_columns(cursor, conn):
         " area TEXT DEFAULT '',"
         " house_no TEXT DEFAULT '',"
         " locality_town TEXT DEFAULT 'Katol',"
-        " loyalty_points REAL DEFAULT 0.0"
+        " loyalty_points REAL DEFAULT 0.0,"
+        " marketing_opt_in INTEGER DEFAULT 0,"
+        " privacy_consented_at TEXT DEFAULT ''"
         ")"
     )
     for col_sql in [
@@ -254,6 +256,8 @@ def _ensure_storefront_columns(cursor, conn):
         "ALTER TABLE customers ADD COLUMN area TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN house_no TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN locality_town TEXT DEFAULT 'Katol'",
+        "ALTER TABLE customers ADD COLUMN marketing_opt_in INTEGER DEFAULT 0",
+        "ALTER TABLE customers ADD COLUMN privacy_consented_at TEXT DEFAULT ''",
     ]:
       try:
         cursor.execute(col_sql)
@@ -284,7 +288,19 @@ def _ensure_storefront_columns(cursor, conn):
     pass
 
 
-def _upsert_customer_record(cursor, *, name="", phone="", email="", area="", house_no="", locality_town="Katol", add_points=0.0):
+def _upsert_customer_record(
+    cursor,
+    *,
+    name="",
+    phone="",
+    email="",
+    area="",
+    house_no="",
+    locality_town="Katol",
+    add_points=0.0,
+    marketing_opt_in=None,
+    privacy_consented_at="",
+):
   clean_phone = "".join(ch for ch in str(phone or "") if ch.isdigit())
   if len(clean_phone) != 10:
     return
@@ -294,21 +310,39 @@ def _upsert_customer_record(cursor, *, name="", phone="", email="", area="", hou
   clean_house = (house_no or "").strip()
   clean_town = (locality_town or "Katol").strip() or "Katol"
   pts = float(add_points or 0.0)
+  mkt_val = 1 if marketing_opt_in else 0
+  consent_ts = (privacy_consented_at or "").strip()
 
   try:
     cursor.execute(
         """
-        INSERT INTO customers (name, phone, email, area, house_no, locality_town, loyalty_points)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO customers (
+            name, phone, email, area, house_no, locality_town,
+            loyalty_points, marketing_opt_in, privacy_consented_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(phone) DO UPDATE SET
             name = COALESCE(NULLIF(excluded.name, ''), customers.name),
             email = COALESCE(NULLIF(excluded.email, ''), customers.email),
             area = COALESCE(NULLIF(excluded.area, ''), customers.area),
             house_no = COALESCE(NULLIF(excluded.house_no, ''), customers.house_no),
             locality_town = COALESCE(NULLIF(excluded.locality_town, ''), customers.locality_town),
-            loyalty_points = COALESCE(customers.loyalty_points, 0.0) + excluded.loyalty_points
+            loyalty_points = COALESCE(customers.loyalty_points, 0.0) + excluded.loyalty_points,
+            marketing_opt_in = CASE WHEN ? IS NOT NULL THEN excluded.marketing_opt_in ELSE COALESCE(customers.marketing_opt_in, 0) END,
+            privacy_consented_at = COALESCE(NULLIF(excluded.privacy_consented_at, ''), customers.privacy_consented_at)
         """,
-        (clean_name, clean_phone, clean_email, clean_area, clean_house, clean_town, pts),
+        (
+            clean_name,
+            clean_phone,
+            clean_email,
+            clean_area,
+            clean_house,
+            clean_town,
+            pts,
+            mkt_val,
+            consent_ts,
+            marketing_opt_in,
+        ),
     )
   except sqlite3.OperationalError:
     cursor.execute("SELECT id, COALESCE(loyalty_points, 0.0) FROM customers WHERE phone = ?", (clean_phone,))
@@ -322,15 +356,50 @@ def _upsert_customer_record(cursor, *, name="", phone="", email="", area="", hou
               area = CASE WHEN ? != '' THEN ? ELSE area END,
               house_no = CASE WHEN ? != '' THEN ? ELSE house_no END,
               locality_town = CASE WHEN ? != '' THEN ? ELSE locality_town END,
-              loyalty_points = ?
+              loyalty_points = ?,
+              marketing_opt_in = CASE WHEN ? IS NOT NULL THEN ? ELSE COALESCE(marketing_opt_in, 0) END,
+              privacy_consented_at = CASE WHEN ? != '' THEN ? ELSE COALESCE(privacy_consented_at, '') END
           WHERE phone = ?
           """,
-          (clean_name, clean_name, clean_email, clean_email, clean_area, clean_area, clean_house, clean_house, clean_town, clean_town, float(existing[1] or 0.0) + pts, clean_phone),
+          (
+              clean_name,
+              clean_name,
+              clean_email,
+              clean_email,
+              clean_area,
+              clean_area,
+              clean_house,
+              clean_house,
+              clean_town,
+              clean_town,
+              float(existing[1] or 0.0) + pts,
+              marketing_opt_in,
+              mkt_val,
+              consent_ts,
+              consent_ts,
+              clean_phone,
+          ),
       )
     else:
       cursor.execute(
-          "INSERT INTO customers (name, phone, email, area, house_no, locality_town, loyalty_points) VALUES (?, ?, ?, ?, ?, ?, ?)",
-          (clean_name, clean_phone, clean_email, clean_area, clean_house, clean_town, pts),
+          """
+          INSERT INTO customers (
+              name, phone, email, area, house_no, locality_town,
+              loyalty_points, marketing_opt_in, privacy_consented_at
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          """,
+          (
+              clean_name,
+              clean_phone,
+              clean_email,
+              clean_area,
+              clean_house,
+              clean_town,
+              pts,
+              mkt_val,
+              consent_ts,
+          ),
       )
 
 
@@ -481,6 +550,12 @@ def api_customer_signup():
   area = (data.get("area") or "").strip()
   house_no = (data.get("house_no") or "").strip()
   locality_town = (data.get("locality_town") or "Katol").strip() or "Katol"
+  marketing_opt_in = 1 if data.get("marketing_opt_in") else 0
+  consented_at = (
+      datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+      if data.get("privacy_accepted")
+      else ""
+  )
 
   if len(phone) != 10 or not name:
     return jsonify({"ok": False, "error": "Full name and 10-digit mobile number are required"}), 400
@@ -497,6 +572,8 @@ def api_customer_signup():
       house_no=house_no,
       locality_town=locality_town,
       add_points=0.0,
+      marketing_opt_in=marketing_opt_in,
+      privacy_consented_at=consented_at,
   )
   conn.commit()
   conn.close()
@@ -510,6 +587,8 @@ def api_customer_signup():
           "area": area,
           "house_no": house_no,
           "locality_town": locality_town,
+          "marketing_opt_in": bool(marketing_opt_in),
+          "privacy_consented_at": consented_at,
       },
   })
 
