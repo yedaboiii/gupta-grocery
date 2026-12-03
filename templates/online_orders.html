@@ -95,8 +95,9 @@
             }
         }, { once: true });
 
-        (function () {
-            const renderedUnpacked = {{ (unpacked_orders or [])|length | tojson }};
+        document.addEventListener('DOMContentLoaded', function () {
+            const rootEl = document.getElementById('online-orders-root');
+            const renderedUnpacked = parseInt((rootEl && rootEl.dataset.unpackedCount) || '0', 10) || 0;
             let prevUnpacked = parseInt(localStorage.getItem('swaraj_online_orders_prev_unpacked') || String(renderedUnpacked), 10);
             if (isNaN(prevUnpacked)) prevUnpacked = renderedUnpacked;
 
@@ -106,7 +107,7 @@
                 if (banner) banner.classList.remove('hidden');
             }
             localStorage.setItem('swaraj_online_orders_prev_unpacked', String(renderedUnpacked));
-        })();
+        });
 
         function switchOrdersTab(tabName) {
             const unpackedPanel = document.getElementById('orders-panel-unpacked');
@@ -129,7 +130,9 @@
     </script>
 
     <!-- Main Content Container -->
-    <div class="w-full bg-white p-6 rounded-2xl shadow-md border border-slate-200 space-y-6">
+    <div id="online-orders-root"
+         data-unpacked-count="{{ (unpacked_orders or [])|length }}"
+         class="w-full bg-white p-6 rounded-2xl shadow-md border border-slate-200 space-y-6">
         <!-- Page Header & Controls -->
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 pb-5 gap-4">
             <div>
