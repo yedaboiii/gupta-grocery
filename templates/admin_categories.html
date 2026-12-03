@@ -11,6 +11,99 @@
             max-width: 100%;
         }
     </style>
+    <script>
+        let activeCategoryFilter = 'all';
+
+        function pickCategoryEmoji(emojiChar) {
+            const inp = document.getElementById('new-cat-emoji');
+            if (inp) {
+                inp.value = emojiChar;
+                inp.focus();
+            }
+            const pv = document.getElementById('new-cat-preview-emoji');
+            if (pv) pv.innerText = emojiChar;
+        }
+
+        function syncNewCategoryPreview() {
+            const emojiVal = document.getElementById('new-cat-emoji')?.value.trim() || '🛒';
+            const nameVal = document.getElementById('new-cat-name')?.value.trim() || 'New Category';
+            const pvEmoji = document.getElementById('new-cat-preview-emoji');
+            const pvName = document.getElementById('new-cat-preview-name');
+            if (pvEmoji) pvEmoji.innerText = emojiVal;
+            if (pvName) pvName.innerText = nameVal;
+        }
+
+        function setCategoryFilter(mode) {
+            activeCategoryFilter = mode;
+            ['all', 'populated', 'empty'].forEach(function (key) {
+                const btn = document.getElementById('cat-filter-' + key);
+                if (!btn) return;
+                if (key === mode) {
+                    btn.className = 'px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white shadow-xs transition cursor-pointer';
+                } else {
+                    btn.className = 'px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer';
+                }
+            });
+            filterAndSortCategories();
+        }
+
+        function filterAndSortCategories() {
+            const query = (document.getElementById('cat-search-input')?.value || '').toLowerCase().trim();
+            const sortMode = document.getElementById('cat-sort-select')?.value || 'order_asc';
+            const tbody = document.getElementById('categories-tbody');
+            if (!tbody) return;
+
+            const rows = Array.from(tbody.querySelectorAll('tr.category-row'));
+
+            rows.sort(function (a, b) {
+                const idxA = parseInt(a.getAttribute('data-index') || '0', 10);
+                const idxB = parseInt(b.getAttribute('data-index') || '0', 10);
+                const orderA = parseInt(a.querySelector('input[name="sort_order"]')?.value || '0', 10) || 0;
+                const orderB = parseInt(b.querySelector('input[name="sort_order"]')?.value || '0', 10) || 0;
+                const nameA = (a.querySelector('input[name="name"]')?.value || '').toLowerCase();
+                const nameB = (b.querySelector('input[name="name"]')?.value || '').toLowerCase();
+                const countA = parseInt(a.getAttribute('data-items') || '0', 10) || 0;
+                const countB = parseInt(b.getAttribute('data-items') || '0', 10) || 0;
+
+                if (sortMode === 'order_asc') return (orderA - orderB) || (idxA - idxB);
+                if (sortMode === 'name_asc') return nameA.localeCompare(nameB);
+                if (sortMode === 'items_desc') return (countB - countA) || (orderA - orderB);
+                return idxA - idxB;
+            });
+
+            let visibleCount = 0;
+            rows.forEach(function (row) {
+                const name = (row.querySelector('input[name="name"]')?.value || '').toLowerCase();
+                const emoji = (row.querySelector('input[name="emoji"]')?.value || '').toLowerCase();
+                const items = parseInt(row.getAttribute('data-items') || '0', 10) || 0;
+
+                const textOk = !query || name.includes(query) || emoji.includes(query);
+                let filterOk = true;
+                if (activeCategoryFilter === 'populated') filterOk = items > 0;
+                else if (activeCategoryFilter === 'empty') filterOk = items === 0;
+
+                const show = textOk && filterOk;
+                row.style.display = show ? '' : 'none';
+                if (show) visibleCount++;
+                tbody.appendChild(row);
+            });
+
+            const countLabel = document.getElementById('cat-visible-badge');
+            if (countLabel) {
+                countLabel.innerText = visibleCount + ' / ' + rows.length + ' shown';
+            }
+
+            const noMatchRow = document.getElementById('cat-no-match-row');
+            if (noMatchRow) {
+                noMatchRow.classList.toggle('hidden', rows.length === 0 || visibleCount > 0);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            syncNewCategoryPreview();
+            filterAndSortCategories();
+        });
+    </script>
 </head>
 <body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
     {{ admin_navbar | safe }}
@@ -20,45 +113,107 @@
             <div class="w-full mb-4 space-y-2">
                 {% for msg in messages %}
                     <div class="bg-emerald-50 border border-emerald-300 text-emerald-950 px-4 py-3 rounded-2xl text-xs font-extrabold shadow-2xs flex justify-between items-center">
-                        <span>{{ msg }}</span>
-                        <button type="button" onclick="this.parentElement.remove()" class="font-black text-emerald-700 hover:text-emerald-950">✕</button>
+                        <span>✅ {{ msg }}</span>
+                        <button type="button" onclick="this.parentElement.remove()" class="font-black text-emerald-700 hover:text-emerald-950 cursor-pointer">✕</button>
                     </div>
                 {% endfor %}
             </div>
         {% endif %}
     {% endwith %}
 
+    {% set total_mapped_ns = namespace(val=0) %}
+    {% set empty_cats_ns = namespace(val=0) %}
+    {% for cat in (categories or []) %}
+        {% set c_cnt = (cat.item_count or 0)|int %}
+        {% set total_mapped_ns.val = total_mapped_ns.val + c_cnt %}
+        {% if c_cnt == 0 %}
+            {% set empty_cats_ns.val = empty_cats_ns.val + 1 %}
+        {% endif %}
+    {% endfor %}
+
     <div class="w-full space-y-6">
         <!-- Add Category Card -->
-        <div class="w-full bg-white rounded-2xl p-6 shadow-md border border-slate-200">
-            <div class="border-b border-slate-200 pb-4">
-                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">🏷️ Manage Store Categories</h1>
-                <p class="text-xs text-slate-500 mt-1 font-medium">Add, edit, or delete categories—changes sync directly to the online storefront and Android app.</p>
+        <div class="w-full bg-white rounded-2xl p-6 shadow-md border border-slate-200 space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-200 pb-4">
+                <div>
+                    <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">🏷️ Manage Store Categories</h1>
+                    <p class="text-xs text-slate-500 mt-1 font-medium">Add, edit, reorder, or delete categories—changes sync directly to the Swaraj Grocery online storefront and Android app.</p>
+                </div>
+                <div class="inline-flex items-center gap-2 bg-teal-50 border border-teal-200 px-3.5 py-2 rounded-2xl text-xs self-start lg:self-auto">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-teal-800">Preview:</span>
+                    <span id="new-cat-preview-emoji" class="text-base">🛒</span>
+                    <span id="new-cat-preview-name" class="font-extrabold text-teal-950">New Category</span>
+                </div>
             </div>
 
-            <form action="/categories" method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-3 mt-4 items-end">
+            <!-- KPI Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-teal-50/80 border border-teal-200 rounded-2xl p-4">
+                    <p class="text-[11px] font-black uppercase tracking-wider text-teal-800">Total Categories</p>
+                    <p class="text-2xl font-black text-teal-950 font-mono tabular-nums mt-1">{{ (categories or [])|length }}</p>
+                </div>
+                <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4">
+                    <p class="text-[11px] font-black uppercase tracking-wider text-emerald-800">Mapped Store Products</p>
+                    <p class="text-2xl font-black text-emerald-950 font-mono tabular-nums mt-1">{{ total_mapped_ns.val }}</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                    <p class="text-[11px] font-black uppercase tracking-wider text-slate-700">Empty Categories (0 Items)</p>
+                    <p class="text-2xl font-black text-slate-950 font-mono tabular-nums mt-1">{{ empty_cats_ns.val }}</p>
+                </div>
+            </div>
+
+            <form action="/categories" method="POST" class="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-3">
                 <input type="hidden" name="action" value="add">
-                <div class="sm:col-span-2">
-                    <label class="block text-[11px] font-extrabold text-slate-800 mb-1.5">Emoji</label>
-                    <input type="text" name="emoji" value="🛒" required class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-bold text-center bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                    <div class="sm:col-span-2">
+                        <label for="new-cat-emoji" class="block text-[11px] font-extrabold text-slate-800 mb-1.5">Emoji</label>
+                        <input id="new-cat-emoji" type="text" name="emoji" value="🛒" oninput="syncNewCategoryPreview()" required class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-bold text-center bg-white focus:border-teal-600 outline-none">
+                    </div>
+                    <div class="sm:col-span-7">
+                        <label for="new-cat-name" class="block text-[11px] font-extrabold text-slate-800 mb-1.5">Category Name</label>
+                        <input id="new-cat-name" type="text" name="name" placeholder="e.g., Snacks &amp; Biscuits, Atta &amp; Grains, Dairy" oninput="syncNewCategoryPreview()" required class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-900 bg-white focus:border-teal-600 outline-none">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl transition shadow-xs cursor-pointer">
+                            + Add Category
+                        </button>
+                    </div>
                 </div>
-                <div class="sm:col-span-7">
-                    <label class="block text-[11px] font-extrabold text-slate-800 mb-1.5">Category Name</label>
-                    <input type="text" name="name" placeholder="e.g., Snacks &amp; Biscuits" required class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
-                </div>
-                <div class="sm:col-span-3">
-                    <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl transition shadow-xs">
-                        + Add Category
+
+                <!-- Quick Grocery Emoji Chips -->
+                <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+                    <span class="font-extrabold text-slate-600 mr-1">Quick Icons:</span>
+                    {% for em in ['🛒', '🌾', '🫙', '🥛', '🍪', '🧼', '🥬', '🥤', '🍬', '🧂'] %}
+                    <button type="button" onclick="pickCategoryEmoji('{{ em }}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-sm transition cursor-pointer">
+                        {{ em }}
                     </button>
+                    {% endfor %}
                 </div>
             </form>
         </div>
 
         <!-- Categories Table Card -->
         <div class="w-full bg-white rounded-2xl p-6 shadow-md border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">Store Categories ({{ categories|length }})</h2>
-                <span class="text-[11px] font-bold text-slate-500">Order, Emoji &amp; Name sync live</span>
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-200 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">Store Categories ({{ (categories or [])|length }})</h2>
+                    <span id="cat-visible-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-mono font-extrabold text-slate-700 tabular-nums">
+                        {{ (categories or [])|length }} shown
+                    </span>
+                </div>
+
+                <!-- Filter & Sort Controls -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <input id="cat-search-input" type="text" placeholder="Search category or emoji..." oninput="filterAndSortCategories()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white font-bold text-slate-900 outline-none focus:border-teal-600">
+                    <button type="button" id="cat-filter-all" onclick="setCategoryFilter('all')" class="px-3 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white shadow-xs transition cursor-pointer">All</button>
+                    <button type="button" id="cat-filter-populated" onclick="setCategoryFilter('populated')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">Has Items</button>
+                    <button type="button" id="cat-filter-empty" onclick="setCategoryFilter('empty')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">Empty</button>
+                    <select id="cat-sort-select" onchange="filterAndSortCategories()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-[11px] font-extrabold text-slate-800 outline-none focus:border-teal-600 cursor-pointer">
+                        <option value="order_asc">Sort: Order (Asc)</option>
+                        <option value="name_asc">Sort: Name (A → Z)</option>
+                        <option value="items_desc">Sort: Most Products</option>
+                    </select>
+                </div>
             </div>
 
             <div class="border border-slate-200 rounded-2xl overflow-hidden">
@@ -66,37 +221,40 @@
                     <table class="w-full text-left border-collapse text-xs">
                         <thead>
                             <tr class="bg-slate-900 text-slate-100 uppercase text-[10px] tracking-wider">
-                                <th class="py-3 px-4 font-extrabold w-24">Order</th>
+                                <th class="py-3 px-4 font-extrabold w-28">Order</th>
                                 <th class="py-3 px-4 font-extrabold w-24">Emoji</th>
                                 <th class="py-3 px-4 font-extrabold">Category Name</th>
                                 <th class="py-3 px-4 font-extrabold text-center w-28">Products</th>
-                                <th class="py-3 px-4 font-extrabold text-right w-44">Actions</th>
+                                <th class="py-3 px-4 font-extrabold text-right w-48">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-200/80 bg-white">
+                        <tbody id="categories-tbody" class="divide-y divide-slate-200/80 bg-white">
                             {% for c in categories %}
-                            <tr class="hover:bg-slate-50/80 transition align-middle">
+                            {% set c_items = (c.item_count or 0)|int %}
+                            <tr data-index="{{ loop.index0 }}" data-items="{{ c_items }}" class="category-row hover:bg-teal-50/30 transition align-middle">
                                 <form action="/categories/edit/{{ c.id }}" method="POST" class="contents">
                                     <td class="py-3 px-4">
-                                        <input type="number" name="sort_order" value="{{ c.sort_order }}" class="w-20 p-2 border border-slate-300 rounded-xl text-xs font-mono font-extrabold text-center bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                                        <input type="number" name="sort_order" value="{{ c.sort_order }}" onchange="filterAndSortCategories()" class="w-20 p-2 border border-slate-300 rounded-xl text-xs font-mono font-extrabold text-center bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
                                     </td>
                                     <td class="py-3 px-4">
-                                        <input type="text" name="emoji" value="{{ c.emoji }}" class="w-16 p-2 border border-slate-300 rounded-xl text-xs font-bold text-center bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                                        <input type="text" name="emoji" value="{{ c.emoji }}" class="w-16 p-2 border border-slate-300 rounded-xl text-sm font-bold text-center bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
                                     </td>
                                     <td class="py-3 px-4">
-                                        <input type="text" name="name" value="{{ c.name }}" required class="w-full min-w-[200px] p-2 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-950 bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                                        <input type="text" name="name" value="{{ c.name }}" oninput="filterAndSortCategories()" required class="w-full min-w-[200px] p-2 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-950 bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
                                     </td>
-                                    <td class="py-3 px-4 text-center font-mono font-black text-slate-800">
-                                        <span class="bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg inline-block">{{ c.item_count }}</span>
+                                    <td class="py-3 px-4 text-center font-mono font-black text-slate-800 tabular-nums">
+                                        <span class="{% if c_items > 0 %}bg-emerald-50 text-emerald-900 border-emerald-200{% else %}bg-slate-100 text-slate-600 border-slate-200{% endif %} border px-2.5 py-1 rounded-lg inline-block">
+                                            {{ c_items }}
+                                        </span>
                                     </td>
                                     <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
-                                        <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition">
-                                            Save
+                                        <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer">
+                                            💾 Save
                                         </button>
                                 </form>
                                         <form action="/categories/delete/{{ c.id }}" method="POST" class="inline" onsubmit="return confirm('Delete category {{ c.name | e }}? Linked items move to Essentials.');">
-                                            <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-extrabold px-3 py-2 rounded-xl transition">
-                                                Delete
+                                            <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-extrabold px-3 py-2 rounded-xl transition cursor-pointer">
+                                                🗑️ Delete
                                             </button>
                                         </form>
                                     </td>
@@ -108,6 +266,11 @@
                                 </td>
                             </tr>
                             {% endfor %}
+                            <tr id="cat-no-match-row" class="hidden">
+                                <td colspan="5" class="py-8 text-center text-slate-500 text-xs font-bold">
+                                    No categories match your current search or filter.
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
