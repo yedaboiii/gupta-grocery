@@ -1,507 +1,1358 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0F766E">
-    <title>Customer Signup &amp; Login - Swaraj Grocery</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body {
-            background-color: #F7F5EE;
-            background-image:
-                radial-gradient(circle at 85% 10%, rgba(15, 118, 110, 0.14) 0%, transparent 42%),
-                radial-gradient(circle at 15% 88%, rgba(217, 119, 6, 0.12) 0%, transparent 42%),
-                linear-gradient(180deg, #F8F6F0 0%, #EFECE2 100%);
-            min-height: 100vh;
-            color: #0F172A;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F766E" />
+  <title>Customer Signup &amp; Login — Swaraj Grocery • Katol</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #F6F3EB;
+      --bg-surface: #FFFDF8;
+      --bg-muted: #EFECE2;
+      --ink-primary: #0F172A;
+      --ink-secondary: #475569;
+      --ink-muted: #64748B;
+      --brand-deep: #0F172A;
+      --brand-teal: #0F766E;
+      --brand-emerald: #059669;
+      --brand-amber: #D97706;
+      --border-soft: rgba(15, 23, 42, 0.09);
+      --shadow-card: 0 24px 60px -15px rgba(15, 23, 42, 0.14), 0 4px 16px -4px rgba(15, 118, 110, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink-primary);
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(15, 118, 110, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(217, 119, 6, 0.13) 0%, transparent 40%),
+        radial-gradient(circle at 52% 96%, rgba(5, 150, 105, 0.11) 0%, transparent 45%),
+        linear-gradient(180deg, #F8F5EE 0%, #EFECE2 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .font-display {
+      font-family: 'Instrument Serif', Georgia, serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .ambient-orb {
+      position: fixed;
+      border-radius: 9999px;
+      pointer-events: none;
+      filter: blur(72px);
+      z-index: 0;
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+
+    .ambient-orb--teal {
+      width: 340px;
+      height: 340px;
+      top: -90px;
+      left: -80px;
+      background: rgba(15, 118, 110, 0.18);
+    }
+
+    .ambient-orb--amber {
+      width: 300px;
+      height: 300px;
+      bottom: -80px;
+      right: -70px;
+      background: rgba(217, 119, 6, 0.16);
+      animation-delay: -5s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0px, 0px) scale(1); }
+      100% { transform: translate(24px, 18px) scale(1.06); }
+    }
+
+    @keyframes stepReveal {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.992);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .step-animate {
+      animation: stepReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes shakeHorizontal {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .shake-x {
+      animation: shakeHorizontal 0.36s ease-in-out;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.38); }
+      70% { box-shadow: 0 0 0 10px rgba(15, 118, 110, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
+    }
+
+    .cta-glow:hover {
+      animation: pulseRing 1.4s infinite;
+    }
+
+    .auth-shell {
+      position: relative;
+      z-index: 1;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-soft);
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-mesh {
+      background:
+        radial-gradient(circle at 92% 14%, rgba(251, 191, 36, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 12% 90%, rgba(16, 185, 129, 0.24) 0%, transparent 50%),
+        linear-gradient(135deg, #0F172A 0%, #115E59 58%, #0F766E 100%);
+    }
+
+    .otp-digit-box {
+      width: 100%;
+      height: 52px;
+      border-radius: 14px;
+      border: 1.5px solid #CBD5E1;
+      background-color: #F8F6F0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 800;
+      text-align: center;
+      color: #0F172A;
+      transition: all 0.16s ease;
+    }
+
+    .otp-digit-box:focus {
+      outline: none;
+      background-color: #FFFFFF;
+      border-color: #0F766E;
+      box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .otp-digit-box.filled {
+      background-color: #F0FDFA;
+      border-color: #0D9488;
+    }
+
+    .area-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #F4F1E8;
+      color: #334155;
+      border: 1px solid #E2DDD0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .area-chip:hover {
+      background: #CCFBF1;
+      color: #0F766E;
+      border-color: #5EEAD4;
+      transform: translateY(-1px);
+    }
+
+    .area-chip.active {
+      background: #0F766E;
+      color: #FFFFFF;
+      border-color: #0F766E;
+    }
+
+    .step-pill {
+      transition: all 0.22s ease;
+    }
+
+    .step-pill.active {
+      background: #0F766E;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
+    }
+
+    .step-pill.done {
+      background: #D1FAE5;
+      color: #065F46;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .custom-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      min-width: 18px;
+      border-radius: 6px;
+      border: 1.5px solid #94A3B8;
+      background-color: #FFFFFF;
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      margin-top: 1px;
+    }
+
+    .custom-checkbox:checked {
+      background-color: #0F766E;
+      border-color: #0F766E;
+    }
+
+    .custom-checkbox:checked::before {
+      content: "✓";
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .custom-checkbox:focus-visible {
+      outline: 3px solid rgba(15, 118, 110, 0.22);
+      outline-offset: 2px;
+    }
+  </style>
 </head>
-<body class="font-sans flex flex-col justify-between min-h-screen p-4">
-    <header class="w-full max-w-md mx-auto pt-2 flex items-center justify-between">
-        <a href="/" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-teal-900 bg-[#FFFDF9] border border-stone-200 px-3.5 py-2 rounded-2xl shadow-2xs hover:bg-teal-50 transition">
-            <span>←</span>
-            <span>Browse Store</span>
-        </a>
-        <span class="text-[11px] font-black uppercase tracking-wider text-teal-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-            Katol Express
-        </span>
-    </header>
+<body class="flex flex-col justify-between min-h-screen px-4 py-5 sm:px-6">
+  <!-- Ambient Background Accents -->
+  <div class="ambient-orb ambient-orb--teal" aria-hidden="true"></div>
+  <div class="ambient-orb ambient-orb--amber" aria-hidden="true"></div>
 
-    <main class="w-full max-w-md mx-auto my-auto py-6">
-        <div class="bg-[#FFFDF9] rounded-3xl border border-stone-200/90 shadow-xl overflow-hidden">
-            <div style="background: linear-gradient(135deg, #0F172A 0%, #115E59 65%, #0F766E 100%);" class="px-6 py-5 text-white">
-                <div class="flex items-center justify-between gap-2">
-                    <div>
-                        <p class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Swaraj Grocery</p>
-                        <h1 id="auth-card-title" class="text-xl font-black tracking-tight mt-0.5">Customer Signup</h1>
-                    </div>
-                    <div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-xl">✉️</div>
-                </div>
-                <p id="auth-card-subtitle" class="text-xs text-teal-100/90 mt-1.5">
-                    Enter your email address to receive a free 6-digit OTP
-                </p>
+  <!-- Top Navigation Header -->
+  <header class="relative z-10 w-full max-w-lg mx-auto flex items-center justify-between gap-3">
+    <a href="/"
+       class="inline-flex items-center gap-2 text-xs font-extrabold text-slate-800 bg-[#FFFDF8]/90 hover:bg-white border border-stone-200/90 px-3.5 py-2 rounded-2xl shadow-xs transition">
+      <span aria-hidden="true">←</span>
+      <span>Back to Store</span>
+    </a>
+
+    <div class="flex items-center gap-2">
+      <button type="button"
+              id="quick-reenter-pill"
+              onclick="quickEnterSavedAccount()"
+              class="hidden items-center gap-1.5 text-[11px] font-extrabold text-amber-950 bg-amber-100/90 hover:bg-amber-200/80 border border-amber-300/80 px-3 py-1.5 rounded-full transition cursor-pointer">
+        <span>⚡</span>
+        <span id="quick-reenter-label">Continue</span>
+      </button>
+
+      <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-teal-900 bg-teal-50/90 border border-teal-200/80 px-3 py-1.5 rounded-full">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Katol Express</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Authentication Card -->
+  <main class="relative z-10 w-full max-w-lg mx-auto my-6">
+    <section class="auth-shell rounded-[28px] overflow-hidden" aria-label="Customer Signup and Login">
+      <!-- Aesthetic Hero Banner -->
+      <div class="hero-mesh px-6 pt-6 pb-5 text-white">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-extrabold uppercase tracking-widest text-amber-200">
+              <span>Swaraj Grocery</span>
+              <span>•</span>
+              <span>Free Email OTP</span>
             </div>
+            <h1 id="auth-card-title" class="font-display text-3xl sm:text-[34px] leading-tight tracking-tight mt-2">
+              Fresh groceries, <span class="italic text-amber-200">zero OTP fee.</span>
+            </h1>
+            <p id="auth-card-subtitle" class="text-xs sm:text-[13px] text-teal-100/90 mt-1.5 leading-relaxed">
+              Sign in or create your Katol delivery profile with a 6-digit email verification code.
+            </p>
+          </div>
 
-            <div class="p-6 space-y-4">
-                <div id="auth-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2.5 rounded-2xl"></div>
-                <div id="auth-info-box" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold px-3.5 py-2.5 rounded-2xl"></div>
-
-                <!-- Step 1: Email Address & Explicit Consent Checkboxes -->
-                <div id="step-email" class="space-y-4">
-                    <div>
-                        <label for="email-input" class="block text-xs font-extrabold text-slate-800 mb-1.5">
-                            Email Address *
-                        </label>
-                        <input type="email"
-                               id="email-input"
-                               placeholder="you@gmail.com"
-                               onkeydown="if(event.key==='Enter'){event.preventDefault();requestEmailOtp();}"
-                               class="w-full px-4 py-3 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-sm font-bold text-slate-900 outline-none transition">
-                    </div>
-
-                    <div class="p-3 rounded-2xl bg-[#F7F5EE] border border-stone-200/90 text-[11px] text-slate-700 space-y-1">
-                        <p class="font-black text-slate-900">Privacy &amp; Data Notice (Katol Storefront)</p>
-                        <p><strong>Collected data:</strong> Email, name, 10-digit mobile/WhatsApp number, area, house number, and town.</p>
-                        <p><strong>Purpose:</strong> OTP verification, order packing, Katol doorstep delivery, and invoice records.</p>
-                        <p><strong>Rights:</strong> Review our <a href="/privacy" target="_blank" class="font-extrabold text-teal-800 underline">Privacy Policy</a> for data correction, deletion, or consent withdrawal requests.</p>
-                    </div>
-
-                    <div class="space-y-2.5 text-[11px] text-slate-700">
-                        <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                            <input type="checkbox"
-                                   id="consent-privacy-cb"
-                                   class="mt-0.5 w-4 h-4 accent-teal-700 rounded border-stone-300 shrink-0 cursor-pointer">
-                            <span><strong>Required:</strong> I have read the <a href="/privacy" target="_blank" class="font-extrabold text-teal-800 underline">Privacy Policy</a> and consent to Swaraj Grocery processing my personal data for OTP login and grocery delivery.</span>
-                        </label>
-
-                        <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                            <input type="checkbox"
-                                   id="consent-age-cb"
-                                   class="mt-0.5 w-4 h-4 accent-teal-700 rounded border-stone-300 shrink-0 cursor-pointer">
-                            <span><strong>Required:</strong> I confirm I am 18+ years old or have verifiable parent/guardian consent.</span>
-                        </label>
-
-                        <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                            <input type="checkbox"
-                                   id="consent-marketing-cb"
-                                   class="mt-0.5 w-4 h-4 accent-teal-700 rounded border-stone-300 shrink-0 cursor-pointer">
-                            <span><strong>Optional:</strong> Send me seasonal grocery offers and store updates via email or WhatsApp (can opt out anytime).</span>
-                        </label>
-                    </div>
-
-                    <button type="button"
-                            id="send-otp-btn"
-                            onclick="requestEmailOtp()"
-                            class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
-                        Send Email OTP →
-                    </button>
-
-                    <p class="text-[11px] text-slate-500 text-center leading-relaxed">
-                        Read the full <a href="/privacy" class="font-bold text-teal-800 underline">Privacy Policy</a> before signing up.
-                    </p>
-                </div>
-
-                <!-- Step 2: Email OTP Verification -->
-                <div id="step-otp" class="hidden space-y-4">
-                    <div class="flex items-center justify-between bg-[#F7F5EE] border border-stone-200/80 px-3.5 py-2.5 rounded-2xl text-xs gap-2">
-                        <div class="min-w-0 truncate">
-                            <span class="text-slate-500">OTP sent to</span>
-                            <strong id="otp-email-display" class="font-bold text-slate-900 ml-1"></strong>
-                        </div>
-                        <button type="button" onclick="editEmailAddress()" class="shrink-0 text-teal-800 font-extrabold hover:underline cursor-pointer">
-                            Edit
-                        </button>
-                    </div>
-
-                    <div>
-                        <label for="otp-input" class="block text-xs font-extrabold text-slate-800 mb-1.5">
-                            Enter 6-Digit Email OTP
-                        </label>
-                        <input type="text"
-                               id="otp-input"
-                               maxlength="6"
-                               inputmode="numeric"
-                               placeholder="• • • • • •"
-                               onkeydown="if(event.key==='Enter'){event.preventDefault();verifyEmailOtpCode();}"
-                               class="w-full px-4 py-3 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-center text-lg font-mono font-black tracking-[0.35em] text-slate-900 outline-none">
-                    </div>
-
-                    <div class="flex items-center justify-between text-xs">
-                        <button type="button"
-                                id="resend-otp-btn"
-                                onclick="requestEmailOtp()"
-                                class="font-extrabold text-teal-800 hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer">
-                            Resend OTP
-                        </button>
-                        <span class="text-[11px] text-slate-400">Valid 5 mins</span>
-                    </div>
-
-                    <button type="button"
-                            id="verify-otp-btn"
-                            onclick="verifyEmailOtpCode()"
-                            class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
-                        Verify Email OTP
-                    </button>
-                </div>
-
-                <!-- Step 3: Customer Signup Form -->
-                <div id="step-signup" class="hidden space-y-3.5">
-                    <div class="bg-amber-50 border border-amber-200/90 text-amber-950 px-3.5 py-2.5 rounded-2xl text-xs font-bold">
-                        Complete your signup details to unlock cart &amp; doorstep delivery.
-                    </div>
-
-                    <div>
-                        <label for="signup-name" class="block text-[11px] font-extrabold text-slate-700 mb-1">Full Name *</label>
-                        <input type="text"
-                               id="signup-name"
-                               placeholder="e.g., Rohan Deshmukh"
-                               class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none">
-                    </div>
-
-                    <div>
-                        <label for="signup-phone" class="block text-[11px] font-extrabold text-slate-700 mb-1">Mobile / WhatsApp Number (for delivery) *</label>
-                        <div class="flex items-center rounded-2xl border border-stone-300 bg-[#F7F5EE] focus-within:bg-white focus-within:border-teal-600 overflow-hidden">
-                            <span class="px-3 py-2.5 text-xs font-black text-teal-900 bg-stone-100 border-r border-stone-200">+91</span>
-                            <input type="tel"
-                                   id="signup-phone"
-                                   maxlength="10"
-                                   inputmode="numeric"
-                                   placeholder="10-digit mobile number"
-                                   class="w-full px-3 py-2.5 bg-transparent text-xs font-mono font-extrabold outline-none">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div>
-                            <label for="signup-area" class="block text-[11px] font-extrabold text-slate-700 mb-1">Area / Chowk *</label>
-                            <input type="text"
-                                   id="signup-area"
-                                   placeholder="e.g., Ambedkar Chowk"
-                                   class="w-full px-3 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none">
-                        </div>
-                        <div>
-                            <label for="signup-house" class="block text-[11px] font-extrabold text-slate-700 mb-1">House No / Landmark *</label>
-                            <input type="text"
-                                   id="signup-house"
-                                   placeholder="e.g., Plot 12, Near Bus Stand"
-                                   class="w-full px-3 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="signup-city" class="block text-[11px] font-extrabold text-slate-700 mb-1">City / Town</label>
-                        <input type="text"
-                               id="signup-city"
-                               value="Katol"
-                               class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none">
-                    </div>
-
-                    <button type="button"
-                            onclick="completeCustomerSignup()"
-                            class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
-                        Complete Signup &amp; Start Shopping →
-                    </button>
-                </div>
-
-                <div id="existing-session-bar" class="hidden pt-3 border-t border-stone-100 flex items-center justify-between text-xs">
-                    <span class="text-slate-600 font-semibold truncate pr-2">
-                        Signed up: <strong id="active-session-id" class="text-slate-900"></strong>
-                    </span>
-                    <button type="button" onclick="logoutCustomer()" class="shrink-0 text-rose-600 font-extrabold hover:underline cursor-pointer">
-                        Reset / New Signup
-                    </button>
-                </div>
-            </div>
+          <div class="hidden sm:flex flex-col items-center justify-center w-12 h-12 rounded-2xl bg-white/10 border border-white/20 shrink-0">
+            <span class="text-xl" id="step-hero-icon">✉️</span>
+          </div>
         </div>
-    </main>
 
-    <footer class="w-full max-w-md mx-auto pb-2 text-center text-[11px] text-slate-500">
-        Swaraj Grocery • Katol Customer Portal • <a href="/privacy" class="underline hover:text-slate-800">Privacy Policy</a>
-    </footer>
+        <!-- 3-Step Progress Tracker -->
+        <div class="mt-5 pt-4 border-t border-white/15 grid grid-cols-3 gap-2 text-[11px] font-bold">
+          <button type="button"
+                  id="pill-step-1"
+                  onclick="jumpToStepIfAllowed('email')"
+                  class="step-pill active flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white/15 text-white cursor-pointer">
+            <span class="font-mono-code text-[10px] opacity-80">01</span>
+            <span>Email &amp; Consent</span>
+          </button>
 
-    <script>
-        const PROFILE_STORAGE_KEY = 'swaraj_grocery_profile_v1';
-        const VERIFIED_PHONE_KEY = 'swaraj_customer_verified_phone_v1';
-        const VERIFIED_EMAIL_KEY = 'swaraj_customer_verified_email_v1';
-        const SIGNED_UP_FLAG_KEY = 'swaraj_customer_signed_up_v1';
-        const CONSENT_STORAGE_KEY = 'swaraj_grocery_consent_v1';
+          <button type="button"
+                  id="pill-step-2"
+                  onclick="jumpToStepIfAllowed('otp')"
+                  class="step-pill flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white/10 text-teal-100/75 cursor-pointer">
+            <span class="font-mono-code text-[10px] opacity-80">02</span>
+            <span>Verify OTP</span>
+          </button>
 
-        let activeEmail = '';
-        let cooldownTimer = null;
-        let cooldownSec = 0;
+          <button type="button"
+                  id="pill-step-3"
+                  onclick="jumpToStepIfAllowed('signup')"
+                  class="step-pill flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white/10 text-teal-100/75 cursor-pointer">
+            <span class="font-mono-code text-[10px] opacity-80">03</span>
+            <span>Delivery Profile</span>
+          </button>
+        </div>
+      </div>
 
-        function showError(msg) {
-            const box = document.getElementById('auth-error-box');
-            const info = document.getElementById('auth-info-box');
-            if (info) info.classList.add('hidden');
-            if (!box) return;
-            box.innerText = msg;
-            box.classList.remove('hidden');
+      <!-- Card Body -->
+      <div class="p-5 sm:p-7 space-y-5">
+        <!-- Dynamic Status / Error Banner -->
+        <div id="auth-error-box"
+             role="alert"
+             class="hidden rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-rose-800 flex items-start gap-2.5">
+          <span class="text-sm leading-none mt-0.5">⚠️</span>
+          <span id="auth-error-text" class="flex-1"></span>
+        </div>
+
+        <div id="auth-info-box"
+             role="status"
+             class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-bold text-emerald-950 flex items-start gap-2.5">
+          <span class="text-sm leading-none mt-0.5">✨</span>
+          <span id="auth-info-text" class="flex-1"></span>
+        </div>
+
+        <!-- ============================================================
+             STEP 1: EMAIL INPUT + ITEMIZED NOTICE + CONSENT CHECKBOXES
+             ============================================================ -->
+        <div id="step-email" class="step-animate space-y-5">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="email-input" class="text-xs font-extrabold text-slate-800">
+                Email Address <span class="text-rose-600">*</span>
+              </label>
+              <span class="text-[10px] font-semibold text-slate-500">Gmail, Outlook, Yahoo &amp; more</span>
+            </div>
+
+            <div class="relative">
+              <input type="email"
+                     id="email-input"
+                     autocomplete="email"
+                     placeholder="you@example.com"
+                     oninput="updateEmailSuggestion()"
+                     onkeydown="if(event.key==='Enter'){event.preventDefault();requestEmailOtp();}"
+                     class="w-full px-4 py-3.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 text-sm font-bold text-slate-900 outline-none transition" />
+              <button type="button"
+                      id="clear-email-btn"
+                      onclick="clearEmailField()"
+                      title="Clear email"
+                      class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-stone-200/80 hover:bg-stone-300 text-slate-700 text-xs font-black flex items-center justify-center cursor-pointer">
+                ×
+              </button>
+            </div>
+
+            <!-- Helpful Typo Hint (e.g., gmial.com -> gmail.com) -->
+            <div id="email-typo-hint" class="hidden mt-2 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950">
+              <span>Did you mean <strong id="email-suggestion-text" class="underline"></strong>?</span>
+              <button type="button"
+                      onclick="applyEmailSuggestion()"
+                      class="font-black text-teal-800 hover:underline cursor-pointer">
+                Apply
+              </button>
+            </div>
+          </div>
+
+          <!-- Itemized Data & Privacy Notice -->
+          <div class="rounded-2xl bg-[#F7F5EE] border border-stone-200/90 p-4 space-y-2.5 text-[11px] text-slate-700">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-xs text-slate-900 flex items-center gap-1.5">
+                <span>🛡️</span>
+                <span>Privacy &amp; Data Notice</span>
+              </span>
+              <a href="/privacy"
+                 target="_blank"
+                 class="font-extrabold text-teal-800 hover:text-teal-950 underline">
+                Full Policy ↗
+              </a>
+            </div>
+
+            <dl class="space-y-1.5 leading-relaxed">
+              <div class="flex gap-2">
+                <dt class="font-extrabold text-slate-800 shrink-0">What we collect:</dt>
+                <dd>Email address, full name, 10-digit mobile/WhatsApp number, area, house number, and town in Katol.</dd>
+              </div>
+              <div class="flex gap-2">
+                <dt class="font-extrabold text-slate-800 shrink-0">Why we use it:</dt>
+                <dd>One-time OTP login, order packing, Katol doorstep delivery, loyalty points, and billing/GST invoices.</dd>
+              </div>
+              <div class="flex gap-2">
+                <dt class="font-extrabold text-slate-800 shrink-0">Your controls:</dt>
+                <dd>Update delivery details anytime, opt out of promos, or request data deletion via <a href="/privacy" target="_blank" class="font-bold text-teal-800 underline">Privacy Policy</a>.</dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- Consent Checkboxes (All Unchecked by Default) -->
+          <div class="space-y-2.5 rounded-2xl border border-stone-200/90 bg-white p-4">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-black uppercase tracking-wider text-slate-500">Consent Preferences</span>
+              <span class="text-[10px] font-semibold text-slate-400">Checked dynamically on submit</span>
+            </div>
+
+            <!-- Required 1: Privacy Policy & Core Processing -->
+            <label class="flex items-start gap-3 cursor-pointer select-none group">
+              <input type="checkbox"
+                     id="consent-privacy-cb"
+                     onchange="syncConsentLiveStatus()"
+                     class="custom-checkbox" />
+              <span class="text-[11.5px] leading-snug text-slate-700 group-hover:text-slate-950">
+                <span class="inline-block px-1.5 py-0.5 mr-1 rounded bg-rose-100 text-rose-800 font-black text-[9px] uppercase">Required</span>
+                I have read the <a href="/privacy" target="_blank" onclick="event.stopPropagation()" class="font-extrabold text-teal-800 underline">Privacy Policy</a> and consent to Swaraj Grocery processing my contact &amp; Katol delivery details for OTP login and grocery order delivery.
+              </span>
+            </label>
+
+            <!-- Required 2: Age 18+ / Guardian Confirmation -->
+            <label class="flex items-start gap-3 cursor-pointer select-none group">
+              <input type="checkbox"
+                     id="consent-age-cb"
+                     onchange="syncConsentLiveStatus()"
+                     class="custom-checkbox" />
+              <span class="text-[11.5px] leading-snug text-slate-700 group-hover:text-slate-950">
+                <span class="inline-block px-1.5 py-0.5 mr-1 rounded bg-rose-100 text-rose-800 font-black text-[9px] uppercase">Required</span>
+                I confirm I am <strong>18 years or older</strong>, or have verifiable parent/guardian consent to place orders.
+              </span>
+            </label>
+
+            <!-- Optional 3: Unbundled Promotional Updates -->
+            <label class="flex items-start gap-3 cursor-pointer select-none group pt-1 border-t border-stone-100">
+              <input type="checkbox"
+                     id="consent-marketing-cb"
+                     onchange="syncConsentLiveStatus()"
+                     class="custom-checkbox" />
+              <span class="text-[11.5px] leading-snug text-slate-700 group-hover:text-slate-950">
+                <span class="inline-block px-1.5 py-0.5 mr-1 rounded bg-teal-100 text-teal-900 font-black text-[9px] uppercase">Optional</span>
+                Send me Katol store offers, festival combos, and restock alerts via email or WhatsApp. You can withdraw this anytime.
+              </span>
+            </label>
+
+            <p id="consent-live-badge" class="text-[10px] font-semibold text-slate-500 pt-1">
+              Status: Tick both <strong>Required</strong> boxes above to enable OTP dispatch.
+            </p>
+          </div>
+
+          <!-- Primary CTA -->
+          <button type="button"
+                  id="send-otp-btn"
+                  onclick="requestEmailOtp()"
+                  class="cta-glow w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 px-5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer">
+            <span id="send-otp-btn-label">Send Email OTP</span>
+            <span id="send-otp-spinner" class="hidden w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+            <span id="send-otp-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <!-- ============================================================
+             STEP 2: 6-DIGIT EMAIL OTP VERIFICATION (6 BOXES + PASTE)
+             ============================================================ -->
+        <div id="step-otp" class="hidden step-animate space-y-5">
+          <div class="flex items-center justify-between gap-3 bg-[#F7F5EE] border border-stone-200/90 px-4 py-3 rounded-2xl text-xs">
+            <div class="min-w-0">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Verification Code Sent To</p>
+              <p id="otp-email-display" class="font-extrabold text-slate-900 truncate mt-0.5"></p>
+            </div>
+            <button type="button"
+                    onclick="editEmailAddress()"
+                    class="shrink-0 px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-teal-800 font-extrabold text-[11px] transition cursor-pointer">
+              Change
+            </button>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="otp-digit-0" class="text-xs font-extrabold text-slate-800">
+                Enter 6-Digit OTP
+              </label>
+              <span id="otp-expiry-countdown" class="font-mono-code text-[11px] font-bold text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-full">
+                Expires in 05:00
+              </span>
+            </div>
+
+            <!-- 6 Tactile Digit Inputs -->
+            <div id="otp-boxes-container" class="grid grid-cols-6 gap-2" onpaste="handleOtpPaste(event)">
+              <input type="text" id="otp-digit-0" inputmode="numeric" maxlength="1" aria-label="OTP digit 1"
+                     oninput="handleOtpDigitInput(0, event)" onkeydown="handleOtpKeyDown(0, event)" class="otp-digit-box" />
+              <input type="text" id="otp-digit-1" inputmode="numeric" maxlength="1" aria-label="OTP digit 2"
+                     oninput="handleOtpDigitInput(1, event)" onkeydown="handleOtpKeyDown(1, event)" class="otp-digit-box" />
+              <input type="text" id="otp-digit-2" inputmode="numeric" maxlength="1" aria-label="OTP digit 3"
+                     oninput="handleOtpDigitInput(2, event)" onkeydown="handleOtpKeyDown(2, event)" class="otp-digit-box" />
+              <input type="text" id="otp-digit-3" inputmode="numeric" maxlength="1" aria-label="OTP digit 4"
+                     oninput="handleOtpDigitInput(3, event)" onkeydown="handleOtpKeyDown(3, event)" class="otp-digit-box" />
+              <input type="text" id="otp-digit-4" inputmode="numeric" maxlength="1" aria-label="OTP digit 5"
+                     oninput="handleOtpDigitInput(4, event)" onkeydown="handleOtpKeyDown(4, event)" class="otp-digit-box" />
+              <input type="text" id="otp-digit-5" inputmode="numeric" maxlength="1" aria-label="OTP digit 6"
+                     oninput="handleOtpDigitInput(5, event)" onkeydown="handleOtpKeyDown(5, event)" class="otp-digit-box" />
+            </div>
+
+            <!-- Hidden unified input for compatibility -->
+            <input type="hidden" id="otp-input" />
+          </div>
+
+          <div class="flex items-center justify-between text-xs px-0.5">
+            <button type="button"
+                    id="resend-otp-btn"
+                    onclick="requestEmailOtp()"
+                    class="font-extrabold text-teal-800 hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer">
+              Resend OTP
+            </button>
+            <button type="button"
+                    onclick="clearOtpDigits()"
+                    class="font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
+              Clear digits
+            </button>
+          </div>
+
+          <button type="button"
+                  id="verify-otp-btn"
+                  onclick="verifyEmailOtpCode()"
+                  class="cta-glow w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 px-5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer">
+            <span id="verify-otp-btn-label">Verify Email OTP</span>
+            <span id="verify-otp-spinner" class="hidden w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+          </button>
+        </div>
+
+        <!-- ============================================================
+             STEP 3: KATOL CUSTOMER DELIVERY PROFILE SIGNUP
+             ============================================================ -->
+        <div id="step-signup" class="hidden step-animate space-y-4">
+          <div class="rounded-2xl bg-amber-50/90 border border-amber-200/90 px-4 py-3 text-xs text-amber-950 flex items-center justify-between gap-2">
+            <span class="font-bold">Email verified! Add your Katol delivery address.</span>
+            <span id="verified-email-chip" class="font-mono-code text-[10px] font-bold bg-white px-2 py-0.5 rounded-lg border border-amber-200 truncate max-w-[140px]"></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="signup-name" class="block text-[11px] font-extrabold text-slate-700 mb-1">
+                Full Name <span class="text-rose-600">*</span>
+              </label>
+              <input type="text"
+                     id="signup-name"
+                     autocomplete="name"
+                     placeholder="e.g., Rohan Deshmukh"
+                     onkeydown="if(event.key==='Enter'){event.preventDefault();completeCustomerSignup();}"
+                     class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none transition" />
+            </div>
+
+            <div>
+              <label for="signup-phone" class="block text-[11px] font-extrabold text-slate-700 mb-1">
+                Mobile / WhatsApp <span class="text-rose-600">*</span>
+              </label>
+              <div class="flex items-center rounded-2xl border border-stone-300 bg-[#F7F5EE] focus-within:bg-white focus-within:border-teal-600 overflow-hidden transition">
+                <span class="px-3 py-2.5 text-xs font-black text-teal-900 bg-stone-100 border-r border-stone-200">+91</span>
+                <input type="tel"
+                       id="signup-phone"
+                       autocomplete="tel-national"
+                       maxlength="10"
+                       inputmode="numeric"
+                       placeholder="98XXXXXXXX"
+                       oninput="this.value = this.value.replace(/\D+/g, '').slice(0, 10)"
+                       onkeydown="if(event.key==='Enter'){event.preventDefault();completeCustomerSignup();}"
+                       class="w-full px-3 py-2.5 bg-transparent font-mono-code text-xs font-extrabold outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Katol Locality Chips -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="signup-area" class="text-[11px] font-extrabold text-slate-700">
+                Area / Chowk in Katol <span class="text-rose-600">*</span>
+              </label>
+              <span class="text-[10px] font-semibold text-slate-400">Tap to quick-fill</span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 mb-2" id="katol-area-chips">
+              <button type="button" class="area-chip" onclick="selectKatolArea('Ambedkar Chowk', this)">Ambedkar Chowk</button>
+              <button type="button" class="area-chip" onclick="selectKatolArea('Main Market / Gandhi Chowk', this)">Gandhi Chowk</button>
+              <button type="button" class="area-chip" onclick="selectKatolArea('Jaising Lay Out', this)">Jaising Lay Out</button>
+              <button type="button" class="area-chip" onclick="selectKatolArea('Near ST Bus Stand', this)">Near Bus Stand</button>
+              <button type="button" class="area-chip" onclick="selectKatolArea('Civil Lines', this)">Civil Lines</button>
+            </div>
+
+            <input type="text"
+                   id="signup-area"
+                   placeholder="e.g., Ambedkar Chowk"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();completeCustomerSignup();}"
+                   class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none transition" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label for="signup-house" class="block text-[11px] font-extrabold text-slate-700 mb-1">
+                House No. / Flat / Landmark <span class="text-rose-600">*</span>
+              </label>
+              <input type="text"
+                     id="signup-house"
+                     placeholder="e.g., Plot 12, Shanti Nagar"
+                     onkeydown="if(event.key==='Enter'){event.preventDefault();completeCustomerSignup();}"
+                     class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none transition" />
+            </div>
+
+            <div>
+              <label for="signup-city" class="block text-[11px] font-extrabold text-slate-700 mb-1">
+                Town
+              </label>
+              <input type="text"
+                     id="signup-city"
+                     value="Katol"
+                     class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-600 text-xs font-bold outline-none transition" />
+            </div>
+          </div>
+
+          <!-- Live Address Preview -->
+          <div class="rounded-2xl bg-[#F7F5EE] border border-stone-200/80 px-3.5 py-2.5 text-[11px] text-slate-600 flex items-center justify-between gap-2">
+            <span class="font-extrabold text-slate-700 shrink-0">Delivery Preview:</span>
+            <span id="address-preview-text" class="truncate font-semibold text-slate-800">Enter area &amp; house no. above</span>
+          </div>
+
+          <button type="button"
+                  id="complete-signup-btn"
+                  onclick="completeCustomerSignup()"
+                  class="cta-glow w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 px-5 rounded-2xl font-black text-xs sm:text-sm shadow-md active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer">
+            <span id="complete-signup-btn-label">Complete Signup &amp; Start Shopping</span>
+            <span id="complete-signup-spinner" class="hidden w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <!-- Existing Session Footer Bar -->
+        <div id="existing-session-bar" class="hidden pt-4 border-t border-stone-200/80 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <span class="text-slate-500 font-semibold">Active profile:</span>
+            <strong id="active-session-id" class="font-extrabold text-slate-900 ml-1"></strong>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <a href="/" class="text-teal-800 font-extrabold hover:underline">Open Shop</a>
+            <button type="button"
+                    onclick="logoutCustomer()"
+                    class="text-rose-600 font-extrabold hover:underline cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 w-full max-w-lg mx-auto pb-2 text-center text-[11px] text-slate-500 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+    <span class="font-semibold">Swaraj Grocery • Katol Customer Portal</span>
+    <span>•</span>
+    <a href="/privacy" class="font-bold text-slate-700 hover:text-teal-800 underline">Privacy Policy</a>
+    <span>•</span>
+    <span>Tip: Paste 6-digit OTP directly into any box</span>
+  </footer>
+
+  <!-- Floating Toast Banner -->
+  <div id="toast-banner" class="toast-banner rounded-2xl bg-slate-900 text-white px-4 py-2.5 text-xs font-bold shadow-xl flex items-center gap-2">
+    <span id="toast-icon">🔔</span>
+    <span id="toast-message"></span>
+  </div>
+
+  <script>
+    const PROFILE_STORAGE_KEY = 'swaraj_grocery_profile_v1';
+    const VERIFIED_PHONE_KEY = 'swaraj_customer_verified_phone_v1';
+    const VERIFIED_EMAIL_KEY = 'swaraj_customer_verified_email_v1';
+    const SIGNED_UP_FLAG_KEY = 'swaraj_customer_signed_up_v1';
+    const CONSENT_STORAGE_KEY = 'swaraj_grocery_consent_v1';
+
+    const OTP_LIFETIME_SECONDS = 300; // 5 minutes
+
+    let activeEmail = '';
+    let highestUnlockedStep = 'email';
+    let resendCooldownTimer = null;
+    let resendCooldownSec = 0;
+    let otpExpiryTimer = null;
+    let otpRemainingSec = OTP_LIFETIME_SECONDS;
+    let toastTimer = null;
+    let suggestedEmailValue = '';
+
+    function triggerToast(message, icon) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      const iconEl = document.getElementById('toast-icon');
+      if (!banner || !msgEl) return;
+
+      msgEl.textContent = message;
+      if (iconEl && icon) iconEl.textContent = icon;
+
+      banner.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        banner.classList.remove('show');
+      }, 2600);
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('auth-error-box');
+      const textEl = document.getElementById('auth-error-text');
+      const infoBox = document.getElementById('auth-info-box');
+      if (infoBox) infoBox.classList.add('hidden');
+      if (!box || !textEl) return;
+
+      textEl.textContent = msg;
+      box.classList.remove('hidden');
+      box.classList.remove('shake-x');
+      void box.offsetWidth;
+      box.classList.add('shake-x');
+    }
+
+    function showInfo(msg) {
+      const box = document.getElementById('auth-info-box');
+      const textEl = document.getElementById('auth-info-text');
+      const errBox = document.getElementById('auth-error-box');
+      if (errBox) errBox.classList.add('hidden');
+      if (!box || !textEl) return;
+
+      textEl.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function clearAlerts() {
+      document.getElementById('auth-error-box')?.classList.add('hidden');
+      document.getElementById('auth-info-box')?.classList.add('hidden');
+    }
+
+    function syncConsentLiveStatus() {
+      const privacyOk = Boolean(document.getElementById('consent-privacy-cb')?.checked);
+      const ageOk = Boolean(document.getElementById('consent-age-cb')?.checked);
+      const promoOk = Boolean(document.getElementById('consent-marketing-cb')?.checked);
+      const badge = document.getElementById('consent-live-badge');
+      if (!badge) return;
+
+      if (privacyOk && ageOk) {
+        badge.className = 'text-[10px] font-bold text-emerald-800 pt-1';
+        badge.innerHTML = promoOk
+          ? '✓ Required consents checked + <strong>Optional offers enabled</strong>.'
+          : '✓ Required consents checked (optional offers off).';
+      } else {
+        const missing = [];
+        if (!privacyOk) missing.push('Privacy Policy');
+        if (!ageOk) missing.push('18+ confirmation');
+        badge.className = 'text-[10px] font-semibold text-slate-500 pt-1';
+        badge.innerHTML = 'Pending required: <strong>' + missing.join(' &amp; ') + '</strong>.';
+      }
+    }
+
+    function hasRequiredConsents() {
+      const privacyChecked = Boolean(document.getElementById('consent-privacy-cb')?.checked);
+      const ageChecked = Boolean(document.getElementById('consent-age-cb')?.checked);
+      if (!privacyChecked) {
+        showError('Please check the required Privacy Policy consent box before continuing.');
+        document.getElementById('consent-privacy-cb')?.focus();
+        return false;
+      }
+      if (!ageChecked) {
+        showError('Please confirm that you are 18+ or have parent/guardian consent.');
+        document.getElementById('consent-age-cb')?.focus();
+        return false;
+      }
+      return true;
+    }
+
+    function getConsentPayload() {
+      return {
+        privacy_accepted: Boolean(document.getElementById('consent-privacy-cb')?.checked),
+        age_18_plus: Boolean(document.getElementById('consent-age-cb')?.checked),
+        marketing_opt_in: Boolean(document.getElementById('consent-marketing-cb')?.checked),
+        consented_at: new Date().toISOString()
+      };
+    }
+
+    function updateEmailSuggestion() {
+      const input = document.getElementById('email-input');
+      const clearBtn = document.getElementById('clear-email-btn');
+      const hintBox = document.getElementById('email-typo-hint');
+      const suggestionText = document.getElementById('email-suggestion-text');
+      if (!input) return;
+
+      const val = input.value.trim();
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', val.length === 0);
+      }
+
+      const typoMap = {
+        'gmial.com': 'gmail.com',
+        'gmai.com': 'gmail.com',
+        'gamil.com': 'gmail.com',
+        'gnail.com': 'gmail.com',
+        'yaho.com': 'yahoo.com',
+        'ymail.com': 'yahoo.com',
+        'outlok.com': 'outlook.com',
+        'hotmal.com': 'hotmail.com'
+      };
+
+      const parts = val.toLowerCase().split('@');
+      if (parts.length === 2 && typoMap[parts[1]]) {
+        suggestedEmailValue = parts[0] + '@' + typoMap[parts[1]];
+        if (suggestionText) suggestionText.textContent = suggestedEmailValue;
+        hintBox?.classList.remove('hidden');
+      } else {
+        suggestedEmailValue = '';
+        hintBox?.classList.add('hidden');
+      }
+    }
+
+    function applyEmailSuggestion() {
+      if (!suggestedEmailValue) return;
+      const input = document.getElementById('email-input');
+      if (input) {
+        input.value = suggestedEmailValue;
+        input.focus();
+      }
+      updateEmailSuggestion();
+      triggerToast('Updated email to ' + suggestedEmailValue, '✉️');
+    }
+
+    function clearEmailField() {
+      const input = document.getElementById('email-input');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      updateEmailSuggestion();
+    }
+
+    function stepRank(stepName) {
+      if (stepName === 'email') return 1;
+      if (stepName === 'otp') return 2;
+      if (stepName === 'signup') return 3;
+      return 1;
+    }
+
+    function setStep(stepName) {
+      document.getElementById('step-email')?.classList.toggle('hidden', stepName !== 'email');
+      document.getElementById('step-otp')?.classList.toggle('hidden', stepName !== 'otp');
+      document.getElementById('step-signup')?.classList.toggle('hidden', stepName !== 'signup');
+
+      if (stepRank(stepName) > stepRank(highestUnlockedStep)) {
+        highestUnlockedStep = stepName;
+      }
+
+      const currentRank = stepRank(stepName);
+      const pill1 = document.getElementById('pill-step-1');
+      const pill2 = document.getElementById('pill-step-2');
+      const pill3 = document.getElementById('pill-step-3');
+
+      [pill1, pill2, pill3].forEach(function (pill, idx) {
+        if (!pill) return;
+        const rank = idx + 1;
+        pill.classList.remove('active', 'done');
+        if (rank === currentRank) {
+          pill.classList.add('active');
+        } else if (rank < currentRank) {
+          pill.classList.add('done');
         }
+      });
 
-        function showInfo(msg) {
-            const box = document.getElementById('auth-info-box');
-            const err = document.getElementById('auth-error-box');
-            if (err) err.classList.add('hidden');
-            if (!box) return;
-            box.innerText = msg;
-            box.classList.remove('hidden');
+      const titleEl = document.getElementById('auth-card-title');
+      const subEl = document.getElementById('auth-card-subtitle');
+      const iconEl = document.getElementById('step-hero-icon');
+
+      if (titleEl && subEl) {
+        if (stepName === 'email') {
+          titleEl.innerHTML = 'Fresh groceries, <span class="italic text-amber-200">zero OTP fee.</span>';
+          subEl.textContent = 'Sign in or create your Katol delivery profile with a 6-digit email verification code.';
+          if (iconEl) iconEl.textContent = '✉️';
+        } else if (stepName === 'otp') {
+          titleEl.innerHTML = 'Check your <span class="italic text-amber-200">inbox</span> for OTP.';
+          subEl.textContent = 'Enter the 6-digit code sent to your email (check Spam if needed).';
+          if (iconEl) iconEl.textContent = '🔐';
+        } else if (stepName === 'signup') {
+          titleEl.innerHTML = 'Almost ready for <span class="italic text-amber-200">Katol delivery.</span>';
+          subEl.textContent = 'Add your name, mobile number, and address to unlock cart checkout.';
+          if (iconEl) iconEl.textContent = '🏡';
         }
+      }
+    }
 
-        function clearAlerts() {
-            document.getElementById('auth-error-box')?.classList.add('hidden');
-            document.getElementById('auth-info-box')?.classList.add('hidden');
+    function jumpToStepIfAllowed(targetStep) {
+      if (stepRank(targetStep) <= stepRank(highestUnlockedStep)) {
+        clearAlerts();
+        setStep(targetStep);
+      }
+    }
+
+    function startResendCooldown(sec) {
+      if (resendCooldownTimer) clearInterval(resendCooldownTimer);
+      resendCooldownSec = sec || 45;
+      const btn = document.getElementById('resend-otp-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Resend in ' + resendCooldownSec + 's';
+      }
+      resendCooldownTimer = setInterval(function () {
+        resendCooldownSec -= 1;
+        if (resendCooldownSec <= 0) {
+          clearInterval(resendCooldownTimer);
+          resendCooldownTimer = null;
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Resend OTP';
+          }
+        } else if (btn) {
+          btn.textContent = 'Resend in ' + resendCooldownSec + 's';
         }
+      }, 1000);
+    }
 
-        function hasRequiredConsents() {
-            const privacyChecked = Boolean(document.getElementById('consent-privacy-cb')?.checked);
-            const ageChecked = Boolean(document.getElementById('consent-age-cb')?.checked);
-            if (!privacyChecked) {
-                showError('Please check the required Privacy Policy consent box before continuing.');
-                return false;
-            }
-            if (!ageChecked) {
-                showError('Please confirm that you are 18+ or have parent/guardian consent.');
-                return false;
-            }
-            return true;
+    function startOtpExpiryCountdown() {
+      if (otpExpiryTimer) clearInterval(otpExpiryTimer);
+      otpRemainingSec = OTP_LIFETIME_SECONDS;
+      const badge = document.getElementById('otp-expiry-countdown');
+
+      const renderClock = function () {
+        if (!badge) return;
+        const mins = Math.floor(otpRemainingSec / 60);
+        const secs = otpRemainingSec % 60;
+        badge.textContent = 'Expires in ' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        if (otpRemainingSec <= 60) {
+          badge.className = 'font-mono-code text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full';
+        } else {
+          badge.className = 'font-mono-code text-[11px] font-bold text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-full';
         }
+      };
 
-        function getConsentPayload() {
-            const privacyAccepted = Boolean(document.getElementById('consent-privacy-cb')?.checked);
-            const ageConfirmed = Boolean(document.getElementById('consent-age-cb')?.checked);
-            const marketingOptIn = Boolean(document.getElementById('consent-marketing-cb')?.checked);
-            return {
-                privacy_accepted: privacyAccepted,
-                age_18_plus: ageConfirmed,
-                marketing_opt_in: marketingOptIn,
-                consented_at: new Date().toISOString()
-            };
+      renderClock();
+      otpExpiryTimer = setInterval(function () {
+        otpRemainingSec -= 1;
+        if (otpRemainingSec <= 0) {
+          clearInterval(otpExpiryTimer);
+          otpExpiryTimer = null;
+          if (badge) {
+            badge.textContent = 'Code expired';
+            badge.className = 'font-mono-code text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full';
+          }
+        } else {
+          renderClock();
         }
+      }, 1000);
+    }
 
-        function setStep(stepName) {
-            document.getElementById('step-email')?.classList.toggle('hidden', stepName !== 'email');
-            document.getElementById('step-otp')?.classList.toggle('hidden', stepName !== 'otp');
-            document.getElementById('step-signup')?.classList.toggle('hidden', stepName !== 'signup');
-
-            const titleEl = document.getElementById('auth-card-title');
-            const subEl = document.getElementById('auth-card-subtitle');
-            if (titleEl && subEl) {
-                if (stepName === 'email') {
-                    titleEl.innerText = 'Customer Signup';
-                    subEl.innerText = 'Enter your email address to receive a free 6-digit OTP';
-                } else if (stepName === 'otp') {
-                    titleEl.innerText = 'Verify Email OTP';
-                    subEl.innerText = 'Check your inbox or spam folder for the 6-digit code';
-                } else if (stepName === 'signup') {
-                    titleEl.innerText = 'Complete Signup';
-                    subEl.innerText = 'Add your name, mobile & Katol delivery address';
-                }
-            }
+    function getEnteredOtpCode() {
+      let code = '';
+      for (let i = 0; i < 6; i += 1) {
+        const box = document.getElementById('otp-digit-' + i);
+        const digit = (box?.value || '').replace(/\D+/g, '').slice(0, 1);
+        code += digit;
+        if (box) {
+          box.value = digit;
+          box.classList.toggle('filled', digit.length === 1);
         }
+      }
+      const hiddenInp = document.getElementById('otp-input');
+      if (hiddenInp) hiddenInp.value = code;
+      return code;
+    }
 
-        function startResendCooldown(sec) {
-            if (cooldownTimer) clearInterval(cooldownTimer);
-            cooldownSec = sec || 45;
-            const btn = document.getElementById('resend-otp-btn');
-            if (btn) {
-                btn.disabled = true;
-                btn.innerText = 'Resend in ' + cooldownSec + 's';
-            }
-            cooldownTimer = setInterval(function () {
-                cooldownSec -= 1;
-                if (cooldownSec <= 0) {
-                    clearInterval(cooldownTimer);
-                    cooldownTimer = null;
-                    if (btn) {
-                        btn.disabled = false;
-                        btn.innerText = 'Resend OTP';
-                    }
-                } else if (btn) {
-                    btn.innerText = 'Resend in ' + cooldownSec + 's';
-                }
-            }, 1000);
+    function clearOtpDigits() {
+      for (let i = 0; i < 6; i += 1) {
+        const box = document.getElementById('otp-digit-' + i);
+        if (box) {
+          box.value = '';
+          box.classList.remove('filled');
         }
+      }
+      const hiddenInp = document.getElementById('otp-input');
+      if (hiddenInp) hiddenInp.value = '';
+      document.getElementById('otp-digit-0')?.focus();
+    }
 
-        async function requestEmailOtp() {
-            clearAlerts();
-            if (!hasRequiredConsents()) return;
-
-            const rawEmail = (document.getElementById('email-input')?.value || '').trim().toLowerCase();
-            if (!rawEmail || !rawEmail.includes('@') || !rawEmail.split('@')[1]?.includes('.')) {
-                showError('Please enter a valid email address.');
-                return;
-            }
-
-            const sendBtn = document.getElementById('send-otp-btn');
-            if (sendBtn) sendBtn.disabled = true;
-
-            try {
-                const res = await fetch('/api/send_otp', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: rawEmail })
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) {
-                    showError(data.error || 'Could not send email OTP.');
-                    return;
-                }
-
-                activeEmail = rawEmail;
-                const disp = document.getElementById('otp-email-display');
-                if (disp) disp.innerText = activeEmail;
-
-                setStep('otp');
-                showInfo(data.message || ('OTP sent to ' + activeEmail + '.'));
-                startResendCooldown(45);
-
-                const otpInp = document.getElementById('otp-input');
-                if (otpInp) {
-                    otpInp.value = '';
-                    otpInp.focus();
-                }
-            } catch (e) {
-                showError('Network error while sending email OTP. Please try again.');
-            } finally {
-                if (sendBtn) sendBtn.disabled = false;
-            }
-        }
-
-        function editEmailAddress() {
-            clearAlerts();
-            setStep('email');
-            document.getElementById('email-input')?.focus();
-        }
-
-        function finishSignupAndRedirect(customerRecord) {
-            const cleanPhone = (customerRecord.phone || '').replace(/\D+/g, '');
-            const consentMeta = getConsentPayload();
-            try {
-                localStorage.setItem(VERIFIED_EMAIL_KEY, activeEmail);
-                localStorage.setItem(VERIFIED_PHONE_KEY, cleanPhone);
-                localStorage.setItem(SIGNED_UP_FLAG_KEY, '1');
-                localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consentMeta));
-                localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
-                    name: customerRecord.name || '',
-                    phone: cleanPhone,
-                    email: activeEmail,
-                    area: customerRecord.area || '',
-                    house_no: customerRecord.house_no || '',
-                    locality_town: customerRecord.locality_town || 'Katol'
-                }));
-            } catch (e) {}
-
-            fetch('/api/customer_signup', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    phone: cleanPhone,
-                    email: activeEmail,
-                    name: customerRecord.name || '',
-                    area: customerRecord.area || '',
-                    house_no: customerRecord.house_no || '',
-                    locality_town: customerRecord.locality_town || 'Katol',
-                    privacy_accepted: consentMeta.privacy_accepted,
-                    age_18_plus: consentMeta.age_18_plus,
-                    marketing_opt_in: consentMeta.marketing_opt_in
-                })
-            }).catch(function () {}).finally(function () {
-                window.location.href = '/';
-            });
-        }
-
-        async function verifyEmailOtpCode() {
-            clearAlerts();
-            if (!hasRequiredConsents()) return;
-
-            const entered = (document.getElementById('otp-input')?.value || '').replace(/\D+/g, '');
-            if (!activeEmail || entered.length !== 6) {
-                showError('Please enter the 6-digit OTP from your email.');
-                return;
-            }
-
-            const verifyBtn = document.getElementById('verify-otp-btn');
-            if (verifyBtn) verifyBtn.disabled = true;
-
-            try {
-                const res = await fetch('/api/verify_otp', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: activeEmail, otp: entered })
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) {
-                    showError(data.error || 'OTP verification failed.');
-                    return;
-                }
-
-                if (data.exists && data.customer) {
-                    finishSignupAndRedirect(data.customer);
-                    return;
-                }
-
-                setStep('signup');
-                showInfo('Email ' + activeEmail + ' verified! Complete your profile below.');
-                document.getElementById('signup-name')?.focus();
-            } catch (e) {
-                showError('Network error while verifying OTP. Please try again.');
-            } finally {
-                if (verifyBtn) verifyBtn.disabled = false;
-            }
-        }
-
-        function completeCustomerSignup() {
-            clearAlerts();
-            if (!hasRequiredConsents()) return;
-
-            const name = (document.getElementById('signup-name')?.value || '').trim();
-            const phone = (document.getElementById('signup-phone')?.value || '').replace(/\D+/g, '');
-            const area = (document.getElementById('signup-area')?.value || '').trim();
-            const houseNo = (document.getElementById('signup-house')?.value || '').trim();
-            const city = (document.getElementById('signup-city')?.value || 'Katol').trim();
-
-            if (!name || phone.length !== 10 || !area || !houseNo) {
-                showError('Please fill your Full Name, 10-digit Mobile Number, Area, and House No.');
-                return;
-            }
-
-            finishSignupAndRedirect({
-                name: name,
-                phone: phone,
-                email: activeEmail,
-                area: area,
-                house_no: houseNo,
-                locality_town: city || 'Katol'
-            });
-        }
-
-        function logoutCustomer() {
-            try {
-                localStorage.removeItem(VERIFIED_EMAIL_KEY);
-                localStorage.removeItem(VERIFIED_PHONE_KEY);
-                localStorage.removeItem(SIGNED_UP_FLAG_KEY);
-            } catch (e) {}
-            document.getElementById('existing-session-bar')?.classList.add('hidden');
-            setStep('email');
-            showInfo('Session cleared. Enter your email to receive a new OTP.');
-        }
-
-        document.addEventListener('DOMContentLoaded', function () {
-            try {
-                const signedUp = localStorage.getItem(SIGNED_UP_FLAG_KEY) === '1';
-                const verifiedEmail = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim();
-                const verifiedPhone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
-                if (signedUp && (verifiedEmail || verifiedPhone)) {
-                    const bar = document.getElementById('existing-session-bar');
-                    const lbl = document.getElementById('active-session-id');
-                    if (lbl) lbl.innerText = verifiedEmail || ('+91 ' + verifiedPhone);
-                    if (bar) bar.classList.remove('hidden');
-                }
-            } catch (e) {}
+    function handleOtpDigitInput(index, event) {
+      const box = document.getElementById('otp-digit-' + index);
+      if (!box) return;
+      const cleaned = box.value.replace(/\D+/g, '');
+      if (cleaned.length > 1) {
+        const chars = cleaned.slice(0, 6).split('');
+        chars.forEach(function (ch, idx) {
+          const target = document.getElementById('otp-digit-' + idx);
+          if (target) {
+            target.value = ch;
+            target.classList.add('filled');
+          }
         });
-    </script>
+        getEnteredOtpCode();
+        const nextIdx = Math.min(chars.length, 5);
+        document.getElementById('otp-digit-' + nextIdx)?.focus();
+        return;
+      }
+
+      box.value = cleaned;
+      box.classList.toggle('filled', cleaned.length === 1);
+      getEnteredOtpCode();
+
+      if (cleaned.length === 1 && index < 5) {
+        document.getElementById('otp-digit-' + (index + 1))?.focus();
+      }
+    }
+
+    function handleOtpKeyDown(index, event) {
+      const box = document.getElementById('otp-digit-' + index);
+      if (!box) return;
+
+      if (event.key === 'Backspace') {
+        if (!box.value && index > 0) {
+          const prev = document.getElementById('otp-digit-' + (index - 1));
+          if (prev) {
+            prev.value = '';
+            prev.classList.remove('filled');
+            prev.focus();
+          }
+          getEnteredOtpCode();
+        } else {
+          box.value = '';
+          box.classList.remove('filled');
+          getEnteredOtpCode();
+        }
+      } else if (event.key === 'ArrowLeft' && index > 0) {
+        document.getElementById('otp-digit-' + (index - 1))?.focus();
+      } else if (event.key === 'ArrowRight' && index < 5) {
+        document.getElementById('otp-digit-' + (index + 1))?.focus();
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        verifyEmailOtpCode();
+      }
+    }
+
+    function handleOtpPaste(event) {
+      const pasted = (event.clipboardData?.getData('text') || '').replace(/\D+/g, '').slice(0, 6);
+      if (!pasted) return;
+      event.preventDefault();
+
+      for (let i = 0; i < 6; i += 1) {
+        const box = document.getElementById('otp-digit-' + i);
+        const ch = pasted[i] || '';
+        if (box) {
+          box.value = ch;
+          box.classList.toggle('filled', ch.length === 1);
+        }
+      }
+      const code = getEnteredOtpCode();
+      const focusIdx = Math.min(code.length, 5);
+      document.getElementById('otp-digit-' + focusIdx)?.focus();
+      triggerToast('Pasted 6-digit OTP', '🔢');
+    }
+
+    function selectKatolArea(areaName, btnEl) {
+      const areaInp = document.getElementById('signup-area');
+      if (areaInp) {
+        areaInp.value = areaName;
+        areaInp.focus();
+      }
+      document.querySelectorAll('#katol-area-chips .area-chip').forEach(function (chip) {
+        chip.classList.remove('active');
+      });
+      if (btnEl) btnEl.classList.add('active');
+      updateAddressPreview();
+      triggerToast('Selected ' + areaName, '📍');
+    }
+
+    function updateAddressPreview() {
+      const house = (document.getElementById('signup-house')?.value || '').trim();
+      const area = (document.getElementById('signup-area')?.value || '').trim();
+      const city = (document.getElementById('signup-city')?.value || 'Katol').trim() || 'Katol';
+      const preview = document.getElementById('address-preview-text');
+      if (!preview) return;
+
+      const parts = [house, area, city].filter(Boolean);
+      preview.textContent = parts.length > 0 ? parts.join(', ') : 'Enter area & house no. above';
+    }
+
+    function setLoadingState(btnId, labelId, spinnerId, isLoading, loadingText) {
+      const btn = document.getElementById(btnId);
+      const label = document.getElementById(labelId);
+      const spinner = document.getElementById(spinnerId);
+      if (btn) btn.disabled = Boolean(isLoading);
+      if (label && loadingText) {
+        if (!label.dataset.defaultText) {
+          label.dataset.defaultText = label.textContent;
+        }
+        label.textContent = isLoading ? loadingText : label.dataset.defaultText;
+      }
+      if (spinner) {
+        spinner.classList.toggle('hidden', !isLoading);
+      }
+    }
+
+    async function requestEmailOtp() {
+      clearAlerts();
+      if (!hasRequiredConsents()) return;
+
+      const rawEmail = (document.getElementById('email-input')?.value || '').trim().toLowerCase();
+      if (!rawEmail || !rawEmail.includes('@') || !rawEmail.split('@')[1]?.includes('.')) {
+        showError('Please enter a valid email address.');
+        document.getElementById('email-input')?.focus();
+        return;
+      }
+
+      setLoadingState('send-otp-btn', 'send-otp-btn-label', 'send-otp-spinner', true, 'Sending OTP...');
+
+      try {
+        const res = await fetch('/api/send_otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: rawEmail })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showError(data.error || 'Could not send email OTP.');
+          return;
+        }
+
+        activeEmail = rawEmail;
+        const disp = document.getElementById('otp-email-display');
+        if (disp) disp.textContent = activeEmail;
+
+        const chip = document.getElementById('verified-email-chip');
+        if (chip) chip.textContent = activeEmail;
+
+        setStep('otp');
+        clearOtpDigits();
+        showInfo(data.message || ('6-digit OTP sent to ' + activeEmail + '.'));
+        startResendCooldown(45);
+        startOtpExpiryCountdown();
+        triggerToast('OTP dispatched to ' + activeEmail, '✉️');
+        document.getElementById('otp-digit-0')?.focus();
+      } catch (err) {
+        showError('Network error while sending email OTP. Please try again.');
+      } finally {
+        setLoadingState('send-otp-btn', 'send-otp-btn-label', 'send-otp-spinner', false);
+      }
+    }
+
+    function editEmailAddress() {
+      clearAlerts();
+      setStep('email');
+      document.getElementById('email-input')?.focus();
+    }
+
+    function finishSignupAndRedirect(customerRecord) {
+      const cleanPhone = (customerRecord.phone || '').replace(/\D+/g, '').slice(0, 10);
+      const consentMeta = getConsentPayload();
+      const emailToSave = (customerRecord.email || activeEmail || '').trim().toLowerCase();
+
+      try {
+        if (emailToSave) localStorage.setItem(VERIFIED_EMAIL_KEY, emailToSave);
+        if (cleanPhone) localStorage.setItem(VERIFIED_PHONE_KEY, cleanPhone);
+        localStorage.setItem(SIGNED_UP_FLAG_KEY, '1');
+        localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consentMeta));
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
+          name: customerRecord.name || '',
+          phone: cleanPhone,
+          email: emailToSave,
+          area: customerRecord.area || '',
+          house_no: customerRecord.house_no || '',
+          locality_town: customerRecord.locality_town || 'Katol'
+        }));
+      } catch (err) {}
+
+      fetch('/api/customer_signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: cleanPhone,
+          email: emailToSave,
+          name: customerRecord.name || '',
+          area: customerRecord.area || '',
+          house_no: customerRecord.house_no || '',
+          locality_town: customerRecord.locality_town || 'Katol',
+          privacy_accepted: consentMeta.privacy_accepted,
+          age_18_plus: consentMeta.age_18_plus,
+          marketing_opt_in: consentMeta.marketing_opt_in
+        })
+      }).catch(function () {}).finally(function () {
+        window.location.href = '/';
+      });
+    }
+
+    async function verifyEmailOtpCode() {
+      clearAlerts();
+      if (!hasRequiredConsents()) return;
+
+      const entered = getEnteredOtpCode();
+      if (!activeEmail || entered.length !== 6) {
+        showError('Please enter all 6 digits of the OTP sent to your email.');
+        document.getElementById('otp-digit-0')?.focus();
+        return;
+      }
+
+      setLoadingState('verify-otp-btn', 'verify-otp-btn-label', 'verify-otp-spinner', true, 'Verifying...');
+
+      try {
+        const res = await fetch('/api/verify_otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: activeEmail, otp: entered })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showError(data.error || 'OTP verification failed.');
+          return;
+        }
+
+        if (data.exists && data.customer) {
+          triggerToast('Welcome back! Opening Swaraj Grocery...', '🎉');
+          finishSignupAndRedirect(data.customer);
+          return;
+        }
+
+        setStep('signup');
+        updateAddressPreview();
+        showInfo('Email ' + activeEmail + ' verified! Complete your Katol delivery profile below.');
+        triggerToast('Email verified', '✅');
+        document.getElementById('signup-name')?.focus();
+      } catch (err) {
+        showError('Network error while verifying OTP. Please try again.');
+      } finally {
+        setLoadingState('verify-otp-btn', 'verify-otp-btn-label', 'verify-otp-spinner', false);
+      }
+    }
+
+    function completeCustomerSignup() {
+      clearAlerts();
+      if (!hasRequiredConsents()) return;
+
+      const name = (document.getElementById('signup-name')?.value || '').trim();
+      const phone = (document.getElementById('signup-phone')?.value || '').replace(/\D+/g, '').slice(0, 10);
+      const area = (document.getElementById('signup-area')?.value || '').trim();
+      const houseNo = (document.getElementById('signup-house')?.value || '').trim();
+      const city = (document.getElementById('signup-city')?.value || 'Katol').trim() || 'Katol';
+
+      if (!name || phone.length !== 10 || !area || !houseNo) {
+        showError('Please fill your Full Name, 10-digit Mobile Number, Area in Katol, and House No.');
+        return;
+      }
+
+      setLoadingState('complete-signup-btn', 'complete-signup-btn-label', 'complete-signup-spinner', true, 'Saving Profile...');
+      triggerToast('Saving your Katol delivery profile...', '🛒');
+
+      finishSignupAndRedirect({
+        name: name,
+        phone: phone,
+        email: activeEmail,
+        area: area,
+        house_no: houseNo,
+        locality_town: city
+      });
+    }
+
+    function quickEnterSavedAccount() {
+      try {
+        const rawProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (rawProfile) {
+          const parsed = JSON.parse(rawProfile);
+          if (parsed && (parsed.phone || parsed.email)) {
+            window.location.href = '/';
+            return;
+          }
+        }
+      } catch (err) {}
+      window.location.href = '/';
+    }
+
+    function logoutCustomer() {
+      try {
+        localStorage.removeItem(VERIFIED_EMAIL_KEY);
+        localStorage.removeItem(VERIFIED_PHONE_KEY);
+        localStorage.removeItem(SIGNED_UP_FLAG_KEY);
+      } catch (err) {}
+      document.getElementById('existing-session-bar')?.classList.add('hidden');
+      document.getElementById('quick-reenter-pill')?.classList.add('hidden');
+      highestUnlockedStep = 'email';
+      setStep('email');
+      showInfo('Session cleared. Enter your email and check required boxes to receive a new OTP.');
+      triggerToast('Session reset', '🔄');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      syncConsentLiveStatus();
+
+      document.getElementById('signup-house')?.addEventListener('input', updateAddressPreview);
+      document.getElementById('signup-area')?.addEventListener('input', updateAddressPreview);
+      document.getElementById('signup-city')?.addEventListener('input', updateAddressPreview);
+
+      try {
+        const signedUp = localStorage.getItem(SIGNED_UP_FLAG_KEY) === '1';
+        const verifiedEmail = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim();
+        const verifiedPhone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
+        const rawProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
+        let savedName = '';
+        if (rawProfile) {
+          const prof = JSON.parse(rawProfile);
+          savedName = (prof?.name || '').trim();
+        }
+
+        if (verifiedEmail) {
+          const emailInp = document.getElementById('email-input');
+          if (emailInp && !emailInp.value) {
+            emailInp.value = verifiedEmail;
+            updateEmailSuggestion();
+          }
+        }
+
+        if (signedUp && (verifiedEmail || verifiedPhone)) {
+          const bar = document.getElementById('existing-session-bar');
+          const lbl = document.getElementById('active-session-id');
+          if (lbl) {
+            lbl.textContent = savedName ? (savedName + ' • ' + (verifiedEmail || verifiedPhone)) : (verifiedEmail || ('+91 ' + verifiedPhone));
+          }
+          if (bar) bar.classList.remove('hidden');
+
+          const quickPill = document.getElementById('quick-reenter-pill');
+          const quickLbl = document.getElementById('quick-reenter-label');
+          if (quickLbl) quickLbl.textContent = savedName ? ('Shop as ' + savedName.split(' ')[0]) : 'Continue Shopping';
+          if (quickPill) quickPill.classList.remove('hidden');
+        }
+      } catch (err) {}
+    });
+  </script>
 </body>
 </html>
