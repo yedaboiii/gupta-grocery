@@ -194,19 +194,31 @@
 
         function renderCustomerAuthBadges() {
             let label = '';
+            let firstName = '';
             try {
                 const email = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim();
                 const phone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
                 label = email || phone;
+                const rawProf = localStorage.getItem(PROFILE_STORAGE_KEY);
+                if (rawProf) {
+                    const prof = JSON.parse(rawProf) || {};
+                    firstName = (prof.name || '').trim().split(/\s+/)[0] || '';
+                }
             } catch (e) {}
+
             const signed = isCustomerSignedUp();
             const desktopBtn = document.getElementById('customer-login-btn-desktop');
             const mobileBtn = document.getElementById('customer-login-btn-mobile');
+            const navAccountLabel = document.getElementById('nav-account-label');
+
             if (desktopBtn) {
                 desktopBtn.innerText = (signed && label) ? ('✓ ' + label) : 'Sign Up / Login';
             }
             if (mobileBtn) {
-                mobileBtn.innerText = (signed && label) ? '✓ Verified' : 'Sign Up';
+                mobileBtn.innerText = (signed && firstName) ? firstName : 'Sign Up';
+            }
+            if (navAccountLabel) {
+                navAccountLabel.innerText = (signed && firstName) ? firstName : 'Account';
             }
         }
 
@@ -1753,24 +1765,28 @@
     </div>
 
     <!-- Detailed Floating Bottom Bar (Mobile Only) -->
-    <nav class="md:hidden fixed bottom-3 inset-x-3 bg-[#FFFDF9]/95 backdrop-blur-md border border-stone-300/85 z-40 px-2 py-1.5 flex justify-around items-center bottom-dock-shell rounded-full">
-        <button type="button" data-tab="shop" onclick="switchAppTab('shop')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-teal-900 active:scale-90 transition">
-            <span class="nav-icon-pill w-10 h-8 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center text-base leading-none shadow-sm transition">🏠</span>
+    <nav class="md:hidden fixed bottom-3 inset-x-3 bg-[#FFFDF9]/95 backdrop-blur-md border border-stone-300/85 z-40 px-1.5 py-1.5 flex justify-around items-center bottom-dock-shell rounded-full">
+        <button type="button" data-tab="shop" onclick="switchAppTab('shop')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-2 text-teal-900 active:scale-90 transition">
+            <span class="nav-icon-pill w-9 h-8 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center text-base leading-none shadow-sm transition">🏠</span>
             <span class="nav-label text-[9px] font-black mt-0.5 tracking-wide">Shop</span>
         </button>
-        <button type="button" data-tab="categories" onclick="switchAppTab('categories')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-slate-500 active:scale-90 transition">
-            <span class="nav-icon-pill w-10 h-8 rounded-2xl flex items-center justify-center text-base leading-none transition">🗂️</span>
+        <button type="button" data-tab="categories" onclick="switchAppTab('categories')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-2 text-slate-500 active:scale-90 transition">
+            <span class="nav-icon-pill w-9 h-8 rounded-2xl flex items-center justify-center text-base leading-none transition">🗂️</span>
             <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Categories</span>
         </button>
-        <button type="button" data-tab="orders" onclick="switchAppTab('orders')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-3 text-slate-500 active:scale-90 transition">
-            <span class="nav-icon-pill w-10 h-8 rounded-2xl flex items-center justify-center text-base leading-none transition">📦</span>
+        <button type="button" data-tab="orders" onclick="switchAppTab('orders')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-2 text-slate-500 active:scale-90 transition">
+            <span class="nav-icon-pill w-9 h-8 rounded-2xl flex items-center justify-center text-base leading-none transition">📦</span>
             <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Orders</span>
         </button>
-        <button type="button" onclick="toggleCartDrawer()" class="relative flex flex-col items-center justify-center py-0.5 px-3 text-slate-600 hover:text-teal-900 active:scale-90 transition">
-            <span class="w-10 h-8 rounded-2xl bg-amber-50/90 border border-amber-200/70 flex items-center justify-center text-base leading-none">🛒</span>
-            <span id="nav-basket-badge" class="hidden absolute -top-0.5 right-1 bg-gradient-to-r from-teal-700 to-emerald-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none shadow-2xs tabular-nums">0</span>
+        <button type="button" onclick="toggleCartDrawer()" class="relative flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900 active:scale-90 transition">
+            <span class="w-9 h-8 rounded-2xl bg-amber-50/90 border border-amber-200/70 flex items-center justify-center text-base leading-none">🛒</span>
+            <span id="nav-basket-badge" class="hidden absolute -top-0.5 right-0.5 bg-gradient-to-r from-teal-700 to-emerald-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none shadow-2xs tabular-nums">0</span>
             <span class="text-[9px] font-bold mt-0.5 tracking-wide">Basket</span>
         </button>
+        <a href="/customer_login" class="flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900 active:scale-90 transition">
+            <span class="w-9 h-8 rounded-2xl bg-teal-50/90 border border-teal-200/70 flex items-center justify-center text-base leading-none">👤</span>
+            <span id="nav-account-label" class="text-[9px] font-bold mt-0.5 tracking-wide truncate max-w-[52px]">Account</span>
+        </a>
     </nav>
 </body>
 </html>
