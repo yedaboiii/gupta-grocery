@@ -914,25 +914,3 @@ def customer_receipt(bill_id):
       delivery_address=delivery_address,
       order_placed=order_placed,
   )
-```[cite: 16, 17]
-
-### Free Google Apps Script Setup (Zero Extra Account Needed)
-Because you already have your Google Account open, you can use Google Apps Script's free `MailApp` webhook to send OTP emails over HTTPS without hitting Render's blocked SMTP ports[cite: 16]:
-
-1. Go to `script.google.com`, click **New project**, and paste:
-   ```javascript
-   function doPost(e) {
-     try {
-       const data = JSON.parse(e.postData.contents || '{}');
-       MailApp.sendEmail({
-         to: data.to,
-         subject: data.subject,
-         body: data.body
-       });
-       return ContentService.createTextOutput(JSON.stringify({ ok: true }))
-         .setMimeType(ContentService.MimeType.JSON);
-     } catch (err) {
-       return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.message }))
-         .setMimeType(ContentService.MimeType.JSON);
-     }
-   }
