@@ -14,11 +14,13 @@
       --bg-top-2: #11342F;
       --surface: #FAF8F2;
       --surface-soft: #F1EDE2;
+      --surface-card: #FFFFFF;
       --ink: #11181C;
       --muted: #5E6663;
       --line: rgba(17, 24, 28, 0.11);
       --teal: #0F766E;
-      --teal-bright: #10B981;
+      --teal-dark: #0B5B55;
+      --emerald: #10B981;
       --amber: #F59E0B;
       --error: #DC2626;
     }
@@ -47,9 +49,10 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
+      position: relative;
       background:
-        radial-gradient(circle at 90% 4%, rgba(245, 158, 11, 0.22) 0%, transparent 40%),
-        radial-gradient(circle at 10% 16%, rgba(16, 185, 129, 0.24) 0%, transparent 45%),
+        radial-gradient(circle at 90% 4%, rgba(245, 158, 11, 0.24) 0%, transparent 40%),
+        radial-gradient(circle at 10% 16%, rgba(16, 185, 129, 0.25) 0%, transparent 45%),
         linear-gradient(165deg, var(--bg-top) 0%, var(--bg-top-2) 100%);
     }
 
@@ -63,7 +66,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 22px;
+      gap: 8px;
+      margin-bottom: 20px;
     }
 
     .back-pill {
@@ -93,12 +97,12 @@
       gap: 7px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.28);
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
       color: #A7F3D0;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
     }
 
@@ -116,13 +120,27 @@
       50% { opacity: 0.45; transform: scale(0.85); }
     }
 
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
     .brand-tag {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: #FCD34D;
-      margin-bottom: 6px;
+    }
+
+    .step-counter {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.65);
     }
 
     .hero h1 {
@@ -142,16 +160,16 @@
 
     .hero p {
       margin: 0;
-      font-size: 14px;
-      color: rgba(241, 245, 249, 0.78);
+      font-size: 13.8px;
+      color: rgba(241, 245, 249, 0.8);
     }
 
-    /* Step Dots */
+    /* Step Progress Bar */
     .steps-bar {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-top: 20px;
+      margin-top: 18px;
     }
 
     .step-seg {
@@ -159,11 +177,12 @@
       flex: 1;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.16);
-      transition: background 0.25s ease;
+      transition: background 0.25s ease, transform 0.2s ease;
     }
 
     .step-seg.active {
       background: #34D399;
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
     }
 
     .step-seg.done {
@@ -176,7 +195,7 @@
       background: var(--surface);
       border-top-left-radius: 30px;
       border-top-right-radius: 30px;
-      padding: 26px 22px 36px;
+      padding: 24px 22px 34px;
       box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.25);
       display: flex;
       flex-direction: column;
@@ -184,12 +203,12 @@
 
     .alert {
       display: none;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       padding: 12px 14px;
       border-radius: 16px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
-      line-height: 1.4;
+      line-height: 1.42;
     }
 
     .alert.error {
@@ -228,7 +247,7 @@
     }
 
     .field-group {
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .field-label {
@@ -247,18 +266,28 @@
       font-size: 11.5px;
     }
 
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
     .input-box {
       width: 100%;
       height: 52px;
-      padding: 0 16px;
+      padding: 0 42px 0 16px;
       border-radius: 16px;
       border: 1.5px solid var(--line);
       background: var(--surface-soft);
       font-family: inherit;
-      font-size: 15.5px;
+      font-size: 15px;
       font-weight: 600;
       color: var(--ink);
       transition: all 0.16s ease;
+    }
+
+    .input-box--plain {
+      padding: 0 16px;
     }
 
     .input-box:focus {
@@ -268,7 +297,58 @@
       box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
     }
 
-    .domain-pills {
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(17, 24, 28, 0.08);
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .clear-btn.visible {
+      display: inline-flex;
+    }
+
+    .typo-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      font-size: 12px;
+      color: #92400E;
+    }
+
+    .typo-bar.show {
+      display: flex;
+    }
+
+    .typo-bar button {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--teal);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .pill-row {
       display: flex;
       gap: 7px;
       flex-wrap: wrap;
@@ -277,64 +357,98 @@
 
     .pill-chip {
       border: 1px solid var(--line);
-      background: #FFFFFF;
+      background: var(--surface-card);
       color: var(--muted);
       border-radius: 999px;
       padding: 5px 11px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.14s ease;
     }
 
+    .pill-chip--area {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
     .pill-chip:active,
     .pill-chip:hover,
     .pill-chip.selected {
-      background: #0F766E;
+      background: var(--teal);
       color: #FFFFFF;
-      border-color: #0F766E;
+      border-color: var(--teal);
     }
 
-    /* Privacy Text Block */
-    .privacy-note {
-      font-size: 12.5px;
-      line-height: 1.5;
-      color: var(--muted);
-      padding: 12px 14px;
+    /* Collapsible Privacy Accordion */
+    .privacy-card {
       border-radius: 16px;
       background: var(--surface-soft);
-      margin-bottom: 16px;
+      border: 1px solid var(--line);
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
     }
 
-    .privacy-note strong {
+    .privacy-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 700;
       color: var(--ink);
+      list-style: none;
     }
 
-    .privacy-note a {
+    .privacy-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .privacy-body {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      line-height: 1.5;
+    }
+
+    .privacy-body a {
       color: var(--teal);
       font-weight: 700;
       text-decoration: underline;
       text-underline-offset: 2px;
     }
 
-    /* Clean Checkboxes */
+    /* Consent Checkboxes */
     .consent-list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      margin-bottom: 22px;
+      gap: 11px;
+      margin-bottom: 20px;
     }
 
     .consent-row {
       display: flex;
       align-items: flex-start;
       gap: 11px;
-      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+      font-size: 12.8px;
       line-height: 1.42;
       color: var(--ink);
       cursor: pointer;
       user-select: none;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .consent-row:has(input:checked) {
+      background: #FFFFFF;
+      border-color: rgba(15, 118, 110, 0.35);
     }
 
     .consent-row input[type="checkbox"] {
@@ -373,13 +487,13 @@
     }
 
     .badge-req {
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 10.5px;
+      font-weight: 800;
       color: var(--teal);
     }
 
     .badge-opt {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--muted);
     }
@@ -393,7 +507,7 @@
       background: linear-gradient(135deg, #0B1917 0%, #0F766E 100%);
       color: #FFFFFF;
       font-family: inherit;
-      font-size: 15.5px;
+      font-size: 15px;
       font-weight: 800;
       letter-spacing: 0.01em;
       display: flex;
@@ -423,6 +537,7 @@
       padding: 12px 14px;
       border-radius: 16px;
       background: var(--surface-soft);
+      border: 1px solid var(--line);
       margin-bottom: 18px;
       font-size: 13px;
     }
@@ -491,9 +606,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 13px;
+      gap: 8px;
+      font-size: 12.5px;
       color: var(--muted);
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     /* Phone Input */
@@ -536,12 +652,26 @@
       outline: none;
     }
 
+    .address-preview {
+      margin-bottom: 16px;
+      padding: 10px 13px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px dashed rgba(15, 118, 110, 0.35);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .address-preview strong {
+      color: var(--ink);
+    }
+
     .session-footer {
       display: none;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-top: 22px;
+      margin-top: 20px;
       padding-top: 16px;
       border-top: 1px solid var(--line);
       font-size: 13px;
@@ -569,7 +699,7 @@
 
     .sheet-foot {
       margin-top: auto;
-      padding-top: 24px;
+      padding-top: 22px;
       text-align: center;
       font-size: 12px;
       color: var(--muted);
@@ -579,6 +709,32 @@
       color: var(--ink);
       font-weight: 600;
       text-decoration: underline;
+    }
+
+    /* Floating Mini Toast */
+    .mini-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      background: #0B1917;
+      color: #F8FAFC;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .mini-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
@@ -594,7 +750,11 @@
         </span>
       </div>
 
-      <div class="brand-tag">Swaraj Grocery</div>
+      <div class="brand-row">
+        <div class="brand-tag">Swaraj Grocery</div>
+        <div id="step-counter" class="step-counter">STEP 1 / 3</div>
+      </div>
+
       <h1 id="hero-title">Fresh groceries, <em>zero OTP fee.</em></h1>
       <p id="hero-sub">Verify your email in seconds to unlock Katol doorstep delivery.</p>
 
@@ -616,28 +776,48 @@
             Email address
             <span>Free 6-digit OTP</span>
           </label>
-          <input id="email-input"
-                 class="input-box"
-                 type="email"
-                 autocomplete="email"
-                 placeholder="you@gmail.com"
-                 onkeydown="if(event.key==='Enter'){event.preventDefault();sendOtp();}" />
 
-          <div class="domain-pills">
+          <div class="input-wrap">
+            <input id="email-input"
+                   class="input-box"
+                   type="email"
+                   autocomplete="email"
+                   placeholder="you@gmail.com"
+                   oninput="handleEmailChange()"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();sendOtp();}" />
+            <button id="clear-email-btn"
+                    type="button"
+                    class="clear-btn"
+                    aria-label="Clear email"
+                    onclick="clearEmail()">×</button>
+          </div>
+
+          <div id="typo-bar" class="typo-bar">
+            <span>Did you mean <strong id="typo-suggestion"></strong>?</span>
+            <button type="button" onclick="acceptTypo()">Use this</button>
+          </div>
+
+          <div class="pill-row">
             <button type="button" class="pill-chip" onclick="appendDomain('@gmail.com')">@gmail.com</button>
             <button type="button" class="pill-chip" onclick="appendDomain('@yahoo.com')">@yahoo.com</button>
             <button type="button" class="pill-chip" onclick="appendDomain('@outlook.com')">@outlook.com</button>
           </div>
         </div>
 
-        <div class="privacy-note">
-          <strong>Data notice:</strong> We use your email, name, mobile number, and Katol address strictly for login verification, order delivery, and invoices. Read our <a href="/privacy">Privacy Policy</a>.
-        </div>
+        <details class="privacy-card">
+          <summary class="privacy-summary">
+            <span>Privacy &amp; data notice (Katol delivery)</span>
+            <span style="color: var(--teal); font-size: 12px;">Details ▾</span>
+          </summary>
+          <div class="privacy-body">
+            We collect your email, name, mobile/WhatsApp number, and Katol address for OTP login, doorstep delivery, and billing records. Review your rights in our <a href="/privacy">Privacy Policy</a>.
+          </div>
+        </details>
 
         <div class="consent-list">
           <label class="consent-row">
             <input id="cb-privacy" type="checkbox" />
-            <span>I agree to the <a href="/privacy" onclick="event.stopPropagation()">Privacy Policy</a> and consent to processing my details for login and delivery. <span class="badge-req">(Required)</span></span>
+            <span>I agree to the <a href="/privacy" onclick="event.stopPropagation()">Privacy Policy</a> and allow Swaraj Grocery to process my details for login and order delivery. <span class="badge-req">(Required)</span></span>
           </label>
 
           <label class="consent-row">
@@ -696,7 +876,7 @@
       <section id="pane-profile" class="pane">
         <div class="field-group">
           <label class="field-label" for="p-name">Full name</label>
-          <input id="p-name" class="input-box" type="text" autocomplete="name" placeholder="Rohan Deshmukh" />
+          <input id="p-name" class="input-box input-box--plain" type="text" autocomplete="name" placeholder="Rohan Deshmukh" oninput="refreshAddressPreview()" />
         </div>
 
         <div class="field-group">
@@ -712,23 +892,27 @@
             Area / Chowk in Katol
             <span>Tap to quick-fill</span>
           </label>
-          <input id="p-area" class="input-box" type="text" placeholder="Ambedkar Chowk" />
-          <div class="domain-pills" id="area-pills">
-            <button type="button" class="pill-chip" onclick="selectArea('Ambedkar Chowk', this)">Ambedkar Chowk</button>
-            <button type="button" class="pill-chip" onclick="selectArea('Gandhi Chowk', this)">Gandhi Chowk</button>
-            <button type="button" class="pill-chip" onclick="selectArea('Jaising Lay Out', this)">Jaising Lay Out</button>
-            <button type="button" class="pill-chip" onclick="selectArea('Near Bus Stand', this)">Bus Stand</button>
+          <input id="p-area" class="input-box input-box--plain" type="text" placeholder="Ambedkar Chowk" oninput="refreshAddressPreview()" />
+          <div class="pill-row" id="area-pills">
+            <button type="button" class="pill-chip pill-chip--area" onclick="selectArea('Ambedkar Chowk', this)">Ambedkar Chowk</button>
+            <button type="button" class="pill-chip pill-chip--area" onclick="selectArea('Gandhi Chowk', this)">Gandhi Chowk</button>
+            <button type="button" class="pill-chip pill-chip--area" onclick="selectArea('Jaising Lay Out', this)">Jaising Lay Out</button>
+            <button type="button" class="pill-chip pill-chip--area" onclick="selectArea('Near Bus Stand', this)">Bus Stand</button>
           </div>
         </div>
 
         <div class="field-group">
           <label class="field-label" for="p-house">House no. &amp; landmark</label>
-          <input id="p-house" class="input-box" type="text" placeholder="Plot 12, Shanti Nagar" />
+          <input id="p-house" class="input-box input-box--plain" type="text" placeholder="Plot 12, Shanti Nagar" oninput="refreshAddressPreview()" />
         </div>
 
         <div class="field-group">
           <label class="field-label" for="p-city">Town</label>
-          <input id="p-city" class="input-box" type="text" value="Katol" />
+          <input id="p-city" class="input-box input-box--plain" type="text" value="Katol" oninput="refreshAddressPreview()" />
+        </div>
+
+        <div class="address-preview">
+          Delivering to: <strong id="addr-preview">Katol</strong>
         </div>
 
         <button id="save-btn" class="cta-btn" type="button" onclick="saveProfile()">
@@ -748,6 +932,8 @@
     </main>
   </div>
 
+  <div id="mini-toast" class="mini-toast" role="status" aria-live="polite"></div>
+
   <script>
     const PROFILE_STORAGE_KEY = 'swaraj_grocery_profile_v1';
     const VERIFIED_PHONE_KEY = 'swaraj_customer_verified_phone_v1';
@@ -758,6 +944,18 @@
     let activeEmail = '';
     let resendInterval = null;
     let expiryInterval = null;
+    let toastTimeout = null;
+    let typoCandidate = '';
+    let isVerifyingOtp = false;
+
+    function popToast(text) {
+      const t = document.getElementById('mini-toast');
+      if (!t || !text) return;
+      t.textContent = text;
+      t.classList.add('show');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => t.classList.remove('show'), 2100);
+    }
 
     function showAlert(msg, type) {
       const el = document.getElementById('alert-box');
@@ -779,25 +977,77 @@
       const s1 = document.getElementById('seg-1');
       const s2 = document.getElementById('seg-2');
       const s3 = document.getElementById('seg-3');
-      s1.className = 'step-seg' + (name === 'email' ? ' active' : ' done');
-      s2.className = 'step-seg' + (name === 'otp' ? ' active' : (name === 'profile' ? ' done' : ''));
-      s3.className = 'step-seg' + (name === 'profile' ? ' active' : '');
-
+      const counter = document.getElementById('step-counter');
       const title = document.getElementById('hero-title');
       const sub = document.getElementById('hero-sub');
+
       if (name === 'email') {
+        s1.className = 'step-seg active';
+        s2.className = 'step-seg';
+        s3.className = 'step-seg';
+        counter.textContent = 'STEP 1 / 3';
         title.innerHTML = 'Fresh groceries, <em>zero OTP fee.</em>';
         sub.textContent = 'Verify your email in seconds to unlock Katol doorstep delivery.';
       } else if (name === 'otp') {
+        s1.className = 'step-seg done';
+        s2.className = 'step-seg active';
+        s3.className = 'step-seg';
+        counter.textContent = 'STEP 2 / 3';
         title.innerHTML = 'Check your <em>inbox</em> for OTP.';
-        sub.textContent = 'Paste or tap the 6-digit code sent to your email.';
+        sub.textContent = 'Paste or tap all 6 digits to verify automatically.';
         clearOtpCells();
         document.getElementById('otp-0').focus();
       } else if (name === 'profile') {
+        s1.className = 'step-seg done';
+        s2.className = 'step-seg done';
+        s3.className = 'step-seg active';
+        counter.textContent = 'STEP 3 / 3';
         title.innerHTML = 'Where in <em>Katol?</em>';
         sub.textContent = 'Save your delivery address once for one-tap checkout.';
+        refreshAddressPreview();
         document.getElementById('p-name').focus();
       }
+    }
+
+    function handleEmailChange() {
+      const inp = document.getElementById('email-input');
+      const clearBtn = document.getElementById('clear-email-btn');
+      const typoBar = document.getElementById('typo-bar');
+      const typoText = document.getElementById('typo-suggestion');
+      const val = (inp.value || '').trim();
+
+      clearBtn.classList.toggle('visible', val.length > 0);
+
+      const fixes = {
+        'gmial.com': 'gmail.com',
+        'gmai.com': 'gmail.com',
+        'gamil.com': 'gmail.com',
+        'yaho.com': 'yahoo.com',
+        'outlok.com': 'outlook.com'
+      };
+      const parts = val.toLowerCase().split('@');
+      if (parts.length === 2 && fixes[parts[1]]) {
+        typoCandidate = parts[0] + '@' + fixes[parts[1]];
+        typoText.textContent = typoCandidate;
+        typoBar.classList.add('show');
+      } else {
+        typoCandidate = '';
+        typoBar.classList.remove('show');
+      }
+    }
+
+    function acceptTypo() {
+      if (!typoCandidate) return;
+      document.getElementById('email-input').value = typoCandidate;
+      handleEmailChange();
+      popToast('Updated to ' + typoCandidate);
+    }
+
+    function clearEmail() {
+      const inp = document.getElementById('email-input');
+      inp.value = '';
+      handleEmailChange();
+      inp.focus();
     }
 
     function appendDomain(domain) {
@@ -806,9 +1056,11 @@
       const userPart = raw.includes('@') ? raw.split('@')[0] : raw;
       if (!userPart) {
         inp.focus();
+        popToast('Type your name or handle first');
         return;
       }
       inp.value = userPart + domain;
+      handleEmailChange();
       inp.focus();
     }
 
@@ -888,6 +1140,13 @@
       return code;
     }
 
+    function maybeAutoVerifyOtp() {
+      const code = readOtpCode();
+      if (code.length === 6 && !isVerifyingOtp) {
+        verifyOtp();
+      }
+    }
+
     function onOtpInput(idx) {
       const c = document.getElementById('otp-' + idx);
       const val = (c.value || '').replace(/\D+/g, '');
@@ -900,6 +1159,7 @@
           }
         });
         document.getElementById('otp-' + Math.min(val.length, 5)).focus();
+        maybeAutoVerifyOtp();
         return;
       }
       c.value = val;
@@ -907,6 +1167,7 @@
       if (val && idx < 5) {
         document.getElementById('otp-' + (idx + 1)).focus();
       }
+      maybeAutoVerifyOtp();
     }
 
     function onOtpKey(idx, e) {
@@ -932,6 +1193,8 @@
         c.classList.toggle('filled', Boolean(digits[i]));
       }
       document.getElementById('otp-' + Math.min(digits.length, 5)).focus();
+      popToast('Pasted 6-digit OTP');
+      maybeAutoVerifyOtp();
     }
 
     async function sendOtp() {
@@ -966,6 +1229,7 @@
         showAlert(data.message || ('6-digit OTP sent to ' + email), 'ok');
         startResendTimer(45);
         startExpiryClock();
+        popToast('OTP sent to ' + email);
       } catch (err) {
         showAlert('Network error while sending OTP.', 'error');
       } finally {
@@ -975,6 +1239,7 @@
     }
 
     async function verifyOtp() {
+      if (isVerifyingOtp) return;
       showAlert('');
       if (!checkConsents()) return;
 
@@ -984,6 +1249,7 @@
         return;
       }
 
+      isVerifyingOtp = true;
       const btn = document.getElementById('verify-btn');
       btn.disabled = true;
       btn.textContent = 'Verifying…';
@@ -1001,15 +1267,18 @@
         }
 
         if (data.exists && data.customer) {
+          popToast('Welcome back!');
           completeAndRedirect(data.customer);
           return;
         }
 
         switchPane('profile');
         showAlert('Email verified! Complete your Katol delivery address.', 'ok');
+        popToast('Email verified');
       } catch (err) {
         showAlert('Network error while verifying OTP.', 'error');
       } finally {
+        isVerifyingOtp = false;
         btn.disabled = false;
         btn.textContent = 'Verify & Continue →';
       }
@@ -1019,6 +1288,17 @@
       document.getElementById('p-area').value = name;
       document.querySelectorAll('#area-pills .pill-chip').forEach(el => el.classList.remove('selected'));
       if (chipEl) chipEl.classList.add('selected');
+      refreshAddressPreview();
+      popToast(name);
+    }
+
+    function refreshAddressPreview() {
+      const house = (document.getElementById('p-house')?.value || '').trim();
+      const area = (document.getElementById('p-area')?.value || '').trim();
+      const city = (document.getElementById('p-city')?.value || 'Katol').trim() || 'Katol';
+      const parts = [house, area, city].filter(Boolean);
+      const out = document.getElementById('addr-preview');
+      if (out) out.textContent = parts.join(', ') || 'Katol';
     }
 
     function saveProfile() {
@@ -1098,6 +1378,7 @@
       document.getElementById('session-bar').classList.remove('show');
       switchPane('email');
       showAlert('Signed out. Enter your email to get a fresh OTP.', 'ok');
+      popToast('Signed out');
     }
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -1105,7 +1386,10 @@
         const signedUp = localStorage.getItem(SIGNED_UP_FLAG_KEY) === '1';
         const savedEmail = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim();
         const savedPhone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').trim();
-        if (savedEmail) document.getElementById('email-input').value = savedEmail;
+        if (savedEmail) {
+          document.getElementById('email-input').value = savedEmail;
+          handleEmailChange();
+        }
         if (signedUp && (savedEmail || savedPhone)) {
           document.getElementById('session-id').textContent = savedEmail || ('+91 ' + savedPhone);
           document.getElementById('session-bar').classList.add('show');
