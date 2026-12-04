@@ -152,15 +152,34 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             phone TEXT UNIQUE NOT NULL,
+            email TEXT DEFAULT '',
+            area TEXT DEFAULT '',
+            house_no TEXT DEFAULT '',
+            locality_town TEXT DEFAULT 'Katol',
+            source TEXT DEFAULT 'APK / Web',
             credit_limit REAL DEFAULT 2000.0,
-            loyalty_points REAL DEFAULT 0.0
+            loyalty_points REAL DEFAULT 0.0,
+            marketing_opt_in INTEGER DEFAULT 0,
+            privacy_consented_at TEXT DEFAULT '',
+            updated_at TEXT DEFAULT ''
         )
     """)
 
-  try:
-    cursor.execute("ALTER TABLE customers ADD COLUMN loyalty_points REAL DEFAULT 0.0")
-  except Exception:
-    pass
+  for col, def_type, def_val in [
+      ("email", "TEXT", "''"),
+      ("area", "TEXT", "''"),
+      ("house_no", "TEXT", "''"),
+      ("locality_town", "TEXT", "'Katol'"),
+      ("source", "TEXT", "'APK / Web'"),
+      ("loyalty_points", "REAL", "0.0"),
+      ("marketing_opt_in", "INTEGER", "0"),
+      ("privacy_consented_at", "TEXT", "''"),
+      ("updated_at", "TEXT", "''"),
+  ]:
+    try:
+      cursor.execute(f"ALTER TABLE customers ADD COLUMN {col} {def_type} DEFAULT {def_val}")
+    except Exception:
+      pass
 
   cursor.execute("""
         CREATE TABLE IF NOT EXISTS bills (
