@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import hashlib
 import hmac
+import html
 import json
 import os
 import random
@@ -152,14 +153,26 @@ def _ensure_otp_table(cursor, conn):
   conn.commit()
 
 
-def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
-  subject = f"Swaraj Grocery verification code: {otp_code}"
+def _build_otp_message(otp_code: str) -> tuple[str, str, str]:
+  safe_code = html.escape(otp_code)
+  subject = f"Your Swaraj Grocery login code is {otp_code}"
   body_text = (
-      f"Your Swaraj Grocery verification code is {otp_code}.\n\n"
-      f"This code is valid for 5 minutes.\n"
-      f"If you did not request this code, ignore this email.\n\n"
-      f"Swaraj Grocery, Katol"
+      f"Your Swaraj Grocery login code is {otp_code}.\n\n"
+      f"Enter this 6-digit code in the app to verify your email.\n"
+      f"This code expires in 5 minutes.\n\n"
+      f"Swaraj Grocery"
   )
+  body_html = (
+      f"<p>Your Swaraj Grocery login code is <strong>{safe_code}</strong>.</p>"
+      f"<p>Enter this 6-digit code in the app to verify your email. "
+      f"It expires in 5 minutes.</p>"
+      f"<p>Swaraj Grocery</p>"
+  )
+  return subject, body_text, body_html
+
+
+def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
+  subject, body_text, body_html = _build_otp_message(otp_code)
   sender_name = (os.environ.get("SENDER_NAME") or "Swaraj Grocery").strip()
   sender_email = (
       os.environ.get("SMTP_EMAIL")
@@ -174,6 +187,7 @@ def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
           "to": recipient_email,
           "subject": subject,
           "body": body_text,
+          "htmlBody": body_html,
           "senderName": sender_name,
       }
       if sender_email:
@@ -210,6 +224,7 @@ def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
           "to": [{"email": recipient_email}],
           "subject": subject,
           "textContent": body_text,
+          "htmlContent": body_html,
       }
       req = urllib.request.Request(
           "https://api.brevo.com/v3/smtp/email",
@@ -433,17 +448,32 @@ def api_send_otp():
   if "@" not in email or "." not in email.split("@")[-1]:
     return jsonify({"ok": False, "error": "Please enter a valid email address."}), 400
 
+  conn = sqlite3.connect("store_pos.db")
+  conn.row_factory = sqlite3.Row
+  cursor = conn.cursor()
+  _ensure_otp_table(cursor, conn)
+
+  cursor.execute("SELECT expires_at FROM customer_email_otps WHERE email = ?", (email,))
+  prev = cursor.fetchone()
+  if prev and prev["expires_at"]:
+    try:
+      prev_exp = datetime.strptime(str(prev["expires_at"]), "%Y-%m-%d %H:%M:%S")
+      issued_at = prev_exp - timedelta(minutes=5)
+      if (datetime.utcnow() - issued_at).total_seconds() < 35:
+        conn.close()
+        return jsonify({"ok": False, "error": "Please wait 35 seconds before requesting another OTP."}), 429
+    except Exception:
+      pass
+
   otp_code = f"{random.randint(100000, 999999)}"
   sent_ok, status_msg = _send_email_otp(email, otp_code)
   if not sent_ok:
+    conn.close()
     return jsonify({"ok": False, "error": status_msg}), 502
 
   expires_at = (datetime.utcnow() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
   otp_digest = _hash_otp(email, otp_code)
 
-  conn = sqlite3.connect("store_pos.db")
-  cursor = conn.cursor()
-  _ensure_otp_table(cursor, conn)
   cursor.execute(
       """
       INSERT INTO customer_email_otps (email, otp_hash, expires_at, attempts)
