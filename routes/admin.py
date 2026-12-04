@@ -2960,24 +2960,24 @@ def gstr_export():
 # --- ADMIN NAVBAR SNIPPET ---
 ADMIN_NAVBAR_SNIPPET = """
 <style>
-    @keyframes adminActiveTabBlink {
-        0%, 100% {
-            opacity: 1;
-            transform: scale(1);
-            box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.8);
-        }
-        50% {
-            opacity: 0.65;
-            transform: scale(1.03);
-            box-shadow: 0 0 14px 3px rgba(52, 211, 153, 0.7);
-        }
+    #swaraj-admin-navbar,
+    #swaraj-admin-navbar #admin-tabs-bar,
+    #swaraj-admin-navbar .admin-nav-tab {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        max-height: none !important;
+        overflow: visible !important;
     }
-    .admin-tab-blink {
-        animation: adminActiveTabBlink 1.1s ease-in-out infinite;
+    #swaraj-admin-navbar #admin-tabs-bar {
+        flex-wrap: wrap !important;
+        align-items: center !important;
+    }
+    .admin-tab-active {
         background-color: #059669 !important;
         color: #FFFFFF !important;
         font-weight: 800 !important;
-        border: 1px solid #A7F3D0;
+        box-shadow: 0 0 0 2px rgba(167, 243, 208, 0.55);
     }
 </style>
 
@@ -3023,16 +3023,25 @@ ADMIN_NAVBAR_SNIPPET = """
 </div>
 
 <script>
-    function setBlinkForTab(targetLink) {
+    function setActiveAdminTab(targetLink) {
         document.querySelectorAll('#admin-tabs-bar .admin-nav-tab').forEach(tab => {
-            tab.classList.remove('admin-tab-blink');
+            tab.classList.remove('admin-tab-active');
+            tab.style.display = 'flex';
+            tab.style.visibility = 'visible';
+            tab.style.opacity = '1';
         });
         if (targetLink) {
-            targetLink.classList.add('admin-tab-blink');
+            targetLink.classList.add('admin-tab-active');
         }
     }
 
-    function syncActiveTabBlink() {
+    function syncActiveAdminTab() {
+        const bar = document.getElementById('admin-tabs-bar');
+        if (bar) {
+            bar.style.display = 'flex';
+            bar.style.visibility = 'visible';
+            bar.style.opacity = '1';
+        }
         const currentPath = window.location.pathname || '/';
         const tabs = Array.from(document.querySelectorAll('#admin-tabs-bar .admin-nav-tab'));
         const matched = tabs.find(tab => {
@@ -3044,18 +3053,19 @@ ADMIN_NAVBAR_SNIPPET = """
                 return false;
             }
         });
-        setBlinkForTab(matched || null);
+        setActiveAdminTab(matched || null);
     }
 
     document.addEventListener('click', function (e) {
         const clickedTab = e.target.closest('#admin-tabs-bar .admin-nav-tab');
         if (clickedTab) {
-            setBlinkForTab(clickedTab);
+            setActiveAdminTab(clickedTab);
         }
     });
 
-    window.addEventListener('popstate', syncActiveTabBlink);
-    syncActiveTabBlink();
+    window.addEventListener('popstate', syncActiveAdminTab);
+    window.addEventListener('resize', syncActiveAdminTab);
+    syncActiveAdminTab();
 
     function playBeep() {
         try {
