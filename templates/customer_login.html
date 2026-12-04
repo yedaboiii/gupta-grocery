@@ -37,8 +37,33 @@
     }
 
     .smooth-dock {
+      position: fixed;
+      overflow: hidden;
       bottom: calc(10px + env(safe-area-inset-bottom, 0px));
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+    }
+
+    .glass-ripple {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.15);
+      opacity: 0.85;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, rgba(153, 246, 228, 0.36) 55%, rgba(255, 255, 255, 0) 75%);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      animation: glassRippleWave 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes glassRippleWave {
+      0% {
+        transform: translate(-50%, -50%) scale(0.15);
+        opacity: 0.85;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(2.8);
+        opacity: 0;
+      }
     }
 
     .tap-fast {
@@ -508,31 +533,31 @@
   </div>
 
   <nav class="md:hidden fixed inset-x-3 bg-[#FFFDF9] border border-stone-300/85 z-40 px-1 py-1.5 flex justify-around items-center smooth-dock rounded-full">
-    <a href="/customer_login" class="tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-teal-950">
+    <a href="/customer_login" class="tap-fast relative z-10 flex flex-col items-center justify-center py-0.5 px-2 text-teal-950">
       <span class="w-10 h-8 rounded-full bg-amber-300 text-slate-950 flex items-center justify-center leading-none">
         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.4]"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
       </span>
       <span class="text-[9px] font-black mt-0.5 tracking-wide">Account</span>
     </a>
-    <a href="/" class="tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
+    <a href="/" class="tap-fast relative z-10 flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
       <span class="w-9 h-8 rounded-2xl flex items-center justify-center leading-none">
         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
       </span>
       <span class="text-[9px] font-bold mt-0.5 tracking-wide">Shop</span>
     </a>
-    <a href="/?tab=categories" class="tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
+    <a href="/?tab=categories" class="tap-fast relative z-10 flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
       <span class="w-9 h-8 rounded-2xl flex items-center justify-center leading-none">
         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
       </span>
       <span class="text-[9px] font-bold mt-0.5 tracking-wide">Categories</span>
     </a>
-    <a href="/?tab=orders" class="tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
+    <a href="/?tab=orders" class="tap-fast relative z-10 flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
       <span class="w-9 h-8 rounded-2xl flex items-center justify-center leading-none">
         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
       </span>
       <span class="text-[9px] font-bold mt-0.5 tracking-wide">Orders</span>
     </a>
-    <a href="/?open=cart" class="tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
+    <a href="/?open=cart" class="tap-fast relative z-10 flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
       <span class="w-9 h-8 rounded-2xl bg-amber-50 border border-amber-200/70 text-amber-900 flex items-center justify-center leading-none">
         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
       </span>
@@ -1025,6 +1050,23 @@
       renderAccountScreen();
       showAlert('Logged out. Sign in with your email OTP anytime.', 'ok');
     }
+
+    document.addEventListener('pointerdown', function (e) {
+      const dock = e.target.closest('.smooth-dock');
+      if (!dock) return;
+      const rect = dock.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 0.45;
+      const wave = document.createElement('span');
+      wave.className = 'glass-ripple';
+      wave.style.width = size + 'px';
+      wave.style.height = size + 'px';
+      wave.style.left = (e.clientX - rect.left) + 'px';
+      wave.style.top = (e.clientY - rect.top) + 'px';
+      dock.appendChild(wave);
+      wave.addEventListener('animationend', function () {
+        wave.remove();
+      }, { once: true });
+    }, { passive: true });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
