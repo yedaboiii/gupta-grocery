@@ -74,7 +74,6 @@ def _reconcile_bill_amounts(subtotal_raw, gst_raw, total_raw):
 
 
 def _ensure_bill_numbers(cursor, conn):
-    """Ensures bills.bill_no exists, deduplicates collisions, backfills missing rows, and creates a unique index."""
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS invoice_sequences (
             fy_code TEXT NOT NULL,
@@ -295,6 +294,271 @@ def _ensure_order_columns(cursor, conn):
             pass
 
 
+def _ensure_customer_registry_table(cursor, conn):
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS customers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT DEFAULT '',
+            phone TEXT UNIQUE,
+            email TEXT DEFAULT '',
+            area TEXT DEFAULT '',
+            house_no TEXT DEFAULT '',
+            locality_town TEXT DEFAULT 'Katol',
+            source TEXT DEFAULT 'APK / Web',
+            credit_limit REAL DEFAULT 2000.0,
+            loyalty_points REAL DEFAULT 0.0,
+            marketing_opt_in INTEGER DEFAULT 0,
+            updated_at TEXT DEFAULT ''
+        )
+    """)
+    for col_sql in [
+        "ALTER TABLE customers ADD COLUMN email TEXT DEFAULT ''",
+        "ALTER TABLE customers ADD COLUMN area TEXT DEFAULT ''",
+        "ALTER TABLE customers ADD COLUMN house_no TEXT DEFAULT ''",
+        "ALTER TABLE customers ADD COLUMN locality_town TEXT DEFAULT 'Katol'",
+        "ALTER TABLE customers ADD COLUMN source TEXT DEFAULT 'APK / Web'",
+        "ALTER TABLE customers ADD COLUMN credit_limit REAL DEFAULT 2000.0",
+        "ALTER TABLE customers ADD COLUMN loyalty_points REAL DEFAULT 0.0",
+        "ALTER TABLE customers ADD COLUMN marketing_opt_in INTEGER DEFAULT 0",
+        "ALTER TABLE customers ADD COLUMN updated_at TEXT DEFAULT ''",
+    ]:
+        try:
+            cursor.execute(col_sql)
+        except sqlite3.OperationalError:
+            pass
+    conn.commit()
+
+
+def _fetch_registered_customers(cursor, conn):
+    _ensure_customer_registry_table(cursor, conn)
+    _ensure_order_columns(cursor, conn)
+
+    cursor.execute("""
+        SELECT id, COALESCE(name, '') AS name, COALESCE(phone, '') AS phone,
+               COALESCE(email, '') AS email, COALESCE(area, '') AS area,
+               COALESCE(house_no, '') AS house_no,
+               COALESCE(locality_town, 'Katol') AS locality_town,
+               COALESCE(source, 'APK / Web') AS source,
+               COALESCE(credit_limit, 2000.0) AS credit_limit,
+               COALESCE(marketing_opt_in, 0) AS marketing_opt_in,
+               COALESCE(updated_at, '') AS updated_at
+        FROM customers
+        ORDER BY id DESC
+    """)
+    rows = [dict(r) for r in cursor.fetchall()]
+
+    seen_phones = {str(r["phone"]).strip() for r in rows if str(r["phone"]).strip()}
+
+    cursor.execute("""
+        SELECT customer_name, customer_phone, delivery_address, order_source, MAX(timestamp) AS last_ts
+        FROM bills
+        WHERE (customer_phone IS NOT NULL AND TRIM(customer_phone) != '' AND customer_phone != 'N/A')
+           OR (order_source = 'Online' AND customer_name IS NOT NULL AND TRIM(customer_name) != '' AND customer_name != 'Walking Customer')
+        GROUP BY customer_phone, customer_name, delivery_address, order_source
+        ORDER BY MAX(id) DESC
+    """)
+    for br in cursor.fetchall():
+        b_phone = str(br["customer_phone"] or "").strip()
+        b_name = str(br["customer_name"] or "").strip()
+        b_addr = str(br["delivery_address"] or "").strip()
+        b_src = str(br["order_source"] or "Store").strip()
+        b_ts = str(br["last_ts"] or "").strip()
+
+        if b_phone and b_phone in seen_phones:
+            continue
+        if not b_phone and not b_name:
+            continue
+
+        if b_phone:
+            seen_phones.add(b_phone)
+
+        rows.append({
+            "id": None,
+            "name": b_name or "Online Customer",
+            "phone": b_phone or "—",
+            "email": "—",
+            "area": b_addr,
+            "house_no": "",
+            "locality_town": "Katol",
+            "source": b_src,
+            "credit_limit": 2000.0,
+            "marketing_opt_in": 0,
+            "updated_at": b_ts,
+        })
+
+    order_stats = {}
+    cursor.execute("""
+        SELECT TRIM(COALESCE(customer_phone, '')) AS p_key,
+               LOWER(TRIM(COALESCE(customer_name, ''))) AS n_key,
+               COUNT(*) AS ord_cnt,
+               COALESCE(SUM(total_amount), 0) AS ord_sum
+        FROM bills
+        GROUP BY p_key, n_key
+    """)
+    for sr in cursor.fetchall():
+        if sr["p_key"] and sr["p_key"] != "N/A":
+            order_stats[f"p:{sr['p_key']}"] = {
+                "count": int(sr["ord_cnt"] or 0),
+                "spent": round(float(sr["ord_sum"] or 0.0), 2),
+            }
+        if sr["n_key"] and sr["n_key"] != "walking customer":
+            order_stats[f"n:{sr['n_key']}"] = {
+                "count": int(sr["ord_cnt"] or 0),
+                "spent": round(float(sr["ord_sum"] or 0.0), 2),
+            }
+
+    for item in rows:
+        p_k = f"p:{str(item['phone']).strip()}"
+        n_k = f"n:{str(item['name']).strip().lower()}"
+        st = order_stats.get(p_k) or order_stats.get(n_k) or {"count": 0, "spent": 0.0}
+        item["order_count"] = st["count"]
+        item["total_spent"] = st["spent"]
+        full_addr = ", ".join([
+            x for x in [item.get("house_no", ""), item.get("area", ""), item.get("locality_town", "")]
+            if str(x).strip()
+        ])
+        item["full_address"] = full_addr or "Katol"
+
+    return rows
+
+
+@admin_bp.route("/api/sync_customer", methods=["POST"])
+def api_sync_customer():
+    data = request.get_json(silent=True) or request.form or {}
+    name = str(data.get("name") or "").strip()
+    phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())[:10]
+    email = str(data.get("email") or "").strip().lower()
+    area = str(data.get("area") or "").strip()
+    house_no = str(data.get("house_no") or "").strip()
+    locality_town = str(data.get("locality_town") or "Katol").strip() or "Katol"
+    source = str(data.get("source") or "APK").strip() or "APK"
+    marketing_opt_in = 1 if data.get("marketing_opt_in") in (True, 1, "1", "true", "True") else 0
+    now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
+
+    if not email and not phone:
+        return {"ok": False, "error": "Email or phone required"}, 400
+
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    cursor = conn.cursor()
+    _ensure_customer_registry_table(cursor, conn)
+
+    existing_id = None
+    if phone:
+        cursor.execute("SELECT id FROM customers WHERE phone = ?", (phone,))
+        r = cursor.fetchone()
+        if r:
+            existing_id = r[0]
+    if not existing_id and email:
+        cursor.execute("SELECT id FROM customers WHERE LOWER(TRIM(email)) = ?", (email,))
+        r = cursor.fetchone()
+        if r:
+            existing_id = r[0]
+
+    if existing_id:
+        cursor.execute("""
+            UPDATE customers
+            SET name = COALESCE(NULLIF(?, ''), name),
+                phone = COALESCE(NULLIF(?, ''), phone),
+                email = COALESCE(NULLIF(?, ''), email),
+                area = COALESCE(NULLIF(?, ''), area),
+                house_no = COALESCE(NULLIF(?, ''), house_no),
+                locality_town = COALESCE(NULLIF(?, ''), locality_town),
+                source = ?,
+                marketing_opt_in = ?,
+                updated_at = ?
+            WHERE id = ?
+        """, (name, phone, email, area, house_no, locality_town, source, marketing_opt_in, now_str, existing_id))
+    else:
+        db_phone = phone if phone else f"EM-{abs(hash(email)) % 100000000:08d}"
+        cursor.execute("""
+            INSERT INTO customers (
+                name, phone, email, area, house_no, locality_town, source, marketing_opt_in, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (name or "APK Customer", db_phone, email, area, house_no, locality_town, source, marketing_opt_in, now_str))
+
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@admin_bp.route("/api/registered_customers")
+@admin_required
+def api_registered_customers():
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    customers = _fetch_registered_customers(cursor, conn)
+    conn.close()
+    return {
+        "ok": True,
+        "count": len(customers),
+        "synced_at": _nagpur_now().strftime("%Y-%m-%d %H:%M:%S IST"),
+        "customers": customers,
+    }
+
+
+@admin_bp.route("/registered_customers/export_csv")
+@admin_required
+def export_registered_customers_csv():
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    customers = _fetch_registered_customers(cursor, conn)
+    conn.close()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "Name", "Phone", "Email", "Area", "House No",
+        "Locality / Town", "Full Address", "Source",
+        "Orders Count", "Total Spent", "Updated At"
+    ])
+    for c in customers:
+        writer.writerow([
+            c.get("name", ""),
+            c.get("phone", ""),
+            c.get("email", ""),
+            c.get("area", ""),
+            c.get("house_no", ""),
+            c.get("locality_town", "Katol"),
+            c.get("full_address", "Katol"),
+            c.get("source", "APK"),
+            c.get("order_count", 0),
+            c.get("total_spent", 0.0),
+            c.get("updated_at", ""),
+        ])
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment;filename=Swaraj_Grocery_APK_Users.csv"},
+    )
+
+
+@admin_bp.route("/registered_customers")
+@admin_required
+def registered_customers():
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    customers = _fetch_registered_customers(cursor, conn)
+    conn.close()
+
+    areas = sorted({
+        str(c.get("area") or "").strip()
+        for c in customers
+        if str(c.get("area") or "").strip()
+    })
+
+    return render_template(
+        "registered_customers.html",
+        customers=customers,
+        areas=areas,
+        admin_navbar=ADMIN_NAVBAR_SNIPPET,
+    )
+
+
 def _ensure_item_master_columns(cursor, conn):
     migrations = [
         "ALTER TABLE products ADD COLUMN sku_code TEXT DEFAULT ''",
@@ -461,7 +725,6 @@ def _receive_purchase_order_items(cursor, conn, *, po_id, receive_map, received_
         raise ValueError("Purchase order not found.")
     po_number = po_row[1]
     supplier_name = (po_row[2] or "").strip()
-    invoice_no = (po_row[3] or "").strip() or po_number
 
     cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM purchase_receipt_logs")
     next_grn_seq = int(cursor.fetchone()[0] or 1)
@@ -1279,7 +1542,7 @@ def item_master():
                     batch_no = (root.get("batch_no") or "GENERAL").strip()
                     expiry_date = (root.get("expiry_date") or "2027-12-31").strip()
                     rack_location = (root.get("rack_location") or "Rack-1 Shelf A").strip()
-                    image_url = (root.get("image_url") or "").strip()
+                    image_url = (request.form.get("image_url") or "").strip()
                     is_online = int(root.get("is_online") if root.get("is_online") is not None else 1)
                     is_active = int(root.get("is_active") if root.get("is_active") is not None else 1)
                     is_best_deal = 1 if (int(root.get("is_best_deal") or 0) == 1 or mrp > price) else 0
@@ -1759,6 +2022,7 @@ def product_images():
 def khata_limits():
     conn = sqlite3.connect("store_pos.db", timeout=15)
     cursor = conn.cursor()
+    _ensure_customer_registry_table(cursor, conn)
     if request.method == "POST":
         name = request.form.get("name")
         phone = request.form.get("phone")
@@ -2711,6 +2975,7 @@ ADMIN_NAVBAR_SNIPPET = """
         <a id="orders-nav-link" href="/online_orders" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
             🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
+        <a href="/registered_customers" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">👥 APK Users</a>
         <a href="/categories" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">🏷️ Categories</a>
         <a href="/offers" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">🎁 Offers</a>
         <a href="/item_master" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">🗂️ Item Master</a>

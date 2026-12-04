@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registered APK Users — Swaraj Grocery Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen p-4 md:p-6">
+  <div class="max-w-7xl mx-auto">
+    {{ admin_navbar | safe }}
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <h1 class="text-xl md:text-2xl font-black text-slate-900">Registered APK &amp; Store Customers</h1>
+        <p class="text-xs md:text-sm text-slate-500 mt-0.5">Users who signed in via APK / OTP for Katol store &amp; offline POS sync</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="downloadOfflinePosJson()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer">
+          Sync JSON for Offline POS
+        </button>
+        <a href="/registered_customers/export_csv" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+          Export CSV
+        </a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <span class="text-[11px] font-bold uppercase text-slate-400">Total Registered</span>
+        <p class="text-2xl font-black text-slate-900 mt-1">{{ customers | length }}</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <span class="text-[11px] font-bold uppercase text-slate-400">Katol Areas</span>
+        <p class="text-2xl font-black text-teal-800 mt-1">{{ areas | length }}</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <span class="text-[11px] font-bold uppercase text-slate-400">Active Buyers</span>
+        <p class="text-2xl font-black text-emerald-700 mt-1">{{ customers | selectattr('order_count', 'gt', 0) | list | length }}</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <span class="text-[11px] font-bold uppercase text-slate-400">POS Sync API</span>
+        <p class="text-xs font-mono font-bold text-slate-700 mt-2 truncate">/api/registered_customers</p>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 flex flex-col sm:flex-row gap-3">
+      <input id="cust-search" type="text" oninput="filterCustomerRows()" placeholder="Search by name, phone, email, or address..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-teal-700" />
+      <select id="cust-area" onchange="filterCustomerRows()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white outline-none focus:border-teal-700">
+        <option value="">All Areas</option>
+        {% for a in areas %}
+        <option value="{{ a | lower }}">{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs md:text-sm">
+          <thead>
+            <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+              <th class="py-3 px-4">Customer</th>
+              <th class="py-3 px-4">Phone</th>
+              <th class="py-3 px-4">Email</th>
+              <th class="py-3 px-4">Katol Address</th>
+              <th class="py-3 px-4">Source</th>
+              <th class="py-3 px-4 text-right">Orders</th>
+              <th class="py-3 px-4 text-right">Total Spent</th>
+              <th class="py-3 px-4">Last Activity</th>
+            </tr>
+          </thead>
+          <tbody id="cust-table-body" class="divide-y divide-slate-200">
+            {% for c in customers %}
+            <tr class="cust-row hover:bg-slate-50"
+                data-search="{{ (c.name ~ ' ' ~ c.phone ~ ' ' ~ c.email ~ ' ' ~ c.full_address) | lower }}"
+                data-area="{{ (c.area or '') | lower }}">
+              <td class="py-3 px-4 font-extrabold text-slate-900">{{ c.name }}</td>
+              <td class="py-3 px-4 font-mono text-slate-700">{{ c.phone }}</td>
+              <td class="py-3 px-4 text-slate-600">{{ c.email }}</td>
+              <td class="py-3 px-4 text-slate-700">{{ c.full_address }}</td>
+              <td class="py-3 px-4">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-teal-900 border border-teal-200">{{ c.source }}</span>
+              </td>
+              <td class="py-3 px-4 text-right font-mono font-bold">{{ c.order_count }}</td>
+              <td class="py-3 px-4 text-right font-mono font-extrabold text-emerald-800">₹{{ "%.2f"|format(c.total_spent or 0) }}</td>
+              <td class="py-3 px-4 text-xs text-slate-500">{{ c.updated_at or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" class="py-8 px-4 text-center text-slate-500 font-semibold">No registered APK users found yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const REGISTERED_CUSTOMERS_DATA = {{ customers | tojson }};
+
+    function filterCustomerRows() {
+      const q = (document.getElementById('cust-search').value || '').trim().toLowerCase();
+      const area = (document.getElementById('cust-area').value || '').trim().toLowerCase();
+      document.querySelectorAll('#cust-table-body .cust-row').forEach(row => {
+        const hay = row.getAttribute('data-search') || '';
+        const rowArea = row.getAttribute('data-area') || '';
+        const matchQ = !q || hay.includes(q);
+        const matchA = !area || rowArea.includes(area);
+        row.classList.toggle('hidden', !(matchQ && matchA));
+      });
+    }
+
+    function downloadOfflinePosJson() {
+      const payload = JSON.stringify({
+        store: 'Swaraj Grocery - Katol',
+        exported_at: new Date().toISOString(),
+        customers: REGISTERED_CUSTOMERS_DATA
+      }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'swaraj_grocery_apk_users_pos_sync.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
