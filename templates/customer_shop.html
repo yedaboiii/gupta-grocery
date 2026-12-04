@@ -32,6 +32,17 @@
             bottom: calc(10px + env(safe-area-inset-bottom, 0px));
             box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
         }
+        @media (max-width: 767px) {
+            nav.smooth-dock {
+                display: flex !important;
+                position: fixed !important;
+                left: 12px !important;
+                right: 12px !important;
+                bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+                z-index: 45 !important;
+                overflow: hidden;
+            }
+        }
         .glass-ripple {
             position: absolute;
             border-radius: 9999px;
