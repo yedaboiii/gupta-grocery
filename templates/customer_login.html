@@ -41,7 +41,7 @@
       overflow: hidden;
       opacity: 1;
       transform: scale(1);
-      transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.48s ease;
+      transition: opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.78s ease;
       will-change: opacity, transform;
     }
 
@@ -64,7 +64,7 @@
       top: -100px;
       right: -85px;
       background: radial-gradient(circle, rgba(254, 240, 138, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
-      animation: splashOrbFloat 4.2s ease-in-out infinite alternate;
+      animation: splashOrbFloat 5.5s ease-in-out infinite alternate;
     }
 
     .splash-orb-bottom {
@@ -73,7 +73,7 @@
       bottom: -120px;
       left: -95px;
       background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(255, 255, 255, 0) 72%);
-      animation: splashOrbFloat 5s ease-in-out infinite alternate-reverse;
+      animation: splashOrbFloat 6.5s ease-in-out infinite alternate-reverse;
     }
 
     @keyframes splashOrbFloat {
@@ -105,11 +105,11 @@
       height: 118px;
       border-radius: 9999px;
       border: 2px solid rgba(254, 240, 138, 0.55);
-      animation: curtainRing 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      animation: curtainRing 2.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
     }
 
     .curtain-pulse-ring-delayed {
-      animation-delay: 0.65s;
+      animation-delay: 0.85s;
       border-color: rgba(255, 255, 255, 0.35);
     }
 
@@ -128,7 +128,7 @@
       display: grid;
       place-items: center;
       box-shadow: 0 18px 38px rgba(3, 34, 24, 0.38), 0 0 0 6px rgba(255, 255, 255, 0.14);
-      animation: splashDiscPop 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      animation: splashDiscPop 1.1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     }
 
     @keyframes splashDiscPop {
@@ -137,7 +137,7 @@
     }
 
     .splash-cart-svg {
-      animation: splashCartGlide 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+      animation: splashCartGlide 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.22s forwards;
     }
 
     @keyframes splashCartGlide {
@@ -157,7 +157,7 @@
       text-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
       opacity: 0;
       transform: translateY(20px);
-      animation: splashTextRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards;
+      animation: splashTextRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
     }
 
     .splash-brand-tagline {
@@ -169,7 +169,7 @@
       color: #FDE68A;
       opacity: 0;
       transform: translateY(16px);
-      animation: splashTextRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+      animation: splashTextRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
     }
 
     @keyframes splashTextRise {
@@ -199,7 +199,7 @@
       height: 100%;
       border-radius: 9999px;
       background: linear-gradient(90deg, #FBBF24 0%, #FEF08A 55%, #F59E0B 100%);
-      animation: splashMeterSweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      animation: splashMeterSweep 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
     @keyframes splashMeterSweep {
@@ -219,8 +219,8 @@
       position: relative;
       background: linear-gradient(120deg, #0F172A 0%, #0B6E4F 48%, #0F766E 76%, #0B6E4F 100%);
       background-size: 220% 220%;
-      animation: headerFlow 7s ease-in-out infinite;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+      animation: headerFlow 10s ease-in-out infinite;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.65s ease;
     }
 
     .brand-header::after {
@@ -232,7 +232,7 @@
       height: 2px;
       background: linear-gradient(90deg, transparent 0%, #FBBF24 35%, #FEF08A 50%, #F59E0B 65%, transparent 100%);
       background-size: 200% 100%;
-      animation: headerLineSweep 3.2s linear infinite;
+      animation: headerLineSweep 5.2s linear infinite;
       pointer-events: none;
     }
 
@@ -254,12 +254,12 @@
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      animation: shineSweep 3.4s ease-in-out infinite;
+      animation: shineSweep 5.5s ease-in-out infinite;
     }
 
     @keyframes shineSweep {
       0% { background-position: 180% 0; }
-      65%, 100% { background-position: -80% 0; }
+      68%, 100% { background-position: -80% 0; }
     }
 
     .btn-primary-brand {
@@ -267,6 +267,7 @@
       overflow: hidden;
       background: linear-gradient(135deg, #0B6E4F 0%, #059669 100%);
       letter-spacing: 0.02em;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
     }
 
     .btn-primary-brand::before {
@@ -278,13 +279,13 @@
       height: 100%;
       background: linear-gradient(90deg, transparent 0%, rgba(254, 240, 138, 0.36) 50%, transparent 100%);
       transform: skewX(-22deg);
-      animation: btnGlossSweep 3.2s ease-in-out infinite;
+      animation: btnGlossSweep 5.2s ease-in-out infinite;
       pointer-events: none;
     }
 
     @keyframes btnGlossSweep {
       0% { left: -130%; }
-      55%, 100% { left: 165%; }
+      60%, 100% { left: 165%; }
     }
 
     .btn-primary-brand:hover {
@@ -311,7 +312,7 @@
       top: 12%;
       left: -70px;
       background: radial-gradient(circle, rgba(16, 154, 110, 0.14) 0%, rgba(16, 154, 110, 0) 72%);
-      animation: ambientDriftA 9s ease-in-out infinite alternate;
+      animation: ambientDriftA 12s ease-in-out infinite alternate;
     }
 
     .ambient-orb-gold {
@@ -320,7 +321,7 @@
       bottom: 10%;
       right: -80px;
       background: radial-gradient(circle, rgba(245, 158, 11, 0.15) 0%, rgba(245, 158, 11, 0) 72%);
-      animation: ambientDriftB 11s ease-in-out infinite alternate;
+      animation: ambientDriftB 14s ease-in-out infinite alternate;
     }
 
     @keyframes ambientDriftA {
@@ -334,16 +335,16 @@
     }
 
     .step-enter {
-      animation: stepFadeSlide 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: stepFadeSlide 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     @keyframes stepFadeSlide {
-      0% { opacity: 0; transform: translateY(12px); }
+      0% { opacity: 0; transform: translateY(14px); }
       100% { opacity: 1; transform: translateY(0); }
     }
 
     .area-pill {
-      transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, border-color 0.3s ease;
     }
 
     .area-pill:active {
@@ -358,7 +359,13 @@
 
     .smooth-card {
       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(251, 191, 36, 0.14);
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      animation: cardGentleFloat 7.5s ease-in-out infinite alternate;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.55s ease;
+    }
+
+    @keyframes cardGentleFloat {
+      0% { transform: translateY(0px); }
+      100% { transform: translateY(-4px); }
     }
 
     .smooth-dock {
@@ -391,7 +398,7 @@
       opacity: 0.85;
       background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, rgba(153, 246, 228, 0.36) 55%, rgba(255, 255, 255, 0) 75%);
       border: 1px solid rgba(255, 255, 255, 0.45);
-      animation: glassRippleWave 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: glassRippleWave 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       will-change: transform, opacity;
     }
 
@@ -407,7 +414,7 @@
     }
 
     .tap-fast {
-      transition: transform 0.12s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, box-shadow 0.3s ease;
     }
 
     .tap-fast:active {
@@ -594,7 +601,7 @@
                      autocomplete="email"
                      placeholder="you@gmail.com"
                      onkeydown="if(event.key==='Enter'){event.preventDefault();requestEmailOtp();}"
-                     class="w-full px-3.5 py-3 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-sm sm:text-base font-bold text-slate-900 outline-none transition" />
+                     class="w-full px-3.5 py-3 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-sm sm:text-base font-bold text-slate-900 outline-none transition-all duration-300" />
             </div>
 
             <div class="rounded-2xl bg-[#F7F5EE] border border-stone-200/90 p-3.5 text-xs text-slate-700 space-y-1 leading-relaxed">
@@ -660,7 +667,7 @@
                      placeholder="• • • • • •"
                      oninput="this.value=this.value.replace(/\D+/g,'').slice(0,6)"
                      onkeydown="if(event.key==='Enter'){event.preventDefault();verifyEmailOtp();}"
-                     class="w-full px-4 py-3 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-center text-xl font-mono font-black tracking-[0.35em] text-slate-900 outline-none transition" />
+                     class="w-full px-4 py-3 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-center text-xl font-mono font-black tracking-[0.35em] text-slate-900 outline-none transition-all duration-300" />
             </div>
 
             <div class="flex items-center justify-between text-xs sm:text-sm">
@@ -692,12 +699,12 @@
                      type="text"
                      autocomplete="name"
                      placeholder="e.g., Rohan Deshmukh"
-                     class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-sm font-bold outline-none transition" />
+                     class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-sm font-bold outline-none transition-all duration-300" />
             </div>
 
             <div>
               <label for="signup-phone" class="block text-xs sm:text-sm font-extrabold text-slate-700 mb-1">Mobile / WhatsApp Number *</label>
-              <div class="flex items-center rounded-2xl border border-stone-300 bg-[#F7F5EE] focus-within:bg-white focus-within:border-teal-700 overflow-hidden transition">
+              <div class="flex items-center rounded-2xl border border-stone-300 bg-[#F7F5EE] focus-within:bg-white focus-within:border-teal-700 overflow-hidden transition-all duration-300">
                 <span class="px-3 py-2.5 text-sm font-black text-teal-900 bg-stone-100 border-r border-stone-200">+91</span>
                 <input id="signup-phone"
                        type="tel"
@@ -714,7 +721,7 @@
               <input id="signup-area"
                      type="text"
                      placeholder="e.g., Ambedkar Chowk"
-                     class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-sm font-bold outline-none transition" />
+                     class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-sm font-bold outline-none transition-all duration-300" />
               <div class="flex flex-wrap gap-1.5 mt-2" id="signup-area-pills">
                 <button type="button" onclick="pickAreaInput('signup-area', 'Ambedkar Chowk', this)"
                         class="area-pill text-xs font-bold text-slate-700 bg-[#F7F5EE] hover:bg-teal-50 border border-stone-200 px-2.5 py-1 rounded-full cursor-pointer">
@@ -741,7 +748,7 @@
                 <input id="signup-house"
                        type="text"
                        placeholder="e.g., Plot 12, Shanti Nagar"
-                       class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-sm font-bold outline-none transition" />
+                       class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-sm font-bold outline-none transition-all duration-300" />
               </div>
 
               <div>
@@ -749,7 +756,7 @@
                 <input id="signup-city"
                        type="text"
                        value="Katol"
-                       class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-sm font-bold outline-none transition" />
+                       class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-teal-700 text-sm font-bold outline-none transition-all duration-300" />
               </div>
             </div>
 
@@ -1471,7 +1478,7 @@
             if (curtain && curtain.parentNode) {
               curtain.parentNode.removeChild(curtain);
             }
-          }, 560);
+          }, 820);
         });
       };
 
