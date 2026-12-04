@@ -18,6 +18,33 @@
             color: #0F172A;
             padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
         }
+        #apk-transition-curtain {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: linear-gradient(135deg, #0F172A 0%, #115E59 60%, #0F766E 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            opacity: 1;
+            transition: opacity 0.28s ease-out, visibility 0.28s ease-out;
+            will-change: opacity;
+        }
+        #apk-transition-curtain.curtain-hide {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        @keyframes curtainRing {
+            0% { transform: scale(0.88); opacity: 0.9; }
+            50% { transform: scale(1.06); opacity: 0.35; }
+            100% { transform: scale(1.22); opacity: 0; }
+        }
+        .curtain-pulse-ring {
+            animation: curtainRing 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @media (display-mode: standalone) {
@@ -1269,6 +1296,14 @@
         });
 
         window.addEventListener('DOMContentLoaded', function () {
+            const curtain = document.getElementById('apk-transition-curtain');
+            const hideCurtain = function () {
+                if (!curtain) return;
+                requestAnimationFrame(function () {
+                    curtain.classList.add('curtain-hide');
+                });
+            };
+
             const isStandaloneApk =
                 window.matchMedia('(display-mode: standalone)').matches ||
                 window.navigator.standalone === true;
@@ -1296,10 +1331,23 @@
             if (urlParams.get('open') === 'cart') {
                 setCartDrawerOpen(true);
             }
+
+            setTimeout(hideCurtain, 120);
         });
     </script>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
+    <div id="apk-transition-curtain" aria-hidden="true">
+        <div class="relative flex items-center justify-center w-16 h-16 mb-3">
+            <span class="curtain-pulse-ring absolute inset-0 rounded-full border-2 border-amber-300/75"></span>
+            <span class="relative w-12 h-12 rounded-2xl bg-white/10 border border-white/25 text-amber-300 flex items-center justify-center">
+                <svg viewBox="0 0 24 24" class="w-6 h-6 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            </span>
+        </div>
+        <span class="text-sm font-black italic tracking-tight text-amber-300">Swaraj Grocery's</span>
+        <span class="text-[11px] font-semibold text-teal-100/90 mt-1">Preparing your store...</span>
+    </div>
+
     <div id="offline-status-banner" class="hidden bg-amber-600 text-white text-[11px] font-extrabold px-4 py-2 text-center items-center justify-center gap-2">
         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2] shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
         <span>You are offline — showing saved catalog. Cart &amp; checkout resume once reconnected.</span>
