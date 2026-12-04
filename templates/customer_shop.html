@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0F766E">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,9 +14,9 @@
     <style>
         body {
             background-color: #F7F5EE;
-            min-height: 100vh;
+            min-height: 100dvh;
             color: #0F172A;
-            transform: translateZ(0);
+            padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
         }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -27,13 +27,11 @@
             color: #FCD34D;
         }
         .bottom-dock-shell {
-            contain: layout style;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+            bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
         }
         .product-card {
-            contain: layout style;
-            transition: transform 0.12s ease, border-color 0.12s ease;
-            will-change: transform;
+            transition: transform 0.1s ease, border-color 0.12s ease;
         }
         .product-card:active {
             transform: scale(0.99);
@@ -84,12 +82,17 @@
         let sliderInterval = null;
         let touchStartX = 0;
 
-        try {
-            const savedCart = localStorage.getItem(CART_STORAGE_KEY);
-            if (savedCart) cart = JSON.parse(savedCart) || {};
-        } catch (e) {
-            cart = {};
+        function loadCartFromStorage() {
+            try {
+                const savedCart = localStorage.getItem(CART_STORAGE_KEY);
+                const parsed = savedCart ? JSON.parse(savedCart) : {};
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
         }
+
+        cart = loadCartFromStorage();
 
         try {
             const savedWish = localStorage.getItem(WISHLIST_STORAGE_KEY);
@@ -349,7 +352,7 @@
                     qty: 1
                 };
             } else {
-                cart[id].qty += 1;
+                cart[id].qty = (parseInt(cart[id].qty, 10) || 0) + 1;
                 if (!cart[id].product_id) {
                     cart[id].product_id = parseInt(id, 10) || id;
                 }
@@ -601,6 +604,11 @@
             const backdrop = document.getElementById('drawer-backdrop');
             if (!drawer || !backdrop) return;
             if (open) {
+                if (!cart || Object.keys(cart).length === 0) {
+                    cart = loadCartFromStorage();
+                }
+                loadSavedCustomerProfile();
+                updateUI();
                 drawer.classList.remove('translate-x-full');
                 backdrop.classList.remove('hidden');
             } else {
@@ -939,6 +947,7 @@
                 let unitPrice = parseFloat(item.price) || 0;
                 let unitMrp = parseFloat(item.mrp) || unitPrice;
                 let qtyNum = parseInt(item.qty) || 1;
+                if (qtyNum <= 0) continue;
                 let itemTotal = unitPrice * qtyNum;
                 let itemSavings = unitMrp > unitPrice ? (unitMrp - unitPrice) * qtyNum : 0;
                 let rate = parseFloat(item.gst) || 0;
@@ -1217,6 +1226,7 @@
                 return;
             }
 
+            cart = loadCartFromStorage();
             updateNetworkStatusBanner();
             initHeroSlider();
             loadSavedCustomerProfile();
@@ -1238,7 +1248,7 @@
         });
     </script>
 </head>
-<body class="font-sans pb-28 md:pb-16 text-slate-900 select-none overflow-x-hidden">
+<body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
     <div id="offline-status-banner" class="hidden bg-amber-600 text-white text-[11px] font-extrabold px-4 py-2 text-center items-center justify-center gap-2">
         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2] shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
         <span>You are offline — showing saved catalog. Cart &amp; checkout resume once reconnected.</span>
@@ -1596,7 +1606,7 @@
     </main>
 
     <div id="drawer-backdrop" onclick="setCartDrawerOpen(false)" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
-    <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FFFDF9] shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col justify-between p-6 border-l border-stone-200 overflow-y-auto" style="will-change: transform;">
+    <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FFFDF9] shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col justify-between p-6 border-l border-stone-200 overflow-y-auto">
         <div>
             <div class="flex justify-between items-center border-b border-stone-100 pb-4 mb-4">
                 <div class="flex items-center gap-2">
@@ -1686,7 +1696,7 @@
         </div>
     </div>
 
-    <div id="floating-cart-bar" style="background: linear-gradient(135deg, #0F172A 0%, #115E59 65%, #0F766E 100%); border-color: rgba(251, 191, 36, 0.55); will-change: transform;" class="translate-y-36 opacity-0 pointer-events-none fixed bottom-24 md:bottom-6 left-4 right-4 md:left-auto md:right-8 md:w-96 text-white px-4 py-3 z-40 flex justify-between items-center rounded-2xl border transition-transform duration-200 ease-out">
+    <div id="floating-cart-bar" style="background: linear-gradient(135deg, #0F172A 0%, #115E59 65%, #0F766E 100%); border-color: rgba(251, 191, 36, 0.55); bottom: calc(80px + env(safe-area-inset-bottom, 0px));" class="md:!bottom-6 translate-y-36 opacity-0 pointer-events-none fixed left-4 right-4 md:left-auto md:right-8 md:w-96 text-white px-4 py-3 z-40 flex justify-between items-center rounded-2xl border transition-transform duration-200 ease-out">
         <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 bg-amber-300/20 border border-amber-200/35 text-amber-300 rounded-xl flex items-center justify-center shrink-0">
                 <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
@@ -1734,33 +1744,32 @@
         </div>
     </div>
 
-    <!-- Mobile Bottom Bar: Account First, Basket Last -->
-    <nav class="md:hidden fixed bottom-3 inset-x-3 bg-[#FFFDF9] border border-stone-300/85 z-40 px-1 py-1.5 flex justify-around items-center smooth-dock rounded-full">
-        <a href="/customer_login" class="tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
+    <nav class="md:hidden fixed inset-x-3 bg-[#FFFDF9] border border-stone-300/85 z-40 px-1 py-1.5 flex justify-around items-center smooth-dock rounded-full">
+        <a href="/customer_login" class="flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
             <span class="w-9 h-8 rounded-2xl bg-teal-50 border border-teal-200/70 text-teal-800 flex items-center justify-center leading-none">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
             </span>
             <span id="nav-account-label" class="text-[9px] font-bold mt-0.5 tracking-wide truncate max-w-[52px]">Account</span>
         </a>
-        <button type="button" data-tab="shop" onclick="switchAppTab('shop')" class="app-nav-btn tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-teal-900">
+        <button type="button" data-tab="shop" onclick="switchAppTab('shop')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-2 text-teal-900">
             <span class="nav-icon-pill w-9 h-8 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center leading-none">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
             </span>
             <span class="nav-label text-[9px] font-black mt-0.5 tracking-wide">Shop</span>
         </button>
-        <button type="button" data-tab="categories" onclick="switchAppTab('categories')" class="app-nav-btn tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-slate-500">
+        <button type="button" data-tab="categories" onclick="switchAppTab('categories')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-2 text-slate-500">
             <span class="nav-icon-pill w-9 h-8 rounded-2xl flex items-center justify-center leading-none">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
             </span>
             <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Categories</span>
         </button>
-        <button type="button" data-tab="orders" onclick="switchAppTab('orders')" class="app-nav-btn tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-slate-500">
+        <button type="button" data-tab="orders" onclick="switchAppTab('orders')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-2 text-slate-500">
             <span class="nav-icon-pill w-9 h-8 rounded-2xl flex items-center justify-center leading-none">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
             </span>
             <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Orders</span>
         </button>
-        <button type="button" onclick="toggleCartDrawer()" class="tap-fast relative flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
+        <button type="button" onclick="toggleCartDrawer()" class="relative flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
             <span class="w-9 h-8 rounded-2xl bg-amber-50 border border-amber-200/70 text-amber-900 flex items-center justify-center leading-none">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
             </span>
