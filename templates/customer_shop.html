@@ -1289,6 +1289,10 @@
             syncSortSheetUI('default', 'Sort: Featured');
             updateUI(false);
             applyAllFilters(false);
+
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('tab') === 'orders') switchAppTab('orders');
+            if (urlParams.get('open') === 'cart') setCartDrawerOpen(true);
         });
     </script>
 </head>
