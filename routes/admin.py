@@ -2961,17 +2961,24 @@ def gstr_export():
 ADMIN_NAVBAR_SNIPPET = """
 <style>
     #swaraj-admin-navbar,
-    #swaraj-admin-navbar #admin-tabs-bar,
-    #swaraj-admin-navbar .admin-nav-tab {
-        display: flex !important;
+    #swaraj-admin-navbar #admin-tabs-bar {
+        display: block !important;
         visibility: visible !important;
         opacity: 1 !important;
         max-height: none !important;
         overflow: visible !important;
     }
     #swaraj-admin-navbar #admin-tabs-bar {
+        display: flex !important;
         flex-wrap: wrap !important;
         align-items: center !important;
+    }
+    #swaraj-admin-navbar .admin-nav-tab {
+        display: inline-flex !important;
+        align-items: center !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        white-space: nowrap !important;
     }
     .admin-tab-active {
         background-color: #059669 !important;
@@ -2982,19 +2989,19 @@ ADMIN_NAVBAR_SNIPPET = """
 </style>
 
 <div id="swaraj-admin-navbar" class="bg-slate-900 text-white p-4 shadow-xl mb-6 rounded-2xl border border-slate-800">
-    <div class="flex flex-col md:flex-row justify-between items-center pb-3 mb-3 border-b border-slate-800 gap-2">
-        <div class="flex items-center space-x-3">
-            <span class="text-xl font-extrabold tracking-wide text-emerald-400">🛡️ SWARAJ GROCERY ADMIN ERP</span>
-            <span class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold shadow-sm">Katol Store</span>
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-3 mb-3 border-b border-slate-800 gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+            <span class="text-lg sm:text-xl font-extrabold tracking-wide text-emerald-400 whitespace-nowrap">🛡️ SWARAJ GROCERY ADMIN ERP</span>
+            <span class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold shadow-sm whitespace-nowrap shrink-0">Katol Store</span>
         </div>
-        <div class="flex items-center space-x-4 text-xs font-mono">
-            <span class="text-green-400 font-bold">● Secure Admin Mode</span>
-            <a href="/admin_logout" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-lg font-bold transition">🔒 Logout</a>
+        <div class="flex items-center gap-3 text-xs font-mono shrink-0">
+            <span class="text-green-400 font-bold whitespace-nowrap">● Secure Admin Mode</span>
+            <a href="/admin_logout" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg font-bold transition whitespace-nowrap shrink-0">🔒 Logout</a>
         </div>
     </div>
-    <div id="admin-tabs-bar" class="flex flex-wrap gap-1.5 justify-center md:justify-start text-xs font-medium">
+    <div id="admin-tabs-bar" class="flex flex-wrap gap-1.5 justify-start text-xs font-medium">
         <a href="/pos" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-green-600 text-slate-200 hover:text-white transition shadow-sm">🛍️ POS Counter</a>
-        <a id="orders-nav-link" href="/online_orders" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
+        <a id="orders-nav-link" href="/online_orders" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm gap-1">
             🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
         <a href="/registered_customers" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">👥 APK Users</a>
@@ -3003,10 +3010,10 @@ ADMIN_NAVBAR_SNIPPET = """
         <a href="/item_master" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">🗂️ Item Master</a>
         <a href="/inventory" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition shadow-sm">📦 Inventory</a>
         <a href="/product_images" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition shadow-sm">🖼️ Online Images</a>
-        <a href="/low_stock" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
+        <a href="/low_stock" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm gap-1">
             ⚠️ Low Stock <span id="low-stock-badge" class="bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
-        <a href="/batches" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
+        <a href="/batches" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition shadow-sm gap-1">
             ⏳ Batches <span id="expiring-batches-badge" class="bg-orange-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
         <a href="/purchase" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition shadow-sm">📥 Purchases</a>
@@ -3023,12 +3030,31 @@ ADMIN_NAVBAR_SNIPPET = """
 </div>
 
 <script>
-    function setActiveAdminTab(targetLink) {
+    function ensureAdminTabsVisible() {
+        const navbar = document.getElementById('swaraj-admin-navbar');
+        if (navbar) {
+            navbar.style.display = 'block';
+            navbar.style.visibility = 'visible';
+            navbar.style.opacity = '1';
+        }
+        const bar = document.getElementById('admin-tabs-bar');
+        if (bar) {
+            bar.style.display = 'flex';
+            bar.style.flexWrap = 'wrap';
+            bar.style.visibility = 'visible';
+            bar.style.opacity = '1';
+        }
         document.querySelectorAll('#admin-tabs-bar .admin-nav-tab').forEach(tab => {
-            tab.classList.remove('admin-tab-active');
-            tab.style.display = 'flex';
+            tab.style.display = 'inline-flex';
             tab.style.visibility = 'visible';
             tab.style.opacity = '1';
+        });
+    }
+
+    function setActiveAdminTab(targetLink) {
+        ensureAdminTabsVisible();
+        document.querySelectorAll('#admin-tabs-bar .admin-nav-tab').forEach(tab => {
+            tab.classList.remove('admin-tab-active');
         });
         if (targetLink) {
             targetLink.classList.add('admin-tab-active');
@@ -3036,12 +3062,7 @@ ADMIN_NAVBAR_SNIPPET = """
     }
 
     function syncActiveAdminTab() {
-        const bar = document.getElementById('admin-tabs-bar');
-        if (bar) {
-            bar.style.display = 'flex';
-            bar.style.visibility = 'visible';
-            bar.style.opacity = '1';
-        }
+        ensureAdminTabsVisible();
         const currentPath = window.location.pathname || '/';
         const tabs = Array.from(document.querySelectorAll('#admin-tabs-bar .admin-nav-tab'));
         const matched = tabs.find(tab => {
@@ -3063,8 +3084,11 @@ ADMIN_NAVBAR_SNIPPET = """
         }
     });
 
+    window.addEventListener('DOMContentLoaded', syncActiveAdminTab);
+    window.addEventListener('load', syncActiveAdminTab);
     window.addEventListener('popstate', syncActiveAdminTab);
     window.addEventListener('resize', syncActiveAdminTab);
+    setInterval(ensureAdminTabsVisible, 2000);
     syncActiveAdminTab();
 
     function playBeep() {
@@ -3125,7 +3149,7 @@ ADMIN_NAVBAR_SNIPPET = """
                     }
                     setOrdersButtonHighlight(false);
                 }
-            }).catch(ext => console.log('Polling error:', ext));
+            }).catch(err => console.log('Polling error:', err));
     }
 
     function pollLowStock() {
