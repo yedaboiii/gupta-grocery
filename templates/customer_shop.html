@@ -14,69 +14,29 @@
     <style>
         body {
             background-color: #F7F5EE;
-            background-image:
-                radial-gradient(circle at 88% 4%, rgba(15, 118, 110, 0.11) 0%, transparent 40%),
-                radial-gradient(circle at 12% 20%, rgba(217, 119, 6, 0.08) 0%, transparent 36%),
-                radial-gradient(rgba(15, 118, 110, 0.065) 1px, transparent 1px),
-                linear-gradient(180deg, #F8F6F0 0%, #EFECE2 100%);
-            background-size: 100% 100%, 100% 100%, 22px 22px, 100% 100%;
             min-height: 100vh;
             color: #0F172A;
+            transform: translateZ(0);
         }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @media (display-mode: standalone) {
             .admin-only-link { display: none !important; }
         }
-        @keyframes cardPop {
-            0% { opacity: 0; transform: translateY(8px) scale(0.985); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        .card-animate-in {
-            animation: cardPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        @keyframes pillPulse {
-            0% { transform: scale(1); }
-            45% { transform: scale(1.06); }
-            100% { transform: scale(1); }
-        }
-        .pill-bump {
-            animation: pillPulse 0.28s ease-out;
-        }
         .brand-shine-text {
-            position: relative;
-            display: inline-block;
             color: #FCD34D;
-            background: linear-gradient(
-                110deg,
-                #FBBF24 0%,
-                #FBBF24 34%,
-                #FFFFFF 50%,
-                #FEF08A 56%,
-                #F59E0B 68%,
-                #FBBF24 100%
-            );
-            background-size: 240% 100%;
-            -webkit-background-clip: text;
-            background-clip: text;
-            animation: brandShineSweep 1s linear infinite;
-        }
-        @keyframes brandShineSweep {
-            0% { background-position: 120% 50%; }
-            100% { background-position: -120% 50%; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .brand-shine-text {
-                animation: none;
-                background: none;
-                color: #FBBF24;
-            }
         }
         .bottom-dock-shell {
-            box-shadow:
-                0 14px 32px -8px rgba(15, 23, 42, 0.22),
-                0 4px 12px -4px rgba(15, 118, 110, 0.14),
-                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            contain: layout style;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+        }
+        .product-card {
+            contain: layout style;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+            will-change: transform;
+        }
+        .product-card:active {
+            transform: scale(0.99);
         }
         .mint-add-btn {
             background-color: #ECFDF5;
@@ -90,12 +50,10 @@
         }
         .catalog-surface {
             background-color: #F3F6F4;
-            background-image: linear-gradient(180deg, rgba(255, 253, 249, 0.72) 0%, rgba(238, 246, 242, 0.78) 100%);
             border-color: rgba(15, 118, 110, 0.14);
         }
         .product-img-well {
             background-color: #F4F1E8;
-            background-image: linear-gradient(145deg, #F6F3EA 0%, #EDF5F1 100%);
         }
     </style>
     <script>
@@ -112,7 +70,6 @@
 
         const ICON_HEART_EMPTY = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-none stroke-slate-500 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>';
         const ICON_HEART_FILLED = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-rose-600 stroke-rose-600 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>';
-        const ICON_CHECK = '<svg viewBox="0 0 24 24" class="w-3 h-3 fill-none stroke-slate-950 stroke-[3]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
         const ICON_SORT_CHECK = '<svg viewBox="0 0 24 24" class="w-2.5 h-2.5 fill-none stroke-white stroke-[3]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
 
         let cart = {};
@@ -180,7 +137,7 @@
             showAddedToast('Please sign up first to add items to cart');
             setTimeout(function () {
                 window.location.href = '/customer_login?next=cart';
-            }, 350);
+            }, 250);
             return false;
         }
 
@@ -234,13 +191,12 @@
             currentSlide = (index + TOTAL_SLIDES) % TOTAL_SLIDES;
             const track = document.getElementById('hero-slider-track');
             if (track) {
-                track.style.transform = 'translateX(-' + (currentSlide * 100) + '%)';
+                track.style.transform = 'translate3d(-' + (currentSlide * 100) + '%, 0, 0)';
             }
             document.querySelectorAll('.hero-dot').forEach(function (dot, idx) {
                 const active = idx === currentSlide;
                 dot.classList.toggle('w-6', active);
                 dot.classList.toggle('bg-amber-300', active);
-                dot.classList.toggle('bg-white', false);
                 dot.classList.toggle('w-2', !active);
                 dot.classList.toggle('bg-white/45', !active);
             });
@@ -250,7 +206,7 @@
             if (sliderInterval) clearInterval(sliderInterval);
             sliderInterval = setInterval(function () {
                 goToHeroSlide(currentSlide + 1);
-            }, 4000);
+            }, 4500);
         }
 
         function initHeroSlider() {
@@ -288,7 +244,7 @@
             toastTimer = setTimeout(function () {
                 toast.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
                 toast.classList.remove('opacity-100', 'translate-y-0');
-            }, 1500);
+            }, 1400);
         }
 
         if ('serviceWorker' in navigator) {
@@ -319,7 +275,6 @@
                     pill.classList.toggle('from-teal-700', isActive);
                     pill.classList.toggle('to-emerald-600', isActive);
                     pill.classList.toggle('text-white', isActive);
-                    pill.classList.toggle('shadow-sm', isActive);
                     pill.classList.toggle('bg-transparent', !isActive);
                     pill.classList.toggle('text-slate-500', !isActive);
                 }
@@ -332,7 +287,7 @@
             if (tabName === 'orders') {
                 renderOrderHistory();
             }
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({ top: 0, behavior: 'auto' });
         }
 
         function toggleWishlist(productKey, btnEl) {
@@ -347,10 +302,6 @@
             syncWishlistButtons();
             if (currentCategory === 'Saved') {
                 applyAllFilters();
-            }
-            if (btnEl) {
-                btnEl.classList.add('scale-110');
-                setTimeout(function () { btnEl.classList.remove('scale-110'); }, 150);
             }
             showAddedToast(adding ? 'Added to Wishlist' : 'Removed from Wishlist');
         }
@@ -407,7 +358,7 @@
                 }
             }
             saveCartToStorage();
-            updateUI(true);
+            updateUI();
             if (showToastFlag !== false) {
                 showAddedToast(name);
             }
@@ -445,7 +396,7 @@
             }
 
             saveCartToStorage();
-            updateUI(true);
+            updateUI();
             setCartDrawerOpen(true);
             showAddedToast(offerTitle + ' applied in basket');
         }
@@ -527,13 +478,13 @@
                 }
             }
             saveCartToStorage();
-            updateUI(false);
+            updateUI();
         }
 
         function clearCart() {
             cart = {};
             saveCartToStorage();
-            updateUI(false);
+            updateUI();
         }
 
         function addProdFromEl(btn) {
@@ -561,11 +512,11 @@
             if (!card) return;
 
             card.querySelectorAll('.variant-pill').forEach(function (btn) {
-                btn.classList.remove('bg-gradient-to-r', 'from-teal-700', 'to-emerald-600', 'text-white', 'border-teal-700', 'shadow-2xs');
+                btn.classList.remove('bg-gradient-to-r', 'from-teal-700', 'to-emerald-600', 'text-white', 'border-teal-700');
                 btn.classList.add('bg-stone-100', 'text-slate-700', 'border-stone-200');
             });
             pillBtn.classList.remove('bg-stone-100', 'text-slate-700', 'border-stone-200');
-            pillBtn.classList.add('bg-gradient-to-r', 'from-teal-700', 'to-emerald-600', 'text-white', 'border-teal-700', 'shadow-2xs');
+            pillBtn.classList.add('bg-gradient-to-r', 'from-teal-700', 'to-emerald-600', 'text-white', 'border-teal-700');
 
             const id = pillBtn.getAttribute('data-id');
             const displayName = pillBtn.getAttribute('data-display-name');
@@ -638,7 +589,7 @@
                 actionContainer.setAttribute('data-gst', gst);
             }
 
-            updateUI(false);
+            updateUI();
             if (currentCategory === 'Deals') {
                 applyAllFilters();
             }
@@ -710,7 +661,7 @@
 
         function applySortChoice(mode, labelText) {
             syncSortSheetUI(mode, labelText);
-            sortProducts(mode, true);
+            sortProducts(mode);
             closeSortSheet();
         }
 
@@ -828,7 +779,7 @@
                     }
                 });
                 saveCartToStorage();
-                updateUI(true);
+                updateUI();
                 setCartDrawerOpen(true);
                 showAddedToast('Previous order items added');
             } catch (e) {}
@@ -844,13 +795,13 @@
 
             if (!orders.length) {
                 listEl.innerHTML =
-                    '<div class="bg-white rounded-3xl p-8 text-center border border-stone-200/90 shadow-2xs">' +
+                    '<div class="bg-white rounded-3xl p-8 text-center border border-stone-200/90">' +
                     '<div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-teal-50 flex items-center justify-center text-teal-800">' +
                     '<svg viewBox="0 0 24 24" class="w-7 h-7 fill-none stroke-current stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>' +
                     '</div>' +
                     '<h3 class="text-sm font-black text-slate-900">No recent orders on this device</h3>' +
                     '<p class="text-xs text-slate-500 mt-1">Place your first order from the Shop tab and track it here anytime.</p>' +
-                    '<button type="button" onclick="switchAppTab(\'shop\')" class="mt-4 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white px-5 py-2.5 rounded-2xl text-xs font-black shadow-2xs active:scale-95 transition">Start Shopping</button>' +
+                    '<button type="button" onclick="switchAppTab(\'shop\')" class="mt-4 bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-5 py-2.5 rounded-2xl text-xs font-black">Start Shopping</button>' +
                     '</div>';
                 return;
             }
@@ -893,7 +844,7 @@
                     : String(o.items || '').split(',').filter(function (s) { return s.trim(); }).length;
 
                 return (
-                    '<div class="bg-white rounded-3xl p-4 border border-stone-200/90 shadow-2xs space-y-3">' +
+                    '<div class="bg-white rounded-3xl p-4 border border-stone-200/90 space-y-3">' +
                     '<div class="flex flex-wrap justify-between items-center gap-2">' +
                     '<div class="flex items-center gap-2">' +
                     '<span class="text-[10px] font-extrabold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200/80 px-2.5 py-1 rounded-full">Order #' + (orders.length - idx) + ' • ' + o.payment + '</span>' +
@@ -911,7 +862,7 @@
                     '</div>' +
                     '</div>' +
                     (canReorder
-                        ? '<button type="button" onclick="reorderPastOrder(' + idx + ')" class="shrink-0 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white px-3.5 py-2 rounded-2xl text-[11px] font-black shadow-2xs active:scale-95 transition">Reorder</button>'
+                        ? '<button type="button" onclick="reorderPastOrder(' + idx + ')" class="shrink-0 bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-3.5 py-2 rounded-2xl text-[11px] font-black">Reorder</button>'
                         : '') +
                     '</div>' +
                     '</div>'
@@ -946,7 +897,7 @@
             }
         }
 
-        function updateUI(bumpPill) {
+        function updateUI() {
             let subtotal = 0;
             let gstTotal = 0;
             let savingsTotal = 0;
@@ -960,20 +911,18 @@
 
                 if (card) {
                     card.classList.toggle('border-teal-500', inCart);
-                    card.classList.toggle('ring-2', inCart);
-                    card.classList.toggle('ring-teal-500/15', inCart);
                 }
 
                 if (inCart) {
                     container.innerHTML =
-                        '<div class="flex items-center justify-between bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white rounded-xl px-1 py-1 shadow-2xs w-full transition-all">' +
-                        '<button type="button" onclick="decrementCart(\'' + prodId + '\')" class="w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center font-black bg-white/15 hover:bg-white/25 active:scale-90 rounded-lg text-xs leading-none transition">-</button>' +
+                        '<div class="flex items-center justify-between bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white rounded-xl px-1 py-1 w-full">' +
+                        '<button type="button" onclick="decrementCart(\'' + prodId + '\')" class="w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs leading-none">-</button>' +
                         '<span class="font-black text-[11px] sm:text-xs px-0.5 tabular-nums">' + cart[prodId].qty + '</span>' +
-                        '<button type="button" onclick="incProdFromEl(this)" class="w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center font-black bg-white/15 hover:bg-white/25 active:scale-90 rounded-lg text-xs leading-none transition">+</button>' +
+                        '<button type="button" onclick="incProdFromEl(this)" class="w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs leading-none">+</button>' +
                         '</div>';
                 } else {
                     container.innerHTML =
-                        '<button type="button" onclick="addProdFromEl(this)" class="mint-add-btn w-full active:scale-95 border py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black transition-all shadow-2xs tracking-wider">' +
+                        '<button type="button" onclick="addProdFromEl(this)" class="mint-add-btn w-full border py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black tracking-wider">' +
                         '+ ADD' +
                         '</button>';
                 }
@@ -1001,7 +950,7 @@
                 totalCount += qtyNum;
 
                 const rowEl = document.createElement('div');
-                rowEl.className = 'flex justify-between items-center bg-[#F7F5EE] p-3 rounded-2xl border border-stone-200/80 text-xs mb-2 shadow-2xs';
+                rowEl.className = 'flex justify-between items-center bg-[#F7F5EE] p-3 rounded-2xl border border-stone-200/80 text-xs mb-2';
 
                 const infoDiv = document.createElement('div');
                 infoDiv.className = 'pr-2';
@@ -1015,10 +964,10 @@
                 infoDiv.appendChild(subSpan);
 
                 const ctrlDiv = document.createElement('div');
-                ctrlDiv.className = 'flex items-center space-x-1.5 bg-gradient-to-r from-teal-700 to-emerald-600 text-white rounded-xl px-2 py-1 shadow-2xs shrink-0';
+                ctrlDiv.className = 'flex items-center space-x-1.5 bg-gradient-to-r from-teal-700 to-emerald-600 text-white rounded-xl px-2 py-1 shrink-0';
                 const decBtn = document.createElement('button');
                 decBtn.type = 'button';
-                decBtn.className = 'w-5 h-5 flex items-center justify-center font-black bg-white/15 hover:bg-white/25 active:scale-90 rounded-lg text-xs transition';
+                decBtn.className = 'w-5 h-5 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs';
                 decBtn.innerText = '-';
                 decBtn.onclick = function () { decrementCart(id); };
 
@@ -1028,7 +977,7 @@
 
                 const incBtn = document.createElement('button');
                 incBtn.type = 'button';
-                incBtn.className = 'w-5 h-5 flex items-center justify-center font-black bg-white/15 hover:bg-white/25 active:scale-90 rounded-lg text-xs transition';
+                incBtn.className = 'w-5 h-5 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs';
                 incBtn.innerText = '+';
                 incBtn.onclick = function () { addToCart(id, item.name, unitPrice, rate, unitMrp, true); };
 
@@ -1044,7 +993,7 @@
             const freeLines = getApplicableFreeOfferLines(cart);
             freeLines.forEach(function (fl) {
                 const freeRow = document.createElement('div');
-                freeRow.className = 'flex justify-between items-center bg-emerald-50/90 p-3 rounded-2xl border border-emerald-200/90 text-xs mb-2 shadow-2xs';
+                freeRow.className = 'flex justify-between items-center bg-emerald-50 p-3 rounded-2xl border border-emerald-200 text-xs mb-2';
 
                 const fInfo = document.createElement('div');
                 fInfo.className = 'pr-2';
@@ -1106,11 +1055,6 @@
                     floatingBar.classList.remove('translate-y-36', 'opacity-0', 'pointer-events-none');
                     document.getElementById('floating-item-count').innerText = totalCount + (totalCount === 1 ? ' item' : ' items');
                     document.getElementById('floating-total-amt').innerText = '₹' + grandTotal.toFixed(2);
-                    if (bumpPill) {
-                        floatingBar.classList.remove('pill-bump');
-                        void floatingBar.offsetWidth;
-                        floatingBar.classList.add('pill-bump');
-                    }
                 }
             }
         }
@@ -1125,7 +1069,6 @@
                 b.classList.toggle('to-emerald-600', matches);
                 b.classList.toggle('text-white', matches);
                 b.classList.toggle('border-teal-700', matches);
-                b.classList.toggle('shadow-2xs', matches);
                 b.classList.toggle('bg-white', !matches);
                 b.classList.toggle('border-stone-200', !matches);
                 b.classList.toggle('text-slate-700', !matches);
@@ -1138,7 +1081,7 @@
                 else if (cat === 'Saved') heading.innerText = 'Wishlist';
                 else heading.innerText = cat;
             }
-            applyAllFilters(true);
+            applyAllFilters();
         }
 
         function pickCategoryFromGrid(cat) {
@@ -1150,7 +1093,7 @@
             const input = document.getElementById('search-input');
             if (!input) return;
             input.value = '';
-            applyAllFilters(true);
+            applyAllFilters();
             input.focus();
         }
 
@@ -1159,18 +1102,18 @@
             if (input) input.value = '';
             currentSort = 'default';
             syncSortSheetUI('default', 'Sort: Featured');
-            sortProducts('default', false);
+            sortProducts('default');
             filterCategory('All', null);
         }
 
         function searchProducts() {
             if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
             searchDebounceTimer = setTimeout(function () {
-                applyAllFilters(true);
-            }, 90);
+                applyAllFilters();
+            }, 60);
         }
 
-        function sortProducts(mode, animate) {
+        function sortProducts(mode) {
             currentSort = mode || 'default';
             const grid = document.getElementById('product-grid');
             if (!grid) return;
@@ -1188,17 +1131,14 @@
                 if (mode === 'savings_desc') return saveB - saveA;
                 return idxA - idxB;
             });
+            const frag = document.createDocumentFragment();
             cards.forEach(function (card) {
-                grid.appendChild(card);
-                if (animate && card.style.display !== 'none') {
-                    card.classList.remove('card-animate-in');
-                    void card.offsetWidth;
-                    card.classList.add('card-animate-in');
-                }
+                frag.appendChild(card);
             });
+            grid.appendChild(frag);
         }
 
-        function applyAllFilters(animateVisible) {
+        function applyAllFilters() {
             const inputEl = document.getElementById('search-input');
             const clearBtn = document.getElementById('clear-search-btn');
             const rawQuery = inputEl?.value || '';
@@ -1226,13 +1166,7 @@
                     cat === currentCategory;
 
                 if (matchesSearch && matchesCat) {
-                    const wasHidden = card.style.display === 'none';
                     card.style.display = 'flex';
-                    if (animateVisible && (wasHidden || query.length > 0)) {
-                        card.classList.remove('card-animate-in');
-                        void card.offsetWidth;
-                        card.classList.add('card-animate-in');
-                    }
                     visibleCount++;
                 } else {
                     card.style.display = 'none';
@@ -1290,31 +1224,33 @@
             consumePendingCartItemAfterSignup();
             syncWishlistButtons();
             syncSortSheetUI('default', 'Sort: Featured');
-            updateUI(false);
-            applyAllFilters(false);
+            updateUI();
+            applyAllFilters();
 
             const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('tab') === 'orders') switchAppTab('orders');
-            if (urlParams.get('open') === 'cart') setCartDrawerOpen(true);
+            const tabParam = urlParams.get('tab');
+            if (tabParam === 'orders' || tabParam === 'categories') {
+                switchAppTab(tabParam);
+            }
+            if (urlParams.get('open') === 'cart') {
+                setCartDrawerOpen(true);
+            }
         });
     </script>
 </head>
-<body class="font-sans pb-36 md:pb-16 text-slate-900 select-none overflow-x-hidden">
-    <!-- Offline Status Banner -->
-    <div id="offline-status-banner" class="hidden bg-amber-600 text-white text-[11px] font-extrabold px-4 py-2 text-center flex items-center justify-center gap-2">
+<body class="font-sans pb-28 md:pb-16 text-slate-900 select-none overflow-x-hidden">
+    <div id="offline-status-banner" class="hidden bg-amber-600 text-white text-[11px] font-extrabold px-4 py-2 text-center items-center justify-center gap-2">
         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2] shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
         <span>You are offline — showing saved catalog. Cart &amp; checkout resume once reconnected.</span>
     </div>
 
-    <!-- Subtle Top Toast Pill when Adding Items -->
-    <div id="added-toast" class="opacity-0 -translate-y-3 pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-amber-200 px-4 py-2 rounded-full shadow-xl border border-teal-400/40 flex items-center gap-2 text-xs font-extrabold transition-all duration-200">
+    <div id="added-toast" class="opacity-0 -translate-y-3 pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-amber-200 px-4 py-2 rounded-full shadow-lg border border-teal-400/40 flex items-center gap-2 text-xs font-extrabold transition-all duration-150">
         <span class="w-4 h-4 rounded-full bg-emerald-400 flex items-center justify-center">
             <svg viewBox="0 0 24 24" class="w-3 h-3 fill-none stroke-slate-950 stroke-[3]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
         </span>
         <span id="added-toast-text" class="truncate max-w-[240px]">Added to basket</span>
     </div>
 
-    <!-- Editorial Pantry Header -->
     <header style="background: linear-gradient(135deg, #0F172A 0%, #115E59 60%, #0F766E 100%); border-color: rgba(255, 255, 255, 0.14);" class="text-white shadow-md sticky top-0 z-40 px-4 md:px-6 lg:px-8 py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2.5">
         <div class="flex justify-between items-center w-full md:w-auto shrink-0">
             <div class="flex items-center gap-2 shrink-0">
@@ -1325,11 +1261,11 @@
                 <span id="header-delivery-area" class="text-[11px] text-teal-100/90 font-medium whitespace-nowrap">Ambedkar Chowk</span>
             </div>
             <div class="flex items-center gap-1.5 md:hidden shrink-0">
-                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">
-                    <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-amber-500"><path d="M13 2.05v2.02c4.39.54 7.5 4.53 6.96 8.92-.46 3.64-3.32 6.5-6.96 6.96v2.02c5.5-.55 9.5-5.43 8.95-10.93-.45-4.45-4.05-8.05-8.95-8.95zM11 2.07C5.49 2.63 1.5 7.52 2.06 13.03c.46 4.51 4.1 8.15 8.94 8.9v-2.02c-3.89-.5-6.8-3.84-6.96-7.75-.16-3.91 2.48-7.44 6.96-8.11V2.07z"/></svg>
+                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">
+                    <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-amber-500"><path d="M13 2.05v2.02c4.39.54 7.5 4.53 6.96 8.92-.46 3.64-3.32 6.5-6.96 6.96v2.02c5.5-.55 9.5-5.43 8.95-10.93-.45-4.45-4.05-8.05-8.95-8.95z"/></svg>
                     <span>Latest Deals</span>
                 </button>
-                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-rose-50 text-rose-800 border border-rose-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">
+                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-rose-50 text-rose-800 border border-rose-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">
                     <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-rose-600"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                     <span>Wishlist (<span id="saved-count-pill-mobile">0</span>)</span>
                 </button>
@@ -1341,28 +1277,28 @@
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-teal-700 pointer-events-none">
                     <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 106.05 6.05a7.5 7.5 0 0010.6 10.6z"/></svg>
                 </span>
-                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2 bg-[#FFFDF9] text-slate-900 placeholder:text-slate-400 border border-white/30 focus:border-amber-300 rounded-2xl text-xs outline-none transition shadow-2xs">
+                <input type="text" id="search-input" oninput="searchProducts()" placeholder="Search 'atta', 'sugar', 'oil', 'dal'..." class="w-full pl-10 pr-9 py-2 bg-[#FFFDF9] text-slate-900 placeholder:text-slate-400 border border-white/30 focus:border-amber-300 rounded-2xl text-xs outline-none">
                 <button type="button" id="clear-search-btn" onclick="clearSearchQuery()" title="Clear search" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700">
                     <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-none stroke-current stroke-[2.5]"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
         </div>
         <div class="hidden md:flex items-center gap-2 shrink-0">
-            <a href="/customer_login" id="customer-login-btn-desktop" class="px-3 py-2 rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs font-black active:scale-95 transition whitespace-nowrap shadow-2xs">Sign Up / Login</a>
-            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">
+            <a href="/customer_login" id="customer-login-btn-desktop" class="px-3 py-2 rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs font-black transition whitespace-nowrap">Sign Up / Login</a>
+            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-extrabold transition whitespace-nowrap">
                 <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-amber-500"><path d="M13 2.05v2.02c4.39.54 7.5 4.53 6.96 8.92-.46 3.64-3.32 6.5-6.96 6.96v2.02c5.5-.55 9.5-5.43 8.95-10.93-.45-4.45-4.05-8.05-8.95-8.95z"/></svg>
                 <span>Latest Deals</span>
             </button>
-            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#FFFDF9] hover:bg-rose-50 text-rose-800 border border-rose-200/80 text-xs font-extrabold active:scale-95 transition whitespace-nowrap shadow-2xs">
+            <button type="button" onclick="pickCategoryFromGrid('Saved')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#FFFDF9] hover:bg-rose-50 text-rose-800 border border-rose-200/80 text-xs font-extrabold transition whitespace-nowrap">
                 <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-rose-600"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                 <span>Wishlist (<span id="saved-count-pill">0</span>)</span>
             </button>
-            <button type="button" onclick="switchAppTab('orders')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">
+            <button type="button" onclick="switchAppTab('orders')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold transition whitespace-nowrap">
                 <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-none stroke-current stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                 <span>Orders</span>
             </button>
             <a href="/admin_login" class="admin-only-link px-2.5 py-2 text-xs font-bold text-teal-100 hover:text-white transition whitespace-nowrap">Admin</a>
-            <button type="button" onclick="toggleCartDrawer()" class="bg-amber-300 hover:bg-amber-200 text-slate-950 px-4 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition whitespace-nowrap">
+            <button type="button" onclick="toggleCartDrawer()" class="bg-amber-300 hover:bg-amber-200 text-slate-950 px-4 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 transition whitespace-nowrap">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                 <span>Basket</span>
                 <span id="basket-count" class="bg-slate-950/15 px-2 py-0.5 rounded-lg text-[10px] font-mono">0 Items</span>
@@ -1372,76 +1308,68 @@
 
     <main class="max-w-7xl mx-auto px-4 md:px-8 py-4 md:py-6 overflow-x-hidden">
 
-        <!-- TAB 1: EDITORIAL PANTRY SHOP VIEW -->
         <section id="tab-view-shop">
-            <!-- 4-Slide Interactive Hero Banner Carousel -->
             <div id="hero-slider-wrapper" class="relative w-full rounded-3xl overflow-hidden shadow-sm mb-4 border border-stone-200/90">
-                <div id="hero-slider-track" class="flex w-full transition-transform duration-500 ease-out">
-                    <!-- Slide 1 -->
+                <div id="hero-slider-track" class="flex w-full transition-transform duration-300 ease-out" style="will-change: transform;">
                     <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-teal-900 via-teal-700 to-emerald-600 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
                             <span class="bg-amber-400/20 text-amber-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-amber-300/35">Fresh Daily Essentials</span>
                             <h1 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Quality groceries at your doorstep.</h1>
                             <p class="text-xs md:text-sm text-teal-50 mt-1 font-medium">Fast doorstep delivery across Katol • UPI &amp; Cash on Delivery</p>
-                            <button type="button" onclick="pickCategoryFromGrid('All')" class="mt-3 bg-[#FFFDF9] text-teal-950 hover:bg-amber-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">Shop All</button>
+                            <button type="button" onclick="pickCategoryFromGrid('All')" class="mt-3 bg-[#FFFDF9] text-teal-950 hover:bg-amber-50 px-4 py-1.5 rounded-xl text-[11px] font-black transition">Shop All</button>
                         </div>
-                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0 shadow-inner">
+                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0">
                             <svg viewBox="0 0 24 24" class="w-9 h-9 md:w-12 md:h-12 fill-none stroke-current stroke-[1.8]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                         </div>
                     </div>
 
-                    <!-- Slide 2 -->
                     <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-amber-700 via-amber-600 to-yellow-500 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
                             <span class="bg-white/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-white/30">Super Saver Offers</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Save more on today's Best Deals.</h2>
                             <p class="text-xs md:text-sm text-amber-50 mt-1 font-medium">Special discounted MRP prices &amp; free combo offers</p>
-                            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="mt-3 bg-[#FFFDF9] text-amber-950 hover:bg-amber-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">View Latest Deals</button>
+                            <button type="button" onclick="pickCategoryFromGrid('Deals')" class="mt-3 bg-[#FFFDF9] text-amber-950 hover:bg-amber-50 px-4 py-1.5 rounded-xl text-[11px] font-black transition">View Latest Deals</button>
                         </div>
-                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/15 border border-white/25 flex items-center justify-center text-white shrink-0 shadow-inner">
+                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/15 border border-white/25 flex items-center justify-center text-white shrink-0">
                             <svg viewBox="0 0 24 24" class="w-9 h-9 md:w-12 md:h-12 fill-none stroke-current stroke-[1.8]"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                         </div>
                     </div>
 
-                    <!-- Slide 3 -->
                     <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-slate-900 via-teal-800 to-emerald-700 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
                             <span class="bg-amber-300/20 text-amber-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-amber-200/30">Kitchen Staples</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Fresh Atta, Rice &amp; Pure Pulses.</h2>
                             <p class="text-xs md:text-sm text-teal-50 mt-1 font-medium">Available in 250g, 500g, 1kg, 2kg &amp; 5kg family packs</p>
-                            <button type="button" onclick="pickCategoryFromGrid('Grains & Flour')" class="mt-3 bg-[#FFFDF9] text-teal-950 hover:bg-amber-50 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">Browse Staples</button>
+                            <button type="button" onclick="pickCategoryFromGrid('Grains & Flour')" class="mt-3 bg-[#FFFDF9] text-teal-950 hover:bg-amber-50 px-4 py-1.5 rounded-xl text-[11px] font-black transition">Browse Staples</button>
                         </div>
-                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0 shadow-inner">
+                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0">
                             <svg viewBox="0 0 24 24" class="w-9 h-9 md:w-12 md:h-12 fill-none stroke-current stroke-[1.8]"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                         </div>
                     </div>
 
-                    <!-- Slide 4 -->
                     <div class="w-full min-w-full shrink-0 bg-gradient-to-br from-teal-950 via-slate-900 to-teal-800 p-5 md:p-8 pb-9 md:pb-10 text-white flex justify-between items-center gap-3">
                         <div class="max-w-xl min-w-0">
                             <span class="bg-amber-400/20 text-amber-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-amber-300/30">Cooking Essentials</span>
                             <h2 class="text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Pure Oils, Ghee &amp; Daily Needs.</h2>
                             <p class="text-xs md:text-sm text-slate-200 mt-1 font-medium">Trusted brands with instant GST invoice on every order</p>
-                            <button type="button" onclick="pickCategoryFromGrid('Oils & Ghee')" class="mt-3 bg-amber-300 text-slate-950 hover:bg-amber-200 px-4 py-1.5 rounded-xl text-[11px] font-black shadow-2xs active:scale-95 transition">Explore Oils</button>
+                            <button type="button" onclick="pickCategoryFromGrid('Oils & Ghee')" class="mt-3 bg-amber-300 text-slate-950 hover:bg-amber-200 px-4 py-1.5 rounded-xl text-[11px] font-black transition">Explore Oils</button>
                         </div>
-                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0 shadow-inner">
+                        <div class="w-16 h-16 md:w-24 md:h-24 rounded-3xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0">
                             <svg viewBox="0 0 24 24" class="w-9 h-9 md:w-12 md:h-12 fill-none stroke-current stroke-[1.8]"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                         </div>
                     </div>
                 </div>
 
-                <!-- Slider Dots -->
                 <div class="absolute bottom-3 left-5 md:left-8 flex items-center gap-1.5 z-10">
-                    <button type="button" onclick="goToHeroSlide(0); startHeroAutoSlide();" aria-label="Slide 1" class="hero-dot h-2 w-6 rounded-full bg-amber-300 transition-all duration-300"></button>
-                    <button type="button" onclick="goToHeroSlide(1); startHeroAutoSlide();" aria-label="Slide 2" class="hero-dot h-2 w-2 rounded-full bg-white/45 transition-all duration-300"></button>
-                    <button type="button" onclick="goToHeroSlide(2); startHeroAutoSlide();" aria-label="Slide 3" class="hero-dot h-2 w-2 rounded-full bg-white/45 transition-all duration-300"></button>
-                    <button type="button" onclick="goToHeroSlide(3); startHeroAutoSlide();" aria-label="Slide 4" class="hero-dot h-2 w-2 rounded-full bg-white/45 transition-all duration-300"></button>
+                    <button type="button" onclick="goToHeroSlide(0); startHeroAutoSlide();" aria-label="Slide 1" class="hero-dot h-2 w-6 rounded-full bg-amber-300 transition-all duration-200"></button>
+                    <button type="button" onclick="goToHeroSlide(1); startHeroAutoSlide();" aria-label="Slide 2" class="hero-dot h-2 w-2 rounded-full bg-white/45 transition-all duration-200"></button>
+                    <button type="button" onclick="goToHeroSlide(2); startHeroAutoSlide();" aria-label="Slide 3" class="hero-dot h-2 w-2 rounded-full bg-white/45 transition-all duration-200"></button>
+                    <button type="button" onclick="goToHeroSlide(3); startHeroAutoSlide();" aria-label="Slide 4" class="hero-dot h-2 w-2 rounded-full bg-white/45 transition-all duration-200"></button>
                 </div>
             </div>
 
-            <!-- Active Offers Banner Strip -->
             {% if active_offers %}
-            <div class="mb-4 bg-gradient-to-r from-amber-50 via-[#FFFDF9] to-emerald-50 border border-amber-300/90 rounded-2xl p-3 shadow-2xs">
+            <div class="mb-4 bg-gradient-to-r from-amber-50 via-[#FFFDF9] to-emerald-50 border border-amber-300/90 rounded-2xl p-3">
                 <div class="flex items-center justify-between gap-2 mb-2 px-1">
                     <span class="text-xs font-black text-amber-950 uppercase tracking-wide">Active Store Offers</span>
                     <span class="text-[10px] font-extrabold text-teal-900 bg-emerald-100/90 border border-emerald-200 px-2.5 py-0.5 rounded-full">Auto-applied in Basket</span>
@@ -1450,7 +1378,7 @@
                     {% for off in active_offers %}
                     {% set b_qty = off.buy_qty | float %}
                     {% set f_qty = off.free_qty | float %}
-                    <div class="shrink-0 bg-white border border-amber-200/90 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-2xs min-w-[250px] max-w-[340px]">
+                    <div class="shrink-0 bg-white border border-amber-200/90 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 min-w-[250px] max-w-[340px]">
                         <div class="min-w-0">
                             <div class="text-xs font-black text-slate-900 truncate">{{ off.title }}</div>
                             <div class="text-[10px] font-bold text-teal-800 mt-0.5 leading-snug">
@@ -1465,7 +1393,7 @@
                                 data-buy-qty="{{ b_qty|int if b_qty.is_integer() else b_qty }}"
                                 data-offer-title="{{ off.title | e }}"
                                 onclick="applyOfferFromBanner(this)"
-                                class="shrink-0 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white text-[10px] font-black px-2.5 py-1.5 rounded-xl shadow-2xs active:scale-95 transition whitespace-nowrap">
+                                class="shrink-0 bg-gradient-to-r from-teal-700 to-emerald-600 text-white text-[10px] font-black px-2.5 py-1.5 rounded-xl whitespace-nowrap">
                             Apply Offer
                         </button>
                     </div>
@@ -1474,39 +1402,35 @@
             </div>
             {% endif %}
 
-            <!-- Floating Island Category Dock (Synced Dynamically from SQLite categories table) -->
-            <div class="bg-[#FFFDF9]/90 backdrop-blur-xs border border-stone-200/90 rounded-2xl p-2 mb-4 shadow-2xs">
+            <div class="bg-[#FFFDF9] border border-stone-200/90 rounded-2xl p-2 mb-4">
                 <div class="flex gap-2 overflow-x-auto no-scrollbar items-center">
-                    <button type="button" data-cat="All" onclick="filterCategory('All', this)" class="cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-teal-700 to-emerald-600 text-white border border-teal-700 rounded-xl text-xs font-extrabold whitespace-nowrap shadow-2xs active:scale-95 transition">
+                    <button type="button" data-cat="All" onclick="filterCategory('All', this)" class="cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-teal-700 to-emerald-600 text-white border border-teal-700 rounded-xl text-xs font-extrabold whitespace-nowrap transition">
                         <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
                         <span>All Items</span>
                     </button>
                     {% for c in categories %}
-                    <button type="button" data-cat="{{ c.name | e }}" onclick="filterCategory('{{ c.name | e }}', this)" class="cat-btn px-3.5 py-2 bg-white border border-stone-200 text-slate-700 rounded-xl text-xs font-extrabold whitespace-nowrap shadow-2xs hover:border-teal-400 active:scale-95 transition">{{ c.emoji }} {{ c.name }}</button>
+                    <button type="button" data-cat="{{ c.name | e }}" onclick="filterCategory('{{ c.name | e }}', this)" class="cat-btn px-3.5 py-2 bg-white border border-stone-200 text-slate-700 rounded-xl text-xs font-extrabold whitespace-nowrap hover:border-teal-400 transition">{{ c.emoji }} {{ c.name }}</button>
                     {% endfor %}
                 </div>
             </div>
 
-            <!-- Active Filter Bar -->
             <div id="active-filter-bar" class="hidden mb-3 bg-teal-50/90 border border-teal-200/80 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
                 <span id="active-filter-label" class="font-extrabold text-teal-950 truncate">Filtered by: All</span>
                 <button type="button" onclick="resetAllFilters()" class="shrink-0 text-[11px] font-black text-teal-800 hover:text-teal-950 underline">Reset</button>
             </div>
 
-            <!-- Section Header + Live Count + Custom App Sort Trigger -->
             <div class="flex items-center justify-between gap-2 mb-4">
                 <div class="flex items-center gap-2 min-w-0">
                     <h2 id="products-heading" class="text-base font-black text-slate-900 tracking-tight truncate">Explore Products</h2>
                     <span id="live-count-pill" class="shrink-0 text-[10px] font-extrabold text-teal-900 bg-teal-50 border border-teal-200/80 px-2 py-0.5 rounded-full tabular-nums">{{ grouped_products|length }} items</span>
                 </div>
-                <button type="button" id="sort-trigger-btn" onclick="openSortSheet()" class="shrink-0 inline-flex items-center gap-1.5 bg-[#FFFDF9] hover:bg-teal-50/60 border border-stone-200 text-slate-800 text-[11px] font-extrabold px-3 py-1.5 rounded-xl shadow-2xs active:scale-95 transition">
+                <button type="button" id="sort-trigger-btn" onclick="openSortSheet()" class="shrink-0 inline-flex items-center gap-1.5 bg-[#FFFDF9] hover:bg-teal-50/60 border border-stone-200 text-slate-800 text-[11px] font-extrabold px-3 py-1.5 rounded-xl transition">
                     <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/></svg>
                     <span id="sort-trigger-label">Sort: Featured</span>
                 </button>
             </div>
 
-            <!-- 3-Column Product Grid -->
-            <div class="catalog-surface rounded-3xl border p-2.5 sm:p-3.5 md:p-4 shadow-2xs">
+            <div class="catalog-surface rounded-3xl border p-2.5 sm:p-3.5 md:p-4">
             <div id="product-grid" class="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
                 {% for group in grouped_products %}
                 {% set v0 = group.variants[0] %}
@@ -1514,7 +1438,7 @@
                 {% set has_deal0 = (group.is_best_deal or v0.is_best_deal or v0.savings > 0) %}
                 {% set badge0_text = (pct0 ~ '% OFF') if (v0.savings > 0 and pct0 > 0) else (('Save ₹' ~ ('%.0f'|format(v0.savings))) if v0.savings > 0 else 'DEAL') %}
                 {% set wish_key = (group.name ~ '|' ~ group.category) | e %}
-                <div class="product-card bg-[#FFFDF9] p-2.5 sm:p-3.5 md:p-4 rounded-2xl sm:rounded-3xl border border-stone-200/90 flex flex-col justify-between shadow-2xs hover:shadow-md hover:-translate-y-0.5 hover:border-teal-500/80 transition duration-200"
+                <div class="product-card bg-[#FFFDF9] p-2.5 sm:p-3.5 md:p-4 rounded-2xl sm:rounded-3xl border border-stone-200/90 flex flex-col justify-between"
                      data-index="{{ loop.index0 }}"
                      data-category="{{ group.category }}"
                      data-name="{{ group.name }}"
@@ -1524,7 +1448,7 @@
                      data-best-deal="{{ '1' if has_deal0 else '0' }}">
                     <div>
                         <div class="product-img-well h-24 sm:h-32 md:h-36 rounded-xl sm:rounded-2xl mb-2 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 relative">
-                            <span class="card-save-badge {% if not has_deal0 %}hidden{% endif %} whitespace-nowrap z-10 absolute top-1.5 left-1.5 sm:top-2 sm:left-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/70 text-[8px] sm:text-[9px] font-black px-1.5 sm:px-2 py-0.5 rounded-full shadow-2xs"
+                            <span class="card-save-badge {% if not has_deal0 %}hidden{% endif %} whitespace-nowrap z-10 absolute top-1.5 left-1.5 sm:top-2 sm:left-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/70 text-[8px] sm:text-[9px] font-black px-1.5 sm:px-2 py-0.5 rounded-full"
                                   title="{{ badge0_text }}{% if v0.savings > 0 %} • Save ₹{{ '%.0f'|format(v0.savings) }}{% endif %}">
                                 {{ badge0_text }}
                             </span>
@@ -1532,11 +1456,11 @@
                                     data-wish-key="{{ wish_key }}"
                                     onclick="toggleWishlist('{{ wish_key }}', this)"
                                     title="Save item"
-                                    class="wish-btn shrink-0 z-10 absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/95 border border-stone-200 flex items-center justify-center shadow-2xs transition active:scale-90">
+                                    class="wish-btn shrink-0 z-10 absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/95 border border-stone-200 flex items-center justify-center transition">
                                 <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-none stroke-slate-500 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                             </button>
                             {% if group.image_url %}
-                            <img src="{{ group.image_url }}" alt="{{ group.name }}" class="card-image w-full h-full object-cover transform hover:scale-105 transition duration-300">
+                            <img src="{{ group.image_url }}" alt="{{ group.name }}" loading="lazy" class="card-image w-full h-full object-cover">
                             {% else %}
                             <svg viewBox="0 0 24 24" class="w-8 h-8 sm:w-10 sm:h-10 fill-none stroke-teal-800/60 stroke-[1.7]"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                             {% endif %}
@@ -1558,7 +1482,7 @@
                                     data-stock="{{ v.stock }}"
                                     data-gst="{{ v.gst }}"
                                     data-image="{{ v.image_url }}"
-                                    class="variant-pill px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold border active:scale-95 transition {% if loop.first %}bg-gradient-to-r from-teal-700 to-emerald-600 text-white border-teal-700 shadow-2xs{% else %}bg-stone-100 text-slate-700 border-stone-200 hover:border-teal-400{% endif %}">
+                                    class="variant-pill px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold border transition {% if loop.first %}bg-gradient-to-r from-teal-700 to-emerald-600 text-white border-teal-700{% else %}bg-stone-100 text-slate-700 border-stone-200 hover:border-teal-400{% endif %}">
                                 {{ v.pack_size }}
                             </button>
                             {% endfor %}
@@ -1591,7 +1515,7 @@
                              data-price="{{ '%.2f'|format(v0.price) }}"
                              data-mrp="{{ '%.2f'|format(v0.mrp) }}"
                              data-gst="{{ v0.gst }}">
-                            <button type="button" onclick="addProdFromEl(this)" class="mint-add-btn w-full active:scale-95 border py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black transition-all shadow-2xs tracking-wider">
+                            <button type="button" onclick="addProdFromEl(this)" class="mint-add-btn w-full border py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black transition-colors tracking-wider">
                                 + ADD
                             </button>
                         </div>
@@ -1601,38 +1525,36 @@
             </div>
             </div>
 
-            <!-- Empty Search Fallback -->
             <div id="empty-search-state" class="hidden bg-[#FFFDF9] rounded-3xl p-8 text-center border border-stone-200 mt-4">
                 <div class="w-11 h-11 mx-auto mb-2 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center">
                     <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 106.05 6.05a7.5 7.5 0 0010.6 10.6z"/></svg>
                 </div>
                 <p class="text-xs font-bold text-slate-700">No items match your current filter.</p>
-                <button type="button" onclick="resetAllFilters()" class="mt-3 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-black shadow-2xs active:scale-95 transition">Show All Items</button>
+                <button type="button" onclick="resetAllFilters()" class="mt-3 bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-black">Show All Items</button>
             </div>
         </section>
 
-        <!-- TAB 2: VISUAL CATEGORIES GRID (Synced Dynamically from SQLite categories table) -->
         <section id="tab-view-categories" class="hidden space-y-4">
             <div>
                 <h2 class="text-lg font-black text-slate-900">Shop by Category</h2>
                 <p class="text-xs text-slate-500">Tap a section to browse daily essentials</p>
             </div>
             <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
-                <button type="button" onclick="pickCategoryFromGrid('All')" class="bg-[#FFFDF9] p-4 sm:p-5 rounded-3xl border border-stone-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
+                <button type="button" onclick="pickCategoryFromGrid('All')" class="bg-[#FFFDF9] p-4 sm:p-5 rounded-3xl border border-stone-200/90 hover:border-teal-400 text-left transition">
                     <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#E6F7F1] border border-[#B7EAD9] text-teal-800 flex items-center justify-center mb-2.5">
                         <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
                     </span>
                     <span class="text-xs font-black text-slate-900 block">All Groceries</span>
                     <span class="text-[10px] text-slate-500 hidden sm:block">Complete store catalog</span>
                 </button>
-                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="bg-amber-50/80 p-4 sm:p-5 rounded-3xl border border-amber-200/90 shadow-2xs hover:border-amber-400 active:scale-[0.98] text-left transition">
+                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="bg-amber-50/80 p-4 sm:p-5 rounded-3xl border border-amber-200/90 hover:border-amber-400 text-left transition">
                     <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center mb-2.5">
                         <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                     </span>
                     <span class="text-xs font-black text-amber-950 block">Latest Deals</span>
                     <span class="text-[10px] text-amber-800 hidden sm:block">Discounted MRP items</span>
                 </button>
-                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="bg-[#FFFDF9] p-4 sm:p-5 rounded-3xl border border-stone-200/90 shadow-2xs hover:border-rose-300 active:scale-[0.98] text-left transition">
+                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="bg-[#FFFDF9] p-4 sm:p-5 rounded-3xl border border-stone-200/90 hover:border-rose-300 text-left transition">
                     <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-rose-50 text-rose-700 flex items-center justify-center mb-2.5">
                         <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                     </span>
@@ -1640,7 +1562,7 @@
                     <span class="text-[10px] text-slate-500 hidden sm:block">Your saved groceries</span>
                 </button>
                 {% for c in categories %}
-                <button type="button" onclick="pickCategoryFromGrid('{{ c.name | e }}')" class="bg-[#FFFDF9] p-4 sm:p-5 rounded-3xl border border-stone-200/90 shadow-2xs hover:border-teal-400 active:scale-[0.98] text-left transition">
+                <button type="button" onclick="pickCategoryFromGrid('{{ c.name | e }}')" class="bg-[#FFFDF9] p-4 sm:p-5 rounded-3xl border border-stone-200/90 hover:border-teal-400 text-left transition">
                     <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#F3EFE4] border border-stone-200/70 flex items-center justify-center text-xl sm:text-2xl mb-2.5">{{ c.emoji }}</span>
                     <span class="text-xs font-black text-slate-900 block truncate">{{ c.name }}</span>
                     <span class="text-[10px] text-slate-500 hidden sm:block">Browse {{ c.name }}</span>
@@ -1649,20 +1571,18 @@
             </div>
         </section>
 
-        <!-- TAB 3: MY RECENT ORDERS -->
         <section id="tab-view-orders" class="hidden space-y-4">
             <div class="flex items-center justify-between">
                 <div>
                     <h2 class="text-lg font-black text-slate-900">My Orders</h2>
                     <p class="text-xs text-slate-500">Recent orders placed from this phone</p>
                 </div>
-                <button type="button" onclick="switchAppTab('shop')" class="text-xs font-black text-white bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 border border-teal-700 px-3.5 py-1.5 rounded-xl active:scale-95 transition">+ New Order</button>
+                <button type="button" onclick="switchAppTab('shop')" class="text-xs font-black text-white bg-gradient-to-r from-teal-700 to-emerald-600 border border-teal-700 px-3.5 py-1.5 rounded-xl">+ New Order</button>
             </div>
             <div id="order-history-list" class="space-y-3"></div>
         </section>
 
-        <!-- Detailed Storefront Footer -->
-        <footer class="mt-10 bg-[#FFFDF9]/95 border border-stone-200/90 rounded-3xl px-4 py-3.5 shadow-2xs flex flex-wrap justify-between items-center gap-3 text-[11px] text-slate-600">
+        <footer class="mt-10 bg-[#FFFDF9] border border-stone-200/90 rounded-3xl px-4 py-3.5 flex flex-wrap justify-between items-center gap-3 text-[11px] text-slate-600">
             <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2 h-2 rounded-full bg-teal-600 shrink-0"></span>
                 <span class="font-extrabold text-slate-900 truncate">Swaraj Grocery • Katol</span>
@@ -1675,27 +1595,25 @@
         </footer>
     </main>
 
-    <!-- Slide-Over Cart Drawer -->
-    <div id="drawer-backdrop" onclick="setCartDrawerOpen(false)" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-2xs z-50 transition-opacity"></div>
-    <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FFFDF9] shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col justify-between p-6 border-l border-stone-200 overflow-y-auto">
+    <div id="drawer-backdrop" onclick="setCartDrawerOpen(false)" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
+    <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FFFDF9] shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col justify-between p-6 border-l border-stone-200 overflow-y-auto" style="will-change: transform;">
         <div>
             <div class="flex justify-between items-center border-b border-stone-100 pb-4 mb-4">
                 <div class="flex items-center gap-2">
                     <h2 class="text-lg font-black text-slate-900">My Basket</h2>
-                    <button type="button" onclick="clearCart()" class="text-[10px] font-extrabold text-rose-600 bg-rose-50 hover:bg-rose-100 active:scale-95 px-2.5 py-1 rounded-xl transition">Clear</button>
+                    <button type="button" onclick="clearCart()" class="text-[10px] font-extrabold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-xl">Clear</button>
                 </div>
-                <button type="button" onclick="setCartDrawerOpen(false)" class="text-slate-500 hover:text-slate-800 font-bold text-base bg-stone-100 hover:bg-stone-200 active:scale-90 w-8 h-8 rounded-full flex items-center justify-center transition">
+                <button type="button" onclick="setCartDrawerOpen(false)" class="text-slate-500 hover:text-slate-800 font-bold text-base bg-stone-100 hover:bg-stone-200 w-8 h-8 rounded-full flex items-center justify-center">
                     <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.5]"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
 
-            <!-- Live Basket Goal Progress -->
             <div id="delivery-progress-box" class="hidden mb-3 bg-[#F7F5EE] border border-stone-200/80 rounded-2xl p-3 space-y-1.5">
                 <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-800">
                     <span id="delivery-progress-text">Add items to unlock super-saver basket</span>
                 </div>
                 <div class="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
-                    <div id="delivery-progress-bar" class="h-full w-0 bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-300"></div>
+                    <div id="delivery-progress-bar" class="h-full w-0 bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-200"></div>
                 </div>
             </div>
 
@@ -1724,14 +1642,13 @@
                 <input type="hidden" name="cart_data" id="cart_data_input">
                 <div>
                     <label class="block text-[10px] font-bold text-slate-700 mb-1">Your Full Name:</label>
-                    <input type="text" id="customer_name_input" name="customer_name" placeholder="Enter name" required class="w-full p-2.5 border border-stone-200 rounded-2xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none transition">
+                    <input type="text" id="customer_name_input" name="customer_name" placeholder="Enter name" required class="w-full p-2.5 border border-stone-200 rounded-2xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-slate-700 mb-1">WhatsApp / Phone Number:</label>
-                    <input type="tel" id="customer_phone_input" name="customer_phone" placeholder="10-digit number" required class="w-full p-2.5 border border-stone-200 rounded-2xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none transition">
+                    <input type="tel" id="customer_phone_input" name="customer_phone" placeholder="10-digit number" required class="w-full p-2.5 border border-stone-200 rounded-2xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                 </div>
 
-                <!-- Delivery Location Bar -->
                 <div class="pt-2 border-t border-stone-200 space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-extrabold text-slate-800">Delivery Location</span>
@@ -1740,39 +1657,38 @@
 
                     <div>
                         <label for="area_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">Area*</label>
-                        <input type="text" id="area_input" name="area" required oninput="syncHeaderLocation()" placeholder="e.g., Ambedkar Chowk" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none transition">
+                        <input type="text" id="area_input" name="area" required oninput="syncHeaderLocation()" placeholder="e.g., Ambedkar Chowk" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                     </div>
 
                     <div>
                         <label for="house_no_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">House Number / Tower / Block*</label>
-                        <input type="text" id="house_no_input" name="house_no" required placeholder="e.g., Jaising Lay Out" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none transition">
+                        <input type="text" id="house_no_input" name="house_no" required placeholder="e.g., Jaising Lay Out" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                         <p class="text-[10px] text-amber-800 font-semibold mt-0.5">*House Number will allow a doorstep delivery</p>
                     </div>
 
                     <div>
                         <label for="locality_town_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">Locality / Town*</label>
-                        <input type="text" id="locality_town_input" name="locality_town" value="Katol" required oninput="syncHeaderLocation()" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none transition">
+                        <input type="text" id="locality_town_input" name="locality_town" value="Katol" required oninput="syncHeaderLocation()" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-[10px] font-bold text-slate-700 mb-1">Payment Method:</label>
-                    <select id="payment_mode_input" name="payment_mode" required class="w-full p-2.5 border border-stone-200 rounded-2xl text-xs bg-[#F7F5EE] font-semibold focus:bg-white focus:border-teal-600 outline-none transition">
+                    <select id="payment_mode_input" name="payment_mode" required class="w-full p-2.5 border border-stone-200 rounded-2xl text-xs bg-[#F7F5EE] font-semibold focus:bg-white focus:border-teal-600 outline-none">
                         <option value="Online UPI">Online UPI / QR</option>
                         <option value="Cash">Cash on Delivery (COD)</option>
                     </select>
                 </div>
-                <button type="submit" class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white py-3.5 rounded-2xl font-black text-xs transition shadow-2xs active:scale-[0.98] tracking-wide">
+                <button type="submit" class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white py-3.5 rounded-2xl font-black text-xs tracking-wide">
                     Place Order &amp; Generate Tax Invoice
                 </button>
             </form>
         </div>
     </div>
 
-    <!-- Floating Cart Capsule Matching Storefront Palette -->
-    <div id="floating-cart-bar" style="background: linear-gradient(135deg, #0F172A 0%, #115E59 65%, #0F766E 100%); border-color: rgba(251, 191, 36, 0.55); box-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.38);" class="translate-y-36 opacity-0 pointer-events-none fixed bottom-24 md:bottom-6 left-4 right-4 md:left-auto md:right-8 md:w-96 text-white px-4 py-3 z-40 flex justify-between items-center rounded-2xl border transition-all duration-300 ease-in-out">
+    <div id="floating-cart-bar" style="background: linear-gradient(135deg, #0F172A 0%, #115E59 65%, #0F766E 100%); border-color: rgba(251, 191, 36, 0.55); will-change: transform;" class="translate-y-36 opacity-0 pointer-events-none fixed bottom-24 md:bottom-6 left-4 right-4 md:left-auto md:right-8 md:w-96 text-white px-4 py-3 z-40 flex justify-between items-center rounded-2xl border transition-transform duration-200 ease-out">
         <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 bg-amber-300/20 border border-amber-200/35 text-amber-300 rounded-xl flex items-center justify-center shadow-2xs shrink-0">
+            <div class="w-10 h-10 bg-amber-300/20 border border-amber-200/35 text-amber-300 rounded-xl flex items-center justify-center shrink-0">
                 <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
             </div>
             <div class="min-w-0 leading-tight">
@@ -1780,13 +1696,12 @@
                 <span id="floating-total-amt" class="text-sm font-black tracking-tight tabular-nums text-white block mt-0.5">₹0.00</span>
             </div>
         </div>
-        <button type="button" onclick="toggleCartDrawer()" class="shrink-0 bg-amber-300 hover:bg-amber-200 text-slate-950 px-4 py-2 rounded-xl font-black text-xs shadow-2xs active:scale-95 transition tracking-wide">
+        <button type="button" onclick="toggleCartDrawer()" class="shrink-0 bg-amber-300 hover:bg-amber-200 text-slate-950 px-4 py-2 rounded-xl font-black text-xs tracking-wide">
             View Cart
         </button>
     </div>
 
-    <!-- Custom Themed Sort Sheet -->
-    <div id="sort-backdrop" onclick="closeSortSheet()" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-2xs z-50 transition-opacity"></div>
+    <div id="sort-backdrop" onclick="closeSortSheet()" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
     <div id="sort-sheet" class="hidden fixed inset-x-0 bottom-0 md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-sm bg-[#FFFDF9] z-50 rounded-t-3xl md:rounded-3xl border border-stone-200 shadow-2xl p-5 space-y-3">
         <div class="flex items-center justify-between border-b border-stone-100 pb-3">
             <div>
@@ -1798,60 +1713,60 @@
             </button>
         </div>
         <div class="space-y-2">
-            <button type="button" data-sort-mode="default" onclick="applySortChoice('default', 'Sort: Featured')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-teal-700 bg-teal-50/90 text-teal-950 text-xs font-extrabold transition">
+            <button type="button" data-sort-mode="default" onclick="applySortChoice('default', 'Sort: Featured')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-teal-700 bg-teal-50/90 text-teal-950 text-xs font-extrabold">
                 <span>Featured</span>
                 <span class="sort-check w-4 h-4 rounded-full bg-gradient-to-br from-teal-700 to-emerald-600 text-white text-[10px] flex items-center justify-center">
                     <svg viewBox="0 0 24 24" class="w-2.5 h-2.5 fill-none stroke-current stroke-[3]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                 </span>
             </button>
-            <button type="button" data-sort-mode="price_asc" onclick="applySortChoice('price_asc', 'Price: Low to High')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400 transition">
+            <button type="button" data-sort-mode="price_asc" onclick="applySortChoice('price_asc', 'Price: Low to High')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400">
                 <span>Price: Low to High</span>
                 <span class="sort-check w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center"></span>
             </button>
-            <button type="button" data-sort-mode="price_desc" onclick="applySortChoice('price_desc', 'Price: High to Low')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400 transition">
+            <button type="button" data-sort-mode="price_desc" onclick="applySortChoice('price_desc', 'Price: High to Low')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400">
                 <span>Price: High to Low</span>
                 <span class="sort-check w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center"></span>
             </button>
-            <button type="button" data-sort-mode="savings_desc" onclick="applySortChoice('savings_desc', 'Biggest Savings')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400 transition">
+            <button type="button" data-sort-mode="savings_desc" onclick="applySortChoice('savings_desc', 'Biggest Savings')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400">
                 <span>Biggest Savings</span>
                 <span class="sort-check w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center"></span>
             </button>
         </div>
     </div>
 
-    <!-- Detailed Floating Bottom Bar (Mobile Only) -->
-    <nav class="md:hidden fixed bottom-3 inset-x-3 bg-[#FFFDF9]/95 backdrop-blur-md border border-stone-300/85 z-40 px-1.5 py-1.5 flex justify-around items-center bottom-dock-shell rounded-full">
-        <button type="button" data-tab="shop" onclick="switchAppTab('shop')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-2 text-teal-900 active:scale-90 transition">
-            <span class="nav-icon-pill w-9 h-8 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center leading-none shadow-sm transition">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-            </span>
-            <span class="nav-label text-[9px] font-black mt-0.5 tracking-wide">Shop</span>
-        </button>
-        <button type="button" data-tab="categories" onclick="switchAppTab('categories')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-2 text-slate-500 active:scale-90 transition">
-            <span class="nav-icon-pill w-9 h-8 rounded-2xl flex items-center justify-center leading-none transition">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-            </span>
-            <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Categories</span>
-        </button>
-        <button type="button" data-tab="orders" onclick="switchAppTab('orders')" class="app-nav-btn flex flex-col items-center justify-center py-0.5 px-2 text-slate-500 active:scale-90 transition">
-            <span class="nav-icon-pill w-9 h-8 rounded-2xl flex items-center justify-center leading-none transition">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-            </span>
-            <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Orders</span>
-        </button>
-        <button type="button" onclick="toggleCartDrawer()" class="relative flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900 active:scale-90 transition">
-            <span class="w-9 h-8 rounded-2xl bg-amber-50/90 border border-amber-200/70 text-amber-900 flex items-center justify-center leading-none">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-            </span>
-            <span id="nav-basket-badge" class="hidden absolute -top-0.5 right-0.5 bg-gradient-to-r from-teal-700 to-emerald-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none shadow-2xs tabular-nums">0</span>
-            <span class="text-[9px] font-bold mt-0.5 tracking-wide">Basket</span>
-        </button>
-        <a href="/customer_login" class="flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900 active:scale-90 transition">
-            <span class="w-9 h-8 rounded-2xl bg-teal-50/90 border border-teal-200/70 text-teal-800 flex items-center justify-center leading-none">
+    <!-- Mobile Bottom Bar: Account First, Basket Last -->
+    <nav class="md:hidden fixed bottom-3 inset-x-3 bg-[#FFFDF9] border border-stone-300/85 z-40 px-1 py-1.5 flex justify-around items-center smooth-dock rounded-full">
+        <a href="/customer_login" class="tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
+            <span class="w-9 h-8 rounded-2xl bg-teal-50 border border-teal-200/70 text-teal-800 flex items-center justify-center leading-none">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
             </span>
             <span id="nav-account-label" class="text-[9px] font-bold mt-0.5 tracking-wide truncate max-w-[52px]">Account</span>
         </a>
+        <button type="button" data-tab="shop" onclick="switchAppTab('shop')" class="app-nav-btn tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-teal-900">
+            <span class="nav-icon-pill w-9 h-8 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center leading-none">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            </span>
+            <span class="nav-label text-[9px] font-black mt-0.5 tracking-wide">Shop</span>
+        </button>
+        <button type="button" data-tab="categories" onclick="switchAppTab('categories')" class="app-nav-btn tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-slate-500">
+            <span class="nav-icon-pill w-9 h-8 rounded-2xl flex items-center justify-center leading-none">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            </span>
+            <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Categories</span>
+        </button>
+        <button type="button" data-tab="orders" onclick="switchAppTab('orders')" class="app-nav-btn tap-fast flex flex-col items-center justify-center py-0.5 px-2 text-slate-500">
+            <span class="nav-icon-pill w-9 h-8 rounded-2xl flex items-center justify-center leading-none">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            </span>
+            <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Orders</span>
+        </button>
+        <button type="button" onclick="toggleCartDrawer()" class="tap-fast relative flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
+            <span class="w-9 h-8 rounded-2xl bg-amber-50 border border-amber-200/70 text-amber-900 flex items-center justify-center leading-none">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            </span>
+            <span id="nav-basket-badge" class="hidden absolute -top-0.5 right-0.5 bg-gradient-to-r from-teal-700 to-emerald-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none tabular-nums">0</span>
+            <span class="text-[9px] font-bold mt-0.5 tracking-wide">Basket</span>
+        </button>
     </nav>
 </body>
 </html>
