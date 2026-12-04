@@ -6,7 +6,10 @@
   <title>Registered APK Users — Swaraj Grocery Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body {
+    html, body {
+      width: 100%;
+      margin: 0;
+      padding: 0;
       background-color: #F7F5EE;
       color: #0F172A;
     }
@@ -17,13 +20,13 @@
     }
   </style>
 </head>
-<body class="min-h-screen p-4 md:p-6 font-sans antialiased">
-  <div class="max-w-7xl mx-auto">
+<body class="w-full min-h-screen px-3 sm:px-5 py-3 sm:py-4 font-sans antialiased overflow-x-hidden">
+  <div class="w-full">
     {{ admin_navbar | safe }}
 
-    <div class="bg-[#FFFDF9] rounded-3xl shadow-sm border border-stone-200/90 p-5 mb-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="w-full bg-[#FFFDF9] rounded-2xl shadow-sm border border-stone-200/90 p-4 sm:p-5 mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="text-[11px] font-black uppercase tracking-wider bg-emerald-50 text-teal-900 border border-emerald-200 px-2.5 py-0.5 rounded-full">Katol Store • Offline POS Sync</span>
           <span id="last-sync-label" class="text-[11px] font-mono text-slate-400">Live from SQLite</span>
         </div>
@@ -43,7 +46,7 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+    <div class="w-full grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
       <div class="bg-[#FFFDF9] rounded-2xl border border-stone-200/90 p-4">
         <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Total Registered</span>
         <p id="stat-total-users" class="text-2xl font-black text-slate-900 mt-1 tabular-nums">{{ customers | length }}</p>
@@ -62,10 +65,10 @@
       </div>
     </div>
 
-    <div class="bg-[#FFFDF9] rounded-2xl shadow-sm border border-stone-200/90 p-4 mb-5 space-y-3">
+    <div class="w-full bg-[#FFFDF9] rounded-2xl shadow-sm border border-stone-200/90 p-4 mb-4 space-y-3">
       <div class="flex flex-col sm:flex-row gap-3">
         <input id="cust-search" type="text" oninput="filterCustomerRows()" placeholder="Search by name, phone, email, or Katol address..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] focus:bg-white text-sm font-medium outline-none focus:border-teal-700 transition" />
-        <select id="cust-area" onchange="filterCustomerRows()" class="px-3.5 py-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] focus:bg-white text-sm font-bold outline-none focus:border-teal-700 transition">
+        <select id="cust-area" onchange="filterCustomerRows()" class="px-3.5 py-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] focus:bg-white text-sm font-bold outline-none focus:border-teal-700 transition min-w-[180px]">
           <option value="">All Katol Areas</option>
           {% for a in areas %}
           <option value="{{ a | lower }}">{{ a }}</option>
@@ -82,8 +85,8 @@
       </div>
     </div>
 
-    <div class="bg-[#FFFDF9] rounded-3xl shadow-sm border border-stone-200/90 overflow-hidden">
-      <div class="overflow-x-auto">
+    <div class="w-full bg-[#FFFDF9] rounded-2xl shadow-sm border border-stone-200/90 overflow-hidden">
+      <div class="w-full overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs md:text-sm">
           <thead>
             <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
@@ -94,7 +97,7 @@
               <th class="py-3.5 px-4">Source</th>
               <th class="py-3.5 px-4 text-right">Orders</th>
               <th class="py-3.5 px-4 text-right">Total Spent</th>
-              <th class="py-3.5 px-4">Updated At</th>
+              <th class="py-3.5 px-4">Last Activity</th>
             </tr>
           </thead>
           <tbody id="cust-table-body" class="divide-y divide-stone-200/80">
