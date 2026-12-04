@@ -153,29 +153,47 @@ def _ensure_otp_table(cursor, conn):
 
 
 def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
-  subject = f"{otp_code} is your Swaraj Grocery verification code"
+  subject = f"Swaraj Grocery verification code: {otp_code}"
   body_text = (
-      f"Hello,\n\n"
-      f"Your one-time verification code for Swaraj Grocery (Katol) is: {otp_code}\n\n"
-      f"This code is valid for 5 minutes. Please do not share it with anyone.\n\n"
-      f"Thank you,\nSwaraj Grocery"
+      f"Your Swaraj Grocery verification code is {otp_code}.\n\n"
+      f"This code is valid for 5 minutes.\n"
+      f"If you did not request this code, ignore this email.\n\n"
+      f"Swaraj Grocery, Katol"
   )
+  sender_name = (os.environ.get("SENDER_NAME") or "Swaraj Grocery").strip()
+  sender_email = (
+      os.environ.get("SMTP_EMAIL")
+      or os.environ.get("SENDER_EMAIL")
+      or ""
+  ).strip()
 
   apps_script_url = (os.environ.get("APPS_SCRIPT_EMAIL_URL") or "").strip()
   if apps_script_url:
     try:
+      payload = {
+          "to": recipient_email,
+          "subject": subject,
+          "body": body_text,
+          "senderName": sender_name,
+      }
+      if sender_email:
+        payload["replyTo"] = sender_email
       req = urllib.request.Request(
           apps_script_url,
-          data=json.dumps({
-              "to": recipient_email,
-              "subject": subject,
-              "body": body_text,
-          }).encode("utf-8"),
+          data=json.dumps(payload).encode("utf-8"),
           method="POST",
           headers={"Content-Type": "application/json"},
       )
       with urllib.request.urlopen(req, timeout=15) as resp:
+        raw_resp = resp.read().decode("utf-8", errors="ignore").strip()
         if 200 <= resp.status < 300:
+          if raw_resp.startswith("{"):
+            try:
+              parsed = json.loads(raw_resp)
+              if parsed.get("ok") is False:
+                return False, parsed.get("error") or "Apps Script rejected email send."
+            except Exception:
+              pass
           return True, "OTP sent"
       return False, "Email webhook returned an unexpected status."
     except urllib.error.HTTPError as exc:
@@ -184,18 +202,18 @@ def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
       return False, f"Email webhook error: {str(exc)}"
 
   brevo_key = (os.environ.get("BREVO_API_KEY") or "").strip()
-  sender_email = (os.environ.get("SMTP_EMAIL") or os.environ.get("SENDER_EMAIL") or "").strip()
   if brevo_key and sender_email:
     try:
-      payload = json.dumps({
-          "sender": {"name": "Swaraj Grocery", "email": sender_email},
+      payload_obj = {
+          "sender": {"name": sender_name, "email": sender_email},
+          "replyTo": {"name": sender_name, "email": sender_email},
           "to": [{"email": recipient_email}],
           "subject": subject,
           "textContent": body_text,
-      }).encode("utf-8")
+      }
       req = urllib.request.Request(
           "https://api.brevo.com/v3/smtp/email",
-          data=payload,
+          data=json.dumps(payload_obj).encode("utf-8"),
           method="POST",
           headers={
               "api-key": brevo_key,
@@ -213,7 +231,7 @@ def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
     except Exception as exc:
       return False, f"Brevo request error: {str(exc)}"
 
-  return False, "Render blocks SMTP ports. Set APPS_SCRIPT_EMAIL_URL or BREVO_API_KEY (with SMTP_EMAIL) in Render Environment."
+  return False, "Set APPS_SCRIPT_EMAIL_URL or BREVO_API_KEY + SMTP_EMAIL in Render Environment."
 
 
 def _ensure_storefront_columns(cursor, conn):
