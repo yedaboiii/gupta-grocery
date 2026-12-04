@@ -329,6 +329,30 @@
             }
         }
 
+        function syncSignedInCustomerToBackend() {
+            if (!isCustomerSignedUp()) return;
+            try {
+                const prof = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || '{}') || {};
+                const em = (localStorage.getItem(VERIFIED_EMAIL_KEY) || prof.email || '').trim().toLowerCase();
+                const ph = (localStorage.getItem(VERIFIED_PHONE_KEY) || prof.phone || '').trim();
+                if (!em && !ph) return;
+
+                fetch('/api/sync_customer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: (prof.name || '').trim(),
+                        phone: ph,
+                        email: em,
+                        area: (prof.area || '').trim(),
+                        house_no: (prof.house_no || '').trim(),
+                        locality_town: (prof.locality_town || 'Katol').trim() || 'Katol',
+                        source: 'APK'
+                    })
+                }).catch(function () {});
+            } catch (e) {}
+        }
+
         function requireCustomerSignupBeforeCart(pendingItem) {
             if (isCustomerSignedUp()) return true;
             try {
@@ -1463,6 +1487,7 @@
             initHeroSlider();
             loadSavedCustomerProfile();
             renderCustomerAuthBadges();
+            syncSignedInCustomerToBackend();
             consumePendingCartItemAfterSignup();
             syncWishlistButtons();
             syncSortSheetUI('default', 'Sort: Featured');
