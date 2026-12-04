@@ -170,7 +170,7 @@
             height: 100%;
             border-radius: 9999px;
             background: linear-gradient(90deg, #FBBF24 0%, #FEF08A 55%, #F59E0B 100%);
-            animation: splashMeterSweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: splashMeterSweep 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         @keyframes splashMeterSweep {
             0% { width: 0%; }
@@ -1439,7 +1439,7 @@
             const hideCurtain = function () {
                 if (!curtain) return;
                 const elapsed = Date.now() - splashShownAt;
-                const remaining = Math.max(0, 1450 - elapsed);
+                const remaining = Math.max(0, 1500 - elapsed);
                 setTimeout(function () {
                     requestAnimationFrame(function () {
                         curtain.classList.add('curtain-hide');
