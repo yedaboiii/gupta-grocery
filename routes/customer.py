@@ -155,17 +155,15 @@ def _ensure_otp_table(cursor, conn):
 
 def _build_otp_message(otp_code: str) -> tuple[str, str, str]:
   safe_code = html.escape(otp_code)
-  subject = f"Your Swaraj Grocery login code is {otp_code}"
+  subject = f"Swaraj Grocery login code: {otp_code}"
   body_text = (
-      f"Your Swaraj Grocery login code is {otp_code}.\n\n"
-      f"Enter this 6-digit code in the app to verify your email.\n"
-      f"This code expires in 5 minutes.\n\n"
+      f"Your Swaraj Grocery login code is {otp_code}.\n"
+      f"Valid for 5 minutes.\n\n"
       f"Swaraj Grocery"
   )
   body_html = (
       f"<p>Your Swaraj Grocery login code is <strong>{safe_code}</strong>.</p>"
-      f"<p>Enter this 6-digit code in the app to verify your email. "
-      f"It expires in 5 minutes.</p>"
+      f"<p>Valid for 5 minutes.</p>"
       f"<p>Swaraj Grocery</p>"
   )
   return subject, body_text, body_html
@@ -188,6 +186,7 @@ def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
           "subject": subject,
           "body": body_text,
           "htmlBody": body_html,
+          "name": sender_name,
           "senderName": sender_name,
       }
       if sender_email:
