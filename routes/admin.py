@@ -2959,7 +2959,29 @@ def gstr_export():
 
 # --- ADMIN NAVBAR SNIPPET ---
 ADMIN_NAVBAR_SNIPPET = """
-<div class="bg-slate-900 text-white p-4 shadow-xl mb-6 rounded-2xl border border-slate-800">
+<style>
+    @keyframes adminActiveTabBlink {
+        0%, 100% {
+            opacity: 1;
+            transform: scale(1);
+            box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.8);
+        }
+        50% {
+            opacity: 0.65;
+            transform: scale(1.03);
+            box-shadow: 0 0 14px 3px rgba(52, 211, 153, 0.7);
+        }
+    }
+    .admin-tab-blink {
+        animation: adminActiveTabBlink 1.1s ease-in-out infinite;
+        background-color: #059669 !important;
+        color: #FFFFFF !important;
+        font-weight: 800 !important;
+        border: 1px solid #A7F3D0;
+    }
+</style>
+
+<div id="swaraj-admin-navbar" class="bg-slate-900 text-white p-4 shadow-xl mb-6 rounded-2xl border border-slate-800">
     <div class="flex flex-col md:flex-row justify-between items-center pb-3 mb-3 border-b border-slate-800 gap-2">
         <div class="flex items-center space-x-3">
             <span class="text-xl font-extrabold tracking-wide text-emerald-400">🛡️ SWARAJ GROCERY ADMIN ERP</span>
@@ -2970,37 +2992,71 @@ ADMIN_NAVBAR_SNIPPET = """
             <a href="/admin_logout" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-lg font-bold transition">🔒 Logout</a>
         </div>
     </div>
-    <div class="flex flex-wrap gap-1.5 justify-center md:justify-start text-xs font-medium">
-        <a href="/pos" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-green-600 text-slate-200 hover:text-white transition shadow-sm">🛍️ POS Counter</a>
-        <a id="orders-nav-link" href="/online_orders" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
+    <div id="admin-tabs-bar" class="flex flex-wrap gap-1.5 justify-center md:justify-start text-xs font-medium">
+        <a href="/pos" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-green-600 text-slate-200 hover:text-white transition shadow-sm">🛍️ POS Counter</a>
+        <a id="orders-nav-link" href="/online_orders" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
             🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
-        <a href="/registered_customers" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">👥 APK Users</a>
-        <a href="/categories" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">🏷️ Categories</a>
-        <a href="/offers" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">🎁 Offers</a>
-        <a href="/item_master" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">🗂️ Item Master</a>
-        <a href="/inventory" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition shadow-sm">📦 Inventory</a>
-        <a href="/product_images" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition shadow-sm">🖼️ Online Images</a>
-        <a href="/low_stock" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
+        <a href="/registered_customers" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">👥 APK Users</a>
+        <a href="/categories" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">🏷️ Categories</a>
+        <a href="/offers" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">🎁 Offers</a>
+        <a href="/item_master" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">🗂️ Item Master</a>
+        <a href="/inventory" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition shadow-sm">📦 Inventory</a>
+        <a href="/product_images" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition shadow-sm">🖼️ Online Images</a>
+        <a href="/low_stock" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
             ⚠️ Low Stock <span id="low-stock-badge" class="bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
-        <a href="/batches" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
+        <a href="/batches" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
             ⏳ Batches <span id="expiring-batches-badge" class="bg-orange-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
         </a>
-        <a href="/purchase" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition shadow-sm">📥 Purchases</a>
-        <a href="/khata" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">📒 Khata Dues</a>
-        <a href="/khata_limits" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-600 text-slate-200 hover:text-white transition shadow-sm">🛡️ Credit Limits</a>
-        <a href="/daybook" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-purple-600 text-slate-200 hover:text-white transition shadow-sm">📊 Day Book</a>
-        <a href="/profit_loss" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-700 text-slate-200 hover:text-white transition shadow-sm">📈 P&L</a>
-        <a href="/gst_report" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">📑 GST Report</a>
-        <a href="/tally_report" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">📊 Tally Report</a>
-        <a href="/gstr_export" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white transition shadow-sm">📥 GSTR JSON</a>
-        <a href="/expenses" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white transition shadow-sm">💸 Expenses</a>
-        <a href="/settings" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition shadow-sm">⚙️ Bill Settings</a>
+        <a href="/purchase" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition shadow-sm">📥 Purchases</a>
+        <a href="/khata" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">📒 Khata Dues</a>
+        <a href="/khata_limits" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-600 text-slate-200 hover:text-white transition shadow-sm">🛡️ Credit Limits</a>
+        <a href="/daybook" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-purple-600 text-slate-200 hover:text-white transition shadow-sm">📊 Day Book</a>
+        <a href="/profit_loss" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-700 text-slate-200 hover:text-white transition shadow-sm">📈 P&L</a>
+        <a href="/gst_report" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">📑 GST Report</a>
+        <a href="/tally_report" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">📊 Tally Report</a>
+        <a href="/gstr_export" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white transition shadow-sm">📥 GSTR JSON</a>
+        <a href="/expenses" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white transition shadow-sm">💸 Expenses</a>
+        <a href="/settings" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition shadow-sm">⚙️ Bill Settings</a>
     </div>
 </div>
 
 <script>
+    function setBlinkForTab(targetLink) {
+        document.querySelectorAll('#admin-tabs-bar .admin-nav-tab').forEach(tab => {
+            tab.classList.remove('admin-tab-blink');
+        });
+        if (targetLink) {
+            targetLink.classList.add('admin-tab-blink');
+        }
+    }
+
+    function syncActiveTabBlink() {
+        const currentPath = window.location.pathname || '/';
+        const tabs = Array.from(document.querySelectorAll('#admin-tabs-bar .admin-nav-tab'));
+        const matched = tabs.find(tab => {
+            try {
+                const tabPath = new URL(tab.getAttribute('href'), window.location.origin).pathname;
+                if (tabPath === '/purchase' && currentPath === '/purchase_orders') return true;
+                return tabPath === currentPath;
+            } catch (e) {
+                return false;
+            }
+        });
+        setBlinkForTab(matched || null);
+    }
+
+    document.addEventListener('click', function (e) {
+        const clickedTab = e.target.closest('#admin-tabs-bar .admin-nav-tab');
+        if (clickedTab) {
+            setBlinkForTab(clickedTab);
+        }
+    });
+
+    window.addEventListener('popstate', syncActiveTabBlink);
+    syncActiveTabBlink();
+
     function playBeep() {
         try {
             const ctx = new (window.AudioContext || window.webkitAudioContext)();
