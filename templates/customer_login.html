@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0F766E" />
+  <meta name="theme-color" content="#0B6E4F" />
   <title>My Account — Swaraj Grocery</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -24,32 +24,189 @@
     #apk-transition-curtain {
       position: fixed;
       inset: 0;
-      z-index: 60;
-      background: linear-gradient(135deg, #0F172A 0%, #115E59 60%, #0F766E 100%);
+      z-index: 99999;
+      background: radial-gradient(circle at 50% 34%, #109A6E 0%, #0B6E4F 52%, #064430 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
+      padding: 52px 24px 36px;
       color: #FFFFFF;
+      overflow: hidden;
       opacity: 1;
-      transition: opacity 0.25s ease-out, visibility 0.25s ease-out;
-      will-change: opacity;
+      transform: scale(1);
+      transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.48s ease;
+      will-change: opacity, transform;
     }
 
     #apk-transition-curtain.curtain-hide {
       opacity: 0;
+      transform: scale(1.06);
       visibility: hidden;
       pointer-events: none;
     }
 
-    @keyframes curtainRing {
-      0% { transform: scale(0.88); opacity: 0.9; }
-      50% { transform: scale(1.06); opacity: 0.35; }
-      100% { transform: scale(1.22); opacity: 0; }
+    .splash-glow-orb {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    .splash-orb-top {
+      width: 300px;
+      height: 300px;
+      top: -100px;
+      right: -85px;
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
+      animation: splashOrbFloat 4.2s ease-in-out infinite alternate;
+    }
+
+    .splash-orb-bottom {
+      width: 340px;
+      height: 340px;
+      bottom: -120px;
+      left: -95px;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(255, 255, 255, 0) 72%);
+      animation: splashOrbFloat 5s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes splashOrbFloat {
+      0% { transform: translate(0px, 0px) scale(1); }
+      100% { transform: translate(14px, -16px) scale(1.08); }
+    }
+
+    .splash-center-stack {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      z-index: 2;
+    }
+
+    .splash-emblem-stage {
+      position: relative;
+      width: 148px;
+      height: 148px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 20px;
     }
 
     .curtain-pulse-ring {
-      animation: curtainRing 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      position: absolute;
+      width: 118px;
+      height: 118px;
+      border-radius: 9999px;
+      border: 2px solid rgba(254, 240, 138, 0.55);
+      animation: curtainRing 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    .curtain-pulse-ring-delayed {
+      animation-delay: 0.65s;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    @keyframes curtainRing {
+      0% { transform: scale(0.92); opacity: 0.75; }
+      100% { transform: scale(1.62); opacity: 0; }
+    }
+
+    .splash-white-disc {
+      position: relative;
+      z-index: 2;
+      width: 118px;
+      height: 118px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 18px 38px rgba(3, 34, 24, 0.38), 0 0 0 6px rgba(255, 255, 255, 0.14);
+      animation: splashDiscPop 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes splashDiscPop {
+      0% { opacity: 0; transform: scale(0.42) rotate(-10deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+
+    .splash-cart-svg {
+      animation: splashCartGlide 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+    }
+
+    @keyframes splashCartGlide {
+      0% { transform: translateX(-6px) rotate(-9deg) scale(0.94); }
+      45% { transform: translateX(4px) rotate(7deg) scale(1.05); }
+      75% { transform: translateX(-1px) rotate(-3deg) scale(1.01); }
+      100% { transform: translateX(0px) rotate(0deg) scale(1); }
+    }
+
+    .splash-brand-heading {
+      margin: 0;
+      font-size: 36px;
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      transform: translateY(20px);
+      animation: splashTextRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards;
+    }
+
+    .splash-brand-tagline {
+      margin: 12px 0 0;
+      max-width: 300px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #FDE68A;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: splashTextRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+    }
+
+    @keyframes splashTextRise {
+      0% { opacity: 0; transform: translateY(18px); }
+      100% { opacity: 1; transform: translateY(0px); }
+    }
+
+    .splash-bottom-meter {
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .splash-meter-track {
+      position: relative;
+      width: 164px;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+
+    .splash-meter-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #FBBF24 0%, #FEF08A 55%, #F59E0B 100%);
+      animation: splashMeterSweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes splashMeterSweep {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    .splash-meter-caption {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.72);
     }
 
     .brand-header {
@@ -131,14 +288,34 @@
 <body class="mode-auth-only font-sans antialiased min-h-dvh flex flex-col justify-between md:pb-10 select-none overflow-x-hidden">
 
   <div id="apk-transition-curtain" aria-hidden="true">
-    <div class="relative flex items-center justify-center w-16 h-16 mb-3">
-      <span class="curtain-pulse-ring absolute inset-0 rounded-full border-2 border-amber-300/75"></span>
-      <span class="relative w-12 h-12 rounded-2xl bg-white/10 border border-white/25 text-amber-300 flex items-center justify-center">
-        <svg viewBox="0 0 24 24" class="w-6 h-6 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-      </span>
+    <div class="splash-glow-orb splash-orb-top"></div>
+    <div class="splash-glow-orb splash-orb-bottom"></div>
+
+    <div class="splash-center-stack">
+      <div class="splash-emblem-stage">
+        <span class="curtain-pulse-ring"></span>
+        <span class="curtain-pulse-ring curtain-pulse-ring-delayed"></span>
+        <div class="splash-white-disc">
+          <svg viewBox="0 0 64 64" class="splash-cart-svg w-14 h-14 fill-none">
+            <path d="M9 14h5.5l6.4 26.5a3.8 3.8 0 0 0 3.7 2.9h21.4a3.8 3.8 0 0 0 3.7-2.9L56 22H19.5" stroke="#DC2626" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="25.5" cy="51.5" r="4" fill="#DC2626"/>
+            <circle cx="46.5" cy="51.5" r="4" fill="#DC2626"/>
+            <path d="M35 20c0-7.5 6.5-12.5 13.5-12.5 0 7.5-5.5 13.5-13.5 12.5Z" fill="#16A34A"/>
+            <path d="M35 20c-2-5.2-7.2-8.2-12.5-7.2 1 5.2 5.2 8.2 12.5 7.2Z" fill="#22C55E"/>
+          </svg>
+        </div>
+      </div>
+
+      <h1 class="splash-brand-heading">Swaraj<br>Grocery</h1>
+      <p class="splash-brand-tagline">Fresh Groceries, Best Prices — Delivered Fast!</p>
     </div>
-    <span class="text-sm font-black italic tracking-tight text-amber-300">Swaraj Grocery's</span>
-    <span class="text-[11px] font-semibold text-teal-100/90 mt-1">Loading account...</span>
+
+    <div class="splash-bottom-meter">
+      <div class="splash-meter-track">
+        <div class="splash-meter-fill"></div>
+      </div>
+      <span class="splash-meter-caption">Katol • Daily Essentials</span>
+    </div>
   </div>
 
   <header class="brand-header text-white sticky top-0 z-30 px-4 md:px-8 py-3.5 border-b border-white/15">
@@ -154,7 +331,6 @@
 
     <div id="global-alert" class="hidden mb-3 rounded-2xl px-4 py-3 text-xs font-bold items-center gap-2.5"></div>
 
-    <!-- SIGNED-IN PROFILE SCREEN -->
     <section id="account-profile-view" class="hidden space-y-3.5 my-auto">
 
       <div class="smooth-card bg-[#FFFDF9] rounded-3xl border border-stone-200/90 p-6 text-center">
@@ -258,7 +434,6 @@
       </div>
     </section>
 
-    <!-- SIGNED-OUT LOGIN / SIGNUP SCREEN (NO FOOTER / NO INSIDE APK BUTTONS) -->
     <section id="account-auth-view" class="hidden my-auto">
       <div class="smooth-card bg-[#FFFDF9] rounded-3xl border border-stone-200/90 overflow-hidden">
         <div class="brand-header px-6 py-5 text-white">
@@ -473,7 +648,6 @@
     </section>
   </main>
 
-  <!-- Floating WhatsApp Button (Hidden until logged in) -->
   <a id="floating-whatsapp-btn"
      href="https://wa.me/919876543210?text=Hello%20Swaraj%20Grocery%20Katol%2C%20I%20need%20help%20with%20my%20order."
      target="_blank"
@@ -486,7 +660,6 @@
     </svg>
   </a>
 
-  <!-- Saved Addresses Modal -->
   <div id="address-backdrop" onclick="closeAddressModal()" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
   <div id="address-modal" class="hidden fixed inset-x-0 bottom-0 md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-md bg-[#FFFDF9] z-50 rounded-t-3xl md:rounded-3xl border border-stone-200 shadow-2xl p-6 space-y-4">
     <div class="flex items-center justify-between border-b border-stone-100 pb-3">
@@ -542,7 +715,6 @@
     </div>
   </div>
 
-  <!-- Recent Orders Modal -->
   <div id="orders-backdrop" onclick="closeOrdersModal()" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
   <div id="orders-modal" class="hidden fixed inset-x-0 bottom-0 md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-md max-h-[82vh] bg-[#FFFDF9] z-50 rounded-t-3xl md:rounded-3xl border border-stone-200 shadow-2xl p-6 flex flex-col space-y-4">
     <div class="flex items-center justify-between border-b border-stone-100 pb-3 shrink-0">
@@ -562,7 +734,6 @@
     </a>
   </div>
 
-  <!-- Customer Support Modal -->
   <div id="support-backdrop" onclick="closeSupportModal()" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
   <div id="support-modal" class="hidden fixed inset-x-0 bottom-0 md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-md bg-[#FFFDF9] z-50 rounded-t-3xl md:rounded-3xl border border-stone-200 shadow-2xl p-6 space-y-4">
     <div class="flex items-center justify-between border-b border-stone-100 pb-3">
@@ -602,7 +773,6 @@
     </div>
   </div>
 
-  <!-- Mobile Bottom Navigation Dock (Hidden during login, shown once signed in) -->
   <nav id="account-bottom-dock" class="hidden md:hidden fixed inset-x-3 bg-[#FFFDF9] border border-stone-300/85 z-40 px-1 py-1.5 justify-around items-center smooth-dock rounded-full">
     <a href="/customer_login" class="tap-fast relative z-10 flex flex-col items-center justify-center py-0.5 px-2 text-teal-950">
       <span class="w-10 h-8 rounded-full bg-amber-300 text-slate-950 flex items-center justify-center leading-none">
@@ -1165,10 +1335,25 @@
     document.addEventListener('DOMContentLoaded', () => {
       renderAccountScreen();
       const curtain = document.getElementById('apk-transition-curtain');
-      if (curtain) {
+      let curtainDismissed = false;
+      const hideCurtain = () => {
+        if (!curtain || curtainDismissed) return;
+        curtainDismissed = true;
         requestAnimationFrame(() => {
-          setTimeout(() => curtain.classList.add('curtain-hide'), 90);
+          curtain.classList.add('curtain-hide');
+          setTimeout(() => {
+            if (curtain && curtain.parentNode) {
+              curtain.parentNode.removeChild(curtain);
+            }
+          }, 560);
         });
+      };
+
+      if (document.readyState === 'complete') {
+        hideCurtain();
+      } else {
+        window.addEventListener('load', hideCurtain, { once: true });
+        setTimeout(hideCurtain, 8000);
       }
     });
   </script>
