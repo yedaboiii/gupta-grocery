@@ -170,7 +170,7 @@
             height: 100%;
             border-radius: 9999px;
             background: linear-gradient(90deg, #FBBF24 0%, #FEF08A 55%, #F59E0B 100%);
-            animation: splashMeterSweep 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: splashMeterSweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
         }
         @keyframes splashMeterSweep {
             0% { width: 0%; }
@@ -1435,21 +1435,18 @@
 
         window.addEventListener('DOMContentLoaded', function () {
             const curtain = document.getElementById('apk-transition-curtain');
-            const splashShownAt = Date.now();
+            let curtainDismissed = false;
             const hideCurtain = function () {
-                if (!curtain) return;
-                const elapsed = Date.now() - splashShownAt;
-                const remaining = Math.max(0, 1500 - elapsed);
-                setTimeout(function () {
-                    requestAnimationFrame(function () {
-                        curtain.classList.add('curtain-hide');
-                        setTimeout(function () {
-                            if (curtain && curtain.parentNode) {
-                                curtain.parentNode.removeChild(curtain);
-                            }
-                        }, 560);
-                    });
-                }, remaining);
+                if (!curtain || curtainDismissed) return;
+                curtainDismissed = true;
+                requestAnimationFrame(function () {
+                    curtain.classList.add('curtain-hide');
+                    setTimeout(function () {
+                        if (curtain && curtain.parentNode) {
+                            curtain.parentNode.removeChild(curtain);
+                        }
+                    }, 560);
+                });
             };
 
             const isMobileOrApk =
@@ -1481,7 +1478,12 @@
                 setCartDrawerOpen(true);
             }
 
-            hideCurtain();
+            if (document.readyState === 'complete') {
+                hideCurtain();
+            } else {
+                window.addEventListener('load', hideCurtain, { once: true });
+                setTimeout(hideCurtain, 8000);
+            }
         });
     </script>
 </head>
