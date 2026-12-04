@@ -136,7 +136,7 @@
   </div>
 
   <script>
-    let registeredCustomersData = {{ customers | tojson }};
+    let registeredCustomersData = JSON.parse('{{ (customers or []) | tojson | replace("\\\\", "\\\\\\\\") | replace("\'", "\\\\\'") }}');
     let activeSourceFilter = 'ALL';
 
     function escapeHtml(val) {
