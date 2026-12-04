@@ -1304,10 +1304,11 @@
                 });
             };
 
-            const isStandaloneApk =
+            const isMobileOrApk =
                 window.matchMedia('(display-mode: standalone)').matches ||
-                window.navigator.standalone === true;
-            if (isStandaloneApk && !isCustomerSignedUp()) {
+                window.navigator.standalone === true ||
+                window.innerWidth < 768;
+            if (isMobileOrApk && !isCustomerSignedUp()) {
                 window.location.replace('/customer_login');
                 return;
             }
@@ -1876,5 +1877,48 @@
             <span class="text-[9px] font-bold mt-0.5 tracking-wide">Basket</span>
         </button>
     </nav>
+
+    <script>
+        window.addEventListener('DOMContentLoaded', function () {
+            const curtain = document.getElementById('apk-transition-curtain');
+            const hideCurtain = function () {
+                if (!curtain) return;
+                requestAnimationFrame(function () {
+                    curtain.classList.add('curtain-hide');
+                });
+            };
+
+            const isMobileOrApk =
+                window.matchMedia('(display-mode: standalone)').matches ||
+                window.navigator.standalone === true ||
+                window.innerWidth < 768;
+            if (isMobileOrApk && !isCustomerSignedUp()) {
+                window.location.replace('/customer_login');
+                return;
+            }
+
+            cart = loadCartFromStorage();
+            updateNetworkStatusBanner();
+            initHeroSlider();
+            loadSavedCustomerProfile();
+            renderCustomerAuthBadges();
+            consumePendingCartItemAfterSignup();
+            syncWishlistButtons();
+            syncSortSheetUI('default', 'Sort: Featured');
+            updateUI();
+            applyAllFilters();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const tabParam = urlParams.get('tab');
+            if (tabParam === 'orders' || tabParam === 'categories') {
+                switchAppTab(tabParam);
+            }
+            if (urlParams.get('open') === 'cart') {
+                setCartDrawerOpen(true);
+            }
+
+            setTimeout(hideCurtain, 120);
+        });
+    </script>
 </body>
 </html>
