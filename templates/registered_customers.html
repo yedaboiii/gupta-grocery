@@ -135,9 +135,9 @@
           </thead>
           <tbody id="cust-table-body" class="divide-y divide-stone-200/80">
             {% for c in customers %}
-            <tr class="cust-row hover:bg-[#F7F5EE]/70 transition" data-idx="{{ loop.index0 }}">
+            <tr class="cust-row hover:bg-[#F7F5EE]/70 transition" data-row-idx="{{ loop.index0 }}">
               <td class="py-3.5 px-3">
-                <input type="checkbox" data-cust-idx="{{ loop.index0 }}" onchange="updateSelectedOfferCount()" class="cust-select-cb w-4 h-4 accent-emerald-600 cursor-pointer" />
+                <input type="checkbox" onchange="updateSelectedOfferCount()" class="cust-select-cb w-4 h-4 accent-emerald-600 cursor-pointer" />
               </td>
               <td class="py-3.5 px-4 font-black text-slate-900">
                 <span>{{ c.name }}</span>
@@ -149,7 +149,7 @@
                 <div class="flex items-center gap-2">
                   <span>{{ c.phone }}</span>
                   {% if c.phone and c.phone != '—' %}
-                  <button type="button" onclick="copyPhoneNumber('{{ c.phone }}', this)" class="text-[10px] font-sans font-extrabold px-2 py-0.5 rounded-lg bg-stone-100 hover:bg-teal-50 text-teal-900 border border-stone-200 cursor-pointer">Copy</button>
+                  <button type="button" data-phone-copy="{{ c.phone }}" class="copy-phone-btn text-[10px] font-sans font-extrabold px-2 py-0.5 rounded-lg bg-stone-100 hover:bg-teal-50 text-teal-900 border border-stone-200 cursor-pointer">Copy</button>
                   {% endif %}
                 </div>
               </td>
@@ -161,7 +161,7 @@
               <td class="py-3.5 px-4 text-right font-mono font-bold tabular-nums">{{ c.order_count }}</td>
               <td class="py-3.5 px-4 text-right font-mono font-extrabold text-emerald-800 tabular-nums">₹{{ "%.2f"|format(c.total_spent or 0) }}</td>
               <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                <button type="button" onclick="openOfferModalForSingle({{ loop.index0 }})" class="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-emerald-700 text-teal-950 hover:text-white border border-teal-200 text-[11px] font-black transition cursor-pointer">
+                <button type="button" class="single-offer-btn px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-emerald-700 text-teal-950 hover:text-white border border-teal-200 text-[11px] font-black transition cursor-pointer">
                   Send Offer
                 </button>
               </td>
@@ -334,13 +334,13 @@
           : '';
 
         const phoneAction = (phone && phone !== '—')
-          ? `<button type="button" onclick="copyPhoneNumber('${escapeHtml(phone)}', this)" class="text-[10px] font-sans font-extrabold px-2 py-0.5 rounded-lg bg-stone-100 hover:bg-teal-50 text-teal-900 border border-stone-200 cursor-pointer">Copy</button>`
+          ? `<button type="button" data-phone-copy="${escapeHtml(phone)}" class="copy-phone-btn text-[10px] font-sans font-extrabold px-2 py-0.5 rounded-lg bg-stone-100 hover:bg-teal-50 text-teal-900 border border-stone-200 cursor-pointer">Copy</button>`
           : '';
 
         return `
-          <tr class="cust-row hover:bg-[#F7F5EE]/70 transition" data-idx="${idx}">
+          <tr class="cust-row hover:bg-[#F7F5EE]/70 transition" data-row-idx="${idx}">
             <td class="py-3.5 px-3">
-              <input type="checkbox" data-cust-idx="${idx}" onchange="updateSelectedOfferCount()" class="cust-select-cb w-4 h-4 accent-emerald-600 cursor-pointer" />
+              <input type="checkbox" onchange="updateSelectedOfferCount()" class="cust-select-cb w-4 h-4 accent-emerald-600 cursor-pointer" />
             </td>
             <td class="py-3.5 px-4 font-black text-slate-900"><span>${escapeHtml(name)}</span>${newBadge}</td>
             <td class="py-3.5 px-4 font-mono text-slate-700">
@@ -357,7 +357,7 @@
             <td class="py-3.5 px-4 text-right font-mono font-bold tabular-nums">${ordCount}</td>
             <td class="py-3.5 px-4 text-right font-mono font-extrabold text-emerald-800 tabular-nums">₹${spent}</td>
             <td class="py-3.5 px-4 text-right whitespace-nowrap">
-              <button type="button" onclick="openOfferModalForSingle(${idx})" class="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-emerald-700 text-teal-950 hover:text-white border border-teal-200 text-[11px] font-black transition cursor-pointer">
+              <button type="button" class="single-offer-btn px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-emerald-700 text-teal-950 hover:text-white border border-teal-200 text-[11px] font-black transition cursor-pointer">
                 Send Offer
               </button>
             </td>
@@ -397,7 +397,7 @@
       let shown = 0;
 
       document.querySelectorAll('#cust-table-body .cust-row').forEach(row => {
-        const idx = parseInt(row.getAttribute('data-idx'), 10);
+        const idx = parseInt(row.getAttribute('data-row-idx'), 10);
         const c = registeredCustomersData[idx] || {};
         const hay = `${c.name || ''} ${c.phone || ''} ${c.email || ''} ${c.full_address || ''}`.toLowerCase();
         const rowArea = String(c.area || '').toLowerCase();
@@ -445,7 +445,7 @@
 
     function getFilteredCustomersList() {
       return Array.from(document.querySelectorAll('#cust-table-body .cust-row:not(.hidden)'))
-        .map(row => parseInt(row.getAttribute('data-idx'), 10))
+        .map(row => parseInt(row.getAttribute('data-row-idx'), 10))
         .filter(n => !Number.isNaN(n) && registeredCustomersData[n])
         .map(i => registeredCustomersData[i]);
     }
@@ -488,7 +488,7 @@
 
     function openOfferModalForSelected() {
       const idxs = Array.from(document.querySelectorAll('#cust-table-body .cust-select-cb:checked'))
-        .map(cb => parseInt(cb.getAttribute('data-cust-idx'), 10))
+        .map(cb => parseInt(cb.closest('.cust-row')?.getAttribute('data-row-idx'), 10))
         .filter(n => !Number.isNaN(n) && registeredCustomersData[n]);
       if (!idxs.length) {
         openOfferModalForFiltered();
@@ -664,6 +664,22 @@
         btn.textContent = 'Refresh Sync';
       }
     }
+
+    document.addEventListener('click', function (e) {
+      const copyBtn = e.target.closest('.copy-phone-btn');
+      if (copyBtn) {
+        copyPhoneNumber(copyBtn.getAttribute('data-phone-copy') || '', copyBtn);
+        return;
+      }
+      const offerBtn = e.target.closest('.single-offer-btn');
+      if (offerBtn) {
+        const row = offerBtn.closest('.cust-row');
+        const idx = parseInt(row?.getAttribute('data-row-idx') || '', 10);
+        if (!Number.isNaN(idx)) {
+          openOfferModalForSingle(idx);
+        }
+      }
+    });
 
     document.addEventListener('DOMContentLoaded', filterCustomerRows);
   </script>
