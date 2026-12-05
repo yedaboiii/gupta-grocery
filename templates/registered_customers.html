@@ -131,13 +131,7 @@
           </thead>
           <tbody id="cust-table-body" class="divide-y divide-stone-200/80">
             {% for c in customers %}
-            <tr class="cust-row hover:bg-[#F7F5EE]/70 transition"
-                data-idx="{{ loop.index0 }}"
-                data-search="{{ (c.name ~ ' ' ~ c.phone ~ ' ' ~ c.email ~ ' ' ~ c.full_address) | lower }}"
-                data-area="{{ (c.area or '') | lower }}"
-                data-source="{{ (c.source or '') | upper }}"
-                data-spent="{{ '%.2f'|format(c.total_spent or 0) }}"
-                data-updated="{{ (c.updated_at or '') | e }}">
+            <tr class="cust-row hover:bg-[#F7F5EE]/70 transition" data-idx="{{ loop.index0 }}">
               <td class="py-3.5 px-3">
                 <input type="checkbox" data-cust-idx="{{ loop.index0 }}" onchange="updateSelectedOfferCount()" class="cust-select-cb w-4 h-4 accent-emerald-600 cursor-pointer" />
               </td>
@@ -315,26 +309,16 @@
         const phone = c.phone || '—';
         const email = c.email || '—';
         const addr = c.full_address || 'Katol';
-        const area = (c.area || '').toLowerCase();
         const source = c.source || 'APK';
         const ordCount = parseInt(c.order_count || 0, 10);
-        const spentNum = Number(c.total_spent || 0);
-        const spent = spentNum.toFixed(2);
-        const updatedAt = c.updated_at || '';
-        const searchStr = `${name} ${phone} ${email} ${addr}`.toLowerCase();
+        const spent = Number(c.total_spent || 0).toFixed(2);
 
         const phoneAction = (phone && phone !== '—')
           ? `<button type="button" onclick="copyPhoneNumber('${escapeHtml(phone)}', this)" class="text-[10px] font-sans font-extrabold px-2 py-0.5 rounded-lg bg-stone-100 hover:bg-teal-50 text-teal-900 border border-stone-200 cursor-pointer">Copy</button>`
           : '';
 
         return `
-          <tr class="cust-row hover:bg-[#F7F5EE]/70 transition"
-              data-idx="${idx}"
-              data-search="${escapeHtml(searchStr)}"
-              data-area="${escapeHtml(area)}"
-              data-source="${escapeHtml(source.toUpperCase())}"
-              data-spent="${spentNum.toFixed(2)}"
-              data-updated="${escapeHtml(updatedAt)}">
+          <tr class="cust-row hover:bg-[#F7F5EE]/70 transition" data-idx="${idx}">
             <td class="py-3.5 px-3">
               <input type="checkbox" data-cust-idx="${idx}" onchange="updateSelectedOfferCount()" class="cust-select-cb w-4 h-4 accent-emerald-600 cursor-pointer" />
             </td>
@@ -386,12 +370,13 @@
       let shown = 0;
 
       document.querySelectorAll('#cust-table-body .cust-row').forEach(row => {
-        const hay = row.getAttribute('data-search') || '';
-        const rowArea = row.getAttribute('data-area') || '';
-        const rowSrc = (row.getAttribute('data-source') || '').toUpperCase();
-        const rowSpent = parseFloat(row.getAttribute('data-spent') || '0') || 0;
-        const rowUpdated = row.getAttribute('data-updated') || '';
-        const rowMs = parseActivityDateMs(rowUpdated);
+        const idx = parseInt(row.getAttribute('data-idx'), 10);
+        const c = registeredCustomersData[idx] || {};
+        const hay = `${c.name || ''} ${c.phone || ''} ${c.email || ''} ${c.full_address || ''}`.toLowerCase();
+        const rowArea = String(c.area || '').toLowerCase();
+        const rowSrc = String(c.source || '').toUpperCase();
+        const rowSpent = parseFloat(c.total_spent ?? 0) || 0;
+        const rowMs = parseActivityDateMs(c.updated_at || '');
 
         const matchQ = !q || hay.includes(q);
         const matchA = !area || rowArea.includes(area);
