@@ -656,12 +656,16 @@ def _fetch_registered_customers(cursor, conn):
     """)
     rows = [dict(r) for r in cursor.fetchall()]
 
+    phone_to_email = {}
     seen_keys = set()
     for r in rows:
         p_clean = "".join(ch for ch in str(r.get("phone") or "") if ch.isdigit())[:10]
         n_clean = str(r.get("name") or "").strip().lower()
+        e_clean = str(r.get("email") or "").strip().lower()
         if p_clean:
             seen_keys.add(f"p:{p_clean}")
+            if e_clean and e_clean != "—":
+                phone_to_email[p_clean] = e_clean
         if n_clean and n_clean != "walking customer":
             seen_keys.add(f"n:{n_clean}")
 
@@ -699,7 +703,7 @@ def _fetch_registered_customers(cursor, conn):
             "id": None,
             "name": b_name or "Online Customer",
             "phone": b_digits or b_phone_raw or "—",
-            "email": "—",
+            "email": phone_to_email.get(b_digits, "—"),
             "area": b_addr,
             "house_no": "",
             "locality_town": "Katol",
@@ -752,16 +756,24 @@ def _fetch_registered_customers(cursor, conn):
         else:
             st = {"count": 0, "spent": 0.0, "last_ts": ""}
 
+        if (not item.get("email") or item.get("email") == "—") and p_k and p_k in phone_to_email:
+            item["email"] = phone_to_email[p_k]
+
         item["order_count"] = st["count"]
         item["total_spent"] = st["spent"]
         if not item.get("updated_at") and st.get("last_ts"):
             item["updated_at"] = st["last_ts"]
 
-        full_addr = ", ".join([
-            x for x in [item.get("house_no", ""), item.get("area", ""), item.get("locality_town", "")]
+        addr_parts = [
+            str(x).strip()
+            for x in [item.get("house_no", ""), item.get("area", "")]
             if str(x).strip()
-        ])
-        item["full_address"] = full_addr or "Katol"
+        ]
+        joined_addr = ", ".join(addr_parts)
+        town = str(item.get("locality_town") or "Katol").strip()
+        if town and town.lower() not in joined_addr.lower():
+            joined_addr = f"{joined_addr}, {town}" if joined_addr else town
+        item["full_address"] = joined_addr or "Katol"
 
     return rows
 
