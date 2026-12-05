@@ -7,34 +7,59 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     html {
-      color-scheme: light only;
-      forced-color-adjust: none;
+      color-scheme: light only !important;
+      forced-color-adjust: none !important;
     }
     html, body {
-      width: 100%;
-      margin: 0;
-      padding: 0;
-      background-color: #F7F5EE;
-      color: #0F172A;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background-color: #F7F5EE !important;
+      color: #0F172A !important;
     }
     .surface-card {
-      background-color: #FFFDF9;
-      color: #0F172A;
+      background-color: #FFFDF9 !important;
+      color: #0F172A !important;
+      border-color: #E7E5E4 !important;
+    }
+    .sub-surface {
+      background-color: #F7F5EE !important;
+      color: #0F172A !important;
+      border-color: #D6D3D1 !important;
     }
     .filter-pill {
-      background-color: #FFFFFF;
-      color: #1E293B;
-      border: 1px solid #D6D3D1;
+      background-color: #FFFFFF !important;
+      color: #1E293B !important;
+      border: 1px solid #CBD5E1 !important;
     }
     .filter-pill:hover {
-      background-color: #F1F5F9;
-      color: #0F172A;
+      background-color: #E2E8F0 !important;
+      color: #0F172A !important;
     }
     .source-pill.active,
     .segment-pill.active {
-      background: linear-gradient(135deg, #0B6E4F 0%, #059669 100%);
-      color: #FFFFFF;
-      border-color: #0B6E4F;
+      background: linear-gradient(135deg, #0B6E4F 0%, #059669 100%) !important;
+      color: #FFFFFF !important;
+      border-color: #0B6E4F !important;
+    }
+    table, thead, tbody, tr, th, td {
+      forced-color-adjust: none !important;
+    }
+    tbody#cust-table-body,
+    tbody#cust-table-body tr.cust-row,
+    tbody#cust-table-body td {
+      background-color: #FFFDF9 !important;
+      color: #0F172A !important;
+    }
+    tbody#cust-table-body tr.cust-row:hover,
+    tbody#cust-table-body tr.cust-row:hover td {
+      background-color: #F1EFE6 !important;
+    }
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      color: #0F172A !important;
     }
   </style>
 </head>
@@ -42,7 +67,7 @@
   <div class="w-full">
     {{ admin_navbar | safe }}
 
-    <div class="surface-card w-full rounded-2xl shadow-sm border border-stone-200/90 p-4 sm:p-5 mb-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="surface-card w-full rounded-2xl shadow-sm border p-4 sm:p-5 mb-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-[11px] font-black uppercase tracking-wider bg-emerald-50 text-teal-900 border border-emerald-200 px-2.5 py-0.5 rounded-full">Katol Store • Offers &amp; Messaging</span>
@@ -68,24 +93,24 @@
     </div>
 
     <div class="w-full grid grid-cols-3 gap-2.5 mb-3.5">
-      <div class="surface-card rounded-xl border border-stone-200/90 px-3.5 py-2.5">
+      <div class="surface-card rounded-xl border px-3.5 py-2.5">
         <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Total Registered</span>
         <p id="stat-total-users" class="text-lg sm:text-xl font-black text-slate-900 mt-0.5 tabular-nums">{{ customers | length }}</p>
       </div>
-      <div class="surface-card rounded-xl border border-stone-200/90 px-3.5 py-2.5">
+      <div class="surface-card rounded-xl border px-3.5 py-2.5">
         <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Katol Areas</span>
         <p id="stat-total-areas" class="text-lg sm:text-xl font-black text-teal-800 mt-0.5 tabular-nums">{{ areas | length }}</p>
       </div>
-      <div class="surface-card rounded-xl border border-stone-200/90 px-3.5 py-2.5">
+      <div class="surface-card rounded-xl border px-3.5 py-2.5">
         <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Active Buyers</span>
         <p id="stat-active-buyers" class="text-lg sm:text-xl font-black text-emerald-700 mt-0.5 tabular-nums">{{ customers | selectattr('order_count', 'gt', 0) | list | length }}</p>
       </div>
     </div>
 
-    <div class="surface-card w-full rounded-2xl shadow-sm border border-stone-200/90 p-4 mb-4 space-y-3">
+    <div class="surface-card w-full rounded-2xl shadow-sm border p-4 mb-4 space-y-3">
       <div class="flex flex-col sm:flex-row gap-3">
-        <input id="cust-search" type="text" oninput="filterCustomerRows()" placeholder="Search by name, phone, email, or Katol address..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] focus:bg-white text-slate-900 text-sm font-medium outline-none focus:border-teal-700 transition" />
-        <select id="cust-area" onchange="filterCustomerRows()" class="px-3.5 py-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] focus:bg-white text-slate-900 text-sm font-bold outline-none focus:border-teal-700 transition min-w-[180px]">
+        <input id="cust-search" type="text" oninput="filterCustomerRows()" placeholder="Search by name, phone, email, or Katol address..." class="sub-surface flex-1 px-3.5 py-2.5 rounded-xl border focus:bg-white text-sm font-medium outline-none focus:border-teal-700 transition" />
+        <select id="cust-area" onchange="filterCustomerRows()" class="sub-surface px-3.5 py-2.5 rounded-xl border focus:bg-white text-sm font-bold outline-none focus:border-teal-700 transition min-w-[180px]">
           <option value="">All Katol Areas</option>
           {% for a in areas %}
           <option value="{{ a | lower }}">{{ a }}</option>
@@ -104,12 +129,12 @@
           Last 30 Days • ₹1,000+
         </button>
 
-        <div class="flex items-center gap-1.5 bg-[#F7F5EE] text-slate-800 border border-stone-200 rounded-xl px-2.5 py-1">
+        <div class="sub-surface flex items-center gap-1.5 border rounded-xl px-2.5 py-1">
           <span class="font-extrabold text-slate-700">Min ₹</span>
           <input id="filter-min-spend" type="number" min="0" step="50" oninput="filterCustomerRows()" placeholder="0" class="w-20 bg-white text-slate-900 border border-stone-300 rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-teal-700" />
         </div>
 
-        <div class="flex items-center gap-1.5 bg-[#F7F5EE] text-slate-800 border border-stone-200 rounded-xl px-2.5 py-1">
+        <div class="sub-surface flex items-center gap-1.5 border rounded-xl px-2.5 py-1">
           <span class="font-extrabold text-slate-700">Within Days</span>
           <input id="filter-within-days" type="number" min="0" step="1" oninput="filterCustomerRows()" placeholder="All" class="w-16 bg-white text-slate-900 border border-stone-300 rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-teal-700" />
         </div>
@@ -124,15 +149,15 @@
           <button type="button" data-source="ALL" onclick="pickSourceFilter('ALL', this)" class="filter-pill source-pill active px-3 py-1 rounded-full text-xs font-extrabold transition cursor-pointer">All Sources</button>
           <button type="button" data-source="APK" onclick="pickSourceFilter('APK', this)" class="filter-pill source-pill px-3 py-1 rounded-full text-xs font-extrabold transition cursor-pointer">APK / OTP</button>
           <button type="button" data-source="ONLINE" onclick="pickSourceFilter('ONLINE', this)" class="filter-pill source-pill px-3 py-1 rounded-full text-xs font-extrabold transition cursor-pointer">Online Orders</button>
-          <span class="text-stone-400 text-xs px-0.5">|</span>
+          <span class="text-slate-400 text-xs px-0.5">|</span>
           <button type="button" data-segment="ALL" onclick="pickSegmentFilter('ALL', this)" class="filter-pill segment-pill active px-3 py-1 rounded-full text-xs font-extrabold transition cursor-pointer">All Buyers</button>
           <button type="button" data-segment="NEW" onclick="pickSegmentFilter('NEW', this)" class="filter-pill segment-pill px-3 py-1 rounded-full text-xs font-extrabold transition cursor-pointer">New Customers Only</button>
         </div>
-        <span id="visible-rows-count" class="text-xs font-bold text-slate-600 tabular-nums">Showing {{ customers | length }} users</span>
+        <span id="visible-rows-count" class="text-xs font-bold text-slate-700 tabular-nums">Showing {{ customers | length }} users</span>
       </div>
     </div>
 
-    <div class="surface-card w-full rounded-2xl shadow-sm border border-stone-200/90 overflow-hidden">
+    <div class="surface-card w-full rounded-2xl shadow-sm border overflow-hidden">
       <div class="w-full overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs md:text-sm">
           <thead>
@@ -150,9 +175,9 @@
               <th class="py-3.5 px-4 text-right">Offer &amp; Msg</th>
             </tr>
           </thead>
-          <tbody id="cust-table-body" class="divide-y divide-stone-200/80 bg-[#FFFDF9] text-slate-900">
+          <tbody id="cust-table-body" class="divide-y divide-stone-200/80">
             {% for c in customers %}
-            <tr class="cust-row hover:bg-[#F7F5EE] transition" data-row-idx="{{ loop.index0 }}">
+            <tr class="cust-row transition" data-row-idx="{{ loop.index0 }}">
               <td class="py-3.5 px-3">
                 <input type="checkbox" onchange="updateSelectedOfferCount()" class="cust-select-cb w-4 h-4 accent-emerald-600 cursor-pointer" />
               </td>
@@ -185,7 +210,7 @@
             </tr>
             {% else %}
             <tr id="empty-cust-row">
-              <td colspan="9" class="py-8 px-4 text-center text-slate-600 font-semibold bg-[#FFFDF9]">No registered APK users found yet.</td>
+              <td colspan="9" class="py-8 px-4 text-center text-slate-700 font-semibold">No registered APK users found yet.</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -195,7 +220,7 @@
   </div>
 
   <div id="offer-modal-backdrop" onclick="closeOfferModal()" class="hidden fixed inset-0 bg-slate-950/60 z-50"></div>
-  <div id="offer-modal" class="hidden fixed inset-x-3 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-xl bg-[#FFFDF9] text-slate-900 z-50 rounded-3xl border border-stone-200 shadow-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto space-y-4">
+  <div id="offer-modal" class="surface-card hidden fixed inset-x-3 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-xl z-50 rounded-3xl border shadow-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto space-y-4">
     <div class="flex items-start justify-between border-b border-stone-200 pb-3 gap-3">
       <div>
         <span class="text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-teal-900 border border-emerald-200 px-2.5 py-0.5 rounded-full">Customizable Offer &amp; Alert</span>
@@ -216,7 +241,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
       <div>
         <label class="block font-extrabold text-slate-700 mb-1">Offer Type</label>
-        <select id="offer-type-select" onchange="rebuildOfferPreview()" class="w-full p-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] text-slate-900 font-bold outline-none focus:border-teal-700">
+        <select id="offer-type-select" onchange="rebuildOfferPreview()" class="sub-surface w-full p-2.5 rounded-xl border font-bold outline-none focus:border-teal-700">
           <option value="WALLET_CREDIT">Wallet Credit (₹ Added)</option>
           <option value="FLAT_DISCOUNT">Flat Discount (₹ Off)</option>
           <option value="PERCENT_DISCOUNT">Percentage Discount (% Off)</option>
@@ -226,30 +251,30 @@
       </div>
       <div>
         <label class="block font-extrabold text-slate-700 mb-1">Offer Value (e.g., ₹30, ₹50, 10%, 1kg Sugar)</label>
-        <input id="offer-value-input" type="text" value="₹30" oninput="rebuildOfferPreview()" class="w-full p-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] text-slate-900 font-bold outline-none focus:border-teal-700" />
+        <input id="offer-value-input" type="text" value="₹30" oninput="rebuildOfferPreview()" class="sub-surface w-full p-2.5 rounded-xl border font-bold outline-none focus:border-teal-700" />
       </div>
       <div>
         <label class="block font-extrabold text-slate-700 mb-1">Offer Title / Campaign</label>
-        <input id="offer-title-input" type="text" value="Katol Wallet Bonus" oninput="rebuildOfferPreview()" class="w-full p-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] text-slate-900 font-bold outline-none focus:border-teal-700" />
+        <input id="offer-title-input" type="text" value="Katol Wallet Bonus" oninput="rebuildOfferPreview()" class="sub-surface w-full p-2.5 rounded-xl border font-bold outline-none focus:border-teal-700" />
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="block font-extrabold text-slate-700 mb-1">Min Order (₹)</label>
-          <input id="offer-min-order-input" type="number" min="0" step="1" value="0" oninput="rebuildOfferPreview()" class="w-full p-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] text-slate-900 font-bold outline-none focus:border-teal-700" />
+          <input id="offer-min-order-input" type="number" min="0" step="1" value="0" oninput="rebuildOfferPreview()" class="sub-surface w-full p-2.5 rounded-xl border font-bold outline-none focus:border-teal-700" />
         </div>
         <div>
           <label class="block font-extrabold text-slate-700 mb-1">Valid Days</label>
-          <input id="offer-valid-days-input" type="number" min="1" step="1" value="7" oninput="rebuildOfferPreview()" class="w-full p-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] text-slate-900 font-bold outline-none focus:border-teal-700" />
+          <input id="offer-valid-days-input" type="number" min="1" step="1" value="7" oninput="rebuildOfferPreview()" class="sub-surface w-full p-2.5 rounded-xl border font-bold outline-none focus:border-teal-700" />
         </div>
       </div>
     </div>
 
     <div class="text-xs">
       <label class="block font-extrabold text-slate-700 mb-1">Custom Message / Note (Optional)</label>
-      <textarea id="offer-custom-note-input" rows="2" oninput="rebuildOfferPreview()" placeholder="Add extra details for Katol store customers..." class="w-full p-2.5 rounded-xl border border-stone-300 bg-[#F7F5EE] text-slate-900 font-medium outline-none focus:border-teal-700"></textarea>
+      <textarea id="offer-custom-note-input" rows="2" oninput="rebuildOfferPreview()" placeholder="Add extra details for Katol store customers..." class="sub-surface w-full p-2.5 rounded-xl border font-medium outline-none focus:border-teal-700"></textarea>
     </div>
 
-    <div class="space-y-2 text-xs bg-[#F7F5EE] border border-stone-200 rounded-2xl p-3">
+    <div class="sub-surface space-y-2 text-xs border rounded-2xl p-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
           <label class="font-extrabold text-slate-700">Send Via:</label>
@@ -332,7 +357,7 @@
       if (!tbody) return;
 
       if (!Array.isArray(list) || list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" class="py-8 px-4 text-center text-slate-600 font-semibold bg-[#FFFDF9]">No registered APK users found yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="py-8 px-4 text-center text-slate-700 font-semibold">No registered APK users found yet.</td></tr>';
         updateSelectedOfferCount();
         filterCustomerRows();
         return;
@@ -355,7 +380,7 @@
           : '';
 
         return `
-          <tr class="cust-row hover:bg-[#F7F5EE] transition" data-row-idx="${idx}">
+          <tr class="cust-row transition" data-row-idx="${idx}">
             <td class="py-3.5 px-3">
               <input type="checkbox" onchange="updateSelectedOfferCount()" class="cust-select-cb w-4 h-4 accent-emerald-600 cursor-pointer" />
             </td>
