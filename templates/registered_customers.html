@@ -259,8 +259,15 @@
     </div>
   </div>
 
+  <script id="registered-customers-json" type="application/json">{{ (customers or []) | tojson }}</script>
   <script>
-    let registeredCustomersData = JSON.parse('{{ (customers or []) | tojson | replace("\\\\", "\\\\\\\\") | replace("\'", "\\\\\'") }}');
+    let registeredCustomersData = [];
+    try {
+      const rawJson = document.getElementById('registered-customers-json')?.textContent || '[]';
+      registeredCustomersData = JSON.parse(rawJson);
+    } catch (e) {
+      registeredCustomersData = [];
+    }
     let activeSourceFilter = 'ALL';
     let modalRecipients = [];
 
