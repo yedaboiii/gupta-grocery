@@ -255,6 +255,7 @@ except ImportError:
         ))
         conn.commit()
 
+
 admin_bp = Blueprint("admin", __name__)
 
 
@@ -1374,13 +1375,18 @@ def unread_orders_count():
     _ensure_order_columns(cursor, conn)
     cursor.execute("""
         SELECT COUNT(*) FROM bills
-        WHERE (order_status = 'Unpacked' OR order_status IS NULL)
-          AND order_source = 'Online'
-          AND NOT (customer_name = 'Walking Customer' AND (delivery_address IS NULL OR TRIM(delivery_address) = ''))
+        WHERE (order_status = 'Unpacked' OR order_status IS NULL OR TRIM(order_status) = '')
+          AND (
+              LOWER(TRIM(COALESCE(order_source, ''))) IN ('online', 'apk', 'web', 'customer')
+              OR (
+                  TRIM(COALESCE(delivery_address, '')) != ''
+                  AND LOWER(TRIM(COALESCE(customer_name, ''))) != 'walking customer'
+              )
+          )
     """)
     count = cursor.fetchone()[0] or 0
     conn.close()
-    return {"count": count}
+    return {"count": int(count)}
 
 
 @admin_bp.route("/api/low_stock_count")
@@ -1716,8 +1722,11 @@ def online_orders():
 
     cursor.execute("""
         SELECT * FROM bills
-        WHERE order_source = 'Online'
-          AND NOT (customer_name = 'Walking Customer' AND (delivery_address IS NULL OR TRIM(delivery_address) = ''))
+        WHERE LOWER(TRIM(COALESCE(order_source, ''))) IN ('online', 'apk', 'web', 'customer')
+           OR (
+               TRIM(COALESCE(delivery_address, '')) != ''
+               AND LOWER(TRIM(COALESCE(customer_name, ''))) != 'walking customer'
+           )
         ORDER BY id DESC
     """)
     raw_orders = cursor.fetchall()
@@ -1737,6 +1746,7 @@ def online_orders():
             addr = str(r["delivery_address"]).strip()
 
         bill_no = r["bill_no"] if "bill_no" in r.keys() and r["bill_no"] else str(r["id"])
+        status_val = (r["order_status"] if "order_status" in r.keys() and r["order_status"] else "Unpacked").strip() or "Unpacked"
 
         order = {
             "id": r["id"],
@@ -1749,15 +1759,20 @@ def online_orders():
             "total_amount": tot,
             "payment_mode": r["payment_mode"] or "Cash",
             "timestamp": r["timestamp"] or "",
-            "order_status": r["order_status"] or "Unpacked"
+            "order_status": status_val
         }
 
-        if order["order_status"] == "Packed":
+        if status_val.lower() == "packed":
             packed_orders.append(order)
         else:
             unpacked_orders.append(order)
 
-    return render_template("online_orders.html", unpacked_orders=unpacked_orders, packed_orders=packed_orders, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+    return render_template(
+        "online_orders.html",
+        unpacked_orders=unpacked_orders,
+        packed_orders=packed_orders,
+        admin_navbar=ADMIN_NAVBAR_SNIPPET
+    )
 
 
 @admin_bp.route("/pack_order/<int:order_id>")
