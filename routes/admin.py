@@ -1375,7 +1375,7 @@ def unread_orders_count():
     _ensure_order_columns(cursor, conn)
     cursor.execute("""
         SELECT COUNT(*) FROM bills
-        WHERE (order_status = 'Unpacked' OR order_status IS NULL OR TRIM(order_status) = '')
+        WHERE LOWER(TRIM(COALESCE(order_status, 'Unpacked'))) != 'packed'
           AND (
               LOWER(TRIM(COALESCE(order_source, ''))) IN ('online', 'apk', 'web', 'customer')
               OR (
@@ -1746,7 +1746,8 @@ def online_orders():
             addr = str(r["delivery_address"]).strip()
 
         bill_no = r["bill_no"] if "bill_no" in r.keys() and r["bill_no"] else str(r["id"])
-        status_val = (r["order_status"] if "order_status" in r.keys() and r["order_status"] else "Unpacked").strip() or "Unpacked"
+        raw_status = (r["order_status"] if "order_status" in r.keys() and r["order_status"] else "Unpacked").strip()
+        status_val = "Packed" if raw_status.lower() == "packed" else "Unpacked"
 
         order = {
             "id": r["id"],
@@ -1762,7 +1763,7 @@ def online_orders():
             "order_status": status_val
         }
 
-        if status_val.lower() == "packed":
+        if status_val == "Packed":
             packed_orders.append(order)
         else:
             unpacked_orders.append(order)
@@ -3414,19 +3415,45 @@ ADMIN_NAVBAR_SNIPPET = """
     setInterval(ensureAdminTabsVisible, 2000);
     syncActiveAdminTab();
 
+    let sharedAudioCtx = null;
+
+    function getAudioContext() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!sharedAudioCtx) {
+            sharedAudioCtx = new AudioCtx();
+        }
+        if (sharedAudioCtx.state === 'suspended') {
+            sharedAudioCtx.resume().catch(() => {});
+        }
+        return sharedAudioCtx;
+    }
+
+    document.addEventListener('pointerdown', getAudioContext, { passive: true });
+    document.addEventListener('keydown', getAudioContext, { passive: true });
+
+    function playTone(ctx, freq, startOffset, duration) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const now = ctx.currentTime + startOffset;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.28, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+    }
+
     function playBeep() {
         try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(880, ctx.currentTime);
-            gain.gain.setValueAtTime(0.2, ctx.currentTime);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.2);
-        } catch(e) {
+            const ctx = getAudioContext();
+            if (!ctx) return;
+            playTone(ctx, 880, 0, 0.16);
+            playTone(ctx, 1174.66, 0.2, 0.22);
+        } catch (e) {
             console.log('Audio Context unsupported or blocked');
         }
     }
@@ -3443,10 +3470,12 @@ ADMIN_NAVBAR_SNIPPET = """
         }
     }
 
-    let lastOrderCount = localStorage.getItem('swaraj_last_order_count') !== null ? parseInt(localStorage.getItem('swaraj_last_order_count')) : null;
+    let lastOrderCount = localStorage.getItem('swaraj_last_order_count') !== null
+        ? parseInt(localStorage.getItem('swaraj_last_order_count'), 10)
+        : null;
 
     function pollOrders() {
-        fetch('/api/unread_orders_count')
+        fetch('/api/unread_orders_count', { cache: 'no-store' })
             .then(res => res.json())
             .then(data => {
                 const badge = document.getElementById('order-badge');
@@ -3454,8 +3483,10 @@ ADMIN_NAVBAR_SNIPPET = """
                 if (lastOrderCount === null) {
                     lastOrderCount = cnt;
                     localStorage.setItem('swaraj_last_order_count', cnt);
-                } else if (cnt > lastOrderCount) {
-                    playBeep();
+                } else if (cnt !== lastOrderCount) {
+                    if (cnt > lastOrderCount) {
+                        playBeep();
+                    }
                     lastOrderCount = cnt;
                     localStorage.setItem('swaraj_last_order_count', cnt);
                 }
@@ -3476,7 +3507,7 @@ ADMIN_NAVBAR_SNIPPET = """
     }
 
     function pollLowStock() {
-        fetch('/api/low_stock_count')
+        fetch('/api/low_stock_count', { cache: 'no-store' })
             .then(res => res.json())
             .then(data => {
                 const badge = document.getElementById('low-stock-badge');
@@ -3492,7 +3523,7 @@ ADMIN_NAVBAR_SNIPPET = """
     }
 
     function pollExpiringBatches() {
-        fetch('/api/expiring_batches_count')
+        fetch('/api/expiring_batches_count', { cache: 'no-store' })
             .then(res => res.json())
             .then(data => {
                 const badge = document.getElementById('expiring-batches-badge');
@@ -3507,7 +3538,7 @@ ADMIN_NAVBAR_SNIPPET = """
             }).catch(err => {});
     }
 
-    setInterval(pollOrders, 10000);
+    setInterval(pollOrders, 3000);
     setInterval(pollLowStock, 10000);
     setInterval(pollExpiringBatches, 10000);
     pollOrders();
