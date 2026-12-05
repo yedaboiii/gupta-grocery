@@ -656,35 +656,49 @@ def _fetch_registered_customers(cursor, conn):
     """)
     rows = [dict(r) for r in cursor.fetchall()]
 
-    seen_phones = {str(r["phone"]).strip() for r in rows if str(r["phone"]).strip()}
+    seen_keys = set()
+    for r in rows:
+        p_clean = "".join(ch for ch in str(r.get("phone") or "") if ch.isdigit())[:10]
+        n_clean = str(r.get("name") or "").strip().lower()
+        if p_clean:
+            seen_keys.add(f"p:{p_clean}")
+        if n_clean and n_clean != "walking customer":
+            seen_keys.add(f"n:{n_clean}")
 
     cursor.execute("""
         SELECT customer_name, customer_phone, delivery_address, order_source, MAX(timestamp) AS last_ts
         FROM bills
         WHERE (customer_phone IS NOT NULL AND TRIM(customer_phone) != '' AND customer_phone != 'N/A')
-           OR (order_source = 'Online' AND customer_name IS NOT NULL AND TRIM(customer_name) != '' AND customer_name != 'Walking Customer')
+           OR (LOWER(TRIM(COALESCE(order_source, ''))) IN ('online', 'apk', 'web', 'customer')
+               AND customer_name IS NOT NULL AND TRIM(customer_name) != '' AND customer_name != 'Walking Customer')
         GROUP BY customer_phone, customer_name, delivery_address, order_source
         ORDER BY MAX(id) DESC
     """)
     for br in cursor.fetchall():
-        b_phone = str(br["customer_phone"] or "").strip()
+        b_phone_raw = str(br["customer_phone"] or "").strip()
+        b_digits = "".join(ch for ch in b_phone_raw if ch.isdigit())[:10]
         b_name = str(br["customer_name"] or "").strip()
         b_addr = str(br["delivery_address"] or "").strip()
         b_src = str(br["order_source"] or "Store").strip()
         b_ts = str(br["last_ts"] or "").strip()
 
-        if b_phone and b_phone in seen_phones:
+        n_key = f"n:{b_name.lower()}" if (b_name and b_name.lower() != "walking customer") else ""
+        p_key = f"p:{b_digits}" if b_digits else ""
+
+        if (n_key and n_key in seen_keys) or (not n_key and p_key and p_key in seen_keys):
             continue
-        if not b_phone and not b_name:
+        if not b_digits and not b_name:
             continue
 
-        if b_phone:
-            seen_phones.add(b_phone)
+        if n_key:
+            seen_keys.add(n_key)
+        elif p_key:
+            seen_keys.add(p_key)
 
         rows.append({
             "id": None,
             "name": b_name or "Online Customer",
-            "phone": b_phone or "—",
+            "phone": b_digits or b_phone_raw or "—",
             "email": "—",
             "area": b_addr,
             "house_no": "",
@@ -695,33 +709,54 @@ def _fetch_registered_customers(cursor, conn):
             "updated_at": b_ts,
         })
 
-    order_stats = {}
+    by_name_stats = {}
+    by_phone_stats = {}
     cursor.execute("""
         SELECT TRIM(COALESCE(customer_phone, '')) AS p_key,
                LOWER(TRIM(COALESCE(customer_name, ''))) AS n_key,
                COUNT(*) AS ord_cnt,
-               COALESCE(SUM(total_amount), 0) AS ord_sum
+               COALESCE(SUM(total_amount), 0) AS ord_sum,
+               MAX(timestamp) AS max_ts
         FROM bills
         GROUP BY p_key, n_key
     """)
     for sr in cursor.fetchall():
-        if sr["p_key"] and sr["p_key"] != "N/A":
-            order_stats[f"p:{sr['p_key']}"] = {
-                "count": int(sr["ord_cnt"] or 0),
-                "spent": round(float(sr["ord_sum"] or 0.0), 2),
+        p_digits = "".join(ch for ch in str(sr["p_key"] or "") if ch.isdigit())[:10]
+        n_val = str(sr["n_key"] or "").strip()
+        cnt_val = int(sr["ord_cnt"] or 0)
+        sum_val = round(float(sr["ord_sum"] or 0.0), 2)
+        ts_val = str(sr["max_ts"] or "").strip()
+
+        if n_val and n_val != "walking customer":
+            prev = by_name_stats.get(n_val) or {"count": 0, "spent": 0.0, "last_ts": ""}
+            by_name_stats[n_val] = {
+                "count": prev["count"] + cnt_val,
+                "spent": round(prev["spent"] + sum_val, 2),
+                "last_ts": max(prev["last_ts"], ts_val),
             }
-        if sr["n_key"] and sr["n_key"] != "walking customer":
-            order_stats[f"n:{sr['n_key']}"] = {
-                "count": int(sr["ord_cnt"] or 0),
-                "spent": round(float(sr["ord_sum"] or 0.0), 2),
+        if p_digits:
+            prev_p = by_phone_stats.get(p_digits) or {"count": 0, "spent": 0.0, "last_ts": ""}
+            by_phone_stats[p_digits] = {
+                "count": prev_p["count"] + cnt_val,
+                "spent": round(prev_p["spent"] + sum_val, 2),
+                "last_ts": max(prev_p["last_ts"], ts_val),
             }
 
     for item in rows:
-        p_k = f"p:{str(item['phone']).strip()}"
-        n_k = f"n:{str(item['name']).strip().lower()}"
-        st = order_stats.get(p_k) or order_stats.get(n_k) or {"count": 0, "spent": 0.0}
+        n_k = str(item.get("name") or "").strip().lower()
+        p_k = "".join(ch for ch in str(item.get("phone") or "") if ch.isdigit())[:10]
+        if n_k and n_k in by_name_stats:
+            st = by_name_stats[n_k]
+        elif p_k and p_k in by_phone_stats:
+            st = by_phone_stats[p_k]
+        else:
+            st = {"count": 0, "spent": 0.0, "last_ts": ""}
+
         item["order_count"] = st["count"]
         item["total_spent"] = st["spent"]
+        if not item.get("updated_at") and st.get("last_ts"):
+            item["updated_at"] = st["last_ts"]
+
         full_addr = ", ".join([
             x for x in [item.get("house_no", ""), item.get("area", ""), item.get("locality_town", "")]
             if str(x).strip()
@@ -3292,6 +3327,9 @@ ADMIN_NAVBAR_SNIPPET = """
         max-height: none !important;
         overflow: visible !important;
     }
+    #swaraj-admin-navbar {
+        margin-top: 12px !important;
+    }
     #swaraj-admin-navbar #admin-tabs-bar {
         display: flex !important;
         flex-wrap: wrap !important;
@@ -3312,7 +3350,7 @@ ADMIN_NAVBAR_SNIPPET = """
     }
 </style>
 
-<div id="swaraj-admin-navbar" class="bg-slate-900 text-white p-4 shadow-xl mb-6 rounded-2xl border border-slate-800">
+<div id="swaraj-admin-navbar" class="bg-slate-900 text-white p-4 shadow-xl mt-3 mb-6 rounded-2xl border border-slate-800">
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-3 mb-3 border-b border-slate-800 gap-3">
         <div class="flex flex-wrap items-center gap-2.5 min-w-0">
             <span class="text-lg sm:text-xl font-extrabold tracking-wide text-emerald-400 whitespace-nowrap">🛡️ SWARAJ GROCERY ADMIN ERP</span>
