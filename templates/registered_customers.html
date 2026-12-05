@@ -24,7 +24,7 @@
   <div class="w-full">
     {{ admin_navbar | safe }}
 
-    <div class="w-full bg-[#FFFDF9] rounded-2xl shadow-sm border border-stone-200/90 p-4 sm:p-5 mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="w-full bg-[#FFFDF9] rounded-2xl shadow-sm border border-stone-200/90 p-4 sm:p-5 mb-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-[11px] font-black uppercase tracking-wider bg-emerald-50 text-teal-900 border border-emerald-200 px-2.5 py-0.5 rounded-full">Katol Store • Offline POS Sync</span>
@@ -37,31 +37,24 @@
         <button type="button" id="refresh-sync-btn" onclick="refreshCustomersFromApi()" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-950 border border-teal-200 text-xs font-extrabold transition cursor-pointer">
           Refresh Sync
         </button>
-        <button type="button" onclick="downloadOfflinePosJson()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0B6E4F] to-[#059669] hover:opacity-95 text-white text-xs font-black transition cursor-pointer shadow-sm">
-          Sync JSON for Offline POS
-        </button>
         <a href="/registered_customers/export_csv" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black transition">
           Export CSV
         </a>
       </div>
     </div>
 
-    <div class="w-full grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-      <div class="bg-[#FFFDF9] rounded-2xl border border-stone-200/90 p-4">
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Total Registered</span>
-        <p id="stat-total-users" class="text-2xl font-black text-slate-900 mt-1 tabular-nums">{{ customers | length }}</p>
+    <div class="w-full grid grid-cols-3 gap-2.5 mb-3.5">
+      <div class="bg-[#FFFDF9] rounded-xl border border-stone-200/90 px-3.5 py-2.5">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Registered</span>
+        <p id="stat-total-users" class="text-lg sm:text-xl font-black text-slate-900 mt-0.5 tabular-nums">{{ customers | length }}</p>
       </div>
-      <div class="bg-[#FFFDF9] rounded-2xl border border-stone-200/90 p-4">
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Katol Areas</span>
-        <p id="stat-total-areas" class="text-2xl font-black text-teal-800 mt-1 tabular-nums">{{ areas | length }}</p>
+      <div class="bg-[#FFFDF9] rounded-xl border border-stone-200/90 px-3.5 py-2.5">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Katol Areas</span>
+        <p id="stat-total-areas" class="text-lg sm:text-xl font-black text-teal-800 mt-0.5 tabular-nums">{{ areas | length }}</p>
       </div>
-      <div class="bg-[#FFFDF9] rounded-2xl border border-stone-200/90 p-4">
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Active Buyers</span>
-        <p id="stat-active-buyers" class="text-2xl font-black text-emerald-700 mt-1 tabular-nums">{{ customers | selectattr('order_count', 'gt', 0) | list | length }}</p>
-      </div>
-      <div class="bg-[#FFFDF9] rounded-2xl border border-stone-200/90 p-4">
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">POS Sync Endpoint</span>
-        <p class="text-xs font-mono font-bold text-slate-700 mt-2 truncate">/api/registered_customers</p>
+      <div class="bg-[#FFFDF9] rounded-xl border border-stone-200/90 px-3.5 py-2.5">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Active Buyers</span>
+        <p id="stat-active-buyers" class="text-lg sm:text-xl font-black text-emerald-700 mt-0.5 tabular-nums">{{ customers | selectattr('order_count', 'gt', 0) | list | length }}</p>
       </div>
     </div>
 
@@ -277,21 +270,6 @@
         btn.disabled = false;
         btn.textContent = 'Refresh Sync';
       }
-    }
-
-    function downloadOfflinePosJson() {
-      const payload = JSON.stringify({
-        store: 'Swaraj Grocery - Katol',
-        exported_at: new Date().toISOString(),
-        customers: registeredCustomersData
-      }, null, 2);
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'swaraj_grocery_apk_users_pos_sync.json';
-      a.click();
-      URL.revokeObjectURL(url);
     }
 
     document.addEventListener('DOMContentLoaded', filterCustomerRows);
