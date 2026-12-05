@@ -5,7 +5,11 @@ from zoneinfo import ZoneInfo
 import json
 import csv
 import io
+import os
 import random
+import urllib.error
+import urllib.parse
+import urllib.request
 from urllib.parse import urlparse
 from database import db, DEFAULT_CATEGORIES, ensure_categories_table, sync_category_name
 from offers_engine import ensure_offers_table, fetch_active_offers
@@ -327,6 +331,310 @@ def _ensure_customer_registry_table(cursor, conn):
         except sqlite3.OperationalError:
             pass
     conn.commit()
+
+
+def _ensure_customer_offer_table(cursor, conn):
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS customer_offer_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            customer_name TEXT DEFAULT '',
+            customer_phone TEXT DEFAULT '',
+            customer_email TEXT DEFAULT '',
+            offer_type TEXT DEFAULT 'WALLET_CREDIT',
+            offer_title TEXT DEFAULT '',
+            offer_value TEXT DEFAULT '',
+            min_order_amt REAL DEFAULT 0.0,
+            valid_days INTEGER DEFAULT 7,
+            channel TEXT DEFAULT 'BOTH',
+            message_text TEXT DEFAULT '',
+            sent_at TEXT NOT NULL
+        )
+    """)
+    conn.commit()
+
+
+def _format_customer_offer_message(
+    *,
+    customer_name,
+    offer_type,
+    offer_value,
+    offer_title,
+    min_order_amt=0.0,
+    valid_days=7,
+    custom_note="",
+):
+    first_name = (customer_name or "Customer").strip().split()[0] if (customer_name or "").strip() else "Customer"
+    clean_val = (offer_value or "₹30").strip()
+    if offer_type == "WALLET_CREDIT":
+        amt_str = clean_val if clean_val.startswith("₹") else f"₹{clean_val}"
+        headline = f"{amt_str}/- added to account"
+        detail = f"{amt_str}/- has been credited to your Swaraj Grocery Katol account."
+    elif offer_type == "FLAT_DISCOUNT":
+        amt_str = clean_val if clean_val.startswith("₹") else f"₹{clean_val}"
+        headline = f"{amt_str} OFF on your next order"
+        detail = f"Use special offer {offer_title or 'Swaraj Saver'} to save {amt_str} at Swaraj Grocery, Katol."
+    elif offer_type == "PERCENT_DISCOUNT":
+        pct_str = clean_val if clean_val.endswith("%") else f"{clean_val}%"
+        headline = f"{pct_str} OFF special reward"
+        detail = f"Enjoy {pct_str} discount under {offer_title or 'Katol Customer Offer'} at Swaraj Grocery."
+    elif offer_type == "FREE_ITEM":
+        headline = f"FREE {clean_val} reward unlocked"
+        detail = f"Get {clean_val} free under {offer_title or 'Swaraj Grocery Offer'}."
+    else:
+        headline = offer_title or "Special Offer from Swaraj Grocery"
+        detail = custom_note or f"Special reward {clean_val} from Swaraj Grocery, Katol."
+
+    cond_parts = []
+    if float(min_order_amt or 0.0) > 0:
+        cond_parts.append(f"Min. order ₹{float(min_order_amt):.0f}")
+    if int(valid_days or 0) > 0:
+        cond_parts.append(f"Valid for {int(valid_days)} days")
+    cond_line = f" ({' • '.join(cond_parts)})" if cond_parts else ""
+
+    extra_line = f"\n{custom_note.strip()}" if (custom_note or "").strip() else ""
+    wa_text = (
+        f"*{headline}*\n"
+        f"Hi {first_name},\n\n"
+        f"{detail}{cond_line}{extra_line}\n"
+        f"Reply STOP if you don't want to receive such messages.\n"
+        f"Order here: https://swaraj-grocery.onrender.com/"
+    )
+    email_text = (
+        f"{headline}\n"
+        f"Hi {first_name},\n\n"
+        f"{detail}{cond_line}{extra_line}\n\n"
+        f"Shop at Swaraj Grocery (Katol): https://swaraj-grocery.onrender.com/\n"
+        f"Reply STOP if you don't want to receive such messages."
+    )
+    email_html = (
+        f"<div style='font-family:sans-serif;max-width:480px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;'>"
+        f"<p style='font-size:16px;font-weight:800;color:#0f766e;margin:0 0 8px;'>{headline}</p>"
+        f"<p style='margin:0 0 8px;'>Hi {first_name},</p>"
+        f"<p style='margin:0 0 8px;'>{detail}{cond_line}</p>"
+        + (f"<p style='margin:0 0 10px;color:#334155;'>{custom_note.strip()}</p>" if (custom_note or "").strip() else "")
+        + f"<p style='margin:12px 0;'><a href='https://swaraj-grocery.onrender.com/' style='display:inline-block;background:#059669;color:#ffffff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:700;'>Check Now</a></p>"
+        f"<p style='font-size:12px;color:#64748b;margin:0;'>Reply STOP if you don't want to receive such messages.</p>"
+        f"</div>"
+    )
+    return headline, wa_text, email_text, email_html
+
+
+def _dispatch_offer_email(recipient_email: str, subject: str, body_text: str, body_html: str) -> tuple[bool, str]:
+    clean_email = (recipient_email or "").strip().lower()
+    if "@" not in clean_email or "." not in clean_email.split("@")[-1]:
+        return False, "Invalid email"
+
+    sender_name = (os.environ.get("SENDER_NAME") or "Swaraj Grocery").strip()
+    sender_email = (os.environ.get("SMTP_EMAIL") or os.environ.get("SENDER_EMAIL") or "").strip()
+
+    apps_script_url = (os.environ.get("APPS_SCRIPT_EMAIL_URL") or "").strip()
+    if apps_script_url:
+        try:
+            payload = {
+                "to": clean_email,
+                "subject": subject,
+                "body": body_text,
+                "htmlBody": body_html,
+                "name": sender_name,
+                "senderName": sender_name,
+            }
+            if sender_email:
+                payload["replyTo"] = sender_email
+            req = urllib.request.Request(
+                apps_script_url,
+                data=json.dumps(payload).encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw_resp = resp.read().decode("utf-8", errors="ignore").strip()
+                if 200 <= resp.status < 300:
+                    if raw_resp.startswith("{"):
+                        try:
+                            parsed = json.loads(raw_resp)
+                            if parsed.get("ok") is False:
+                                return False, parsed.get("error") or "Apps Script email error"
+                        except Exception:
+                            pass
+                    return True, "Sent"
+            return False, "Email webhook status error"
+        except Exception as exc:
+            return False, str(exc)
+
+    brevo_key = (os.environ.get("BREVO_API_KEY") or "").strip()
+    if brevo_key and sender_email:
+        try:
+            payload_obj = {
+                "sender": {"name": sender_name, "email": sender_email},
+                "replyTo": {"name": sender_name, "email": sender_email},
+                "to": [{"email": clean_email}],
+                "subject": subject,
+                "textContent": body_text,
+                "htmlContent": body_html,
+            }
+            req = urllib.request.Request(
+                "https://api.brevo.com/v3/smtp/email",
+                data=json.dumps(payload_obj).encode("utf-8"),
+                method="POST",
+                headers={
+                    "api-key": brevo_key,
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                if 200 <= resp.status < 300:
+                    return True, "Sent"
+            return False, "Brevo status error"
+        except Exception as exc:
+            return False, str(exc)
+
+    return False, "Email env not configured"
+
+
+def _dispatch_offer_whatsapp_webhook(phone: str, message_text: str) -> tuple[bool, str]:
+    wa_webhook = (os.environ.get("WHATSAPP_WEBHOOK_URL") or "").strip()
+    digits = "".join(ch for ch in str(phone or "") if ch.isdigit())
+    if len(digits) == 10:
+        digits = f"91{digits}"
+    if not digits:
+        return False, "Missing phone"
+
+    if not wa_webhook:
+        return False, "Manual wa.me ready"
+
+    try:
+        payload = {"phone": digits, "to": digits, "message": message_text, "text": message_text}
+        req = urllib.request.Request(
+            wa_webhook,
+            data=json.dumps(payload).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if 200 <= resp.status < 300:
+                return True, "Sent"
+        return False, "WhatsApp webhook status error"
+    except Exception as exc:
+        return False, str(exc)
+
+
+@admin_bp.route("/api/send_customer_offer", methods=["POST"])
+@admin_required
+def api_send_customer_offer():
+    data = request.get_json(silent=True) or {}
+    recipients = data.get("recipients") or []
+    offer_type = str(data.get("offer_type") or "WALLET_CREDIT").strip()
+    offer_value = str(data.get("offer_value") or "₹30").strip()
+    offer_title = str(data.get("offer_title") or "Swaraj Grocery Offer").strip()
+    min_order_amt = float(data.get("min_order_amt") or 0.0)
+    valid_days = int(float(data.get("valid_days") or 7))
+    custom_note = str(data.get("custom_note") or "").strip()
+    channel = str(data.get("channel") or "BOTH").strip().upper()
+    credit_wallet_pts = bool(data.get("credit_wallet_pts"))
+
+    if not isinstance(recipients, list) or not recipients:
+        return {"ok": False, "error": "Select at least one customer."}, 400
+
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    cursor = conn.cursor()
+    _ensure_customer_registry_table(cursor, conn)
+    _ensure_customer_offer_table(cursor, conn)
+
+    now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
+    results = []
+    email_sent_count = 0
+    wa_webhook_sent_count = 0
+
+    numeric_bonus = 0.0
+    if credit_wallet_pts:
+        cleaned_num = "".join(ch for ch in offer_value if ch.isdigit() or ch == ".")
+        try:
+            numeric_bonus = float(cleaned_num) if cleaned_num else 0.0
+        except ValueError:
+            numeric_bonus = 0.0
+
+    for rec in recipients:
+        if not isinstance(rec, dict):
+            continue
+        c_name = str(rec.get("name") or "Customer").strip()
+        c_phone = "".join(ch for ch in str(rec.get("phone") or "") if ch.isdigit())[:10]
+        c_email = str(rec.get("email") or "").strip().lower()
+
+        headline, wa_msg, email_msg, email_html = _format_customer_offer_message(
+            customer_name=c_name,
+            offer_type=offer_type,
+            offer_value=offer_value,
+            offer_title=offer_title,
+            min_order_amt=min_order_amt,
+            valid_days=valid_days,
+            custom_note=custom_note,
+        )
+
+        if numeric_bonus > 0 and c_phone:
+            try:
+                cursor.execute(
+                    "UPDATE customers SET loyalty_points = COALESCE(loyalty_points, 0.0) + ? WHERE phone = ?",
+                    (numeric_bonus, c_phone),
+                )
+            except sqlite3.OperationalError:
+                pass
+
+        cursor.execute(
+            """
+            INSERT INTO customer_offer_logs (
+                customer_name, customer_phone, customer_email, offer_type,
+                offer_title, offer_value, min_order_amt, valid_days,
+                channel, message_text, sent_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                c_name, c_phone, c_email, offer_type,
+                offer_title, offer_value, min_order_amt, valid_days,
+                channel, wa_msg, now_str,
+            ),
+        )
+
+        email_status = "Skipped"
+        if channel in ("EMAIL", "BOTH") and c_email and c_email != "—":
+            ok_em, st_em = _dispatch_offer_email(c_email, f"{headline} — Swaraj Grocery", email_msg, email_html)
+            email_status = "Sent" if ok_em else st_em
+            if ok_em:
+                email_sent_count += 1
+
+        wa_status = "Skipped"
+        wa_link = ""
+        if c_phone:
+            wa_digits = f"91{c_phone}" if len(c_phone) == 10 else c_phone
+            wa_link = f"https://wa.me/{wa_digits}?text={urllib.parse.quote(wa_msg)}"
+            if channel in ("WHATSAPP", "BOTH"):
+                ok_wa, st_wa = _dispatch_offer_whatsapp_webhook(c_phone, wa_msg)
+                wa_status = "Sent" if ok_wa else st_wa
+                if ok_wa:
+                    wa_webhook_sent_count += 1
+
+        results.append({
+            "name": c_name,
+            "phone": c_phone,
+            "email": c_email,
+            "headline": headline,
+            "wa_msg": wa_msg,
+            "wa_link": wa_link,
+            "email_status": email_status,
+            "wa_status": wa_status,
+        })
+
+    conn.commit()
+    conn.close()
+
+    return {
+        "ok": True,
+        "processed": len(results),
+        "email_sent": email_sent_count,
+        "wa_webhook_sent": wa_webhook_sent_count,
+        "results": results,
+    }
 
 
 def _fetch_registered_customers(cursor, conn):
