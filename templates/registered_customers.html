@@ -31,14 +31,14 @@
           <span id="last-sync-label" class="text-[11px] font-mono text-slate-400">Live from SQLite</span>
         </div>
         <h1 class="text-xl md:text-2xl font-black text-slate-900 mt-1.5 tracking-tight">Registered APK &amp; Store Customers</h1>
-        <p class="text-xs md:text-sm text-slate-500 mt-0.5">Send customizable wallet credits, discounts, and alerts via WhatsApp &amp; Email</p>
+        <p class="text-xs md:text-sm text-slate-500 mt-0.5">Filter high-value buyers (such as ₹1,000+ in last 7 days) and send offers in one click</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="openOfferModalForSelected()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0B6E4F] to-[#059669] hover:opacity-95 text-white text-xs font-black transition cursor-pointer shadow-sm">
-          Send Offer (<span id="selected-offer-count">0</span>)
+        <button type="button" onclick="selectAllFilteredAndOpenOffer()" class="px-3.5 py-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs font-black transition cursor-pointer">
+          One-Click Offer to Filtered (<span id="filtered-badge-count">0</span>)
         </button>
-        <button type="button" onclick="openOfferModalForFiltered()" class="px-3.5 py-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs font-black transition cursor-pointer">
-          Offer to Shown
+        <button type="button" onclick="openOfferModalForSelected()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0B6E4F] to-[#059669] hover:opacity-95 text-white text-xs font-black transition cursor-pointer shadow-sm">
+          Send to Selected (<span id="selected-offer-count">0</span>)
         </button>
         <button type="button" id="refresh-sync-btn" onclick="refreshCustomersFromApi()" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-950 border border-teal-200 text-xs font-extrabold transition cursor-pointer">
           Refresh Sync
@@ -74,6 +74,33 @@
           {% endfor %}
         </select>
       </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-stone-100 text-xs">
+        <button type="button" id="preset-7d-1k-btn" onclick="applySpendWindowFilter(1000, 7)" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-black transition cursor-pointer">
+          Last 7 Days • ₹1,000+ Shoppers
+        </button>
+        <button type="button" onclick="applySpendWindowFilter(500, 7)" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-teal-950 border border-emerald-200 font-extrabold transition cursor-pointer">
+          Last 7 Days • ₹500+
+        </button>
+        <button type="button" onclick="applySpendWindowFilter(1000, 30)" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-950 border border-teal-200 font-extrabold transition cursor-pointer">
+          Last 30 Days • ₹1,000+
+        </button>
+
+        <div class="flex items-center gap-1.5 bg-[#F7F5EE] border border-stone-200 rounded-xl px-2.5 py-1">
+          <span class="font-extrabold text-slate-600">Min ₹</span>
+          <input id="filter-min-spend" type="number" min="0" step="50" oninput="filterCustomerRows()" placeholder="0" class="w-20 bg-white border border-stone-300 rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-teal-700" />
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-[#F7F5EE] border border-stone-200 rounded-xl px-2.5 py-1">
+          <span class="font-extrabold text-slate-600">Within Days</span>
+          <input id="filter-within-days" type="number" min="0" step="1" oninput="filterCustomerRows()" placeholder="All" class="w-16 bg-white border border-stone-300 rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-teal-700" />
+        </div>
+
+        <button type="button" onclick="clearSpendWindowFilter()" class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 font-extrabold transition cursor-pointer">
+          Clear Spend Filter
+        </button>
+      </div>
+
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" data-source="ALL" onclick="pickSourceFilter('ALL', this)" class="source-pill active px-3 py-1 rounded-full text-xs font-extrabold border border-stone-200 bg-white text-slate-700 transition cursor-pointer">All Sources</button>
@@ -108,7 +135,9 @@
                 data-idx="{{ loop.index0 }}"
                 data-search="{{ (c.name ~ ' ' ~ c.phone ~ ' ' ~ c.email ~ ' ' ~ c.full_address) | lower }}"
                 data-area="{{ (c.area or '') | lower }}"
-                data-source="{{ (c.source or '') | upper }}">
+                data-source="{{ (c.source or '') | upper }}"
+                data-spent="{{ '%.2f'|format(c.total_spent or 0) }}"
+                data-updated="{{ (c.updated_at or '') | e }}">
               <td class="py-3.5 px-3">
                 <input type="checkbox" data-cust-idx="{{ loop.index0 }}" onchange="updateSelectedOfferCount()" class="cust-select-cb w-4 h-4 accent-emerald-600 cursor-pointer" />
               </td>
@@ -243,6 +272,26 @@
         .replace(/"/g, '&quot;');
     }
 
+    function parseActivityDateMs(rawTs) {
+      if (!rawTs) return null;
+      const cleaned = String(rawTs).replace(/\s*IST\s*$/i, '').trim();
+      const isoTry = cleaned.includes('T') ? cleaned : cleaned.replace(' ', 'T');
+      const ms = Date.parse(isoTry);
+      return Number.isNaN(ms) ? null : ms;
+    }
+
+    function applySpendWindowFilter(minSpend, withinDays) {
+      document.getElementById('filter-min-spend').value = String(minSpend ?? '');
+      document.getElementById('filter-within-days').value = String(withinDays ?? '');
+      filterCustomerRows();
+    }
+
+    function clearSpendWindowFilter() {
+      document.getElementById('filter-min-spend').value = '';
+      document.getElementById('filter-within-days').value = '';
+      filterCustomerRows();
+    }
+
     function renderCustomerRows(list) {
       const tbody = document.getElementById('cust-table-body');
       if (!tbody) return;
@@ -262,7 +311,9 @@
         const area = (c.area || '').toLowerCase();
         const source = c.source || 'APK';
         const ordCount = parseInt(c.order_count || 0, 10);
-        const spent = Number(c.total_spent || 0).toFixed(2);
+        const spentNum = Number(c.total_spent || 0);
+        const spent = spentNum.toFixed(2);
+        const updatedAt = c.updated_at || '';
         const searchStr = `${name} ${phone} ${email} ${addr}`.toLowerCase();
 
         const phoneAction = (phone && phone !== '—')
@@ -274,7 +325,9 @@
               data-idx="${idx}"
               data-search="${escapeHtml(searchStr)}"
               data-area="${escapeHtml(area)}"
-              data-source="${escapeHtml(source.toUpperCase())}">
+              data-source="${escapeHtml(source.toUpperCase())}"
+              data-spent="${spentNum.toFixed(2)}"
+              data-updated="${escapeHtml(updatedAt)}">
             <td class="py-3.5 px-3">
               <input type="checkbox" data-cust-idx="${idx}" onchange="updateSelectedOfferCount()" class="cust-select-cb w-4 h-4 accent-emerald-600 cursor-pointer" />
             </td>
@@ -315,12 +368,23 @@
     function filterCustomerRows() {
       const q = (document.getElementById('cust-search').value || '').trim().toLowerCase();
       const area = (document.getElementById('cust-area').value || '').trim().toLowerCase();
+      const minSpendRaw = (document.getElementById('filter-min-spend')?.value || '').trim();
+      const withinDaysRaw = (document.getElementById('filter-within-days')?.value || '').trim();
+      const minSpend = minSpendRaw !== '' ? parseFloat(minSpendRaw) : null;
+      const withinDays = withinDaysRaw !== '' ? parseFloat(withinDaysRaw) : null;
+      const cutoffMs = (withinDays !== null && !Number.isNaN(withinDays) && withinDays > 0)
+        ? (Date.now() - withinDays * 86400000)
+        : null;
+
       let shown = 0;
 
       document.querySelectorAll('#cust-table-body .cust-row').forEach(row => {
         const hay = row.getAttribute('data-search') || '';
         const rowArea = row.getAttribute('data-area') || '';
         const rowSrc = (row.getAttribute('data-source') || '').toUpperCase();
+        const rowSpent = parseFloat(row.getAttribute('data-spent') || '0') || 0;
+        const rowUpdated = row.getAttribute('data-updated') || '';
+        const rowMs = parseActivityDateMs(rowUpdated);
 
         const matchQ = !q || hay.includes(q);
         const matchA = !area || rowArea.includes(area);
@@ -328,8 +392,10 @@
           activeSourceFilter === 'ALL' ||
           (activeSourceFilter === 'APK' && rowSrc.includes('APK')) ||
           (activeSourceFilter === 'ONLINE' && rowSrc.includes('ONLINE'));
+        const matchSpend = (minSpend === null || Number.isNaN(minSpend)) ? true : (rowSpent >= minSpend);
+        const matchDays = cutoffMs === null ? true : (rowMs !== null && rowMs >= cutoffMs);
 
-        const visible = matchQ && matchA && matchS;
+        const visible = matchQ && matchA && matchS && matchSpend && matchDays;
         row.classList.toggle('hidden', !visible);
         if (visible) shown++;
       });
@@ -337,6 +403,10 @@
       const countEl = document.getElementById('visible-rows-count');
       if (countEl) {
         countEl.textContent = `Showing ${shown} ${shown === 1 ? 'user' : 'users'}`;
+      }
+      const filteredBadge = document.getElementById('filtered-badge-count');
+      if (filteredBadge) {
+        filteredBadge.textContent = String(shown);
       }
     }
 
@@ -351,6 +421,23 @@
       const checkedCount = document.querySelectorAll('#cust-table-body .cust-select-cb:checked').length;
       const badge = document.getElementById('selected-offer-count');
       if (badge) badge.textContent = String(checkedCount);
+    }
+
+    function getFilteredCustomersList() {
+      return Array.from(document.querySelectorAll('#cust-table-body .cust-row:not(.hidden)'))
+        .map(row => parseInt(row.getAttribute('data-idx'), 10))
+        .filter(n => !Number.isNaN(n) && registeredCustomersData[n])
+        .map(i => registeredCustomersData[i]);
+    }
+
+    function selectAllFilteredAndOpenOffer() {
+      const selectAllCb = document.getElementById('select-all-cust');
+      if (selectAllCb) selectAllCb.checked = true;
+      toggleSelectAllCustomers(true);
+      const filteredList = getFilteredCustomersList();
+      if (filteredList.length) {
+        openOfferModalWithList(filteredList);
+      }
     }
 
     function openOfferModalWithList(list) {
@@ -390,11 +477,7 @@
     }
 
     function openOfferModalForFiltered() {
-      const visibleList = Array.from(document.querySelectorAll('#cust-table-body .cust-row:not(.hidden)'))
-        .map(row => parseInt(row.getAttribute('data-idx'), 10))
-        .filter(n => !Number.isNaN(n) && registeredCustomersData[n])
-        .map(i => registeredCustomersData[i]);
-      openOfferModalWithList(visibleList);
+      openOfferModalWithList(getFilteredCustomersList());
     }
 
     function closeOfferModal() {
