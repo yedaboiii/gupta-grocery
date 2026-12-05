@@ -533,6 +533,7 @@ def api_send_customer_offer():
     custom_note = str(data.get("custom_note") or "").strip()
     channel = str(data.get("channel") or "BOTH").strip().upper()
     credit_wallet_pts = bool(data.get("credit_wallet_pts"))
+    only_new_customers = bool(data.get("only_new_customers"))
 
     if not isinstance(recipients, list) or not recipients:
         return {"ok": False, "error": "Select at least one customer."}, 400
@@ -542,6 +543,27 @@ def api_send_customer_offer():
     _ensure_customer_registry_table(cursor, conn)
     _ensure_customer_offer_table(cursor, conn)
 
+    if only_new_customers:
+        conn_ro = sqlite3.connect("store_pos.db", timeout=15)
+        conn_ro.row_factory = sqlite3.Row
+        cur_ro = conn_ro.cursor()
+        registry_rows = _fetch_registered_customers(cur_ro, conn_ro)
+        conn_ro.close()
+        allowed_phones = {
+            "".join(ch for ch in str(c.get("phone") or "") if ch.isdigit())[:10]
+            for c in registry_rows
+            if c.get("is_new_customer") and "".join(ch for ch in str(c.get("phone") or "") if ch.isdigit())[:10]
+        }
+        allowed_emails = {
+            str(c.get("email") or "").strip().lower()
+            for c in registry_rows
+            if c.get("is_new_customer") and str(c.get("email") or "").strip().lower() not in ("", "—")
+        }
+    else:
+        allowed_phones = None
+        allowed_emails = None
+
+    seen_dispatch_contacts = set()
     now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
     results = []
     email_sent_count = 0
@@ -561,6 +583,17 @@ def api_send_customer_offer():
         c_name = str(rec.get("name") or "Customer").strip()
         c_phone = "".join(ch for ch in str(rec.get("phone") or "") if ch.isdigit())[:10]
         c_email = str(rec.get("email") or "").strip().lower()
+
+        if only_new_customers:
+            phone_ok = bool(c_phone and c_phone in allowed_phones)
+            email_ok = bool(c_email and c_email != "—" and c_email in allowed_emails)
+            if not (phone_ok or email_ok):
+                continue
+
+        contact_key = f"p:{c_phone}" if c_phone else (f"e:{c_email}" if c_email and c_email != "—" else f"n:{c_name.lower()}")
+        if contact_key in seen_dispatch_contacts:
+            continue
+        seen_dispatch_contacts.add(contact_key)
 
         headline, wa_msg, email_msg, email_html = _format_customer_offer_message(
             customer_name=c_name,
@@ -789,6 +822,27 @@ def _fetch_registered_customers(cursor, conn):
         if town and town.lower() not in joined_addr.lower():
             joined_addr = f"{joined_addr}, {town}" if joined_addr else town
         item["full_address"] = joined_addr or "Katol"
+
+    existing_ordered_phones = set()
+    existing_ordered_emails = set()
+    for item in rows:
+        p_k = "".join(ch for ch in str(item.get("phone") or "") if ch.isdigit())[:10]
+        e_k = str(item.get("email") or "").strip().lower()
+        if int(item.get("order_count") or 0) > 0:
+            if p_k:
+                existing_ordered_phones.add(p_k)
+            if e_k and e_k != "—":
+                existing_ordered_emails.add(e_k)
+
+    for item in rows:
+        p_k = "".join(ch for ch in str(item.get("phone") or "") if ch.isdigit())[:10]
+        e_k = str(item.get("email") or "").strip().lower()
+        has_prior_order = (
+            int(item.get("order_count") or 0) > 0
+            or (bool(p_k) and p_k in existing_ordered_phones)
+            or (bool(e_k and e_k != "—") and e_k in existing_ordered_emails)
+        )
+        item["is_new_customer"] = not has_prior_order
 
     return rows
 
