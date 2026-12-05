@@ -654,7 +654,22 @@ def _fetch_registered_customers(cursor, conn):
         FROM customers
         ORDER BY id DESC
     """)
-    rows = [dict(r) for r in cursor.fetchall()]
+    raw_rows = [dict(r) for r in cursor.fetchall()]
+
+    named_emails = {
+        str(r.get("email") or "").strip().lower()
+        for r in raw_rows
+        if str(r.get("name") or "").strip() and str(r.get("email") or "").strip()
+    }
+
+    rows = []
+    for r in raw_rows:
+        c_name = str(r.get("name") or "").strip()
+        c_email = str(r.get("email") or "").strip().lower()
+        c_src = str(r.get("source") or "").strip().upper()
+        if not c_name and c_email and c_email in named_emails and ("OTP" in c_src or not str(r.get("area") or "").strip()):
+            continue
+        rows.append(r)
 
     phone_to_email = {}
     seen_keys = set()
