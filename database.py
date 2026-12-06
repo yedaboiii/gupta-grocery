@@ -1,3 +1,4 @@
+import hashlib
 import os
 import sqlite3
 import firebase_admin
@@ -22,6 +23,26 @@ DEFAULT_CATEGORIES = [
     ("Beverages", "☕", 5),
     ("Cosmetics", "💄", 6),
 ]
+
+
+def clean_phone_10(raw_phone):
+  digits = "".join(ch for ch in str(raw_phone or "") if ch.isdigit())
+  if len(digits) > 10 and digits.startswith("91"):
+    digits = digits[-10:]
+  return digits[:10]
+
+
+def normalize_credit_name(raw_name):
+  return " ".join(str(raw_name or "").strip().lower().split())
+
+
+def generate_credit_id(customer_name, customer_phone):
+  clean_phone = clean_phone_10(customer_phone)
+  norm_name = normalize_credit_name(customer_name)
+  if len(clean_phone) != 10 or not norm_name or norm_name == "walking customer":
+    return ""
+  digest = hashlib.sha256(f"{clean_phone}|{norm_name}".encode("utf-8")).hexdigest()[:8].upper()
+  return f"SGCR-{clean_phone[-4:]}-{digest}"
 
 
 def ensure_categories_table(cursor, conn):
@@ -150,6 +171,7 @@ def init_db():
   cursor.execute("""
         CREATE TABLE IF NOT EXISTS customers (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            credit_id TEXT DEFAULT '',
             name TEXT NOT NULL,
             phone TEXT UNIQUE NOT NULL,
             email TEXT DEFAULT '',
@@ -166,6 +188,7 @@ def init_db():
     """)
 
   for col, def_type, def_val in [
+      ("credit_id", "TEXT", "''"),
       ("email", "TEXT", "''"),
       ("area", "TEXT", "''"),
       ("house_no", "TEXT", "''"),
