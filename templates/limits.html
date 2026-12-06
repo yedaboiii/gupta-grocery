@@ -36,7 +36,7 @@
             <div>
                 <h1 class="text-xl font-extrabold text-amber-700 tracking-tight">🛡️ Customer Credit &amp; Khata Limits</h1>
                 <p class="text-xs text-slate-500 mt-0.5 font-medium">
-                    Revolving monthly credit limit with two-way Credit ID lookup (Name + 10-digit Phone ↔ Credit ID), repayments, and cumulative limit increases.
+                    Assign initial credit limits in Section 1, record repayments in Section 2, and add to existing limits in Section 3 with two-way Credit ID lookup.
                 </p>
             </div>
             <span class="text-[11px] font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200 px-3 py-1 rounded-full self-start sm:self-auto">
@@ -45,10 +45,10 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
-            <!-- 1. Set / Update Monthly Credit Limit -->
+            <!-- 1. Assign / Create Credit Limit Only -->
             <form id="form-set-limit" action="/khata_limits" method="POST" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
                 <input type="hidden" name="action" value="set_limit">
-                <h2 class="font-black text-slate-900 text-sm">1. Assign / Update Credit Limit</h2>
+                <h2 class="font-black text-slate-900 text-sm">1. Assign / Create Credit Limit</h2>
                 <div>
                     <label class="block font-extrabold text-slate-800 mb-1">Customer Full Name *</label>
                     <input type="text" id="set-name" name="name" placeholder="Full Name" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold outline-none focus:border-amber-500">
@@ -61,18 +61,12 @@
                     <label class="block font-extrabold text-slate-800 mb-1">Credit ID (Auto-pulled or enter ID)</label>
                     <input type="text" id="set-cid" name="credit_id" placeholder="SGCR-XXXX-XXXXXXXX" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold uppercase outline-none focus:border-amber-500">
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block font-extrabold text-slate-800 mb-1">Add to Limit (+ ₹)</label>
-                        <input type="number" step="0.01" min="0" id="set-add-limit" name="add_limit" placeholder="0.00" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800 outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block font-extrabold text-slate-800 mb-1">Monthly Limit (₹) *</label>
-                        <input type="number" step="0.01" min="0" id="set-limit" name="credit_limit" value="10000.00" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-extrabold text-amber-900 outline-none focus:border-amber-500">
-                    </div>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">Assigned Monthly Credit Limit (₹) *</label>
+                    <input type="number" step="0.01" min="0" id="set-limit" name="credit_limit" value="10000.00" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-extrabold text-amber-900 outline-none focus:border-amber-500">
                 </div>
                 <p id="set-limit-hint" class="text-[11px] font-mono text-amber-900 bg-amber-100/70 px-2.5 py-1.5 rounded-lg">
-                    Current Saved Limit: ₹2000.00 | New Total: ₹10000.00
+                    Assigns/creates base monthly credit limit for the customer.
                 </p>
                 <button type="submit" class="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl shadow-xs transition">
                     Save Credit Limit
@@ -121,10 +115,10 @@
                 </button>
             </form>
 
-            <!-- 3. Request Credit Limit Increase -->
+            <!-- 3. Add / Increase Limit (Adds onto Previous Limit) -->
             <form id="form-request-increase" action="/khata_limits" method="POST" class="bg-sky-50/60 p-4 rounded-2xl border border-sky-200 space-y-3">
                 <input type="hidden" name="action" value="request_increase">
-                <h2 class="font-black text-sky-950 text-sm">3. Request Limit Increase</h2>
+                <h2 class="font-black text-sky-950 text-sm">3. Add / Request Limit Increase</h2>
                 <div>
                     <label class="block font-extrabold text-slate-800 mb-1">Customer Full Name *</label>
                     <input type="text" id="req-name" name="name" placeholder="Full Name" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold outline-none focus:border-sky-600">
@@ -139,7 +133,7 @@
                         <input type="number" step="0.01" min="0" id="req-add-limit" name="add_limit" placeholder="5000.00" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold text-sky-900 outline-none focus:border-sky-600">
                     </div>
                     <div>
-                        <label class="block font-extrabold text-slate-800 mb-1">New Limit (₹) *</label>
+                        <label class="block font-extrabold text-slate-800 mb-1">New Total (₹) *</label>
                         <input type="number" step="0.01" min="1" id="req-limit" name="requested_limit" placeholder="15000.00" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-extrabold text-sky-950 outline-none focus:border-sky-600">
                     </div>
                     <div>
@@ -270,8 +264,17 @@
         </div>
     </div>
 
+    <script id="khata-customers-data" type="application/json">{{ (customers or []) | tojson | safe }}</script>
     <script>
-        const KHATA_CUSTOMERS = {{ (customers or []) | tojson }};
+        const KHATA_CUSTOMERS = (() => {
+            const el = document.getElementById("khata-customers-data");
+            if (!el) return [];
+            try {
+                return JSON.parse(el.textContent || "[]");
+            } catch (e) {
+                return [];
+            }
+        })();
 
         function cleanPhone10(raw) {
             let digits = String(raw || "").replace(/\D+/g, "");
@@ -365,6 +368,13 @@
                     return;
                 }
 
+                if (mode === "assign") {
+                    hintEl.textContent = matchedInfo
+                        ? `Matched ${matchedInfo.name} (Current Saved Limit: ₹${baseLimit.toFixed(2)}).`
+                        : "Assigns/creates base monthly credit limit for the customer.";
+                    return;
+                }
+
                 const added = addEl ? (parseFloat(addEl.value) || 0.0) : 0.0;
                 if (totalEl) {
                     if (addEl && added > 0) {
@@ -375,11 +385,7 @@
                     }
                 }
                 const currentTotal = totalEl ? (parseFloat(totalEl.value) || baseLimit) : baseLimit;
-                if (mode === "increase") {
-                    hintEl.textContent = `Previous Limit: ₹${baseLimit.toFixed(2)} + Added: ₹${added.toFixed(2)} = New Limit: ₹${currentTotal.toFixed(2)}`;
-                } else {
-                    hintEl.textContent = `Current Saved Limit: ₹${baseLimit.toFixed(2)} | New Total: ₹${currentTotal.toFixed(2)}`;
-                }
+                hintEl.textContent = `Previous Limit: ₹${baseLimit.toFixed(2)} + Added: ₹${added.toFixed(2)} = New Limit: ₹${currentTotal.toFixed(2)}`;
             }
 
             async function syncFromNameAndPhone() {
@@ -476,10 +482,9 @@
             nameId: "set-name",
             phoneId: "set-phone",
             cidId: "set-cid",
-            addLimitId: "set-add-limit",
             totalLimitId: "set-limit",
             hintId: "set-limit-hint",
-            mode: "set",
+            mode: "assign",
         });
 
         const repayCardCtrl = bindCardSync({
