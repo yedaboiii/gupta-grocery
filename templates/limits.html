@@ -36,7 +36,7 @@
             <div>
                 <h1 class="text-xl font-extrabold text-amber-700 tracking-tight">🛡️ Customer Credit &amp; Khata Limits</h1>
                 <p class="text-xs text-slate-500 mt-0.5 font-medium">
-                    Revolving monthly credit limit with Credit ID verification (Name + 10-digit Phone), repayments, and limit increase requests.
+                    Revolving monthly credit limit with two-way Credit ID lookup (Name + 10-digit Phone ↔ Credit ID), repayments, and cumulative limit increases.
                 </p>
             </div>
             <span class="text-[11px] font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200 px-3 py-1 rounded-full self-start sm:self-auto">
@@ -46,7 +46,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
             <!-- 1. Set / Update Monthly Credit Limit -->
-            <form action="/khata_limits" method="POST" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+            <form id="form-set-limit" action="/khata_limits" method="POST" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
                 <input type="hidden" name="action" value="set_limit">
                 <h2 class="font-black text-slate-900 text-sm">1. Assign / Update Credit Limit</h2>
                 <div>
@@ -58,20 +58,29 @@
                     <input type="text" id="set-phone" name="phone" placeholder="10-digit Mobile" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold outline-none focus:border-amber-500">
                 </div>
                 <div>
-                    <label class="block font-extrabold text-slate-800 mb-1">Credit ID (Optional if matching Name + Phone)</label>
+                    <label class="block font-extrabold text-slate-800 mb-1">Credit ID (Auto-pulled or enter ID)</label>
                     <input type="text" id="set-cid" name="credit_id" placeholder="SGCR-XXXX-XXXXXXXX" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold uppercase outline-none focus:border-amber-500">
                 </div>
-                <div>
-                    <label class="block font-extrabold text-slate-800 mb-1">Monthly Credit Limit (₹) *</label>
-                    <input type="number" step="0.01" min="0" id="set-limit" name="credit_limit" value="10000.00" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-extrabold text-amber-900 outline-none focus:border-amber-500">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-extrabold text-slate-800 mb-1">Add to Limit (+ ₹)</label>
+                        <input type="number" step="0.01" min="0" id="set-add-limit" name="add_limit" placeholder="0.00" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800 outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block font-extrabold text-slate-800 mb-1">Monthly Limit (₹) *</label>
+                        <input type="number" step="0.01" min="0" id="set-limit" name="credit_limit" value="10000.00" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-extrabold text-amber-900 outline-none focus:border-amber-500">
+                    </div>
                 </div>
+                <p id="set-limit-hint" class="text-[11px] font-mono text-amber-900 bg-amber-100/70 px-2.5 py-1.5 rounded-lg">
+                    Current Saved Limit: ₹2000.00 | New Total: ₹10000.00
+                </p>
                 <button type="submit" class="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl shadow-xs transition">
                     Save Credit Limit
                 </button>
             </form>
 
             <!-- 2. Record Repayment to Restore Limit -->
-            <form action="/khata_limits" method="POST" class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 space-y-3">
+            <form id="form-repay" action="/khata_limits" method="POST" class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 space-y-3">
                 <input type="hidden" name="action" value="repay">
                 <h2 class="font-black text-emerald-950 text-sm">2. Record Repayment (Open Limit)</h2>
                 <div>
@@ -104,13 +113,16 @@
                         <input type="text" name="note" placeholder="e.g., 20-day settlement" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-emerald-600">
                     </div>
                 </div>
+                <p id="repay-status-hint" class="text-[11px] font-mono text-emerald-950 bg-emerald-100/80 px-2.5 py-1.5 rounded-lg">
+                    Type Name + Phone or Credit ID to auto-match account.
+                </p>
                 <button type="submit" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-xs transition">
                     Record Payment &amp; Restore Limit
                 </button>
             </form>
 
             <!-- 3. Request Credit Limit Increase -->
-            <form action="/khata_limits" method="POST" class="bg-sky-50/60 p-4 rounded-2xl border border-sky-200 space-y-3">
+            <form id="form-request-increase" action="/khata_limits" method="POST" class="bg-sky-50/60 p-4 rounded-2xl border border-sky-200 space-y-3">
                 <input type="hidden" name="action" value="request_increase">
                 <h2 class="font-black text-sky-950 text-sm">3. Request Limit Increase</h2>
                 <div>
@@ -121,7 +133,11 @@
                     <label class="block font-extrabold text-slate-800 mb-1">10-Digit Phone *</label>
                     <input type="text" id="req-phone" name="phone" placeholder="10-digit Mobile" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold outline-none focus:border-sky-600">
                 </div>
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block font-extrabold text-slate-800 mb-1">Add Limit (+ ₹)</label>
+                        <input type="number" step="0.01" min="0" id="req-add-limit" name="add_limit" placeholder="5000.00" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold text-sky-900 outline-none focus:border-sky-600">
+                    </div>
                     <div>
                         <label class="block font-extrabold text-slate-800 mb-1">New Limit (₹) *</label>
                         <input type="number" step="0.01" min="1" id="req-limit" name="requested_limit" placeholder="15000.00" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-extrabold text-sky-950 outline-none focus:border-sky-600">
@@ -135,6 +151,9 @@
                     <label class="block font-extrabold text-slate-800 mb-1">Reason</label>
                     <input type="text" name="reason" placeholder="e.g., Monthly household stock exceeded limit" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-sky-600">
                 </div>
+                <p id="req-limit-hint" class="text-[11px] font-mono text-sky-950 bg-sky-100/80 px-2.5 py-1.5 rounded-lg">
+                    Previous Limit: ₹2000.00 + Added: ₹0.00 = New Limit: ₹2000.00
+                </p>
                 <button type="submit" class="w-full py-2.5 px-4 bg-sky-700 hover:bg-sky-800 text-white font-extrabold rounded-xl shadow-xs transition">
                     Submit Increase Request
                 </button>
@@ -235,6 +254,7 @@
                                     data-phone="{{ c.phone | e }}"
                                     data-cid="{{ (c.credit_id or '') | e }}"
                                     data-limit="{{ c.credit_limit or 2000.0 }}"
+                                    data-avail="{{ c.available_credit or 0.0 }}"
                                     onclick="fillFormsFromRow(this)"
                                     class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold transition">
                                     Select
@@ -251,24 +271,254 @@
     </div>
 
     <script>
+        const KHATA_CUSTOMERS = {{ (customers or []) | tojson }};
+
+        function cleanPhone10(raw) {
+            let digits = String(raw || "").replace(/\D+/g, "");
+            if (digits.length > 10 && digits.startsWith("91")) {
+                digits = digits.slice(-10);
+            }
+            return digits.slice(0, 10);
+        }
+
+        function normalizeName(raw) {
+            return String(raw || "").trim().toLowerCase().replace(/\s+/g, " ");
+        }
+
+        const byCreditId = new Map();
+        const byPhone10 = new Map();
+        const byNameAndPhone = new Map();
+
+        for (const item of KHATA_CUSTOMERS) {
+            const cid = String(item.credit_id || "").trim().toUpperCase();
+            const phone = cleanPhone10(item.phone);
+            const name = String(item.name || "").trim();
+            const normN = normalizeName(name);
+            const limitVal = parseFloat(item.credit_limit ?? 2000.0) || 2000.0;
+            const availVal = parseFloat(item.available_credit ?? limitVal) || 0.0;
+            const usedVal = parseFloat(item.khata_used ?? 0.0) || 0.0;
+
+            const record = {
+                credit_id: cid,
+                name: name,
+                phone: phone,
+                credit_limit: limitVal,
+                available_credit: availVal,
+                khata_used: usedVal,
+            };
+
+            if (cid) byCreditId.set(cid, record);
+            if (phone.length === 10 && !byPhone10.has(phone)) byPhone10.set(phone, record);
+            if (phone.length === 10 && normN) byNameAndPhone.set(`${normN}|${phone}`, record);
+        }
+
+        async function sha256ShortHex(text) {
+            if (!window.crypto || !window.crypto.subtle) return "";
+            const data = new TextEncoder().encode(text);
+            const hashBuffer = await window.crypto.subtle.digest("SHA-256", data);
+            return Array.from(new Uint8Array(hashBuffer))
+                .map(b => b.toString(16).padStart(2, "0"))
+                .join("")
+                .slice(0, 8)
+                .toUpperCase();
+        }
+
+        async function computeCreditId(name, phone) {
+            const ph = cleanPhone10(phone);
+            const nn = normalizeName(name);
+            if (ph.length !== 10 || !nn || nn === "walking customer") return "";
+            const exact = byNameAndPhone.get(`${nn}|${ph}`);
+            if (exact && exact.credit_id) return exact.credit_id;
+            const digest = await sha256ShortHex(`${ph}|${nn}`);
+            return digest ? `SGCR-${ph.slice(-4)}-${digest}` : "";
+        }
+
+        function bindCardSync({
+            nameId,
+            phoneId,
+            cidId,
+            addLimitId = null,
+            totalLimitId = null,
+            hintId = null,
+            mode = "repay",
+        }) {
+            const nameEl = document.getElementById(nameId);
+            const phoneEl = document.getElementById(phoneId);
+            const cidEl = document.getElementById(cidId);
+            const addEl = addLimitId ? document.getElementById(addLimitId) : null;
+            const totalEl = totalLimitId ? document.getElementById(totalLimitId) : null;
+            const hintEl = hintId ? document.getElementById(hintId) : null;
+
+            if (!nameEl || !phoneEl || !cidEl) return { applyCustomer: () => {} };
+
+            let baseLimit = 2000.0;
+            let matchedInfo = null;
+
+            function refreshLimitMath() {
+                if (!hintEl) return;
+                if (mode === "repay") {
+                    if (matchedInfo) {
+                        hintEl.textContent = `Account: ${matchedInfo.name} | Open Khata: ₹${matchedInfo.khata_used.toFixed(2)} | Available: ₹${matchedInfo.available_credit.toFixed(2)}`;
+                    } else {
+                        hintEl.textContent = "Type Name + Phone or Credit ID to auto-match account.";
+                    }
+                    return;
+                }
+
+                const added = addEl ? (parseFloat(addEl.value) || 0.0) : 0.0;
+                if (totalEl) {
+                    if (addEl && added > 0) {
+                        const computed = Math.max(0.0, +(baseLimit + added).toFixed(2));
+                        totalEl.value = computed.toFixed(2);
+                    } else if (addEl && addEl.value === "" && document.activeElement !== totalEl) {
+                        totalEl.value = baseLimit.toFixed(2);
+                    }
+                }
+                const currentTotal = totalEl ? (parseFloat(totalEl.value) || baseLimit) : baseLimit;
+                if (mode === "increase") {
+                    hintEl.textContent = `Previous Limit: ₹${baseLimit.toFixed(2)} + Added: ₹${added.toFixed(2)} = New Limit: ₹${currentTotal.toFixed(2)}`;
+                } else {
+                    hintEl.textContent = `Current Saved Limit: ₹${baseLimit.toFixed(2)} | New Total: ₹${currentTotal.toFixed(2)}`;
+                }
+            }
+
+            async function syncFromNameAndPhone() {
+                const nm = String(nameEl.value || "").trim();
+                const ph = cleanPhone10(phoneEl.value);
+                if (phoneEl.value !== ph) phoneEl.value = ph;
+
+                const found =
+                    byNameAndPhone.get(`${normalizeName(nm)}|${ph}`) ||
+                    (ph.length === 10 ? byPhone10.get(ph) : null) ||
+                    null;
+
+                if (found) {
+                    matchedInfo = found;
+                    baseLimit = found.credit_limit;
+                    if (!nm && found.name && document.activeElement !== nameEl) nameEl.value = found.name;
+                    if (!ph && found.phone && document.activeElement !== phoneEl) phoneEl.value = found.phone;
+                    if (found.credit_id && document.activeElement !== cidEl) {
+                        cidEl.value = found.credit_id;
+                    }
+                    if (totalEl && document.activeElement !== totalEl && (!addEl || !(parseFloat(addEl.value) > 0))) {
+                        totalEl.value = found.credit_limit.toFixed(2);
+                    }
+                    refreshLimitMath();
+                    return;
+                }
+
+                matchedInfo = null;
+                baseLimit = 2000.0;
+                const derived = await computeCreditId(nm, ph);
+                if (derived && document.activeElement !== cidEl) {
+                    cidEl.value = derived;
+                }
+                refreshLimitMath();
+            }
+
+            function syncFromCreditId() {
+                const cid = String(cidEl.value || "").trim().toUpperCase();
+                if (cidEl.value !== cid) cidEl.value = cid;
+                if (!cid) return;
+
+                const found = byCreditId.get(cid);
+                if (found) {
+                    matchedInfo = found;
+                    baseLimit = found.credit_limit;
+                    if (found.name && document.activeElement !== nameEl) {
+                        nameEl.value = found.name;
+                    }
+                    if (found.phone && document.activeElement !== phoneEl) {
+                        phoneEl.value = found.phone;
+                    }
+                    if (totalEl && document.activeElement !== totalEl && (!addEl || !(parseFloat(addEl.value) > 0))) {
+                        totalEl.value = found.credit_limit.toFixed(2);
+                    }
+                    refreshLimitMath();
+                }
+            }
+
+            nameEl.addEventListener("input", syncFromNameAndPhone);
+            phoneEl.addEventListener("input", syncFromNameAndPhone);
+            cidEl.addEventListener("input", syncFromCreditId);
+            cidEl.addEventListener("change", syncFromCreditId);
+
+            if (addEl) {
+                addEl.addEventListener("input", refreshLimitMath);
+            }
+            if (totalEl) {
+                totalEl.addEventListener("input", () => {
+                    if (addEl && document.activeElement === totalEl) {
+                        const enteredTot = parseFloat(totalEl.value) || 0.0;
+                        const diff = Math.max(0.0, +(enteredTot - baseLimit).toFixed(2));
+                        addEl.value = diff > 0 ? diff.toFixed(2) : "";
+                    }
+                    refreshLimitMath();
+                });
+            }
+
+            function applyCustomer(rec) {
+                matchedInfo = rec;
+                baseLimit = parseFloat(rec.credit_limit ?? 2000.0) || 2000.0;
+                nameEl.value = rec.name || "";
+                phoneEl.value = rec.phone || "";
+                cidEl.value = rec.credit_id || "";
+                if (addEl) addEl.value = "";
+                if (totalEl) totalEl.value = baseLimit.toFixed(2);
+                refreshLimitMath();
+            }
+
+            refreshLimitMath();
+            return { applyCustomer };
+        }
+
+        const setCardCtrl = bindCardSync({
+            nameId: "set-name",
+            phoneId: "set-phone",
+            cidId: "set-cid",
+            addLimitId: "set-add-limit",
+            totalLimitId: "set-limit",
+            hintId: "set-limit-hint",
+            mode: "set",
+        });
+
+        const repayCardCtrl = bindCardSync({
+            nameId: "repay-name",
+            phoneId: "repay-phone",
+            cidId: "repay-cid",
+            hintId: "repay-status-hint",
+            mode: "repay",
+        });
+
+        const reqCardCtrl = bindCardSync({
+            nameId: "req-name",
+            phoneId: "req-phone",
+            cidId: "req-cid",
+            addLimitId: "req-add-limit",
+            totalLimitId: "req-limit",
+            hintId: "req-limit-hint",
+            mode: "increase",
+        });
+
         function fillFormsFromRow(btn) {
-            const name = btn.getAttribute('data-name') || '';
-            const phone = btn.getAttribute('data-phone') || '';
-            const cid = btn.getAttribute('data-cid') || '';
-            const lim = btn.getAttribute('data-limit') || '2000.00';
+            const cid = btn.getAttribute("data-cid") || "";
+            const name = btn.getAttribute("data-name") || "";
+            const phone = cleanPhone10(btn.getAttribute("data-phone") || "");
+            const lim = parseFloat(btn.getAttribute("data-limit") || "2000.0") || 2000.0;
+            const avail = parseFloat(btn.getAttribute("data-avail") || "0.0") || 0.0;
 
-            document.getElementById('set-name').value = name;
-            document.getElementById('set-phone').value = phone;
-            document.getElementById('set-cid').value = cid;
-            document.getElementById('set-limit').value = lim;
+            const rec = byCreditId.get(cid) || {
+                credit_id: cid,
+                name: name,
+                phone: phone,
+                credit_limit: lim,
+                available_credit: avail,
+                khata_used: Math.max(0.0, +(lim - avail).toFixed(2)),
+            };
 
-            document.getElementById('repay-name').value = name;
-            document.getElementById('repay-phone').value = phone;
-            document.getElementById('repay-cid').value = cid;
-
-            document.getElementById('req-name').value = name;
-            document.getElementById('req-phone').value = phone;
-            document.getElementById('req-cid').value = cid;
+            setCardCtrl.applyCustomer(rec);
+            repayCardCtrl.applyCustomer(rec);
+            reqCardCtrl.applyCustomer(rec);
         }
     </script>
 </body>
