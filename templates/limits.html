@@ -13,6 +13,12 @@
             width: 100%;
             max-width: 100%;
         }
+        .khata-tab-btn.is-active {
+            background-color: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
+            box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.25);
+        }
     </style>
 </head>
 <body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
@@ -31,12 +37,12 @@
     {% endif %}
     {% endwith %}
 
-    <div class="w-full bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200 space-y-6">
+    <div class="w-full bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200 space-y-5">
         <div class="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
                 <h1 class="text-xl font-extrabold text-amber-700 tracking-tight">🛡️ Customer Credit &amp; Khata Limits</h1>
                 <p class="text-xs text-slate-500 mt-0.5 font-medium">
-                    Assign initial credit limits in Section 1, record repayments in Section 2, and add to existing limits in Section 3 with two-way Credit ID lookup.
+                    Click a tab below to open Assign Credit Limit, Record Repayment, Limit Increase, Requests, or Customer Accounts.
                 </p>
             </div>
             <span class="text-[11px] font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200 px-3 py-1 rounded-full self-start sm:self-auto">
@@ -44,9 +50,33 @@
             </span>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
-            <!-- 1. Assign / Create Credit Limit Only -->
-            <form id="form-set-limit" action="/khata_limits" method="POST" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+        <!-- Interactive Functionality Tabs -->
+        <div role="tablist" aria-label="Credit Limit Sections" class="flex flex-wrap gap-2 text-xs font-extrabold">
+            <button type="button" role="tab" data-tab-target="tab-assign" aria-selected="true"
+                class="khata-tab-btn is-active px-3.5 py-2 rounded-xl bg-white text-slate-800 border border-slate-300 hover:border-amber-500 transition">
+                1. Assign Credit Limit
+            </button>
+            <button type="button" role="tab" data-tab-target="tab-repay" aria-selected="false"
+                class="khata-tab-btn px-3.5 py-2 rounded-xl bg-white text-slate-800 border border-slate-300 hover:border-emerald-600 transition">
+                2. Record Repayment
+            </button>
+            <button type="button" role="tab" data-tab-target="tab-increase" aria-selected="false"
+                class="khata-tab-btn px-3.5 py-2 rounded-xl bg-white text-slate-800 border border-slate-300 hover:border-sky-600 transition">
+                3. Add / Request Limit Increase
+            </button>
+            <button type="button" role="tab" data-tab-target="tab-requests" aria-selected="false"
+                class="khata-tab-btn px-3.5 py-2 rounded-xl bg-white text-slate-800 border border-slate-300 hover:border-slate-500 transition">
+                Increase Requests ({{ limit_requests | length }})
+            </button>
+            <button type="button" role="tab" data-tab-target="tab-accounts" aria-selected="false"
+                class="khata-tab-btn px-3.5 py-2 rounded-xl bg-white text-slate-800 border border-slate-300 hover:border-slate-500 transition">
+                Customer Accounts ({{ customers | length }})
+            </button>
+        </div>
+
+        <!-- Tab 1: Assign / Create Credit Limit Only -->
+        <div id="tab-assign" data-tab-panel class="max-w-xl text-xs">
+            <form id="form-set-limit" action="/khata_limits" method="POST" class="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
                 <input type="hidden" name="action" value="set_limit">
                 <h2 class="font-black text-slate-900 text-sm">1. Assign / Create Credit Limit</h2>
                 <div>
@@ -72,9 +102,11 @@
                     Save Credit Limit
                 </button>
             </form>
+        </div>
 
-            <!-- 2. Record Repayment to Restore Limit -->
-            <form id="form-repay" action="/khata_limits" method="POST" class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 space-y-3">
+        <!-- Tab 2: Record Repayment to Restore Limit -->
+        <div id="tab-repay" data-tab-panel class="hidden max-w-xl text-xs">
+            <form id="form-repay" action="/khata_limits" method="POST" class="bg-emerald-50/60 p-5 rounded-2xl border border-emerald-200 space-y-3">
                 <input type="hidden" name="action" value="repay">
                 <h2 class="font-black text-emerald-950 text-sm">2. Record Repayment (Open Limit)</h2>
                 <div>
@@ -114,9 +146,11 @@
                     Record Payment &amp; Restore Limit
                 </button>
             </form>
+        </div>
 
-            <!-- 3. Add / Increase Limit (Adds onto Previous Limit) -->
-            <form id="form-request-increase" action="/khata_limits" method="POST" class="bg-sky-50/60 p-4 rounded-2xl border border-sky-200 space-y-3">
+        <!-- Tab 3: Add / Increase Limit (Adds onto Previous Limit) -->
+        <div id="tab-increase" data-tab-panel class="hidden max-w-xl text-xs">
+            <form id="form-request-increase" action="/khata_limits" method="POST" class="bg-sky-50/60 p-5 rounded-2xl border border-sky-200 space-y-3">
                 <input type="hidden" name="action" value="request_increase">
                 <h2 class="font-black text-sky-950 text-sm">3. Add / Request Limit Increase</h2>
                 <div>
@@ -154,8 +188,8 @@
             </form>
         </div>
 
-        <!-- Pending / Historical Limit Increase Requests -->
-        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+        <!-- Tab 4: Pending / Historical Limit Increase Requests -->
+        <div id="tab-requests" data-tab-panel class="hidden border border-slate-200 rounded-2xl overflow-hidden">
             <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
                 <h2 class="font-black text-slate-900 text-xs uppercase tracking-wider">Credit Limit Increase Requests</h2>
                 <span class="text-[11px] font-mono text-slate-500">{{ limit_requests | length }} request(s)</span>
@@ -213,8 +247,8 @@
             </div>
         </div>
 
-        <!-- Customer Credit Accounts Table -->
-        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+        <!-- Tab 5: Customer Credit Accounts Table -->
+        <div id="tab-accounts" data-tab-panel class="hidden border border-slate-200 rounded-2xl overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-xs">
                     <thead>
@@ -266,6 +300,28 @@
 
     <script id="khata-customers-data" type="application/json">{{ (customers or []) | tojson | safe }}</script>
     <script>
+        function activateKhataTab(targetId) {
+            const panels = document.querySelectorAll("[data-tab-panel]");
+            const tabs = document.querySelectorAll(".khata-tab-btn");
+
+            tabs.forEach(btn => {
+                const isMatch = btn.getAttribute("data-tab-target") === targetId;
+                btn.classList.toggle("is-active", isMatch);
+                btn.setAttribute("aria-selected", isMatch ? "true" : "false");
+            });
+
+            panels.forEach(panel => {
+                panel.classList.toggle("hidden", panel.id !== targetId);
+            });
+        }
+
+        document.querySelectorAll(".khata-tab-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const targetId = btn.getAttribute("data-tab-target");
+                if (targetId) activateKhataTab(targetId);
+            });
+        });
+
         const KHATA_CUSTOMERS = (() => {
             const el = document.getElementById("khata-customers-data");
             if (!el) return [];
@@ -524,6 +580,7 @@
             setCardCtrl.applyCustomer(rec);
             repayCardCtrl.applyCustomer(rec);
             reqCardCtrl.applyCustomer(rec);
+            activateKhataTab("tab-increase");
         }
     </script>
 </body>
