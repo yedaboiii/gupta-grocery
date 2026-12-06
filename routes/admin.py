@@ -8,6 +8,7 @@ import csv
 import io
 import os
 import random
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -19,6 +20,241 @@ from firebase_admin import firestore
 NAGPUR_IST = ZoneInfo("Asia/Kolkata")
 STORE_COUNTER_CODE = "01"
 ITEM_MASTER_PASSCODE = "swaraj"
+DB_PATH = "store_pos.db"
+
+
+def _connect_db(row_factory=False):
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    if row_factory:
+        conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+    try:
+        cur.execute("PRAGMA journal_mode=WAL;")
+        cur.execute("PRAGMA busy_timeout=30000;")
+        cur.execute("PRAGMA foreign_keys=ON;")
+    except sqlite3.OperationalError:
+        pass
+    return conn
+
+
+def _safe_float(val, default=0.0):
+    if val is None:
+        return float(default)
+    if isinstance(val, (int, float)):
+        return float(val)
+    cleaned = re.sub(r"[^\d.\-]", "", str(val).strip())
+    if not cleaned or cleaned in (".", "-"):
+        return float(default)
+    try:
+        return float(cleaned)
+    except ValueError:
+        return float(default)
+
+
+def _safe_int(val, default=0):
+    return int(round(_safe_float(val, default)))
+
+
+def _generate_unique_barcode(cursor, seed_id, existing_barcodes=None):
+    used = existing_barcodes if existing_barcodes is not None else set()
+    base_num = 890100000000 + (int(seed_id) * 97) % 89999999
+    for offset in range(500):
+        candidate = str(base_num + offset)
+        if candidate in used:
+            continue
+        cursor.execute("SELECT 1 FROM products WHERE TRIM(COALESCE(barcode, '')) = ?", (candidate,))
+        if not cursor.fetchone():
+            used.add(candidate)
+            return candidate
+    fallback = f"SG{int(seed_id):06d}{random.randint(100, 999)}"
+    used.add(fallback)
+    return fallback
+
+
+def _generate_unique_sku(cursor, seed_id, prefix="SG", existing_skus=None):
+    used = existing_skus if existing_skus is not None else set()
+    clean_prefix = re.sub(r"[^A-Za-z0-9\-]", "", (prefix or "SG").strip().upper()) or "SG"
+    for offset in range(500):
+        num = int(seed_id) + offset
+        candidate = f"{clean_prefix}-{num:04d}"
+        if candidate in used:
+            continue
+        cursor.execute("SELECT 1 FROM products WHERE UPPER(TRIM(COALESCE(sku_code, ''))) = ?", (candidate.upper(),))
+        if not cursor.fetchone():
+            used.add(candidate)
+            return candidate
+    fallback = f"{clean_prefix}-{int(seed_id):04d}-{random.randint(10, 99)}"
+    used.add(fallback)
+    return fallback
+
+
+def _insert_single_product_record(cursor, payload):
+    barcode = str(payload.get("barcode") or "").strip()
+    sku_code = str(payload.get("sku_code") or "").strip()
+    name = str(payload.get("name") or "").strip()
+    if not name:
+        raise ValueError("Product name is required.")
+
+    brand = str(payload.get("brand") or "").strip()
+    pack_size = str(payload.get("pack_size") or "").strip()
+    supplier_name = str(payload.get("supplier_name") or "").strip()
+    category = str(payload.get("category") or "Essentials").strip() or "Essentials"
+    unit = str(payload.get("unit") or "pcs").strip() or "pcs"
+    weight_kg = _safe_float(payload.get("weight_kg"), 1.0)
+    if weight_kg <= 0:
+        weight_kg = 1.0
+
+    price = round(max(0.0, _safe_float(payload.get("price"), 0.0)), 2)
+    mrp_raw = _safe_float(payload.get("mrp"), 0.0)
+    mrp = round(mrp_raw if mrp_raw > 0 else price, 2)
+    cost_price = round(max(0.0, _safe_float(payload.get("cost_price"), 0.0)), 2)
+    gst_rate = round(max(0.0, _safe_float(payload.get("gst_rate"), 5.0)), 2)
+    hsn_code = str(payload.get("hsn_code") or "").strip()
+    stock = _safe_int(payload.get("stock"), 0)
+    reorder_level = _safe_int(payload.get("reorder_level"), 15)
+    batch_no = str(payload.get("batch_no") or "GENERAL").strip() or "GENERAL"
+    expiry_date = str(payload.get("expiry_date") or "2027-12-31").strip() or "2027-12-31"
+    rack_location = str(payload.get("rack_location") or "Rack-1 Shelf A").strip() or "Rack-1 Shelf A"
+    image_url = str(payload.get("image_url") or "").strip()
+
+    is_online = 1 if payload.get("is_online") in (1, True, "1", "on", "true", "True") else (
+        0 if payload.get("is_online") in (0, False, "0", "false", "False") else 1
+    )
+    is_active = 1 if payload.get("is_active") in (1, True, "1", "on", "true", "True") else (
+        0 if payload.get("is_active") in (0, False, "0", "false", "False") else 1
+    )
+    deal_req = payload.get("is_best_deal") in (1, True, "1", "on", "true", "True")
+    is_best_deal = 1 if (deal_req or mrp > price) else 0
+
+    raw_base_id = payload.get("base_product_id")
+    base_product_id = int(raw_base_id) if str(raw_base_id or "").strip().isdigit() else None
+
+    if barcode:
+        cursor.execute("SELECT id, name FROM products WHERE TRIM(barcode) = ?", (barcode,))
+        dup_bc = cursor.fetchone()
+        if dup_bc:
+            dup_name = dup_bc["name"] if hasattr(dup_bc, "keys") else dup_bc[1]
+            dup_id = dup_bc["id"] if hasattr(dup_bc, "keys") else dup_bc[0]
+            raise ValueError(f"Barcode '{barcode}' is already used by '{dup_name}' (ID #{dup_id}).")
+
+    if sku_code:
+        cursor.execute("SELECT id, name FROM products WHERE UPPER(TRIM(sku_code)) = ?", (sku_code.upper(),))
+        dup_sku = cursor.fetchone()
+        if dup_sku:
+            dup_name = dup_sku["name"] if hasattr(dup_sku, "keys") else dup_sku[1]
+            dup_id = dup_sku["id"] if hasattr(dup_sku, "keys") else dup_sku[0]
+            raise ValueError(f"SKU '{sku_code}' is already used by '{dup_name}' (ID #{dup_id}).")
+
+    cursor.execute("""
+        INSERT INTO products (
+            barcode, sku_code, name, brand, pack_size, supplier_name,
+            category, unit, mrp, price, cost_price, gst_rate, hsn_code,
+            stock, reorder_level, batch_no, expiry_date, rack_location,
+            image_url, is_online, is_active, is_best_deal, base_product_id, weight_kg
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        barcode, sku_code, name, brand, pack_size, supplier_name,
+        category, unit, mrp, price, cost_price, gst_rate, hsn_code,
+        stock, reorder_level, batch_no, expiry_date, rack_location,
+        image_url, is_online, is_active, is_best_deal, base_product_id, weight_kg
+    ))
+    new_id = cursor.lastrowid
+
+    final_sku = sku_code or _generate_unique_sku(cursor, new_id)
+    final_barcode = barcode
+    if payload.get("auto_barcode"):
+        final_barcode = barcode or _generate_unique_barcode(cursor, new_id)
+
+    cursor.execute(
+        "UPDATE products SET sku_code = ?, barcode = ? WHERE id = ?",
+        (final_sku, final_barcode, new_id),
+    )
+    return new_id, name, final_sku, final_barcode
+
+
+def _generate_products_batch(cursor, conn, *,
+                           base_name="Generated Product",
+                           count=5,
+                           start_index=1,
+                           sku_prefix="SG",
+                           category="Essentials",
+                           brand="",
+                           pack_size="1 pc",
+                           unit="pcs",
+                           price=100.0,
+                           mrp=0.0,
+                           cost_price=0.0,
+                           price_step=0.0,
+                           gst_rate=5.0,
+                           hsn_code="",
+                           stock=20,
+                           reorder_level=10,
+                           supplier_name="",
+                           batch_no="AUTO-GEN",
+                           expiry_date="2027-12-31",
+                           rack_location="Rack-1 Shelf A",
+                           is_online=1,
+                           is_active=1,
+                           auto_barcode=True):
+    _ensure_item_master_columns(cursor, conn)
+    qty_to_gen = max(1, min(250, _safe_int(count, 5)))
+    idx_start = max(1, _safe_int(start_index, 1))
+    clean_base = (base_name or "Generated Product").strip() or "Generated Product"
+
+    created = []
+    seen_skus = set()
+    seen_barcodes = set()
+
+    for i in range(qty_to_gen):
+        seq_no = idx_start + i
+        item_name = clean_base if qty_to_gen == 1 and "{n}" not in clean_base else (
+            clean_base.replace("{n}", str(seq_no)) if "{n}" in clean_base else f"{clean_base} #{seq_no}"
+        )
+        unit_price = round(max(0.0, _safe_float(price, 100.0) + (_safe_float(price_step, 0.0) * i)), 2)
+        raw_mrp = _safe_float(mrp, 0.0)
+        item_mrp = round(max(unit_price, raw_mrp + (_safe_float(price_step, 0.0) * i) if raw_mrp > 0 else unit_price), 2)
+        item_cost = round(max(0.0, _safe_float(cost_price, 0.0)), 2)
+
+        cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM products")
+        next_seed = int(cursor.fetchone()[0] or 1) + i
+        cand_sku = _generate_unique_sku(cursor, next_seed, prefix=sku_prefix, existing_skus=seen_skus)
+        cand_barcode = _generate_unique_barcode(cursor, next_seed, existing_barcodes=seen_barcodes) if auto_barcode else ""
+
+        new_id, saved_name, saved_sku, saved_bc = _insert_single_product_record(cursor, {
+            "name": item_name,
+            "sku_code": cand_sku,
+            "barcode": cand_barcode,
+            "auto_barcode": auto_barcode,
+            "brand": brand,
+            "pack_size": pack_size,
+            "unit": unit,
+            "category": category,
+            "price": unit_price,
+            "mrp": item_mrp,
+            "cost_price": item_cost,
+            "gst_rate": gst_rate,
+            "hsn_code": hsn_code,
+            "stock": stock,
+            "reorder_level": reorder_level,
+            "supplier_name": supplier_name,
+            "batch_no": batch_no,
+            "expiry_date": expiry_date,
+            "rack_location": rack_location,
+            "is_online": is_online,
+            "is_active": is_active,
+        })
+        created.append({
+            "id": new_id,
+            "name": saved_name,
+            "sku_code": saved_sku,
+            "barcode": saved_bc,
+            "price": unit_price,
+            "stock": _safe_int(stock, 0),
+        })
+
+    conn.commit()
+    return created
 
 
 def _nagpur_now():
@@ -815,14 +1051,13 @@ def api_send_customer_offer():
     if not isinstance(recipients, list) or not recipients:
         return {"ok": False, "error": "Select at least one customer."}, 400
 
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     _ensure_customer_registry_table(cursor, conn)
     _ensure_customer_offer_table(cursor, conn)
 
     if only_new_customers:
-        conn_ro = sqlite3.connect("store_pos.db", timeout=15)
-        conn_ro.row_factory = sqlite3.Row
+        conn_ro = _connect_db(row_factory=True)
         cur_ro = conn_ro.cursor()
         registry_rows = _fetch_registered_customers(cur_ro, conn_ro)
         conn_ro.close()
@@ -1152,7 +1387,7 @@ def api_sync_customer():
     if not email and not phone:
         return {"ok": False, "error": "Email or phone required"}, 400
 
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     _ensure_customer_registry_table(cursor, conn)
 
@@ -1207,8 +1442,7 @@ def api_sync_customer():
 @admin_bp.route("/api/registered_customers")
 @admin_required
 def api_registered_customers():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     customers = _fetch_registered_customers(cursor, conn)
     conn.close()
@@ -1223,8 +1457,7 @@ def api_registered_customers():
 @admin_bp.route("/registered_customers/export_csv")
 @admin_required
 def export_registered_customers_csv():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     customers = _fetch_registered_customers(cursor, conn)
     conn.close()
@@ -1266,8 +1499,7 @@ def export_registered_customers_csv():
 @admin_bp.route("/registered_customers")
 @admin_required
 def registered_customers():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     customers = _fetch_registered_customers(cursor, conn)
     conn.close()
@@ -1788,7 +2020,7 @@ def admin_logout():
 @admin_bp.route("/api/unread_orders_count")
 @admin_required
 def unread_orders_count():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     _ensure_order_columns(cursor, conn)
     cursor.execute("""
@@ -1810,7 +2042,7 @@ def unread_orders_count():
 @admin_bp.route("/api/low_stock_count")
 @admin_required
 def low_stock_count():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
     cursor.execute("""
@@ -1827,7 +2059,7 @@ def low_stock_count():
 @admin_bp.route("/api/expiring_batches_count")
 @admin_required
 def expiring_batches_count():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
 
@@ -1849,8 +2081,7 @@ def expiring_batches_count():
 @admin_bp.route("/api/latest_inventory_tracks")
 @admin_required
 def latest_inventory_tracks():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     ensure_inventory_track_table(cursor, conn)
 
@@ -1866,8 +2097,7 @@ def latest_inventory_tracks():
 @admin_bp.route("/categories", methods=["GET", "POST"])
 @admin_required
 def manage_categories():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     ensure_categories_table(cursor, conn)
 
@@ -1959,8 +2189,7 @@ def manage_categories():
 @admin_bp.route("/categories/edit/<int:cat_id>", methods=["POST"])
 @admin_required
 def edit_category_route(cat_id):
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     ensure_categories_table(cursor, conn)
 
@@ -2001,8 +2230,7 @@ def edit_category_route(cat_id):
 @admin_bp.route("/categories/delete/<int:cat_id>", methods=["POST"])
 @admin_required
 def delete_category_route(cat_id):
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     ensure_categories_table(cursor, conn)
 
@@ -2027,8 +2255,7 @@ def delete_category_route(cat_id):
 @admin_bp.route("/offers", methods=["GET", "POST"])
 @admin_required
 def manage_offers():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
     ensure_offers_table(cursor, conn)
@@ -2101,7 +2328,7 @@ def manage_offers():
 @admin_bp.route("/offers/toggle/<int:offer_id>")
 @admin_required
 def toggle_offer(offer_id):
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     ensure_offers_table(cursor, conn)
     cursor.execute("""
@@ -2118,7 +2345,7 @@ def toggle_offer(offer_id):
 @admin_bp.route("/offers/delete/<int:offer_id>", methods=["POST"])
 @admin_required
 def delete_offer(offer_id):
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     ensure_offers_table(cursor, conn)
     cursor.execute("DELETE FROM offers WHERE id = ?", (offer_id,))
@@ -2131,8 +2358,7 @@ def delete_offer(offer_id):
 @admin_bp.route("/online_orders")
 @admin_required
 def online_orders():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
 
     _ensure_order_columns(cursor, conn)
@@ -2197,7 +2423,7 @@ def online_orders():
 @admin_bp.route("/pack_order/<int:order_id>")
 @admin_required
 def pack_order(order_id):
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     _ensure_bill_numbers(cursor, conn)
     cursor.execute("SELECT bill_no FROM bills WHERE id = ?", (order_id,))
@@ -2235,19 +2461,93 @@ def lock_item_master():
     return redirect(url_for("admin.item_master"))
 
 
+@admin_bp.route("/api/item_master/generate", methods=["POST"])
+@admin_required
+@item_master_lock_required
+def api_generate_item_master_products():
+    data = request.get_json(silent=True) or request.form or {}
+    conn = _connect_db(row_factory=False)
+    cursor = conn.cursor()
+    try:
+        created = _generate_products_batch(
+            cursor,
+            conn,
+            base_name=data.get("base_name") or data.get("name") or "Generated Product",
+            count=data.get("count") or data.get("qty") or 5,
+            start_index=data.get("start_index") or 1,
+            sku_prefix=data.get("sku_prefix") or "SG",
+            category=data.get("category") or "Essentials",
+            brand=data.get("brand") or "",
+            pack_size=data.get("pack_size") or "1 pc",
+            unit=data.get("unit") or "pcs",
+            price=data.get("price") or 100.0,
+            mrp=data.get("mrp") or 0.0,
+            cost_price=data.get("cost_price") or 0.0,
+            price_step=data.get("price_step") or 0.0,
+            gst_rate=data.get("gst_rate") or 5.0,
+            hsn_code=data.get("hsn_code") or "",
+            stock=data.get("stock") or 20,
+            reorder_level=data.get("reorder_level") or 10,
+            supplier_name=data.get("supplier_name") or "",
+            batch_no=data.get("batch_no") or "AUTO-GEN",
+            expiry_date=data.get("expiry_date") or "2027-12-31",
+            rack_location=data.get("rack_location") or "Rack-1 Shelf A",
+            is_online=data.get("is_online", 1),
+            is_active=data.get("is_active", 1),
+            auto_barcode=data.get("auto_barcode", True) in (True, 1, "1", "on", "true", "True"),
+        )
+        conn.close()
+        return {"ok": True, "created_count": len(created), "products": created}
+    except Exception as exc:
+        conn.rollback()
+        conn.close()
+        return {"ok": False, "error": str(exc)}, 400
+
+
 @admin_bp.route("/item_master", methods=["GET", "POST"])
 @admin_required
 @item_master_lock_required
 def item_master():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
 
     if request.method == "POST":
-        action = request.form.get("action", "create")
+        action = (request.form.get("action") or "create").strip().lower()
         try:
-            if action == "create":
+            if action == "generate_bulk":
+                created = _generate_products_batch(
+                    cursor,
+                    conn,
+                    base_name=request.form.get("gen_base_name") or request.form.get("name") or "Item Master Product",
+                    count=request.form.get("gen_count") or 5,
+                    start_index=request.form.get("gen_start_index") or 1,
+                    sku_prefix=request.form.get("gen_sku_prefix") or "SG",
+                    category=request.form.get("category") or "Essentials",
+                    brand=request.form.get("brand") or "",
+                    pack_size=request.form.get("pack_size") or "1 pc",
+                    unit=request.form.get("unit") or "pcs",
+                    price=request.form.get("price") or 100.0,
+                    mrp=request.form.get("mrp") or 0.0,
+                    cost_price=request.form.get("cost_price") or 0.0,
+                    price_step=request.form.get("gen_price_step") or 0.0,
+                    gst_rate=request.form.get("gst_rate") or 5.0,
+                    hsn_code=request.form.get("hsn_code") or "",
+                    stock=request.form.get("stock") or 20,
+                    reorder_level=request.form.get("reorder_level") or 15,
+                    supplier_name=request.form.get("supplier_name") or "",
+                    batch_no=request.form.get("batch_no") or "AUTO-GEN",
+                    expiry_date=request.form.get("expiry_date") or "2027-12-31",
+                    rack_location=request.form.get("rack_location") or "Rack-1 Shelf A",
+                    is_online=request.form.get("is_online", "1"),
+                    is_active=request.form.get("is_active", "1"),
+                    auto_barcode=request.form.get("auto_barcode", "1") in ("1", "on", "true", "True"),
+                )
+                flash(f"✅ Generated {len(created)} new product(s) with unique SKUs & barcodes in Item Master!")
+                conn.close()
+                return redirect(url_for("admin.item_master"))
+
+            elif action == "create":
                 raw_base_id = (request.form.get("base_product_id") or "").strip()
                 base_product_id = int(raw_base_id) if raw_base_id.isdigit() else None
 
@@ -2259,7 +2559,7 @@ def item_master():
                 if root_row:
                     root = dict(root_row)
                     entered_price_raw = (request.form.get("price") or "").strip()
-                    price = float(entered_price_raw) if entered_price_raw != "" else float(root.get("price") or 0.0)
+                    price = _safe_float(entered_price_raw, _safe_float(root.get("price"), 0.0)) if entered_price_raw != "" else _safe_float(root.get("price"), 0.0)
 
                     barcode = (request.form.get("barcode") or "").strip()
                     sku_code = (request.form.get("sku_code") or "").strip()
@@ -2270,24 +2570,23 @@ def item_master():
                     category = (request.form.get("category") or root.get("category") or "Essentials").strip()
                     unit = (request.form.get("unit") or root.get("unit") or "pcs").strip()
 
-                    raw_weight = (request.form.get("weight_kg") or "").strip()
-                    weight_kg = float(raw_weight) if raw_weight else float(root.get("weight_kg") or 1.0)
+                    weight_kg = _safe_float(request.form.get("weight_kg"), _safe_float(root.get("weight_kg"), 1.0))
                     if weight_kg <= 0:
                         weight_kg = 1.0
 
-                    mrp = float(root.get("mrp") or root.get("price") or price)
-                    cost_price = float(root.get("cost_price") or 0.0)
-                    gst_rate = float(root.get("gst_rate") if root.get("gst_rate") is not None else 5.0)
+                    mrp = _safe_float(root.get("mrp") or root.get("price"), price)
+                    cost_price = _safe_float(root.get("cost_price"), 0.0)
+                    gst_rate = _safe_float(root.get("gst_rate"), 5.0)
                     hsn_code = (root.get("hsn_code") or "").strip()
-                    stock = int(float(root.get("stock") or 0))
-                    reorder_level = int(root.get("reorder_level") if root.get("reorder_level") is not None else 15)
+                    stock = _safe_int(root.get("stock"), 0)
+                    reorder_level = _safe_int(root.get("reorder_level"), 15)
                     batch_no = (root.get("batch_no") or "GENERAL").strip()
                     expiry_date = (root.get("expiry_date") or "2027-12-31").strip()
                     rack_location = (root.get("rack_location") or "Rack-1 Shelf A").strip()
                     image_url = (request.form.get("image_url") or "").strip()
-                    is_online = int(root.get("is_online") if root.get("is_online") is not None else 1)
-                    is_active = int(root.get("is_active") if root.get("is_active") is not None else 1)
-                    is_best_deal = 1 if (int(root.get("is_best_deal") or 0) == 1 or mrp > price) else 0
+                    is_online = _safe_int(root.get("is_online"), 1)
+                    is_active = _safe_int(root.get("is_active"), 1)
+                    is_best_deal = 1 if (_safe_int(root.get("is_best_deal"), 0) == 1 or mrp > price) else 0
                 else:
                     barcode = (request.form.get("barcode") or "").strip()
                     sku_code = (request.form.get("sku_code") or "").strip()
@@ -2297,17 +2596,17 @@ def item_master():
                     supplier_name = (request.form.get("supplier_name") or "").strip()
                     category = (request.form.get("category") or "Essentials").strip()
                     unit = (request.form.get("unit") or "pcs").strip()
-                    weight_kg = float(request.form.get("weight_kg") or 1.0)
+                    weight_kg = _safe_float(request.form.get("weight_kg"), 1.0)
                     if weight_kg <= 0:
                         weight_kg = 1.0
 
-                    mrp = float(request.form.get("mrp") or 0.0)
-                    price = float(request.form.get("price") or 0.0)
-                    cost_price = float(request.form.get("cost_price") or 0.0)
-                    gst_rate = float(request.form.get("gst_rate") or 5.0)
+                    mrp = _safe_float(request.form.get("mrp"), 0.0)
+                    price = _safe_float(request.form.get("price"), 0.0)
+                    cost_price = _safe_float(request.form.get("cost_price"), 0.0)
+                    gst_rate = _safe_float(request.form.get("gst_rate"), 5.0)
                     hsn_code = (request.form.get("hsn_code") or "").strip()
-                    stock = int(float(request.form.get("stock") or 0))
-                    reorder_level = int(request.get("reorder_level") or 15)
+                    stock = _safe_int(request.form.get("stock"), 0)
+                    reorder_level = _safe_int(request.form.get("reorder_level"), 15)
                     batch_no = (request.form.get("batch_no") or "GENERAL").strip()
                     expiry_date = (request.form.get("expiry_date") or "2027-12-31").strip()
                     rack_location = (request.form.get("rack_location") or "Rack-1 Shelf A").strip()
@@ -2321,43 +2620,46 @@ def item_master():
 
                     is_best_deal = 1 if (deal_requested or mrp > price) else 0
 
-                if not name:
-                    flash("❌ Product name is required to create an item.")
-                    conn.close()
-                    return redirect(url_for("admin.item_master"))
-
-                if barcode:
-                    cursor.execute("SELECT id, name FROM products WHERE TRIM(barcode) = ?", (barcode,))
-                    dup_bc = cursor.fetchone()
-                    if dup_bc:
-                        flash(f"❌ Barcode '{barcode}' is already used by '{dup_bc['name']}' (ID #{dup_bc['id']}).")
-                        conn.close()
-                        return redirect(url_for("admin.item_master"))
-
-                cursor.execute("""
-                    INSERT INTO products (
-                        barcode, sku_code, name, brand, pack_size, supplier_name,
-                        category, unit, mrp, price, cost_price, gst_rate, hsn_code,
-                        stock, reorder_level, batch_no, expiry_date, rack_location,
-                        image_url, is_online, is_active, is_best_deal, base_product_id, weight_kg
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    barcode, sku_code, name, brand, pack_size, supplier_name,
-                    category, unit, mrp, price, cost_price, gst_rate, hsn_code,
-                    stock, reorder_level, batch_no, expiry_date, rack_location,
-                    image_url, is_online, is_active, is_best_deal, base_product_id, weight_kg
-                ))
-                new_id = cursor.lastrowid
-                if not sku_code:
-                    cursor.execute("UPDATE products SET sku_code = ? WHERE id = ?", (f"SG-{new_id:04d}", new_id))
+                auto_bc = request.form.get("auto_barcode") in ("1", "on", "true", "True")
+                new_id, saved_name, saved_sku, saved_bc = _insert_single_product_record(cursor, {
+                    "barcode": barcode,
+                    "sku_code": sku_code,
+                    "auto_barcode": auto_bc,
+                    "name": name,
+                    "brand": brand,
+                    "pack_size": pack_size,
+                    "supplier_name": supplier_name,
+                    "category": category,
+                    "unit": unit,
+                    "mrp": mrp,
+                    "price": price,
+                    "cost_price": cost_price,
+                    "gst_rate": gst_rate,
+                    "hsn_code": hsn_code,
+                    "stock": stock,
+                    "reorder_level": reorder_level,
+                    "batch_no": batch_no,
+                    "expiry_date": expiry_date,
+                    "rack_location": rack_location,
+                    "image_url": image_url,
+                    "is_online": is_online,
+                    "is_active": is_active,
+                    "is_best_deal": is_best_deal,
+                    "base_product_id": base_product_id,
+                    "weight_kg": weight_kg,
+                })
                 conn.commit()
-                flash(f"✅ Item '{name}' ({pack_size or unit}) added to Item Master!")
+                flash(f"✅ Item '{saved_name}' [{saved_sku}] added to Item Master (ID #{new_id})!")
+
             elif action == "update":
-                prod_id = int(request.form.get("prod_id"))
+                prod_id = _safe_int(request.form.get("prod_id"), 0)
+                if prod_id <= 0:
+                    raise ValueError("Invalid product ID for update.")
                 barcode = (request.form.get("barcode") or "").strip()
                 sku_code = (request.form.get("sku_code") or "").strip() or f"SG-{prod_id:04d}"
                 name = (request.form.get("name") or "").strip()
+                if not name:
+                    raise ValueError("Product name cannot be empty.")
                 brand = (request.form.get("brand") or "").strip()
                 pack_size = (request.form.get("pack_size") or "").strip()
                 supplier_name = (request.form.get("supplier_name") or "").strip()
@@ -2365,17 +2667,17 @@ def item_master():
                 unit = (request.form.get("unit") or "pcs").strip()
                 raw_base_id = (request.form.get("base_product_id") or "").strip()
                 base_product_id = int(raw_base_id) if raw_base_id.isdigit() else None
-                weight_kg = float(request.form.get("weight_kg") or 1.0)
+                weight_kg = _safe_float(request.form.get("weight_kg"), 1.0)
                 if weight_kg <= 0:
                     weight_kg = 1.0
 
-                mrp = float(request.form.get("mrp") or 0.0)
-                price = float(request.form.get("price") or 0.0)
-                cost_price = float(request.form.get("cost_price") or 0.0)
-                gst_rate = float(request.form.get("gst_rate") or 5.0)
+                mrp = _safe_float(request.form.get("mrp"), 0.0)
+                price = _safe_float(request.form.get("price"), 0.0)
+                cost_price = _safe_float(request.form.get("cost_price"), 0.0)
+                gst_rate = _safe_float(request.form.get("gst_rate"), 5.0)
                 hsn_code = (request.form.get("hsn_code") or "").strip()
-                stock = int(float(request.form.get("stock") or 0))
-                reorder_level = int(request.form.get("reorder_level") or 15)
+                stock = _safe_int(request.form.get("stock"), 0)
+                reorder_level = _safe_int(request.form.get("reorder_level"), 15)
                 batch_no = (request.form.get("batch_no") or "GENERAL").strip()
                 expiry_date = (request.form.get("expiry_date") or "2027-12-31").strip()
                 rack_location = (request.form.get("rack_location") or "Rack-1 Shelf A").strip()
@@ -2391,10 +2693,10 @@ def item_master():
                     )
                     b_row = cursor.fetchone()
                     if b_row:
-                        b_price = float(b_row["price"] or 0.0)
-                        b_mrp = float(b_row["mrp"] or b_price)
-                        b_cost = float(b_row["cost_price"] or 0.0)
-                        b_stock = float(b_row["stock"] or 0.0)
+                        b_price = _safe_float(b_row["price"], 0.0)
+                        b_mrp = _safe_float(b_row["mrp"], b_price)
+                        b_cost = _safe_float(b_row["cost_price"], 0.0)
+                        b_stock = _safe_float(b_row["stock"], 0.0)
                         price = round(b_price * weight_kg, 2)
                         mrp = round(b_mrp * weight_kg, 2)
                         cost_price = round(b_cost * weight_kg, 2)
@@ -2424,13 +2726,15 @@ def item_master():
                 flash(f"✅ Item Master updated for '{name}'!")
 
             elif action == "delete":
-                prod_id = int(request.form.get("prod_id"))
-                cursor.execute("UPDATE products SET base_product_id = NULL WHERE base_product_id = ?", (prod_id,))
-                cursor.execute("DELETE FROM products WHERE id = ?", (prod_id,))
-                conn.commit()
-                flash("🗑️ Item deleted from Item Master.")
+                prod_id = _safe_int(request.form.get("prod_id"), 0)
+                if prod_id > 0:
+                    cursor.execute("UPDATE products SET base_product_id = NULL WHERE base_product_id = ?", (prod_id,))
+                    cursor.execute("DELETE FROM products WHERE id = ?", (prod_id,))
+                    conn.commit()
+                    flash("🗑️ Item deleted from Item Master.")
 
         except Exception as e:
+            conn.rollback()
             flash(f"❌ Item Master Error: {str(e)}")
 
         conn.close()
@@ -2500,8 +2804,6 @@ def item_master():
         total_realized_profit=round(total_realized_profit, 2),
         admin_navbar=ADMIN_NAVBAR_SNIPPET
     )
-
-
 @admin_bp.route("/item_master/print_barcode/<int:prod_id>")
 @admin_required
 @item_master_lock_required
