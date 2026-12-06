@@ -639,6 +639,22 @@ def _verify_credit_identity(cursor, *, customer_name="", customer_phone="", cred
     norm_name = _normalize_credit_name(raw_name)
     cid_in = str(credit_id or "").strip().upper()
 
+    # Pull Name & Phone automatically when Credit ID is provided
+    if cid_in and (len(clean_phone) != 10 or not norm_name or norm_name == "walking customer"):
+        cursor.execute(
+            "SELECT id, name, phone, credit_id, credit_limit FROM customers WHERE UPPER(TRIM(COALESCE(credit_id, ''))) = ?",
+            (cid_in,),
+        )
+        by_cid = cursor.fetchone()
+        if by_cid:
+            db_name = " ".join(str(by_cid["name"] if hasattr(by_cid, "keys") else by_cid[1] or "").strip().split())
+            db_phone = _clean_phone_10(by_cid["phone"] if hasattr(by_cid, "keys") else by_cid[2] or "")
+            if not raw_name and db_name:
+                raw_name = db_name
+                norm_name = _normalize_credit_name(raw_name)
+            if len(clean_phone) != 10 and len(db_phone) == 10:
+                clean_phone = db_phone
+
     if len(clean_phone) != 10:
         raise ValueError("Valid 10-digit mobile number is required for Credit operations.")
     if not norm_name or norm_name == "walking customer":
@@ -648,7 +664,7 @@ def _verify_credit_identity(cursor, *, customer_name="", customer_phone="", cred
     if cid_in and cid_in != expected_cid:
         raise ValueError(f"Credit ID mismatch for {raw_name} ({clean_phone}). Expected {expected_cid}.")
 
-    cursor.execute("SELECT id, name, phone, credit_id FROM customers WHERE phone = ?", (clean_phone,))
+    cursor.execute("SELECT id, name, phone, credit_id, credit_limit FROM customers WHERE phone = ?", (clean_phone,))
     existing = cursor.fetchone()
     if existing:
         db_name = " ".join(str(existing["name"] if hasattr(existing, "keys") else existing[1] or "").strip().split())
@@ -776,7 +792,17 @@ def _apply_khata_repayment(cursor, conn, *, customer_name="", customer_phone="",
     return amt, paid_at, cid, final_name, clean_phone
 
 
-def _submit_credit_limit_request(cursor, conn, *, customer_name="", customer_phone="", credit_id="", requested_limit, reason=""):
+def _submit_credit_limit_request(
+    cursor,
+    conn,
+    *,
+    customer_name="",
+    customer_phone="",
+    credit_id="",
+    requested_limit=0.0,
+    add_limit=0.0,
+    reason="",
+):
     _ensure_credit_management_tables(cursor, conn)
     final_name, clean_phone, cid, c_row = _verify_credit_identity(
         cursor,
@@ -784,24 +810,31 @@ def _submit_credit_limit_request(cursor, conn, *, customer_name="", customer_pho
         customer_phone=customer_phone,
         credit_id=credit_id,
     )
-    req_lim = round(float(requested_limit or 0.0), 2)
-    if req_lim <= 0:
-        raise ValueError("Requested credit limit must be greater than 0.")
-
     curr_lim = round(float((c_row or {}).get("credit_limit") or 2000.0), 2)
+    inc_amt = round(float(add_limit or 0.0), 2)
+    req_raw = round(float(requested_limit or 0.0), 2)
+
+    if inc_amt > 0:
+        final_req = round(curr_lim + inc_amt, 2)
+    else:
+        final_req = req_raw
+
+    if final_req <= 0:
+        raise ValueError("Requested credit limit or added amount must be greater than 0.")
+
     now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
     cursor.execute("""
         INSERT INTO credit_limit_requests (
             credit_id, customer_name, customer_phone, current_limit, requested_limit, reason, status, requested_at
         )
         VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?)
-    """, (cid, final_name, clean_phone, curr_lim, req_lim, (reason or "").strip(), now_str))
+    """, (cid, final_name, clean_phone, curr_lim, final_req, (reason or "").strip(), now_str))
     req_id = cursor.lastrowid
     conn.commit()
-    return req_id, curr_lim, req_lim, cid, final_name, clean_phone
+    return req_id, curr_lim, final_req, cid, final_name, clean_phone
 
 
-def _review_credit_limit_request(cursor, conn, *, request_id, decision, approved_limit=None, admin_note=""):
+def _review_credit_limit_request(cursor, conn, *, request_id, decision, approved_limit=None, add_limit=0.0, admin_note=""):
     _ensure_credit_management_tables(cursor, conn)
     dec = str(decision or "").strip().upper()
     if dec not in ("APPROVED", "REJECTED"):
@@ -818,13 +851,21 @@ def _review_credit_limit_request(cursor, conn, *, request_id, decision, approved
 
     c_name = " ".join(str(req_row["customer_name"] or "").strip().split())
     c_phone = _clean_phone_10(req_row["customer_phone"])
-    final_name, clean_phone, cid, _ = _verify_credit_identity(
+    final_name, clean_phone, cid, c_row = _verify_credit_identity(
         cursor,
         customer_name=c_name,
         customer_phone=c_phone,
         credit_id=req_row["credit_id"],
     )
-    final_lim = round(float(approved_limit if approved_limit is not None else req_row["requested_limit"]), 2)
+    prev_lim = round(float((c_row or {}).get("credit_limit") or req_row["current_limit"] or 2000.0), 2)
+    inc_amt = round(float(add_limit or 0.0), 2)
+    if inc_amt > 0:
+        final_lim = round(prev_lim + inc_amt, 2)
+    elif approved_limit is not None:
+        final_lim = round(float(approved_limit), 2)
+    else:
+        final_lim = round(float(req_row["requested_limit"]), 2)
+
     now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
 
     if dec == "APPROVED":
@@ -840,13 +881,11 @@ def _review_credit_limit_request(cursor, conn, *, request_id, decision, approved
 
     cursor.execute("""
         UPDATE credit_limit_requests
-        SET credit_id = ?, status = ?, requested_limit = ?, admin_note = ?, reviewed_at = ?
+        SET credit_id = ?, status = ?, current_limit = ?, requested_limit = ?, admin_note = ?, reviewed_at = ?
         WHERE id = ?
-    """, (cid, dec, final_lim, (admin_note or "").strip(), now_str, int(request_id)))
+    """, (cid, dec, prev_lim, final_lim, (admin_note or "").strip(), now_str, int(request_id)))
     conn.commit()
     return dec, final_lim, cid
-
-
 def _ensure_customer_offer_table(cursor, conn):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS customer_offer_logs (
@@ -2804,12 +2843,13 @@ def item_master():
         total_realized_profit=round(total_realized_profit, 2),
         admin_navbar=ADMIN_NAVBAR_SNIPPET
     )
+
+
 @admin_bp.route("/item_master/print_barcode/<int:prod_id>")
 @admin_required
 @item_master_lock_required
 def print_item_barcode(prod_id):
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
 
@@ -2824,7 +2864,7 @@ def print_item_barcode(prod_id):
 
     barcode_val = (item.get("barcode") or "").strip()
     if not barcode_val:
-        barcode_val = f"{101000 + int(prod_id)}"
+        barcode_val = _generate_unique_barcode(cursor, prod_id)
         cursor.execute("UPDATE products SET barcode = ? WHERE id = ?", (barcode_val, prod_id))
         conn.commit()
 
@@ -2839,7 +2879,7 @@ def print_item_barcode(prod_id):
 
     conn.close()
 
-    copies = max(1, min(200, int(request.args.get("copies") or 1)))
+    copies = max(1, min(200, _safe_int(request.args.get("copies"), 1)))
     pack_display = (item.get("pack_size") or item.get("unit") or "1 pcs").strip()
     expiry_display = (item.get("expiry_date") or "--").strip() or "--"
 
@@ -2869,7 +2909,7 @@ def print_item_barcode(prod_id):
 def toggle_item_master_flag(prod_id, field):
     if field not in ("is_online", "is_active", "is_best_deal"):
         return redirect(url_for("admin.item_master"))
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
     cursor.execute(f"UPDATE products SET {field} = CASE WHEN COALESCE({field}, 0) = 1 THEN 0 ELSE 1 END WHERE id = ?", (prod_id,))
@@ -2883,8 +2923,7 @@ def toggle_item_master_flag(prod_id, field):
 @admin_required
 @item_master_lock_required
 def export_item_master_csv():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
     cursor.execute("SELECT * FROM products ORDER BY id ASC")
@@ -2923,7 +2962,7 @@ def import_item_master_csv():
     try:
         stream = io.StringIO(file.stream.read().decode("utf-8-sig"), newline=None)
         reader = csv.DictReader(stream)
-        conn = sqlite3.connect("store_pos.db", timeout=15)
+        conn = _connect_db(row_factory=False)
         cursor = conn.cursor()
         _ensure_item_master_columns(cursor, conn)
 
@@ -2941,31 +2980,33 @@ def import_item_master_csv():
             supplier_name = (row.get("supplier_name") or "").strip()
             category = (row.get("category") or "Essentials").strip()
             unit = (row.get("unit") or "pcs").strip()
-            price = float(row.get("price") or 0.0)
-            mrp = float(row.get("mrp") or price)
-            cost_price = float(row.get("cost_price") or 0.0)
-            gst_rate = float(row.get("gst_rate") or 5.0)
+            price = _safe_float(row.get("price"), 0.0)
+            mrp = _safe_float(row.get("mrp"), price)
+            cost_price = _safe_float(row.get("cost_price"), 0.0)
+            gst_rate = _safe_float(row.get("gst_rate"), 5.0)
             hsn_code = (row.get("hsn_code") or "").strip()
-            stock = int(float(row.get("stock") or 0))
-            reorder_level = int(float(row.get("reorder_level") or 15))
+            stock = _safe_int(row.get("stock"), 0)
+            reorder_level = _safe_int(row.get("reorder_level"), 15)
             batch_no = (row.get("batch_no") or "GENERAL").strip()
             expiry_date = (row.get("expiry_date") or "2027-12-31").strip()
             rack_location = (row.get("rack_location") or "Rack-1 Shelf A").strip()
-            is_online = int(float(row.get("is_online") if row.get("is_online") not in (None, "") else 1))
-            is_active = int(float(row.get("is_active") if row.get("is_active") not in (None, "") else 1))
+            is_online = _safe_int(row.get("is_online") if row.get("is_online") not in (None, "") else 1, 1)
+            is_active = _safe_int(row.get("is_active") if row.get("is_active") not in (None, "") else 1, 1)
             raw_deal = (row.get("is_best_deal") or "").strip()
-            is_best_deal = int(float(raw_deal)) if raw_deal != "" else (1 if mrp > price else 0)
+            is_best_deal = _safe_int(raw_deal, 1 if mrp > price else 0) if raw_deal != "" else (1 if mrp > price else 0)
             image_url = (row.get("image_url") or "").strip()
             raw_base = (row.get("base_product_id") or "").strip()
             base_product_id = int(float(raw_base)) if raw_base else None
-            weight_kg = float(row.get("weight_kg") or 1.0)
+            weight_kg = _safe_float(row.get("weight_kg"), 1.0)
+            if weight_kg <= 0:
+                weight_kg = 1.0
 
             existing = None
             if barcode:
-                cursor.execute("SELECT id FROM products WHERE barcode = ?", (barcode,))
+                cursor.execute("SELECT id FROM products WHERE TRIM(barcode) = ?", (barcode,))
                 existing = cursor.fetchone()
             if not existing and sku_code:
-                cursor.execute("SELECT id FROM products WHERE sku_code = ?", (sku_code,))
+                cursor.execute("SELECT id FROM products WHERE UPPER(TRIM(sku_code)) = ?", (sku_code.upper(),))
                 existing = cursor.fetchone()
 
             if existing:
@@ -2988,23 +3029,33 @@ def import_item_master_csv():
                 ))
                 updated_count += 1
             else:
-                cursor.execute("""
-                    INSERT INTO products (
-                        barcode, sku_code, name, brand, pack_size, supplier_name,
-                        category, unit, mrp, price, cost_price, gst_rate, hsn_code,
-                        stock, reorder_level, batch_no, expiry_date, rack_location,
-                        is_online, is_active, is_best_deal, image_url, base_product_id, weight_kg
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    barcode, sku_code, name, brand, pack_size, supplier_name,
-                    category, unit, mrp, price, cost_price, gst_rate, hsn_code,
-                    stock, reorder_level, batch_no, expiry_date, rack_location,
-                    is_online, is_active, is_best_deal, image_url, base_product_id, weight_kg
-                ))
-                new_id = cursor.lastrowid
-                if not sku_code:
-                    cursor.execute("UPDATE products SET sku_code = ? WHERE id = ?", (f"SG-{new_id:04d}", new_id))
+                _insert_single_product_record(cursor, {
+                    "barcode": barcode,
+                    "sku_code": sku_code,
+                    "auto_barcode": False,
+                    "name": name,
+                    "brand": brand,
+                    "pack_size": pack_size,
+                    "supplier_name": supplier_name,
+                    "category": category,
+                    "unit": unit,
+                    "mrp": mrp,
+                    "price": price,
+                    "cost_price": cost_price,
+                    "gst_rate": gst_rate,
+                    "hsn_code": hsn_code,
+                    "stock": stock,
+                    "reorder_level": reorder_level,
+                    "batch_no": batch_no,
+                    "expiry_date": expiry_date,
+                    "rack_location": rack_location,
+                    "is_online": is_online,
+                    "is_active": is_active,
+                    "is_best_deal": is_best_deal,
+                    "image_url": image_url,
+                    "base_product_id": base_product_id,
+                    "weight_kg": weight_kg,
+                })
                 inserted_count += 1
 
         conn.commit()
@@ -3020,8 +3071,7 @@ def import_item_master_csv():
 @admin_required
 def inventory():
     try:
-        conn = sqlite3.connect("store_pos.db", timeout=15)
-        conn.row_factory = sqlite3.Row
+        conn = _connect_db(row_factory=True)
         cursor = conn.cursor()
         _ensure_item_master_columns(cursor, conn)
         ensure_inventory_track_table(cursor, conn)
@@ -3047,8 +3097,7 @@ def inventory():
 @admin_required
 def product_images():
     try:
-        conn = sqlite3.connect("store_pos.db", timeout=15)
-        conn.row_factory = sqlite3.Row
+        conn = _connect_db(row_factory=True)
         cursor = conn.cursor()
         _ensure_item_master_columns(cursor, conn)
 
@@ -3076,8 +3125,7 @@ def product_images():
 @admin_bp.route("/khata_limits", methods=["GET", "POST"])
 @admin_required
 def khata_limits():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     _ensure_credit_management_tables(cursor, conn)
 
@@ -3107,22 +3155,30 @@ def khata_limits():
                 name = str(request.form.get("name") or "").strip()
                 phone = _clean_phone_10(request.form.get("phone"))
                 cid_in = str(request.form.get("credit_id") or "").strip().upper()
+                add_lim = float(request.form.get("add_limit") or 0.0)
                 req_lim = float(request.form.get("requested_limit") or 0.0)
                 reason = str(request.form.get("reason") or "").strip()
-                req_id, _, final_req, cid, final_name, _ = _submit_credit_limit_request(
+                req_id, prev_lim, final_req, cid, final_name, _ = _submit_credit_limit_request(
                     cursor,
                     conn,
                     customer_name=name,
                     customer_phone=phone,
                     credit_id=cid_in,
                     requested_limit=req_lim,
+                    add_limit=add_lim,
                     reason=reason,
                 )
-                flash(f"✅ Limit increase request #{req_id} (₹{final_req:.2f}) logged for {final_name} [{cid}].")
+                added_diff = round(max(0.0, final_req - prev_lim), 2)
+                flash(
+                    f"✅ Limit increase request #{req_id} logged for {final_name} [{cid}]: "
+                    f"₹{prev_lim:.2f} + ₹{added_diff:.2f} = ₹{final_req:.2f}."
+                )
 
             elif action == "review_request":
                 req_id = int(request.form.get("request_id") or 0)
                 decision = str(request.form.get("decision") or "APPROVED").strip()
+                add_lim_raw = str(request.form.get("add_limit") or "").strip()
+                add_lim = float(add_lim_raw) if add_lim_raw else 0.0
                 app_lim_raw = str(request.form.get("approved_limit") or "").strip()
                 app_lim = float(app_lim_raw) if app_lim_raw else None
                 note = str(request.form.get("admin_note") or "").strip()
@@ -3132,6 +3188,7 @@ def khata_limits():
                     request_id=req_id,
                     decision=decision,
                     approved_limit=app_lim,
+                    add_limit=add_lim,
                     admin_note=note,
                 )
                 flash(f"✅ Credit request #{req_id} [{cid}] marked {dec_st} (Limit: ₹{fin_lim:.2f}).")
@@ -3140,13 +3197,18 @@ def khata_limits():
                 raw_name = str(request.form.get("name") or "").strip()
                 raw_phone = str(request.form.get("phone") or "").strip()
                 cid_in = str(request.form.get("credit_id") or "").strip().upper()
-                limit = float(request.form.get("credit_limit") or 2000.0)
-                final_name, clean_phone, cid, _ = _verify_credit_identity(
+                add_lim_raw = str(request.form.get("add_limit") or "").strip()
+                final_name, clean_phone, cid, existing_c = _verify_credit_identity(
                     cursor,
                     customer_name=raw_name,
                     customer_phone=raw_phone,
                     credit_id=cid_in,
                 )
+                prev_lim = round(float((existing_c or {}).get("credit_limit") or 2000.0), 2)
+                if add_lim_raw:
+                    limit = round(prev_lim + float(add_lim_raw or 0.0), 2)
+                else:
+                    limit = round(float(request.form.get("credit_limit") or 2000.0), 2)
                 now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
                 cursor.execute("""
                     INSERT INTO customers (credit_id, name, phone, credit_limit, updated_at)
@@ -3214,8 +3276,7 @@ def api_record_khata_payment():
     pmode = str(data.get("payment_mode") or "UPI").strip()
     note = str(data.get("note") or "").strip()
 
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     try:
         paid_amt, paid_at, cid, final_name, clean_phone = _apply_khata_repayment(
@@ -3251,10 +3312,11 @@ def api_request_credit_limit():
     name = str(data.get("name") or data.get("customer_name") or "").strip()
     phone = _clean_phone_10(data.get("phone") or data.get("customer_phone"))
     cid_in = str(data.get("credit_id") or "").strip().upper()
+    add_lim = float(data.get("add_limit") or 0.0)
     req_lim = float(data.get("requested_limit") or data.get("credit_limit") or 0.0)
     reason = str(data.get("reason") or "").strip()
 
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     try:
         req_id, curr_lim, final_req, cid, _, _ = _submit_credit_limit_request(
@@ -3264,6 +3326,7 @@ def api_request_credit_limit():
             customer_phone=phone,
             credit_id=cid_in,
             requested_limit=req_lim,
+            add_limit=add_lim,
             reason=reason,
         )
         conn.close()
@@ -3272,6 +3335,7 @@ def api_request_credit_limit():
             "request_id": req_id,
             "credit_id": cid,
             "current_limit": curr_lim,
+            "added_limit": round(max(0.0, final_req - curr_lim), 2),
             "requested_limit": final_req,
             "status": "PENDING",
         }
@@ -3287,11 +3351,13 @@ def api_review_credit_request():
     data = request.get_json(silent=True) or request.form or {}
     req_id = int(data.get("request_id") or 0)
     decision = str(data.get("decision") or "APPROVED").strip()
+    add_lim_raw = str(data.get("add_limit") or "").strip()
+    add_lim = float(add_lim_raw) if add_lim_raw else 0.0
     app_lim_raw = str(data.get("approved_limit") or "").strip()
     app_lim = float(app_lim_raw) if app_lim_raw else None
     note = str(data.get("admin_note") or "").strip()
 
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     try:
         dec_st, fin_lim, cid = _review_credit_limit_request(
@@ -3300,6 +3366,7 @@ def api_review_credit_request():
             request_id=req_id,
             decision=decision,
             approved_limit=app_lim,
+            add_limit=add_lim,
             admin_note=note,
         )
         conn.close()
@@ -3313,8 +3380,7 @@ def api_review_credit_request():
 @admin_bp.route("/khata")
 @admin_required
 def khata_ledger():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     _ensure_bill_numbers(cursor, conn)
 
@@ -3346,7 +3412,7 @@ def khata_ledger():
 @admin_bp.route("/settle_khata/<int:bill_id>")
 @admin_required
 def settle_khata(bill_id):
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     _ensure_bill_numbers(cursor, conn)
     cursor.execute("SELECT bill_no FROM bills WHERE id = ?", (bill_id,))
@@ -3362,7 +3428,7 @@ def settle_khata(bill_id):
 @admin_bp.route("/low_stock")
 @admin_required
 def low_stock_alert():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
     cursor.execute("SELECT id, barcode, name, price, stock, batch_no FROM products WHERE COALESCE(is_active, 1) = 1 AND stock <= COALESCE(reorder_level, 15) ORDER BY stock ASC")
@@ -3375,8 +3441,7 @@ def low_stock_alert():
 @admin_bp.route("/purchase_orders", methods=["GET", "POST"])
 @admin_required
 def purchase_entry():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     try:
         _ensure_item_master_columns(cursor, conn)
@@ -3542,8 +3607,7 @@ def purchase_entry():
 @admin_required
 def daybook():
     try:
-        conn = sqlite3.connect("store_pos.db", timeout=15)
-        conn.row_factory = sqlite3.Row
+        conn = _connect_db(row_factory=True)
         cursor = conn.cursor()
         _ensure_bill_numbers(cursor, conn)
 
@@ -3581,8 +3645,7 @@ def daybook():
 @admin_bp.route("/gst_report")
 @admin_required
 def gst_report():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
 
     bills, taxable_total, gst_total, grand_total, available_fys, filters = _fetch_filtered_gst_bills(cursor, conn)
@@ -3606,8 +3669,7 @@ def export_gst_excel():
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
 
     bills, taxable_total, gst_total, grand_total, _, filters = _fetch_filtered_gst_bills(cursor, conn)
@@ -3729,8 +3791,7 @@ def export_gst_excel():
 @admin_bp.route("/tally_report")
 @admin_required
 def tally_report():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     _ensure_bill_numbers(cursor, conn)
     _ensure_order_columns(cursor, conn)
@@ -3907,8 +3968,7 @@ def export_tally_excel():
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     _ensure_bill_numbers(cursor, conn)
     _ensure_order_columns(cursor, conn)
@@ -4088,7 +4148,7 @@ def export_tally_excel():
 @admin_bp.route("/expenses", methods=["GET", "POST"])
 @admin_required
 def expenses():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     if request.method == "POST":
         title = request.form.get("title")
@@ -4112,7 +4172,7 @@ def expenses():
 @admin_bp.route("/profit_loss")
 @admin_required
 def profit_loss():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     _ensure_item_master_columns(cursor, conn)
 
@@ -4153,7 +4213,7 @@ def profit_loss():
 @admin_bp.route("/batches")
 @admin_required
 def batch_tracker():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     cursor.execute("SELECT id, barcode, name, price, stock, batch_no, expiry_date, rack_location FROM products ORDER BY expiry_date ASC")
     products = cursor.fetchall()
@@ -4164,7 +4224,7 @@ def batch_tracker():
 @admin_bp.route("/settings", methods=["GET", "POST"])
 @admin_required
 def store_settings():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn = _connect_db(row_factory=False)
     cursor = conn.cursor()
     cursor.execute("CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT)")
     if request.method == "POST":
@@ -4199,8 +4259,7 @@ def store_settings():
 @admin_bp.route("/gstr_export")
 @admin_required
 def gstr_export():
-    conn = sqlite3.connect("store_pos.db", timeout=15)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     _ensure_bill_numbers(cursor, conn)
 
