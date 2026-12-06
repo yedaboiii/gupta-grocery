@@ -609,6 +609,8 @@ def _review_credit_limit_request(cursor, conn, *, request_id, decision, approved
     """, (cid, dec, final_lim, (admin_note or "").strip(), now_str, int(request_id)))
     conn.commit()
     return dec, final_lim, cid
+
+
 def _ensure_customer_offer_table(cursor, conn):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS customer_offer_logs (
@@ -1322,6 +1324,8 @@ def _ensure_item_master_columns(cursor, conn):
         conn.commit()
     except sqlite3.OperationalError:
         pass
+
+
 def _clean_qty_val(val):
     fval = float(val or 0.0)
     if abs(fval - round(fval)) < 1e-9:
@@ -2308,14 +2312,27 @@ def item_master():
                     expiry_date = (request.form.get("expiry_date") or "2027-12-31").strip()
                     rack_location = (request.form.get("rack_location") or "Rack-1 Shelf A").strip()
                     image_url = (request.form.get("image_url") or "").strip()
-                    is_online = 1 if request.form.get("is_online") == "1" else 0
-                    is_active = 1 if request.form.get("is_active") == "1" else 0
+                    is_online = 1 if request.form.get("is_online") in ("1", "on", "true", "True") else 0
+                    is_active = 1 if request.form.get("is_active") in ("1", "on", "true", "True") else 0
                     deal_requested = request.form.get("is_best_deal") in ("1", "on", "true", "True")
 
                     if mrp <= 0:
                         mrp = price
 
                     is_best_deal = 1 if (deal_requested or mrp > price) else 0
+
+                if not name:
+                    flash("❌ Product name is required to create an item.")
+                    conn.close()
+                    return redirect(url_for("admin.item_master"))
+
+                if barcode:
+                    cursor.execute("SELECT id, name FROM products WHERE TRIM(barcode) = ?", (barcode,))
+                    dup_bc = cursor.fetchone()
+                    if dup_bc:
+                        flash(f"❌ Barcode '{barcode}' is already used by '{dup_bc['name']}' (ID #{dup_bc['id']}).")
+                        conn.close()
+                        return redirect(url_for("admin.item_master"))
 
                 cursor.execute("""
                     INSERT INTO products (
@@ -2336,7 +2353,6 @@ def item_master():
                     cursor.execute("UPDATE products SET sku_code = ? WHERE id = ?", (f"SG-{new_id:04d}", new_id))
                 conn.commit()
                 flash(f"✅ Item '{name}' ({pack_size or unit}) added to Item Master!")
-
             elif action == "update":
                 prod_id = int(request.form.get("prod_id"))
                 barcode = (request.form.get("barcode") or "").strip()
@@ -2359,7 +2375,7 @@ def item_master():
                 gst_rate = float(request.form.get("gst_rate") or 5.0)
                 hsn_code = (request.form.get("hsn_code") or "").strip()
                 stock = int(float(request.form.get("stock") or 0))
-                reorder_level = int(request.get("reorder_level") or 15)
+                reorder_level = int(request.form.get("reorder_level") or 15)
                 batch_no = (request.form.get("batch_no") or "GENERAL").strip()
                 expiry_date = (request.form.get("expiry_date") or "2027-12-31").strip()
                 rack_location = (request.form.get("rack_location") or "Rack-1 Shelf A").strip()
