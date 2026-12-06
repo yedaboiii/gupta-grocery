@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 import sqlite3
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+import hashlib
 import json
 import csv
 import io
@@ -299,10 +300,31 @@ def _ensure_order_columns(cursor, conn):
             pass
 
 
+def _clean_phone_10(raw_phone):
+    digits = "".join(ch for ch in str(raw_phone or "") if ch.isdigit())
+    if len(digits) > 10 and digits.startswith("91"):
+        digits = digits[-10:]
+    return digits[:10]
+
+
+def _normalize_credit_name(raw_name):
+    return " ".join(str(raw_name or "").strip().lower().split())
+
+
+def _generate_credit_id(customer_name, customer_phone):
+    clean_phone = _clean_phone_10(customer_phone)
+    norm_name = _normalize_credit_name(customer_name)
+    if len(clean_phone) != 10 or not norm_name or norm_name == "walking customer":
+        return ""
+    digest = hashlib.sha256(f"{clean_phone}|{norm_name}".encode("utf-8")).hexdigest()[:8].upper()
+    return f"SGCR-{clean_phone[-4:]}-{digest}"
+
+
 def _ensure_customer_registry_table(cursor, conn):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS customers (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            credit_id TEXT DEFAULT '',
             name TEXT DEFAULT '',
             phone TEXT UNIQUE,
             email TEXT DEFAULT '',
@@ -317,6 +339,7 @@ def _ensure_customer_registry_table(cursor, conn):
         )
     """)
     for col_sql in [
+        "ALTER TABLE customers ADD COLUMN credit_id TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN email TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN area TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN house_no TEXT DEFAULT ''",
@@ -334,6 +357,258 @@ def _ensure_customer_registry_table(cursor, conn):
     conn.commit()
 
 
+def _ensure_credit_management_tables(cursor, conn):
+    _ensure_customer_registry_table(cursor, conn)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS khata_repayments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            credit_id TEXT DEFAULT '',
+            customer_name TEXT DEFAULT '',
+            customer_phone TEXT DEFAULT '',
+            amount REAL NOT NULL,
+            payment_mode TEXT DEFAULT 'UPI',
+            note TEXT DEFAULT '',
+            paid_at TEXT NOT NULL
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS credit_limit_requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            credit_id TEXT DEFAULT '',
+            customer_name TEXT DEFAULT '',
+            customer_phone TEXT DEFAULT '',
+            current_limit REAL DEFAULT 2000.0,
+            requested_limit REAL NOT NULL,
+            reason TEXT DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'PENDING',
+            admin_note TEXT DEFAULT '',
+            requested_at TEXT NOT NULL,
+            reviewed_at TEXT DEFAULT ''
+        )
+    """)
+    for col_sql in [
+        "ALTER TABLE khata_repayments ADD COLUMN credit_id TEXT DEFAULT ''",
+        "ALTER TABLE credit_limit_requests ADD COLUMN credit_id TEXT DEFAULT ''",
+    ]:
+        try:
+            cursor.execute(col_sql)
+        except sqlite3.OperationalError:
+            pass
+    conn.commit()
+
+
+def _verify_credit_identity(cursor, *, customer_name="", customer_phone="", credit_id=""):
+    clean_phone = _clean_phone_10(customer_phone)
+    raw_name = " ".join(str(customer_name or "").strip().split())
+    norm_name = _normalize_credit_name(raw_name)
+    cid_in = str(credit_id or "").strip().upper()
+
+    if len(clean_phone) != 10:
+        raise ValueError("Valid 10-digit mobile number is required for Credit operations.")
+    if not norm_name or norm_name == "walking customer":
+        raise ValueError("Customer full name is required to verify and generate Credit ID.")
+
+    expected_cid = _generate_credit_id(raw_name, clean_phone)
+    if cid_in and cid_in != expected_cid:
+        raise ValueError(f"Credit ID mismatch for {raw_name} ({clean_phone}). Expected {expected_cid}.")
+
+    cursor.execute("SELECT id, name, phone, credit_id FROM customers WHERE phone = ?", (clean_phone,))
+    existing = cursor.fetchone()
+    if existing:
+        db_name = " ".join(str(existing["name"] if hasattr(existing, "keys") else existing[1] or "").strip().split())
+        db_cid = str(existing["credit_id"] if hasattr(existing, "keys") else existing[3] or "").strip().upper()
+        if db_name and _normalize_credit_name(db_name) != norm_name:
+            raise ValueError(
+                f"Name and mobile number do not match registered record for {clean_phone} (registered as '{db_name}')."
+            )
+        if db_cid and db_cid != expected_cid:
+            raise ValueError(f"Stored Credit ID mismatch for {raw_name} ({clean_phone}).")
+
+    return raw_name, clean_phone, expected_cid, dict(existing) if existing else None
+
+
+def _compute_credit_summary_map(cursor, conn):
+    _ensure_credit_management_tables(cursor, conn)
+    current_month = _nagpur_now().strftime("%Y-%m")
+    credit_billed_by_cid = {}
+    month_billed_by_cid = {}
+    repaid_by_cid = {}
+
+    cursor.execute("""
+        SELECT TRIM(COALESCE(customer_phone, '')) AS p_raw,
+               TRIM(COALESCE(customer_name, '')) AS n_raw,
+               COALESCE(total_amount, 0.0) AS amt,
+               COALESCE(timestamp, '') AS ts
+        FROM bills
+        WHERE LOWER(TRIM(COALESCE(payment_mode, ''))) = 'credit'
+          AND LOWER(TRIM(COALESCE(khata_status, 'Unpaid'))) != 'paid'
+    """)
+    for p_raw, n_raw, amt, ts in cursor.fetchall():
+        p_key = _clean_phone_10(p_raw)
+        cid = _generate_credit_id(n_raw, p_key)
+        val = round(float(amt or 0.0), 2)
+        if not cid or val <= 0:
+            continue
+        credit_billed_by_cid[cid] = round(credit_billed_by_cid.get(cid, 0.0) + val, 2)
+        if str(ts or "").startswith(current_month):
+            month_billed_by_cid[cid] = round(month_billed_by_cid.get(cid, 0.0) + val, 2)
+
+    cursor.execute("""
+        SELECT TRIM(COALESCE(credit_id, '')) AS cid_raw,
+               TRIM(COALESCE(customer_phone, '')) AS p_raw,
+               TRIM(COALESCE(customer_name, '')) AS n_raw,
+               COALESCE(SUM(amount), 0.0) AS paid_sum
+        FROM khata_repayments
+        GROUP BY cid_raw, p_raw, n_raw
+    """)
+    for cid_raw, p_raw, n_raw, paid_sum in cursor.fetchall():
+        p_key = _clean_phone_10(p_raw)
+        cid = str(cid_raw or "").strip().upper() or _generate_credit_id(n_raw, p_key)
+        pval = round(float(paid_sum or 0.0), 2)
+        if cid and pval > 0:
+            repaid_by_cid[cid] = round(repaid_by_cid.get(cid, 0.0) + pval, 2)
+
+    return {
+        "current_month": current_month,
+        "credit_billed_by_cid": credit_billed_by_cid,
+        "month_billed_by_cid": month_billed_by_cid,
+        "repaid_by_cid": repaid_by_cid,
+    }
+
+
+def _calculate_customer_credit_metrics(credit_limit, phone, name, stats_bundle, credit_id=""):
+    lim = round(float(credit_limit if credit_limit is not None else 2000.0), 2)
+    cid = str(credit_id or "").strip().upper() or _generate_credit_id(name, phone)
+    verified = bool(cid)
+
+    billed_open = stats_bundle["credit_billed_by_cid"].get(cid, 0.0) if verified else 0.0
+    month_billed = stats_bundle["month_billed_by_cid"].get(cid, 0.0) if verified else 0.0
+    repaid_total = stats_bundle["repaid_by_cid"].get(cid, 0.0) if verified else 0.0
+
+    khata_used = round(max(0.0, billed_open - repaid_total), 2) if verified else 0.0
+    month_credit_used = round(max(0.0, month_billed - repaid_total), 2) if verified else 0.0
+    available_credit = round(max(0.0, lim - khata_used), 2) if verified else 0.0
+
+    return {
+        "credit_id": cid,
+        "credit_verified": verified,
+        "credit_limit": lim,
+        "khata_used": khata_used,
+        "month_credit_used": month_credit_used,
+        "repaid_total": round(repaid_total, 2),
+        "available_credit": available_credit,
+    }
+
+
+def _apply_khata_repayment(cursor, conn, *, customer_name="", customer_phone="", credit_id="", amount, payment_mode="UPI", note=""):
+    _ensure_credit_management_tables(cursor, conn)
+    final_name, clean_phone, cid, _ = _verify_credit_identity(
+        cursor,
+        customer_name=customer_name,
+        customer_phone=customer_phone,
+        credit_id=credit_id,
+    )
+    amt = round(float(amount or 0.0), 2)
+    if amt <= 0:
+        raise ValueError("Repayment amount must be greater than 0.")
+
+    paid_at = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
+    cursor.execute("""
+        INSERT INTO khata_repayments (credit_id, customer_name, customer_phone, amount, payment_mode, note, paid_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, (cid, final_name, clean_phone, amt, (payment_mode or "UPI").strip(), (note or "").strip(), paid_at))
+
+    cursor.execute("""
+        SELECT id, customer_name, total_amount
+        FROM bills
+        WHERE LOWER(TRIM(COALESCE(payment_mode, ''))) = 'credit'
+          AND LOWER(TRIM(COALESCE(khata_status, 'Unpaid'))) != 'paid'
+          AND REPLACE(REPLACE(TRIM(COALESCE(customer_phone, '')), '+91', ''), '-', '') LIKE ?
+        ORDER BY id ASC
+    """, (f"%{clean_phone}",))
+    open_bills = cursor.fetchall()
+    rem = amt
+    for b_id, b_name, b_tot in open_bills:
+        if _normalize_credit_name(b_name) != _normalize_credit_name(final_name):
+            continue
+        b_amt = round(float(b_tot or 0.0), 2)
+        if rem + 1e-6 >= b_amt:
+            cursor.execute("UPDATE bills SET khata_status = 'Paid' WHERE id = ?", (b_id,))
+            rem = round(max(0.0, rem - b_amt), 2)
+
+    conn.commit()
+    return amt, paid_at, cid, final_name, clean_phone
+
+
+def _submit_credit_limit_request(cursor, conn, *, customer_name="", customer_phone="", credit_id="", requested_limit, reason=""):
+    _ensure_credit_management_tables(cursor, conn)
+    final_name, clean_phone, cid, c_row = _verify_credit_identity(
+        cursor,
+        customer_name=customer_name,
+        customer_phone=customer_phone,
+        credit_id=credit_id,
+    )
+    req_lim = round(float(requested_limit or 0.0), 2)
+    if req_lim <= 0:
+        raise ValueError("Requested credit limit must be greater than 0.")
+
+    curr_lim = round(float((c_row or {}).get("credit_limit") or 2000.0), 2)
+    now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
+    cursor.execute("""
+        INSERT INTO credit_limit_requests (
+            credit_id, customer_name, customer_phone, current_limit, requested_limit, reason, status, requested_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?)
+    """, (cid, final_name, clean_phone, curr_lim, req_lim, (reason or "").strip(), now_str))
+    req_id = cursor.lastrowid
+    conn.commit()
+    return req_id, curr_lim, req_lim, cid, final_name, clean_phone
+
+
+def _review_credit_limit_request(cursor, conn, *, request_id, decision, approved_limit=None, admin_note=""):
+    _ensure_credit_management_tables(cursor, conn)
+    dec = str(decision or "").strip().upper()
+    if dec not in ("APPROVED", "REJECTED"):
+        raise ValueError("Decision must be APPROVED or REJECTED.")
+
+    cursor.execute("""
+        SELECT id, credit_id, customer_name, customer_phone, current_limit, requested_limit
+        FROM credit_limit_requests
+        WHERE id = ?
+    """, (int(request_id),))
+    req_row = cursor.fetchone()
+    if not req_row:
+        raise ValueError("Credit limit request not found.")
+
+    c_name = " ".join(str(req_row["customer_name"] or "").strip().split())
+    c_phone = _clean_phone_10(req_row["customer_phone"])
+    final_name, clean_phone, cid, _ = _verify_credit_identity(
+        cursor,
+        customer_name=c_name,
+        customer_phone=c_phone,
+        credit_id=req_row["credit_id"],
+    )
+    final_lim = round(float(approved_limit if approved_limit is not None else req_row["requested_limit"]), 2)
+    now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
+
+    if dec == "APPROVED":
+        cursor.execute("""
+            INSERT INTO customers (credit_id, name, phone, credit_limit, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(phone) DO UPDATE SET
+                credit_id = ?,
+                name = COALESCE(NULLIF(?, ''), name),
+                credit_limit = ?,
+                updated_at = ?
+        """, (cid, final_name, clean_phone, final_lim, now_str, cid, final_name, final_lim, now_str))
+
+    cursor.execute("""
+        UPDATE credit_limit_requests
+        SET credit_id = ?, status = ?, requested_limit = ?, admin_note = ?, reviewed_at = ?
+        WHERE id = ?
+    """, (cid, dec, final_lim, (admin_note or "").strip(), now_str, int(request_id)))
+    conn.commit()
+    return dec, final_lim, cid
 def _ensure_customer_offer_table(cursor, conn):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS customer_offer_logs (
@@ -495,7 +770,7 @@ def _dispatch_offer_email(recipient_email: str, subject: str, body_text: str, bo
 
 def _dispatch_offer_whatsapp_webhook(phone: str, message_text: str) -> tuple[bool, str]:
     wa_webhook = (os.environ.get("WHATSAPP_WEBHOOK_URL") or "").strip()
-    digits = "".join(ch for ch in str(phone or "") if ch.isdigit())
+    digits = _clean_phone_10(phone)
     if len(digits) == 10:
         digits = f"91{digits}"
     if not digits:
@@ -550,9 +825,9 @@ def api_send_customer_offer():
         registry_rows = _fetch_registered_customers(cur_ro, conn_ro)
         conn_ro.close()
         allowed_phones = {
-            "".join(ch for ch in str(c.get("phone") or "") if ch.isdigit())[:10]
+            _clean_phone_10(c.get("phone"))
             for c in registry_rows
-            if c.get("is_new_customer") and "".join(ch for ch in str(c.get("phone") or "") if ch.isdigit())[:10]
+            if c.get("is_new_customer") and _clean_phone_10(c.get("phone"))
         }
         allowed_emails = {
             str(c.get("email") or "").strip().lower()
@@ -581,7 +856,7 @@ def api_send_customer_offer():
         if not isinstance(rec, dict):
             continue
         c_name = str(rec.get("name") or "Customer").strip()
-        c_phone = "".join(ch for ch in str(rec.get("phone") or "") if ch.isdigit())[:10]
+        c_phone = _clean_phone_10(rec.get("phone"))
         c_email = str(rec.get("email") or "").strip().lower()
 
         if only_new_customers:
@@ -674,9 +949,11 @@ def api_send_customer_offer():
 def _fetch_registered_customers(cursor, conn):
     _ensure_customer_registry_table(cursor, conn)
     _ensure_order_columns(cursor, conn)
+    credit_stats = _compute_credit_summary_map(cursor, conn)
 
     cursor.execute("""
-        SELECT id, COALESCE(name, '') AS name, COALESCE(phone, '') AS phone,
+        SELECT id, COALESCE(credit_id, '') AS credit_id,
+               COALESCE(name, '') AS name, COALESCE(phone, '') AS phone,
                COALESCE(email, '') AS email, COALESCE(area, '') AS area,
                COALESCE(house_no, '') AS house_no,
                COALESCE(locality_town, 'Katol') AS locality_town,
@@ -707,7 +984,7 @@ def _fetch_registered_customers(cursor, conn):
     phone_to_email = {}
     seen_keys = set()
     for r in rows:
-        p_clean = "".join(ch for ch in str(r.get("phone") or "") if ch.isdigit())[:10]
+        p_clean = _clean_phone_10(r.get("phone"))
         n_clean = str(r.get("name") or "").strip().lower()
         e_clean = str(r.get("email") or "").strip().lower()
         if p_clean:
@@ -728,7 +1005,7 @@ def _fetch_registered_customers(cursor, conn):
     """)
     for br in cursor.fetchall():
         b_phone_raw = str(br["customer_phone"] or "").strip()
-        b_digits = "".join(ch for ch in b_phone_raw if ch.isdigit())[:10]
+        b_digits = _clean_phone_10(b_phone_raw)
         b_name = str(br["customer_name"] or "").strip()
         b_addr = str(br["delivery_address"] or "").strip()
         b_src = str(br["order_source"] or "Store").strip()
@@ -749,6 +1026,7 @@ def _fetch_registered_customers(cursor, conn):
 
         rows.append({
             "id": None,
+            "credit_id": _generate_credit_id(b_name, b_digits),
             "name": b_name or "Online Customer",
             "phone": b_digits or b_phone_raw or "—",
             "email": phone_to_email.get(b_digits, "—"),
@@ -773,7 +1051,7 @@ def _fetch_registered_customers(cursor, conn):
         GROUP BY p_key, n_key
     """)
     for sr in cursor.fetchall():
-        p_digits = "".join(ch for ch in str(sr["p_key"] or "") if ch.isdigit())[:10]
+        p_digits = _clean_phone_10(sr["p_key"])
         n_val = str(sr["n_key"] or "").strip()
         cnt_val = int(sr["ord_cnt"] or 0)
         sum_val = round(float(sr["ord_sum"] or 0.0), 2)
@@ -796,7 +1074,7 @@ def _fetch_registered_customers(cursor, conn):
 
     for item in rows:
         n_k = str(item.get("name") or "").strip().lower()
-        p_k = "".join(ch for ch in str(item.get("phone") or "") if ch.isdigit())[:10]
+        p_k = _clean_phone_10(item.get("phone"))
         if n_k and n_k in by_name_stats:
             st = by_name_stats[n_k]
         elif p_k and p_k in by_phone_stats:
@@ -823,10 +1101,19 @@ def _fetch_registered_customers(cursor, conn):
             joined_addr = f"{joined_addr}, {town}" if joined_addr else town
         item["full_address"] = joined_addr or "Katol"
 
+        c_metrics = _calculate_customer_credit_metrics(
+            item.get("credit_limit"),
+            item.get("phone"),
+            item.get("name"),
+            credit_stats,
+            credit_id=item.get("credit_id"),
+        )
+        item.update(c_metrics)
+
     existing_ordered_phones = set()
     existing_ordered_emails = set()
     for item in rows:
-        p_k = "".join(ch for ch in str(item.get("phone") or "") if ch.isdigit())[:10]
+        p_k = _clean_phone_10(item.get("phone"))
         e_k = str(item.get("email") or "").strip().lower()
         if int(item.get("order_count") or 0) > 0:
             if p_k:
@@ -835,7 +1122,7 @@ def _fetch_registered_customers(cursor, conn):
                 existing_ordered_emails.add(e_k)
 
     for item in rows:
-        p_k = "".join(ch for ch in str(item.get("phone") or "") if ch.isdigit())[:10]
+        p_k = _clean_phone_10(item.get("phone"))
         e_k = str(item.get("email") or "").strip().lower()
         has_prior_order = (
             int(item.get("order_count") or 0) > 0
@@ -851,7 +1138,7 @@ def _fetch_registered_customers(cursor, conn):
 def api_sync_customer():
     data = request.get_json(silent=True) or request.form or {}
     name = str(data.get("name") or "").strip()
-    phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())[:10]
+    phone = _clean_phone_10(data.get("phone"))
     email = str(data.get("email") or "").strip().lower()
     area = str(data.get("area") or "").strip()
     house_no = str(data.get("house_no") or "").strip()
@@ -868,21 +1155,27 @@ def api_sync_customer():
     _ensure_customer_registry_table(cursor, conn)
 
     existing_id = None
+    existing_name = ""
+    existing_phone = ""
     if phone:
-        cursor.execute("SELECT id FROM customers WHERE phone = ?", (phone,))
+        cursor.execute("SELECT id, name, phone FROM customers WHERE phone = ?", (phone,))
         r = cursor.fetchone()
         if r:
-            existing_id = r[0]
+            existing_id, existing_name, existing_phone = r[0], r[1] or "", r[2] or ""
     if not existing_id and email:
-        cursor.execute("SELECT id FROM customers WHERE LOWER(TRIM(email)) = ?", (email,))
+        cursor.execute("SELECT id, name, phone FROM customers WHERE LOWER(TRIM(email)) = ?", (email,))
         r = cursor.fetchone()
         if r:
-            existing_id = r[0]
+            existing_id, existing_name, existing_phone = r[0], r[1] or "", r[2] or ""
 
     if existing_id:
+        eff_name = name or existing_name
+        eff_phone = phone or existing_phone
+        cid = _generate_credit_id(eff_name, eff_phone)
         cursor.execute("""
             UPDATE customers
-            SET name = COALESCE(NULLIF(?, ''), name),
+            SET credit_id = COALESCE(NULLIF(?, ''), credit_id),
+                name = COALESCE(NULLIF(?, ''), name),
                 phone = COALESCE(NULLIF(?, ''), phone),
                 email = COALESCE(NULLIF(?, ''), email),
                 area = COALESCE(NULLIF(?, ''), area),
@@ -892,15 +1185,17 @@ def api_sync_customer():
                 marketing_opt_in = ?,
                 updated_at = ?
             WHERE id = ?
-        """, (name, phone, email, area, house_no, locality_town, source, marketing_opt_in, now_str, existing_id))
+        """, (cid, name, phone, email, area, house_no, locality_town, source, marketing_opt_in, now_str, existing_id))
     else:
         db_phone = phone if phone else f"EM-{abs(hash(email)) % 100000000:08d}"
+        eff_name = name or "APK Customer"
+        cid = _generate_credit_id(eff_name, db_phone)
         cursor.execute("""
             INSERT INTO customers (
-                name, phone, email, area, house_no, locality_town, source, marketing_opt_in, updated_at
+                credit_id, name, phone, email, area, house_no, locality_town, source, marketing_opt_in, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (name or "APK Customer", db_phone, email, area, house_no, locality_town, source, marketing_opt_in, now_str))
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (cid, eff_name, db_phone, email, area, house_no, locality_town, source, marketing_opt_in, now_str))
 
     conn.commit()
     conn.close()
@@ -935,12 +1230,14 @@ def export_registered_customers_csv():
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow([
-        "Name", "Phone", "Email", "Area", "House No",
+        "Credit ID", "Name", "Phone", "Email", "Area", "House No",
         "Locality / Town", "Full Address", "Source",
-        "Orders Count", "Total Spent", "Updated At"
+        "Orders Count", "Total Spent", "Credit Limit", "Khata Used",
+        "Available Credit", "Updated At"
     ])
     for c in customers:
         writer.writerow([
+            c.get("credit_id", ""),
             c.get("name", ""),
             c.get("phone", ""),
             c.get("email", ""),
@@ -951,6 +1248,9 @@ def export_registered_customers_csv():
             c.get("source", "APK"),
             c.get("order_count", 0),
             c.get("total_spent", 0.0),
+            c.get("credit_limit", 2000.0),
+            c.get("khata_used", 0.0),
+            c.get("available_credit", 2000.0),
             c.get("updated_at", ""),
         ])
 
@@ -1022,8 +1322,6 @@ def _ensure_item_master_columns(cursor, conn):
         conn.commit()
     except sqlite3.OperationalError:
         pass
-
-
 def _clean_qty_val(val):
     fval = float(val or 0.0)
     if abs(fval - round(fval)) < 1e-9:
@@ -2061,7 +2359,7 @@ def item_master():
                 gst_rate = float(request.form.get("gst_rate") or 5.0)
                 hsn_code = (request.form.get("hsn_code") or "").strip()
                 stock = int(float(request.form.get("stock") or 0))
-                reorder_level = int(request.form.get("reorder_level") or 15)
+                reorder_level = int(request.get("reorder_level") or 15)
                 batch_no = (request.form.get("batch_no") or "GENERAL").strip()
                 expiry_date = (request.form.get("expiry_date") or "2027-12-31").strip()
                 rack_location = (request.form.get("rack_location") or "Rack-1 Shelf A").strip()
@@ -2461,22 +2759,237 @@ def product_images():
 @admin_required
 def khata_limits():
     conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    _ensure_customer_registry_table(cursor, conn)
+    _ensure_credit_management_tables(cursor, conn)
+
     if request.method == "POST":
-        name = request.form.get("name")
-        phone = request.form.get("phone")
-        limit = float(request.form.get("credit_limit", 2000.0))
-        cursor.execute("""
-            INSERT INTO customers (name, phone, credit_limit) VALUES (?, ?, ?)
-            ON CONFLICT(phone) DO UPDATE SET name=?, credit_limit=?
-        """, (name, phone, limit, name, limit))
-        conn.commit()
-        flash(f"Credit limit set for {name} (₹{limit})!")
-    cursor.execute("SELECT * FROM customers")
-    customers = cursor.fetchall()
+        action = (request.form.get("action") or "set_limit").strip().lower()
+        try:
+            if action == "repay":
+                name = str(request.form.get("name") or "").strip()
+                phone = _clean_phone_10(request.form.get("phone"))
+                cid_in = str(request.form.get("credit_id") or "").strip().upper()
+                amt = float(request.form.get("repay_amount") or 0.0)
+                pmode = str(request.form.get("payment_mode") or "UPI").strip()
+                note = str(request.form.get("note") or "").strip()
+                paid_amt, _, cid, final_name, _ = _apply_khata_repayment(
+                    cursor,
+                    conn,
+                    customer_name=name,
+                    customer_phone=phone,
+                    credit_id=cid_in,
+                    amount=amt,
+                    payment_mode=pmode,
+                    note=note,
+                )
+                flash(f"✅ Recorded ₹{paid_amt:.2f} repayment for {final_name} [{cid}]. Available credit limit updated!")
+
+            elif action == "request_increase":
+                name = str(request.form.get("name") or "").strip()
+                phone = _clean_phone_10(request.form.get("phone"))
+                cid_in = str(request.form.get("credit_id") or "").strip().upper()
+                req_lim = float(request.form.get("requested_limit") or 0.0)
+                reason = str(request.form.get("reason") or "").strip()
+                req_id, _, final_req, cid, final_name, _ = _submit_credit_limit_request(
+                    cursor,
+                    conn,
+                    customer_name=name,
+                    customer_phone=phone,
+                    credit_id=cid_in,
+                    requested_limit=req_lim,
+                    reason=reason,
+                )
+                flash(f"✅ Limit increase request #{req_id} (₹{final_req:.2f}) logged for {final_name} [{cid}].")
+
+            elif action == "review_request":
+                req_id = int(request.form.get("request_id") or 0)
+                decision = str(request.form.get("decision") or "APPROVED").strip()
+                app_lim_raw = str(request.form.get("approved_limit") or "").strip()
+                app_lim = float(app_lim_raw) if app_lim_raw else None
+                note = str(request.form.get("admin_note") or "").strip()
+                dec_st, fin_lim, cid = _review_credit_limit_request(
+                    cursor,
+                    conn,
+                    request_id=req_id,
+                    decision=decision,
+                    approved_limit=app_lim,
+                    admin_note=note,
+                )
+                flash(f"✅ Credit request #{req_id} [{cid}] marked {dec_st} (Limit: ₹{fin_lim:.2f}).")
+
+            else:
+                raw_name = str(request.form.get("name") or "").strip()
+                raw_phone = str(request.form.get("phone") or "").strip()
+                cid_in = str(request.form.get("credit_id") or "").strip().upper()
+                limit = float(request.form.get("credit_limit") or 2000.0)
+                final_name, clean_phone, cid, _ = _verify_credit_identity(
+                    cursor,
+                    customer_name=raw_name,
+                    customer_phone=raw_phone,
+                    credit_id=cid_in,
+                )
+                now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S")
+                cursor.execute("""
+                    INSERT INTO customers (credit_id, name, phone, credit_limit, updated_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(phone) DO UPDATE SET
+                        credit_id = ?,
+                        name = COALESCE(NULLIF(?, ''), name),
+                        credit_limit = ?,
+                        updated_at = ?
+                """, (cid, final_name, clean_phone, limit, now_str, cid, final_name, limit, now_str))
+                conn.commit()
+                flash(f"✅ Credit limit set for {final_name} [{cid}] (₹{limit:.2f})!")
+
+        except Exception as exc:
+            conn.rollback()
+            flash(f"❌ Credit Limit Error: {str(exc)}")
+
+        conn.close()
+        return redirect(url_for("admin.khata_limits"))
+
+    credit_stats = _compute_credit_summary_map(cursor, conn)
+    cursor.execute("SELECT * FROM customers ORDER BY id DESC")
+    customer_rows = []
+    for r in cursor.fetchall():
+        d = dict(r)
+        metrics = _calculate_customer_credit_metrics(
+            d.get("credit_limit"),
+            d.get("phone"),
+            d.get("name"),
+            credit_stats,
+            credit_id=d.get("credit_id"),
+        )
+        d.update(metrics)
+        if d.get("credit_id") and d.get("id") and str(r["credit_id"] or "").strip().upper() != d["credit_id"]:
+            try:
+                cursor.execute("UPDATE customers SET credit_id = ? WHERE id = ?", (d["credit_id"], d["id"]))
+            except sqlite3.OperationalError:
+                pass
+        customer_rows.append(d)
+    conn.commit()
+
+    cursor.execute("SELECT * FROM credit_limit_requests ORDER BY id DESC")
+    limit_requests = [dict(r) for r in cursor.fetchall()]
+    cursor.execute("SELECT * FROM khata_repayments ORDER BY id DESC LIMIT 50")
+    repayment_logs = [dict(r) for r in cursor.fetchall()]
     conn.close()
-    return render_template("limits.html", customers=customers, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+
+    return render_template(
+        "limits.html",
+        customers=customer_rows,
+        limit_requests=limit_requests,
+        repayment_logs=repayment_logs,
+        admin_navbar=ADMIN_NAVBAR_SNIPPET,
+    )
+
+
+@admin_bp.route("/api/record_khata_payment", methods=["POST"])
+@admin_required
+def api_record_khata_payment():
+    data = request.get_json(silent=True) or request.form or {}
+    name = str(data.get("name") or data.get("customer_name") or "").strip()
+    phone = _clean_phone_10(data.get("phone") or data.get("customer_phone"))
+    cid_in = str(data.get("credit_id") or "").strip().upper()
+    amt = float(data.get("amount") or data.get("repay_amount") or 0.0)
+    pmode = str(data.get("payment_mode") or "UPI").strip()
+    note = str(data.get("note") or "").strip()
+
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    try:
+        paid_amt, paid_at, cid, final_name, clean_phone = _apply_khata_repayment(
+            cursor,
+            conn,
+            customer_name=name,
+            customer_phone=phone,
+            credit_id=cid_in,
+            amount=amt,
+            payment_mode=pmode,
+            note=note,
+        )
+        credit_stats = _compute_credit_summary_map(cursor, conn)
+        lim = 2000.0
+        cursor.execute("SELECT credit_limit, name FROM customers WHERE phone = ?", (clean_phone,))
+        c_row = cursor.fetchone()
+        if c_row:
+            lim = float(c_row["credit_limit"] or 2000.0)
+            if not final_name:
+                final_name = str(c_row["name"] or "").strip()
+        metrics = _calculate_customer_credit_metrics(lim, clean_phone, final_name, credit_stats, credit_id=cid)
+        conn.close()
+        return {"ok": True, "credit_id": cid, "paid_amount": paid_amt, "paid_at": paid_at, "credit": metrics}
+    except Exception as exc:
+        conn.rollback()
+        conn.close()
+        return {"ok": False, "error": str(exc)}, 400
+
+
+@admin_bp.route("/api/request_credit_limit", methods=["POST"])
+def api_request_credit_limit():
+    data = request.get_json(silent=True) or request.form or {}
+    name = str(data.get("name") or data.get("customer_name") or "").strip()
+    phone = _clean_phone_10(data.get("phone") or data.get("customer_phone"))
+    cid_in = str(data.get("credit_id") or "").strip().upper()
+    req_lim = float(data.get("requested_limit") or data.get("credit_limit") or 0.0)
+    reason = str(data.get("reason") or "").strip()
+
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    cursor = conn.cursor()
+    try:
+        req_id, curr_lim, final_req, cid, _, _ = _submit_credit_limit_request(
+            cursor,
+            conn,
+            customer_name=name,
+            customer_phone=phone,
+            credit_id=cid_in,
+            requested_limit=req_lim,
+            reason=reason,
+        )
+        conn.close()
+        return {
+            "ok": True,
+            "request_id": req_id,
+            "credit_id": cid,
+            "current_limit": curr_lim,
+            "requested_limit": final_req,
+            "status": "PENDING",
+        }
+    except Exception as exc:
+        conn.rollback()
+        conn.close()
+        return {"ok": False, "error": str(exc)}, 400
+
+
+@admin_bp.route("/api/review_credit_request", methods=["POST"])
+@admin_required
+def api_review_credit_request():
+    data = request.get_json(silent=True) or request.form or {}
+    req_id = int(data.get("request_id") or 0)
+    decision = str(data.get("decision") or "APPROVED").strip()
+    app_lim_raw = str(data.get("approved_limit") or "").strip()
+    app_lim = float(app_lim_raw) if app_lim_raw else None
+    note = str(data.get("admin_note") or "").strip()
+
+    conn = sqlite3.connect("store_pos.db", timeout=15)
+    cursor = conn.cursor()
+    try:
+        dec_st, fin_lim, cid = _review_credit_limit_request(
+            cursor,
+            conn,
+            request_id=req_id,
+            decision=decision,
+            approved_limit=app_lim,
+            admin_note=note,
+        )
+        conn.close()
+        return {"ok": True, "request_id": req_id, "credit_id": cid, "status": dec_st, "credit_limit": fin_lim}
+    except Exception as exc:
+        conn.rollback()
+        conn.close()
+        return {"ok": False, "error": str(exc)}, 400
 
 
 @admin_bp.route("/khata")
@@ -2497,6 +3010,7 @@ def khata_ledger():
         {
             "id": r["id"],
             "bill_no": r["bill_no"] or str(r["id"]),
+            "credit_id": _generate_credit_id(r["customer_name"], r["customer_phone"]),
             "customer_name": r["customer_name"],
             "customer_phone": r["customer_phone"],
             "total_amount": r["total_amount"],
