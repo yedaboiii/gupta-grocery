@@ -6,6 +6,9 @@
     <title>Customer Credit Limits - Swaraj Grocery</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        html {
+            color-scheme: light only;
+        }
         body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-6.rounded-2xl {
             width: 100%;
             max-width: 100%;
@@ -19,7 +22,7 @@
     {% if messages %}
     <div class="w-full mb-4 space-y-2">
         {% for msg in messages %}
-        <div class="bg-emerald-600 text-white px-4 py-3 rounded-2xl text-xs font-extrabold shadow-md flex justify-between items-center">
+        <div class="{% if '❌' in msg %}bg-rose-600{% else %}bg-emerald-600{% endif %} text-white px-4 py-3 rounded-2xl text-xs font-extrabold shadow-md flex justify-between items-center">
             <span>{{ msg }}</span>
             <button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-black">✕</button>
         </div>
@@ -28,58 +31,245 @@
     {% endif %}
     {% endwith %}
 
-    <div class="w-full bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200 space-y-5">
-        <div class="border-b border-slate-200 pb-4">
-            <h1 class="text-xl font-extrabold text-amber-700 tracking-tight">🛡️ Customer Credit &amp; Khata Limits</h1>
-            <p class="text-xs text-slate-500 mt-0.5 font-medium">Set and review maximum credit (Udhar) limits for regular Khata customers.</p>
+    <div class="w-full bg-white p-4 md:p-6 rounded-2xl shadow-md border border-slate-200 space-y-6">
+        <div class="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <h1 class="text-xl font-extrabold text-amber-700 tracking-tight">🛡️ Customer Credit &amp; Khata Limits</h1>
+                <p class="text-xs text-slate-500 mt-0.5 font-medium">
+                    Revolving monthly credit limit with Credit ID verification (Name + 10-digit Phone), repayments, and limit increase requests.
+                </p>
+            </div>
+            <span class="text-[11px] font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200 px-3 py-1 rounded-full self-start sm:self-auto">
+                Swaraj Grocery • Katol
+            </span>
         </div>
 
-        <form action="/khata_limits" method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs items-end">
-            <div class="sm:col-span-4">
-                <label class="block font-extrabold text-slate-800 mb-1">Customer Name *</label>
-                <input type="text" name="name" placeholder="Customer Name" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold outline-none focus:border-amber-500">
-            </div>
-            <div class="sm:col-span-3">
-                <label class="block font-extrabold text-slate-800 mb-1">10-Digit Phone *</label>
-                <input type="text" name="phone" placeholder="10-digit Phone" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold outline-none focus:border-amber-500">
-            </div>
-            <div class="sm:col-span-3">
-                <label class="block font-extrabold text-slate-800 mb-1">Credit Limit (₹) *</label>
-                <input type="number" step="0.01" name="credit_limit" placeholder="Credit Limit (₹)" value="2000.00" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-extrabold text-amber-900 outline-none focus:border-amber-500">
-            </div>
-            <div class="sm:col-span-2">
-                <button type="submit" class="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl text-xs shadow-xs transition">
-                    Save Limit
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+            <!-- 1. Set / Update Monthly Credit Limit -->
+            <form action="/khata_limits" method="POST" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                <input type="hidden" name="action" value="set_limit">
+                <h2 class="font-black text-slate-900 text-sm">1. Assign / Update Credit Limit</h2>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">Customer Full Name *</label>
+                    <input type="text" id="set-name" name="name" placeholder="Full Name" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">10-Digit Phone *</label>
+                    <input type="text" id="set-phone" name="phone" placeholder="10-digit Mobile" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">Credit ID (Optional if matching Name + Phone)</label>
+                    <input type="text" id="set-cid" name="credit_id" placeholder="SGCR-XXXX-XXXXXXXX" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold uppercase outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">Monthly Credit Limit (₹) *</label>
+                    <input type="number" step="0.01" min="0" id="set-limit" name="credit_limit" value="10000.00" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-extrabold text-amber-900 outline-none focus:border-amber-500">
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl shadow-xs transition">
+                    Save Credit Limit
                 </button>
-            </div>
-        </form>
+            </form>
 
+            <!-- 2. Record Repayment to Restore Limit -->
+            <form action="/khata_limits" method="POST" class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 space-y-3">
+                <input type="hidden" name="action" value="repay">
+                <h2 class="font-black text-emerald-950 text-sm">2. Record Repayment (Open Limit)</h2>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">Customer Full Name *</label>
+                    <input type="text" id="repay-name" name="name" placeholder="Full Name" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold outline-none focus:border-emerald-600">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">10-Digit Phone *</label>
+                    <input type="text" id="repay-phone" name="phone" placeholder="10-digit Mobile" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold outline-none focus:border-emerald-600">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-extrabold text-slate-800 mb-1">Repay Amount (₹) *</label>
+                        <input type="number" step="0.01" min="0.01" id="repay-amount" name="repay_amount" placeholder="3000.00" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-extrabold text-emerald-900 outline-none focus:border-emerald-600">
+                    </div>
+                    <div>
+                        <label class="block font-extrabold text-slate-800 mb-1">Mode</label>
+                        <select name="payment_mode" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold outline-none focus:border-emerald-600">
+                            <option value="UPI">UPI</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Card">Card</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">Credit ID / Note</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="repay-cid" name="credit_id" placeholder="Credit ID" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold uppercase outline-none focus:border-emerald-600">
+                        <input type="text" name="note" placeholder="e.g., 20-day settlement" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-emerald-600">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-xs transition">
+                    Record Payment &amp; Restore Limit
+                </button>
+            </form>
+
+            <!-- 3. Request Credit Limit Increase -->
+            <form action="/khata_limits" method="POST" class="bg-sky-50/60 p-4 rounded-2xl border border-sky-200 space-y-3">
+                <input type="hidden" name="action" value="request_increase">
+                <h2 class="font-black text-sky-950 text-sm">3. Request Limit Increase</h2>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">Customer Full Name *</label>
+                    <input type="text" id="req-name" name="name" placeholder="Full Name" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold outline-none focus:border-sky-600">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">10-Digit Phone *</label>
+                    <input type="text" id="req-phone" name="phone" placeholder="10-digit Mobile" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold outline-none focus:border-sky-600">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-extrabold text-slate-800 mb-1">New Limit (₹) *</label>
+                        <input type="number" step="0.01" min="1" id="req-limit" name="requested_limit" placeholder="15000.00" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-extrabold text-sky-950 outline-none focus:border-sky-600">
+                    </div>
+                    <div>
+                        <label class="block font-extrabold text-slate-800 mb-1">Credit ID</label>
+                        <input type="text" id="req-cid" name="credit_id" placeholder="Credit ID" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono font-bold uppercase outline-none focus:border-sky-600">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-800 mb-1">Reason</label>
+                    <input type="text" name="reason" placeholder="e.g., Monthly household stock exceeded limit" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:border-sky-600">
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 bg-sky-700 hover:bg-sky-800 text-white font-extrabold rounded-xl shadow-xs transition">
+                    Submit Increase Request
+                </button>
+            </form>
+        </div>
+
+        <!-- Pending / Historical Limit Increase Requests -->
+        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+            <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="font-black text-slate-900 text-xs uppercase tracking-wider">Credit Limit Increase Requests</h2>
+                <span class="text-[11px] font-mono text-slate-500">{{ limit_requests | length }} request(s)</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-800 text-slate-100 text-[10px] uppercase tracking-wider text-left">
+                            <th class="py-2.5 px-3">Req #</th>
+                            <th class="py-2.5 px-3">Credit ID</th>
+                            <th class="py-2.5 px-3">Customer</th>
+                            <th class="py-2.5 px-3 text-right">Current</th>
+                            <th class="py-2.5 px-3 text-right">Requested</th>
+                            <th class="py-2.5 px-3">Reason &amp; Status</th>
+                            <th class="py-2.5 px-3 text-right">Review Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200/80 bg-white">
+                        {% for req in limit_requests %}
+                        <tr>
+                            <td class="py-2.5 px-3 font-mono font-bold">#{{ req.id }}</td>
+                            <td class="py-2.5 px-3 font-mono text-[11px] font-bold text-slate-700">{{ req.credit_id or '-' }}</td>
+                            <td class="py-2.5 px-3">
+                                <div class="font-extrabold text-slate-900">{{ req.customer_name }}</div>
+                                <div class="font-mono text-[11px] text-slate-500">{{ req.customer_phone }}</div>
+                            </td>
+                            <td class="py-2.5 px-3 text-right font-mono tabular-nums">₹{{ "%.2f"|format(req.current_limit or 0.0) }}</td>
+                            <td class="py-2.5 px-3 text-right font-mono font-black text-sky-900 tabular-nums">₹{{ "%.2f"|format(req.requested_limit or 0.0) }}</td>
+                            <td class="py-2.5 px-3">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-black {% if req.status == 'APPROVED' %}bg-emerald-100 text-emerald-900{% elif req.status == 'REJECTED' %}bg-rose-100 text-rose-900{% else %}bg-amber-100 text-amber-900{% endif %}">
+                                    {{ req.status }}
+                                </span>
+                                {% if req.reason %}<div class="text-[11px] text-slate-600 mt-0.5">{{ req.reason }}</div>{% endif %}
+                            </td>
+                            <td class="py-2.5 px-3 text-right">
+                                {% if req.status == 'PENDING' %}
+                                <form action="/khata_limits" method="POST" class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                    <input type="hidden" name="action" value="review_request">
+                                    <input type="hidden" name="request_id" value="{{ req.id }}">
+                                    <input type="number" step="0.01" min="1" name="approved_limit" value="{{ req.requested_limit }}" class="w-24 p-1.5 border border-slate-300 rounded-lg font-mono font-bold text-right">
+                                    <input type="text" name="admin_note" placeholder="Note" class="w-24 p-1.5 border border-slate-300 rounded-lg">
+                                    <button type="submit" name="decision" value="APPROVED" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-lg">Approve</button>
+                                    <button type="submit" name="decision" value="REJECTED" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold rounded-lg">Reject</button>
+                                </form>
+                                {% else %}
+                                <span class="text-[11px] text-slate-500 font-mono">{{ req.reviewed_at or '-' }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="py-5 px-4 text-center text-slate-500 font-bold">No credit limit requests logged yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Customer Credit Accounts Table -->
         <div class="border border-slate-200 rounded-2xl overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-xs">
                     <thead>
                         <tr class="bg-slate-900 text-slate-100 text-[10px] uppercase tracking-wider text-left">
-                            <th class="py-3 px-4 font-extrabold">ID</th>
-                            <th class="py-3 px-4 font-extrabold">Customer Name</th>
-                            <th class="py-3 px-4 font-extrabold">Phone</th>
-                            <th class="py-3 px-4 font-extrabold text-right">Credit Limit</th>
+                            <th class="py-3 px-3 font-extrabold">Credit ID</th>
+                            <th class="py-3 px-3 font-extrabold">Customer</th>
+                            <th class="py-3 px-3 font-extrabold text-right">Monthly Limit</th>
+                            <th class="py-3 px-3 font-extrabold text-right">Month Used</th>
+                            <th class="py-3 px-3 font-extrabold text-right">Open Khata</th>
+                            <th class="py-3 px-3 font-extrabold text-right">Repaid</th>
+                            <th class="py-3 px-3 font-extrabold text-right">Available</th>
+                            <th class="py-3 px-3 font-extrabold text-right">Quick Fill</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200/80 bg-white">
                         {% for c in customers %}
                         <tr class="hover:bg-amber-50/30 transition">
-                            <td class="py-3 px-4 font-mono font-extrabold text-slate-700 whitespace-nowrap">#{{ c[0] }}</td>
-                            <td class="py-3 px-4 font-extrabold text-slate-950">{{ c[1] }}</td>
-                            <td class="py-3 px-4 font-mono font-bold text-slate-700 whitespace-nowrap">{{ c[2] }}</td>
-                            <td class="py-3 px-4 text-right font-mono font-black text-amber-800 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c[3] if c[3] is not none else 0.0) }}</td>
+                            <td class="py-3 px-3 font-mono font-bold text-[11px] text-slate-700 whitespace-nowrap">{{ c.credit_id or 'UNVERIFIED' }}</td>
+                            <td class="py-3 px-3">
+                                <div class="font-extrabold text-slate-950">{{ c.name }}</div>
+                                <div class="font-mono font-bold text-[11px] text-slate-600">{{ c.phone }}</div>
+                            </td>
+                            <td class="py-3 px-3 text-right font-mono font-black text-amber-800 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c.credit_limit or 0.0) }}</td>
+                            <td class="py-3 px-3 text-right font-mono font-bold text-slate-800 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c.month_credit_used or 0.0) }}</td>
+                            <td class="py-3 px-3 text-right font-mono font-bold text-rose-700 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c.khata_used or 0.0) }}</td>
+                            <td class="py-3 px-3 text-right font-mono font-bold text-sky-800 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c.repaid_total or 0.0) }}</td>
+                            <td class="py-3 px-3 text-right font-mono font-black text-emerald-700 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c.available_credit or 0.0) }}</td>
+                            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+                                <button type="button"
+                                    data-name="{{ c.name | e }}"
+                                    data-phone="{{ c.phone | e }}"
+                                    data-cid="{{ (c.credit_id or '') | e }}"
+                                    data-limit="{{ c.credit_limit or 2000.0 }}"
+                                    onclick="fillFormsFromRow(this)"
+                                    class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold transition">
+                                    Select
+                                </button>
+                            </td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="4" class="py-8 px-4 text-center text-slate-500 font-bold">No credit limits configured.</td></tr>
+                        <tr><td colspan="8" class="py-8 px-4 text-center text-slate-500 font-bold">No credit limits configured.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
+
+    <script>
+        function fillFormsFromRow(btn) {
+            const name = btn.getAttribute('data-name') || '';
+            const phone = btn.getAttribute('data-phone') || '';
+            const cid = btn.getAttribute('data-cid') || '';
+            const lim = btn.getAttribute('data-limit') || '2000.00';
+
+            document.getElementById('set-name').value = name;
+            document.getElementById('set-phone').value = phone;
+            document.getElementById('set-cid').value = cid;
+            document.getElementById('set-limit').value = lim;
+
+            document.getElementById('repay-name').value = name;
+            document.getElementById('repay-phone').value = phone;
+            document.getElementById('repay-cid').value = cid;
+
+            document.getElementById('req-name').value = name;
+            document.getElementById('req-phone').value = phone;
+            document.getElementById('req-cid').value = cid;
+        }
+    </script>
 </body>
 </html>
