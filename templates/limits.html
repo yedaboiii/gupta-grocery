@@ -19,6 +19,11 @@
             border-color: #0f172a;
             box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.25);
         }
+        .filter-chip.is-selected {
+            background-color: #d97706;
+            color: #ffffff;
+            border-color: #d97706;
+        }
     </style>
 </head>
 <body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
@@ -42,7 +47,7 @@
             <div>
                 <h1 class="text-xl font-extrabold text-amber-700 tracking-tight">🛡️ Customer Credit &amp; Khata Limits</h1>
                 <p class="text-xs text-slate-500 mt-0.5 font-medium">
-                    Click a tab below to open Assign Credit Limit, Record Repayment, Limit Increase, Requests, or Customer Accounts.
+                    Assign initial credit limits in Section 1, record repayments in Section 2, add to existing limits in Section 3, and track limit usage down like inventory.
                 </p>
             </div>
             <span class="text-[11px] font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200 px-3 py-1 rounded-full self-start sm:self-auto">
@@ -247,58 +252,154 @@
             </div>
         </div>
 
-        <!-- Tab 5: Customer Credit Accounts Table -->
-        <div id="tab-accounts" data-tab-panel class="hidden border border-slate-200 rounded-2xl overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full border-collapse text-xs">
-                    <thead>
-                        <tr class="bg-slate-900 text-slate-100 text-[10px] uppercase tracking-wider text-left">
-                            <th class="py-3 px-3 font-extrabold">Credit ID</th>
-                            <th class="py-3 px-3 font-extrabold">Customer</th>
-                            <th class="py-3 px-3 font-extrabold text-right">Monthly Limit</th>
-                            <th class="py-3 px-3 font-extrabold text-right">Month Used</th>
-                            <th class="py-3 px-3 font-extrabold text-right">Open Khata</th>
-                            <th class="py-3 px-3 font-extrabold text-right">Repaid</th>
-                            <th class="py-3 px-3 font-extrabold text-right">Available</th>
-                            <th class="py-3 px-3 font-extrabold text-right">Quick Fill</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-200/80 bg-white">
-                        {% for c in customers %}
-                        <tr class="hover:bg-amber-50/30 transition">
-                            <td class="py-3 px-3 font-mono font-bold text-[11px] text-slate-700 whitespace-nowrap">{{ c.credit_id or 'UNVERIFIED' }}</td>
-                            <td class="py-3 px-3">
-                                <div class="font-extrabold text-slate-950">{{ c.name }}</div>
-                                <div class="font-mono font-bold text-[11px] text-slate-600">{{ c.phone }}</div>
-                            </td>
-                            <td class="py-3 px-3 text-right font-mono font-black text-amber-800 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c.credit_limit or 0.0) }}</td>
-                            <td class="py-3 px-3 text-right font-mono font-bold text-slate-800 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c.month_credit_used or 0.0) }}</td>
-                            <td class="py-3 px-3 text-right font-mono font-bold text-rose-700 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c.khata_used or 0.0) }}</td>
-                            <td class="py-3 px-3 text-right font-mono font-bold text-sky-800 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c.repaid_total or 0.0) }}</td>
-                            <td class="py-3 px-3 text-right font-mono font-black text-emerald-700 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(c.available_credit or 0.0) }}</td>
-                            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
-                                <button type="button"
-                                    data-name="{{ c.name | e }}"
-                                    data-phone="{{ c.phone | e }}"
-                                    data-cid="{{ (c.credit_id or '') | e }}"
-                                    data-limit="{{ c.credit_limit or 2000.0 }}"
-                                    data-avail="{{ c.available_credit or 0.0 }}"
-                                    onclick="fillFormsFromRow(this)"
-                                    class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold transition">
-                                    Select
-                                </button>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr><td colspan="8" class="py-8 px-4 text-center text-slate-500 font-bold">No credit limits configured.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <!-- Tab 5: Customer Credit Accounts & Limit Trackdown Table -->
+        <div id="tab-accounts" data-tab-panel class="hidden space-y-3 text-xs">
+            <!-- Search & Usage Filter Controls -->
+            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="relative flex-1 max-w-md">
+                    <input type="search" id="khata-search-input"
+                        placeholder="Search by customer name, phone, or Credit ID..."
+                        class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl font-semibold text-slate-900 outline-none focus:border-amber-500">
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 font-extrabold">
+                    <button type="button" data-usage-filter="all"
+                        class="filter-chip is-selected px-3 py-1.5 rounded-xl bg-white text-slate-800 border border-slate-300 transition">
+                        All Customers
+                    </button>
+                    <button type="button" data-usage-filter="active_use"
+                        class="filter-chip px-3 py-1.5 rounded-xl bg-white text-slate-800 border border-slate-300 transition">
+                        Using Limit (&gt; 0%)
+                    </button>
+                    <button type="button" data-usage-filter="high_use"
+                        class="filter-chip px-3 py-1.5 rounded-xl bg-white text-slate-800 border border-slate-300 transition">
+                        High Usage (&ge; 75%)
+                    </button>
+                    <button type="button" data-usage-filter="low_avail"
+                        class="filter-chip px-3 py-1.5 rounded-xl bg-white text-slate-800 border border-slate-300 transition">
+                        Low Available (&le; ₹500)
+                    </button>
+                    <button type="button" data-usage-filter="unused"
+                        class="filter-chip px-3 py-1.5 rounded-xl bg-white text-slate-800 border border-slate-300 transition">
+                        Unused (0%)
+                    </button>
+                </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="khata-accounts-table" class="w-full border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-900 text-slate-100 text-[10px] uppercase tracking-wider text-left">
+                                <th class="py-3 px-3 font-extrabold">Credit ID</th>
+                                <th class="py-3 px-3 font-extrabold">Customer</th>
+                                <th class="py-3 px-3 font-extrabold text-right">Monthly Limit</th>
+                                <th class="py-3 px-3 font-extrabold text-right">Month Used</th>
+                                <th class="py-3 px-3 font-extrabold text-right">Open Khata</th>
+                                <th class="py-3 px-3 font-extrabold text-right">Repaid</th>
+                                <th class="py-3 px-3 font-extrabold text-right">Available</th>
+                                <th class="py-3 px-3 font-extrabold">Limit Trackdown</th>
+                                <th class="py-3 px-3 font-extrabold text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="khata-accounts-tbody" class="divide-y divide-slate-200/80 bg-white">
+                            {% for c in customers %}
+                            {% set lim_val = (c.credit_limit or 0.0) | float %}
+                            {% set used_val = (c.khata_used or 0.0) | float %}
+                            {% set avail_val = (c.available_credit or 0.0) | float %}
+                            {% set pct_used = ((used_val / lim_val) * 100.0) if lim_val > 0 else 0.0 %}
+                            <tr class="khata-customer-row hover:bg-amber-50/30 transition"
+                                data-search="{{ ((c.credit_id or '') ~ ' ' ~ (c.name or '') ~ ' ' ~ (c.phone or '')) | lower | e }}"
+                                data-used="{{ used_val }}"
+                                data-pct="{{ '%.2f'|format(pct_used) }}"
+                                data-avail="{{ avail_val }}">
+                                <td class="py-3 px-3 font-mono font-bold text-[11px] text-slate-700 whitespace-nowrap">{{ c.credit_id or 'UNVERIFIED' }}</td>
+                                <td class="py-3 px-3">
+                                    <div class="font-extrabold text-slate-950">{{ c.name }}</div>
+                                    <div class="font-mono font-bold text-[11px] text-slate-600">{{ c.phone }}</div>
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono font-black text-amber-800 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(lim_val) }}</td>
+                                <td class="py-3 px-3 text-right font-mono font-bold text-slate-800 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format((c.month_credit_used or 0.0) | float) }}</td>
+                                <td class="py-3 px-3 text-right font-mono font-bold text-rose-700 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(used_val) }}</td>
+                                <td class="py-3 px-3 text-right font-mono font-bold text-sky-800 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format((c.repaid_total or 0.0) | float) }}</td>
+                                <td class="py-3 px-3 text-right font-mono font-black text-emerald-700 whitespace-nowrap tabular-nums">₹{{ "%.2f"|format(avail_val) }}</td>
+                                <td class="py-3 px-3 min-w-[170px]">
+                                    <div class="flex items-center justify-between text-[11px] font-mono font-bold mb-1">
+                                        <span class="{% if pct_used >= 75 %}text-rose-700{% elif pct_used > 0 %}text-amber-800{% else %}text-slate-500{% endif %}">
+                                            {{ "%.1f"|format(pct_used) }}% used
+                                        </span>
+                                        <span class="text-slate-600">₹{{ "%.0f"|format(avail_val) }} left</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full {% if pct_used >= 75 %}bg-rose-600{% elif pct_used >= 40 %}bg-amber-500{% else %}bg-emerald-600{% endif %}"
+                                            style="width: {{ [pct_used, 100.0] | min }}%;"></div>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+                                    <button type="button"
+                                        data-cid="{{ (c.credit_id or '') | e }}"
+                                        data-name="{{ (c.name or '') | e }}"
+                                        data-phone="{{ (c.phone or '') | e }}"
+                                        onclick="openLimitTrackdown(this)"
+                                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-950 text-white font-extrabold transition">
+                                        Trackdown
+                                    </button>
+                                    <button type="button"
+                                        data-name="{{ c.name | e }}"
+                                        data-phone="{{ c.phone | e }}"
+                                        data-cid="{{ (c.credit_id or '') | e }}"
+                                        data-limit="{{ lim_val }}"
+                                        data-avail="{{ avail_val }}"
+                                        onclick="fillFormsFromRow(this)"
+                                        class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold transition">
+                                        Select
+                                    </button>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="9" class="py-8 px-4 text-center text-slate-500 font-bold">No credit limits configured.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory-Style Customer Limit Trackdown Drawer / Modal -->
+    <div id="limit-trackdown-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <div>
+                    <h3 id="trackdown-title" class="font-black text-sm text-emerald-400">Customer Limit Trackdown</h3>
+                    <p id="trackdown-subtitle" class="font-mono text-[11px] text-slate-300 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeLimitTrackdown()" class="text-slate-300 hover:text-white font-black text-base px-2">✕</button>
+            </div>
+
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <div id="trackdown-summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono"></div>
+
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <table class="w-full border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-[10px] uppercase tracking-wider text-left border-b border-slate-200">
+                                <th class="py-2 px-3">Date / Time</th>
+                                <th class="py-2 px-3">Type</th>
+                                <th class="py-2 px-3">Reference / Note</th>
+                                <th class="py-2 px-3 text-right">Limit Change</th>
+                                <th class="py-2 px-3 text-right">Limit After</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trackdown-ledger-body" class="divide-y divide-slate-200/80 bg-white font-mono"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
 
     <script id="khata-customers-data" type="application/json">{{ (customers or []) | tojson | safe }}</script>
+    <script id="khata-repayments-data" type="application/json">{{ (repayment_logs or []) | tojson | safe }}</script>
+    <script id="khata-requests-data" type="application/json">{{ (limit_requests or []) | tojson | safe }}</script>
     <script>
         function activateKhataTab(targetId) {
             const panels = document.querySelectorAll("[data-tab-panel]");
@@ -322,15 +423,19 @@
             });
         });
 
-        const KHATA_CUSTOMERS = (() => {
-            const el = document.getElementById("khata-customers-data");
-            if (!el) return [];
+        function parseJsonTag(id, fallback = []) {
+            const el = document.getElementById(id);
+            if (!el) return fallback;
             try {
-                return JSON.parse(el.textContent || "[]");
+                return JSON.parse(el.textContent || JSON.stringify(fallback));
             } catch (e) {
-                return [];
+                return fallback;
             }
-        })();
+        }
+
+        const KHATA_CUSTOMERS = parseJsonTag("khata-customers-data", []);
+        const KHATA_REPAYMENTS = parseJsonTag("khata-repayments-data", []);
+        const KHATA_REQUESTS = parseJsonTag("khata-requests-data", []);
 
         function cleanPhone10(raw) {
             let digits = String(raw || "").replace(/\D+/g, "");
@@ -364,6 +469,7 @@
                 credit_limit: limitVal,
                 available_credit: availVal,
                 khata_used: usedVal,
+                repaid_total: parseFloat(item.repaid_total ?? 0.0) || 0.0,
             };
 
             if (cid) byCreditId.set(cid, record);
@@ -582,6 +688,185 @@
             reqCardCtrl.applyCustomer(rec);
             activateKhataTab("tab-increase");
         }
+
+        // Search & Filter on Customer Accounts Table
+        let activeUsageFilter = "all";
+        const searchInput = document.getElementById("khata-search-input");
+
+        function applyCustomerFilters() {
+            const q = String(searchInput?.value || "").trim().toLowerCase();
+            document.querySelectorAll("#khata-accounts-tbody .khata-customer-row").forEach(row => {
+                const hay = row.getAttribute("data-search") || "";
+                const used = parseFloat(row.getAttribute("data-used") || "0") || 0;
+                const pct = parseFloat(row.getAttribute("data-pct") || "0") || 0;
+                const avail = parseFloat(row.getAttribute("data-avail") || "0") || 0;
+
+                const matchesSearch = !q || hay.includes(q);
+                let matchesFilter = true;
+                if (activeUsageFilter === "active_use") matchesFilter = used > 0;
+                else if (activeUsageFilter === "high_use") matchesFilter = pct >= 75;
+                else if (activeUsageFilter === "low_avail") matchesFilter = avail <= 500;
+                else if (activeUsageFilter === "unused") matchesFilter = used <= 0;
+
+                row.classList.toggle("hidden", !(matchesSearch && matchesFilter));
+            });
+        }
+
+        searchInput?.addEventListener("input", applyCustomerFilters);
+        document.querySelectorAll(".filter-chip").forEach(chip => {
+            chip.addEventListener("click", () => {
+                activeUsageFilter = chip.getAttribute("data-usage-filter") || "all";
+                document.querySelectorAll(".filter-chip").forEach(c => c.classList.toggle("is-selected", c === chip));
+                applyCustomerFilters();
+            });
+        });
+
+        // Inventory-Style Customer Limit Trackdown Modal
+        function openLimitTrackdown(btn) {
+            const cid = String(btn.getAttribute("data-cid") || "").trim().toUpperCase();
+            const name = String(btn.getAttribute("data-name") || "").trim();
+            const phone = cleanPhone10(btn.getAttribute("data-phone") || "");
+
+            const cust = byCreditId.get(cid) || byPhone10.get(phone) || {
+                credit_id: cid,
+                name: name || "Customer",
+                phone: phone,
+                credit_limit: 2000.0,
+                khata_used: 0.0,
+                available_credit: 2000.0,
+                repaid_total: 0.0,
+            };
+
+            const entries = [];
+            const baseStart = 2000.0;
+            entries.push({
+                ts: "Base Policy",
+                type: "INITIAL LIMIT",
+                ref: "Default Katol Khata Policy",
+                delta: baseStart,
+                after: baseStart,
+                badgeClass: "bg-slate-100 text-slate-800",
+            });
+
+            const custReqs = KHATA_REQUESTS
+                .filter(r => String(r.credit_id || "").toUpperCase() === cust.credit_id || cleanPhone10(r.customer_phone) === cust.phone)
+                .sort((a, b) => (a.id || 0) - (b.id || 0));
+
+            let runningLimit = baseStart;
+            for (const r of custReqs) {
+                const reqLim = parseFloat(r.requested_limit || 0) || 0;
+                if (String(r.status || "").toUpperCase() === "APPROVED") {
+                    const diff = +(reqLim - runningLimit).toFixed(2);
+                    runningLimit = reqLim;
+                    entries.push({
+                        ts: r.reviewed_at || r.requested_at || "-",
+                        type: "LIMIT INCREASE",
+                        ref: `Req #${r.id} (${r.reason || "Approved"})`,
+                        delta: diff,
+                        after: runningLimit,
+                        badgeClass: "bg-sky-100 text-sky-900",
+                    });
+                } else {
+                    entries.push({
+                        ts: r.requested_at || "-",
+                        type: `REQ ${r.status || "PENDING"}`,
+                        ref: `Req #${r.id} (Target ₹${reqLim.toFixed(2)})`,
+                        delta: 0,
+                        after: runningLimit,
+                        badgeClass: "bg-amber-100 text-amber-900",
+                    });
+                }
+            }
+
+            if (Math.abs(cust.credit_limit - runningLimit) > 0.009) {
+                const diff = +(cust.credit_limit - runningLimit).toFixed(2);
+                runningLimit = cust.credit_limit;
+                entries.push({
+                    ts: "Current Master",
+                    type: "LIMIT SET",
+                    ref: "Assigned / Updated Credit Limit",
+                    delta: diff,
+                    after: runningLimit,
+                    badgeClass: "bg-amber-100 text-amber-900",
+                });
+            }
+
+            const custRepays = KHATA_REPAYMENTS
+                .filter(p => String(p.credit_id || "").toUpperCase() === cust.credit_id || cleanPhone10(p.customer_phone) === cust.phone)
+                .sort((a, b) => (a.id || 0) - (b.id || 0));
+
+            let runningAvailable = Math.max(0, +(cust.credit_limit - cust.khata_used).toFixed(2));
+            if (cust.khata_used > 0) {
+                entries.push({
+                    ts: "Open Khata",
+                    type: "CREDIT USED",
+                    ref: "Unpaid Credit Bills Drawn Against Limit",
+                    delta: -cust.khata_used,
+                    after: runningAvailable,
+                    badgeClass: "bg-rose-100 text-rose-900",
+                });
+            }
+
+            for (const p of custRepays) {
+                const amt = parseFloat(p.amount || 0) || 0;
+                entries.push({
+                    ts: p.paid_at || "-",
+                    type: "REPAYMENT",
+                    ref: `${p.payment_mode || "UPI"} ${p.note ? "• " + p.note : ""}`,
+                    delta: amt,
+                    after: runningAvailable,
+                    badgeClass: "bg-emerald-100 text-emerald-900",
+                });
+            }
+
+            document.getElementById("trackdown-title").textContent = `Limit Trackdown — ${cust.name}`;
+            document.getElementById("trackdown-subtitle").textContent = `${cust.credit_id || "No Credit ID"} • ${cust.phone || "No Phone"}`;
+
+            document.getElementById("trackdown-summary-cards").innerHTML = `
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                    <div class="text-[10px] text-amber-800 font-bold uppercase">Credit Limit</div>
+                    <div class="text-sm font-black text-amber-950 mt-0.5">₹${cust.credit_limit.toFixed(2)}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                    <div class="text-[10px] text-rose-800 font-bold uppercase">Used / Open Khata</div>
+                    <div class="text-sm font-black text-rose-900 mt-0.5">₹${cust.khata_used.toFixed(2)}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div class="text-[10px] text-emerald-800 font-bold uppercase">Available Now</div>
+                    <div class="text-sm font-black text-emerald-900 mt-0.5">₹${cust.available_credit.toFixed(2)}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+                    <div class="text-[10px] text-sky-800 font-bold uppercase">Total Repaid</div>
+                    <div class="text-sm font-black text-sky-900 mt-0.5">₹${cust.repaid_total.toFixed(2)}</div>
+                </div>
+            `;
+
+            document.getElementById("trackdown-ledger-body").innerHTML = entries.map(e => {
+                const sign = e.delta > 0 ? "+" : "";
+                const deltaColor = e.delta > 0 ? "text-emerald-700" : (e.delta < 0 ? "text-rose-700" : "text-slate-600");
+                return `
+                    <tr>
+                        <td class="py-2 px-3 whitespace-nowrap text-slate-600">${e.ts}</td>
+                        <td class="py-2 px-3 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${e.badgeClass}">${e.type}</span>
+                        </td>
+                        <td class="py-2 px-3 text-slate-800">${e.ref}</td>
+                        <td class="py-2 px-3 text-right font-bold whitespace-nowrap ${deltaColor}">${sign}₹${e.delta.toFixed(2)}</td>
+                        <td class="py-2 px-3 text-right font-black whitespace-nowrap text-slate-900">₹${e.after.toFixed(2)}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            document.getElementById("limit-trackdown-modal").classList.remove("hidden");
+        }
+
+        function closeLimitTrackdown() {
+            document.getElementById("limit-trackdown-modal").classList.add("hidden");
+        }
+
+        document.getElementById("limit-trackdown-modal")?.addEventListener("click", (e) => {
+            if (e.target.id === "limit-trackdown-modal") closeLimitTrackdown();
+        });
     </script>
 </body>
 </html>
