@@ -108,6 +108,13 @@ def _current_timestamp():
   return datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _clean_phone_10(raw_phone):
+  digits = "".join(ch for ch in str(raw_phone or "") if ch.isdigit())
+  if len(digits) > 10 and digits.startswith("91"):
+    digits = digits[-10:]
+  return digits[:10]
+
+
 def round_nearest_rupee(amount):
   """Rounds an amount to the nearest whole rupee using standard half-up rounding."""
   val = max(0.0, float(amount or 0.0))
@@ -371,6 +378,75 @@ def _validate_cart_against_stock(cursor, items):
       )
 
 
+def _fetch_credit_customers(cursor):
+  credit_customers = []
+  try:
+    cursor.execute("""
+        SELECT COALESCE(credit_id, '') AS credit_id,
+               COALESCE(name, '') AS name,
+               COALESCE(phone, '') AS phone,
+               COALESCE(credit_limit, 2000.0) AS credit_limit
+        FROM customers
+        WHERE TRIM(COALESCE(name, '')) != ''
+          AND LOWER(TRIM(COALESCE(name, ''))) != 'walking customer'
+        ORDER BY name ASC
+    """)
+    cc_rows = cursor.fetchall()
+
+    for r in cc_rows:
+      c_name = str(r[1] or "").strip()
+      c_phone = _clean_phone_10(r[2])
+      c_lim = round(float(r[3] or 2000.0), 2)
+
+      cursor.execute(
+          """
+          SELECT COALESCE(SUM(total_amount), 0.0)
+          FROM bills
+          WHERE LOWER(TRIM(COALESCE(payment_mode, ''))) = 'credit'
+            AND LOWER(TRIM(COALESCE(khata_status, 'Unpaid'))) != 'paid'
+            AND (
+                LOWER(TRIM(COALESCE(customer_name, ''))) = LOWER(TRIM(?))
+                OR (
+                    ? != ''
+                    AND REPLACE(REPLACE(TRIM(COALESCE(customer_phone, '')), '+91', ''), '-', '') LIKE ?
+                )
+            )
+          """,
+          (c_name, c_phone, f"%{c_phone}" if c_phone else ""),
+      )
+      open_billed = float(cur_val := (cursor.fetchone()[0] or 0.0))
+
+      repaid_amt = 0.0
+      try:
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(amount), 0.0)
+            FROM khata_repayments
+            WHERE LOWER(TRIM(COALESCE(customer_name, ''))) = LOWER(TRIM(?))
+               OR (? != '' AND REPLACE(REPLACE(TRIM(COALESCE(customer_phone, '')), '+91', ''), '-', '') LIKE ?)
+            """,
+            (c_name, c_phone, f"%{c_phone}" if c_phone else ""),
+        )
+        repaid_amt = float(cursor.fetchone()[0] or 0.0)
+      except sqlite3.OperationalError:
+        repaid_amt = 0.0
+
+      khata_used = round(max(0.0, open_billed - repaid_amt), 2)
+      avail_credit = round(max(0.0, c_lim - khata_used), 2)
+
+      credit_customers.append({
+          "credit_id": str(r[0] or "").strip(),
+          "name": c_name,
+          "phone": c_phone,
+          "credit_limit": c_lim,
+          "khata_used": khata_used,
+          "available_credit": avail_credit,
+      })
+  except sqlite3.OperationalError:
+    credit_customers = []
+  return credit_customers
+
+
 # --- ADMIN AUTHENTICATION DECORATOR ---
 def admin_required(f):
   @wraps(f)
@@ -398,6 +474,7 @@ def pos_terminal():
   products = cursor.fetchall()
   active_offers = fetch_active_offers(cursor, conn)
   effective_cart = _build_effective_pos_cart(cursor, conn, pos_cart)
+  credit_customers = _fetch_credit_customers(cursor)
   current_fy = get_indian_financial_year()
   conn.close()
 
@@ -421,6 +498,7 @@ def pos_terminal():
       products=products,
       cart=effective_cart,
       active_offers=active_offers,
+      credit_customers=credit_customers,
       subtotal=subtotal,
       cgst_total=cgst_total,
       sgst_total=sgst_total,
