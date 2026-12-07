@@ -92,9 +92,15 @@ IST = ZoneInfo("Asia/Kolkata")
 
 
 def get_db_connection(row_factory=False):
-  conn = sqlite3.connect(DB_PATH, timeout=15)
+  conn = sqlite3.connect(DB_PATH, timeout=30)
   if row_factory:
     conn.row_factory = sqlite3.Row
+  cur = conn.cursor()
+  try:
+    cur.execute("PRAGMA journal_mode=WAL;")
+    cur.execute("PRAGMA busy_timeout=30000;")
+  except sqlite3.OperationalError:
+    pass
   return conn
 
 
@@ -315,6 +321,56 @@ def _build_effective_pos_cart(cursor, conn, items):
   return effective_cart
 
 
+def _validate_cart_against_stock(cursor, items):
+  """
+  Ensures total requested quantity per product does not exceed available stock.
+  Raises ValueError with an actionable message if any item exceeds stock.
+  """
+  required_by_pid = {}
+  names_by_pid = {}
+  stock_by_pid = {}
+
+  for raw in (items or []):
+    if not isinstance(raw, dict):
+      continue
+    qty = float(raw.get("qty") or 0.0)
+    if qty <= 0:
+      continue
+
+    pid_raw = raw.get("id") or raw.get("product_id")
+    name = str(raw.get("name") or raw.get("item_name") or "").strip()
+
+    row = None
+    if str(pid_raw or "").strip().isdigit():
+      cursor.execute("SELECT id, name, COALESCE(stock, 0) FROM products WHERE id = ?", (int(pid_raw),))
+      row = cursor.fetchone()
+    if not row and name:
+      cursor.execute(
+          "SELECT id, name, COALESCE(stock, 0) FROM products WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))",
+          (name,),
+      )
+      row = cursor.fetchone()
+
+    if not row:
+      raise ValueError(f"Product '{name or pid_raw}' not found in stock.")
+
+    pid = int(row[0])
+    pname = str(row[1] or name or f"Item #{pid}").strip()
+    avail = float(row[2] or 0.0)
+
+    required_by_pid[pid] = round(required_by_pid.get(pid, 0.0) + qty, 4)
+    names_by_pid[pid] = pname
+    stock_by_pid[pid] = avail
+
+  for pid, req_qty in required_by_pid.items():
+    avail = stock_by_pid[pid]
+    pname = names_by_pid[pid]
+    if req_qty > avail + 1e-9:
+      raise ValueError(
+          f"Cannot generate bill: {pname} has only {avail:g} in stock, but {req_qty:g} was added."
+      )
+
+
 # --- ADMIN AUTHENTICATION DECORATOR ---
 def admin_required(f):
   @wraps(f)
@@ -385,6 +441,15 @@ def add_to_cart():
   barcode_scan = (
       request.form.get("barcode_scan") or request.form.get("search_query") or ""
   ).strip()
+  raw_qty = (request.form.get("qty") or request.form.get("quantity") or "1").strip()
+  try:
+    add_qty = float(raw_qty) if raw_qty else 1.0
+  except ValueError:
+    add_qty = 1.0
+
+  if add_qty <= 0:
+    flash("❌ Quantity must be greater than 0.")
+    return redirect(url_for("pos.pos_terminal"))
 
   conn = get_db_connection(row_factory=True)
   cursor = conn.cursor()
@@ -460,22 +525,27 @@ def add_to_cart():
     stock = float(prod["stock"] or 0.0)
     gst = float(prod["gst_rate"] if prod["gst_rate"] is not None else 5.0)
 
+    if stock <= 0:
+      flash(f"❌ {name} is out of stock (0 available)!")
+      return redirect(url_for("pos.pos_terminal"))
+
     found = False
     for item in pos_cart:
       if item["id"] == p_id:
-        if item["qty"] < stock:
-          item["qty"] += 1
+        next_qty = float(item["qty"]) + add_qty
+        if next_qty > stock + 1e-9:
+          flash(f"❌ Only {stock:g} in stock for {name} (requested {next_qty:g}). Cannot add more!")
         else:
-          flash("Stock limit reached!")
+          item["qty"] = next_qty
         found = True
         break
     if not found:
-      if stock > 0:
-        pos_cart.append(
-            {"id": p_id, "name": name, "price": price, "qty": 1, "gst": gst}
-        )
+      if add_qty > stock + 1e-9:
+        flash(f"❌ Only {stock:g} in stock for {name} (requested {add_qty:g}). Cannot add to bill!")
       else:
-        flash("Product out of stock!")
+        pos_cart.append(
+            {"id": p_id, "name": name, "price": price, "qty": add_qty, "gst": gst}
+        )
   elif barcode_scan:
     flash(f"No product found for '{barcode_scan}' (barcode, code, or name)!")
 
@@ -489,7 +559,17 @@ def update_cart(index, action):
   if 0 <= index < len(pos_cart):
     target_item = pos_cart[index]
     if action == "increase":
-      target_item["qty"] += 1
+      conn = get_db_connection(row_factory=True)
+      cursor = conn.cursor()
+      cursor.execute("SELECT name, COALESCE(stock, 0) FROM products WHERE id = ?", (target_item["id"],))
+      row = cursor.fetchone()
+      conn.close()
+      avail = float(row[1] or 0.0) if row else 0.0
+      pname = str(row[0] or target_item["name"]) if row else target_item["name"]
+      if float(target_item["qty"]) + 1.0 > avail + 1e-9:
+        flash(f"❌ Only {avail:g} in stock for {pname}. Cannot exceed available stock!")
+      else:
+        target_item["qty"] += 1
     elif action == "decrease":
       target_item["qty"] -= 1
       if target_item["qty"] <= 0:
@@ -523,7 +603,21 @@ def checkout():
   cursor = conn.cursor()
   ensure_inventory_track_table(cursor, conn)
 
+  try:
+    _validate_cart_against_stock(cursor, pos_cart)
+  except ValueError as exc:
+    conn.close()
+    flash(f"❌ {str(exc)}")
+    return redirect(url_for("pos.pos_terminal"))
+
   effective_cart = _build_effective_pos_cart(cursor, conn, pos_cart)
+
+  try:
+    _validate_cart_against_stock(cursor, effective_cart)
+  except ValueError as exc:
+    conn.close()
+    flash(f"❌ {str(exc)}")
+    return redirect(url_for("pos.pos_terminal"))
 
   gross_subtotal = sum(float(item["price"]) * float(item["qty"]) for item in effective_cart)
 
@@ -610,70 +704,83 @@ def checkout():
 
   bill_no = generate_16_digit_bill_no(conn, STORE_COUNTER_CODE)
 
-  cursor.execute(
-      """
-        INSERT INTO bills (
-            bill_no, customer_name, customer_phone, items_summary,
-            subtotal, discount, gst_amount, round_off, total_amount,
-            payment_mode, cash_tendered, change_returned, khata_status, timestamp
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """,
-      (
-          bill_no,
-          customer_name,
-          customer_phone,
-          items_summary,
-          gross_subtotal,
-          calculated_discount,
-          total_gst_amount,
-          round_off,
-          grand_total,
-          payment_mode,
-          cash_tendered,
-          change_returned,
-          khata_status,
-          timestamp,
-      ),
-  )
-  bill_id = cursor.lastrowid
+  try:
+    _validate_cart_against_stock(cursor, item_breakdowns)
 
-  for item in item_breakdowns:
     cursor.execute(
         """
-            INSERT INTO bill_items (bill_id, item_name, price, qty, gst_rate, total)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """,
+          INSERT INTO bills (
+              bill_no, customer_name, customer_phone, items_summary,
+              subtotal, discount, gst_amount, round_off, total_amount,
+              payment_mode, cash_tendered, change_returned, khata_status, timestamp
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      """,
         (
-            bill_id,
-            item["name"],
-            item["price"],
-            item["qty"],
-            item["gst"],
-            item["total"],
+            bill_no,
+            customer_name,
+            customer_phone,
+            items_summary,
+            gross_subtotal,
+            calculated_discount,
+            total_gst_amount,
+            round_off,
+            grand_total,
+            payment_mode,
+            cash_tendered,
+            change_returned,
+            khata_status,
+            timestamp,
         ),
     )
+    bill_id = cursor.lastrowid
 
-  apply_stock_and_tracks_for_items(
-      cursor,
-      conn,
-      item_breakdowns,
-      source="POS Billing",
-      reference_id=bill_no,
-      record_track_fn=record_inventory_track,
-  )
+    for item in item_breakdowns:
+      cursor.execute(
+          """
+              INSERT INTO bill_items (bill_id, item_name, price, qty, gst_rate, total)
+              VALUES (?, ?, ?, ?, ?, ?)
+          """,
+          (
+              bill_id,
+              item["name"],
+              item["price"],
+              item["qty"],
+              item["gst"],
+              item["total"],
+          ),
+      )
 
-  if customer_phone:
-    earned_points = round(grand_total / 100.0, 2)
-    cursor.execute(
-        """
-        INSERT INTO customers (name, phone, loyalty_points) VALUES (?, ?, ?)
-        ON CONFLICT(phone) DO UPDATE SET loyalty_points = loyalty_points + ?
-    """,
-        (customer_name, customer_phone, earned_points, earned_points),
+    apply_stock_and_tracks_for_items(
+        cursor,
+        conn,
+        item_breakdowns,
+        source="POS Billing",
+        reference_id=bill_no,
+        record_track_fn=record_inventory_track,
     )
 
-  conn.commit()
+    if customer_phone:
+      earned_points = round(grand_total / 100.0, 2)
+      cursor.execute(
+          """
+          INSERT INTO customers (name, phone, loyalty_points) VALUES (?, ?, ?)
+          ON CONFLICT(phone) DO UPDATE SET loyalty_points = loyalty_points + ?
+      """,
+          (customer_name, customer_phone, earned_points, earned_points),
+      )
+
+    conn.commit()
+  except ValueError as exc:
+    conn.rollback()
+    conn.close()
+    flash(f"❌ {str(exc)}")
+    return redirect(url_for("pos.pos_terminal"))
+  except Exception:
+    conn.rollback()
+    conn.close()
+    raise
+
   conn.close()
 
   pos_cart.clear()
