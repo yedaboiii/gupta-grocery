@@ -165,12 +165,29 @@ def ensure_billing_schema(cursor, conn, force=False):
       )
   """)
 
+  cursor.execute("""
+      CREATE TABLE IF NOT EXISTS bill_returns (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          bill_id INTEGER NOT NULL,
+          bill_no TEXT NOT NULL,
+          item_name TEXT NOT NULL,
+          qty_returned REAL NOT NULL,
+          refund_subtotal REAL NOT NULL DEFAULT 0.0,
+          refund_gst REAL NOT NULL DEFAULT 0.0,
+          refund_total REAL NOT NULL DEFAULT 0.0,
+          reason TEXT DEFAULT 'Customer Return',
+          returned_at TEXT NOT NULL
+      )
+  """)
+
   cursor.execute("PRAGMA table_info(bills)")
   columns = [row[1] for row in cursor.fetchall()]
   if "bill_no" not in columns:
     cursor.execute("ALTER TABLE bills ADD COLUMN bill_no TEXT")
   if "round_off" not in columns:
     cursor.execute("ALTER TABLE bills ADD COLUMN round_off REAL DEFAULT 0.0")
+  if "order_status" not in columns:
+    cursor.execute("ALTER TABLE bills ADD COLUMN order_status TEXT DEFAULT 'Unpacked'")
 
   clean_store = (
       f"{int(str(STORE_COUNTER_CODE).strip()):02d}"
@@ -417,6 +434,231 @@ def _validate_cart_against_stock(cursor, items):
       raise ValueError(
           f"Cannot generate bill: {pname} has only {avail:g} in stock, but {req_qty:g} was added."
       )
+
+
+def _sync_linked_variants_after_return(cursor, base_id):
+  if not base_id:
+    return
+  try:
+    cursor.execute(
+        "SELECT price, mrp, cost_price, stock, gst_rate, hsn_code, supplier_name, image_url, COALESCE(is_best_deal, 0) FROM products WHERE id = ?",
+        (base_id,),
+    )
+    base = cursor.fetchone()
+    if not base:
+      return
+    b_price = float(base[0] or 0.0)
+    b_mrp = float(base[1] or b_price)
+    b_cost = float(base[2] or 0.0)
+    b_stock = float(base[3] or 0.0)
+    b_gst, b_hsn, b_sup, b_img, b_deal = base[4], base[5], base[6], base[7], base[8]
+    b_deal_flag = 1 if (int(b_deal or 0) == 1 or b_mrp > b_price) else 0
+
+    cursor.execute("SELECT id, COALESCE(weight_kg, 1.0) FROM products WHERE base_product_id = ?", (base_id,))
+    for v_id, w_kg in cursor.fetchall():
+      mult = float(w_kg or 1.0)
+      if mult <= 0:
+        mult = 1.0
+      v_price = round(b_price * mult, 2)
+      v_mrp = round(b_mrp * mult, 2)
+      v_cost = round(b_cost * mult, 2)
+      v_stock = int(b_stock // mult)
+      v_deal = 1 if (b_deal_flag == 1 or v_mrp > v_price) else 0
+      cursor.execute(
+          """
+          UPDATE products
+          SET price = ?, mrp = ?, cost_price = ?, stock = ?, gst_rate = ?,
+              hsn_code = ?, supplier_name = ?, is_best_deal = ?,
+              image_url = COALESCE(NULLIF(?, ''), image_url)
+          WHERE id = ?
+          """,
+          (v_price, v_mrp, v_cost, v_stock, b_gst, b_hsn, b_sup, v_deal, b_img or "", v_id),
+      )
+  except sqlite3.OperationalError:
+    pass
+
+
+def _process_post_bill_return(cursor, conn, *, bill_id, return_qty_by_item, reason="Customer Return"):
+  ensure_billing_schema(cursor, conn)
+  ensure_inventory_track_table(cursor, conn)
+
+  cursor.execute("SELECT * FROM bills WHERE id = ?", (int(bill_id),))
+  bill_row = cursor.fetchone()
+  if not bill_row:
+    raise ValueError("Bill not found.")
+
+  bill_no = str(bill_row["bill_no"] or bill_row["id"])
+  payment_mode = str(bill_row["payment_mode"] or "Cash").strip()
+  now_str = _current_timestamp()
+
+  cursor.execute(
+      "SELECT id, item_name, price, qty, gst_rate, total FROM bill_items WHERE bill_id = ? ORDER BY id ASC",
+      (int(bill_id),),
+  )
+  b_items = [dict(r) for r in cursor.fetchall()]
+
+  total_refund_sub = 0.0
+  total_refund_gst = 0.0
+  total_refund_amt = 0.0
+  returned_parts = []
+
+  if b_items:
+    for bi in b_items:
+      bi_id = int(bi["id"])
+      iname = str(bi["item_name"] or "").strip()
+      orig_qty = float(bi["qty"] or 0.0)
+      unit_price = float(bi["price"] or 0.0)
+      gst_rate = float(bi["gst_rate"] or 0.0)
+
+      cursor.execute(
+          "SELECT COALESCE(SUM(qty_returned), 0.0) FROM bill_returns WHERE bill_id = ? AND LOWER(TRIM(item_name)) = LOWER(TRIM(?))",
+          (int(bill_id), iname),
+      )
+      already_ret = float(cursor.fetchone()[0] or 0.0)
+      max_returnable = max(0.0, round(orig_qty - already_ret, 3))
+
+      req_ret = float(return_qty_by_item.get(str(bi_id), return_qty_by_item.get(iname, 0.0)) or 0.0)
+      if req_ret <= 0:
+        continue
+      if req_ret > max_returnable + 1e-9:
+        raise ValueError(f"Cannot return {req_ret:g} of {iname}; only {max_returnable:g} remaining.")
+
+      line_gross = round(unit_price * req_ret, 2)
+      if line_gross > 0 and gst_rate > 0:
+        line_sub = round(line_gross / (1.0 + (gst_rate / 100.0)), 2)
+        line_gst = round(line_gross - line_sub, 2)
+      else:
+        line_sub = line_gross
+        line_gst = 0.0
+
+      cursor.execute(
+          "SELECT id, barcode, category, COALESCE(stock, 0) FROM products WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) ORDER BY id ASC LIMIT 1",
+          (iname,),
+      )
+      prod = cursor.fetchone()
+      if prod:
+        pid = int(prod[0])
+        prev_stk = float(prod[3] or 0.0)
+        new_stk = round(prev_stk + req_ret, 3)
+        if abs(new_stk - round(new_stk)) < 1e-9:
+          new_stk = int(round(new_stk))
+        cursor.execute("UPDATE products SET stock = ? WHERE id = ?", (new_stk, pid))
+        _sync_linked_variants_after_return(cursor, pid)
+        record_inventory_track(
+            cursor,
+            conn,
+            product_id=pid,
+            barcode=prod[1] or "",
+            product_name=iname,
+            category=prod[2] or "Essentials",
+            movement_type="PURCHASED",
+            qty_change=abs(req_ret),
+            stock_after=new_stk,
+            source=f"Bill Return ({reason})",
+            reference_id=bill_no,
+        )
+
+      cursor.execute(
+          """
+          INSERT INTO bill_returns (
+              bill_id, bill_no, item_name, qty_returned,
+              refund_subtotal, refund_gst, refund_total, reason, returned_at
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          """,
+          (int(bill_id), bill_no, iname, req_ret, line_sub, line_gst, line_gross, reason, now_str),
+      )
+
+      total_refund_sub = round(total_refund_sub + line_sub, 2)
+      total_refund_gst = round(total_refund_gst + line_gst, 2)
+      total_refund_amt = round(total_refund_amt + line_gross, 2)
+      returned_parts.append(f"{iname} (-{req_ret:g})")
+
+    if not returned_parts:
+      raise ValueError("Enter a return quantity (> 0) for at least one billed item.")
+
+    cursor.execute("SELECT COALESCE(SUM(qty), 0.0) FROM bill_items WHERE bill_id = ?", (int(bill_id),))
+    total_orig_qty = float(cursor.fetchone()[0] or 0.0)
+    cursor.execute("SELECT COALESCE(SUM(qty_returned), 0.0) FROM bill_returns WHERE bill_id = ?", (int(bill_id),))
+    total_ret_qty = float(cursor.fetchone()[0] or 0.0)
+    new_status = "Returned" if total_ret_qty + 1e-9 >= total_orig_qty else "Partially Returned"
+  else:
+    cursor.execute("SELECT COALESCE(SUM(refund_total), 0.0) FROM bill_returns WHERE bill_id = ?", (int(bill_id),))
+    already_refunded = float(cursor.fetchone()[0] or 0.0)
+    orig_tot = round(float(bill_row["total_amount"] or 0.0) + already_refunded, 2)
+    rem_refund = round(max(0.0, orig_tot - already_refunded), 2)
+    if rem_refund <= 0:
+      raise ValueError("This bill has already been fully returned.")
+
+    orig_sub = float(bill_row["subtotal"] or 0.0)
+    orig_gst = float(bill_row["gst_amount"] or 0.0)
+    ratio = rem_refund / orig_tot if orig_tot > 0 else 1.0
+    total_refund_sub = round(orig_sub * ratio, 2)
+    total_refund_gst = round(orig_gst * ratio, 2)
+    total_refund_amt = rem_refund
+    summary_txt = str(bill_row["items_summary"] or f"Bill {bill_no}").strip()
+
+    for part in [p.strip() for p in summary_txt.split(",") if p.strip()]:
+      pname_clean = part.split(" (x")[0].strip()
+      if not pname_clean:
+        continue
+      cursor.execute(
+          "SELECT id, barcode, category, COALESCE(stock, 0) FROM products WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) ORDER BY id ASC LIMIT 1",
+          (pname_clean,),
+      )
+      prod = cursor.fetchone()
+      if prod:
+        pid = int(prod[0])
+        prev_stk = float(prod[3] or 0.0)
+        new_stk = int(round(prev_stk + 1)) if abs((prev_stk + 1) - round(prev_stk + 1)) < 1e-9 else round(prev_stk + 1, 3)
+        cursor.execute("UPDATE products SET stock = ? WHERE id = ?", (new_stk, pid))
+        _sync_linked_variants_after_return(cursor, pid)
+        record_inventory_track(
+            cursor,
+            conn,
+            product_id=pid,
+            barcode=prod[1] or "",
+            product_name=pname_clean,
+            category=prod[2] or "Essentials",
+            movement_type="PURCHASED",
+            qty_change=1.0,
+            stock_after=new_stk,
+            source=f"Bill Return ({reason})",
+            reference_id=bill_no,
+        )
+
+    cursor.execute(
+        """
+        INSERT INTO bill_returns (
+            bill_id, bill_no, item_name, qty_returned,
+            refund_subtotal, refund_gst, refund_total, reason, returned_at
+        )
+        VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)
+        """,
+        (int(bill_id), bill_no, summary_txt, total_refund_sub, total_refund_gst, total_refund_amt, reason, now_str),
+    )
+    returned_parts.append(summary_txt)
+    new_status = "Returned"
+
+  if payment_mode.lower() == "credit":
+    new_due = max(0.0, round(float(bill_row["total_amount"] or 0.0) - total_refund_amt, 2))
+    khata_st = "Paid" if new_due <= 0.009 else "Unpaid"
+    cursor.execute(
+        "UPDATE bills SET total_amount = ?, khata_status = ?, order_status = ? WHERE id = ?",
+        (new_due, khata_st, new_status, int(bill_id)),
+    )
+  else:
+    cursor.execute("UPDATE bills SET order_status = ? WHERE id = ?", (new_status, int(bill_id)))
+
+  conn.commit()
+  return {
+      "bill_no": bill_no,
+      "status": new_status,
+      "refund_subtotal": total_refund_sub,
+      "refund_gst": total_refund_gst,
+      "refund_total": total_refund_amt,
+      "summary": ", ".join(returned_parts),
+  }
 
 
 def _fetch_credit_customers(cursor):
@@ -919,6 +1161,52 @@ def checkout():
 
   pos_cart.clear()
   return redirect(url_for("pos.view_receipt", bill_ref=bill_no))
+
+
+@pos_bp.route("/pos/return_bill/<int:bill_id>", methods=["POST"])
+@admin_required
+def pos_return_bill(bill_id):
+  reason = (request.form.get("reason") or "Post-Bill Return / Cancel").strip()
+  return_map = {}
+
+  if request.form.get("full_return") == "1":
+    conn_q = get_db_connection(row_factory=True)
+    cur_q = conn_q.cursor()
+    cur_q.execute("SELECT id, qty FROM bill_items WHERE bill_id = ?", (bill_id,))
+    for r in cur_q.fetchall():
+      return_map[str(r["id"])] = float(r["qty"] or 0.0)
+    conn_q.close()
+  else:
+    for key, val in request.form.items():
+      if key.startswith("ret_qty_"):
+        item_key = key.replace("ret_qty_", "", 1)
+        try:
+          q_val = float(val or 0.0)
+          if q_val > 0:
+            return_map[item_key] = q_val
+        except ValueError:
+          continue
+
+  conn = get_db_connection(row_factory=True)
+  cursor = conn.cursor()
+  try:
+    res = _process_post_bill_return(
+        cursor, conn, bill_id=bill_id, return_qty_by_item=return_map, reason=reason
+    )
+    flash(
+        f"✅ {res['status']} on Bill {res['bill_no']} ({res['summary']}) — "
+        f"Stock restored to inventory & Refund ₹{res['refund_total']:.2f} updated in GST/Tally."
+    )
+  except Exception as exc:
+    conn.rollback()
+    flash(f"❌ Return Error: {str(exc)}")
+  finally:
+    conn.close()
+
+  next_target = (request.form.get("next") or "").strip()
+  if next_target.startswith("/") and not next_target.startswith("//"):
+    return redirect(next_target)
+  return redirect(url_for("admin.daybook"))
 
 
 @pos_bp.route("/receipt/")
