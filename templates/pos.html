@@ -1226,137 +1226,137 @@
 
     <script id="pos-credit-customers-data" type="application/json">{{ (credit_customers or []) | tojson | safe }}</script>
     <script>
-    (function () {
-        const el = document.getElementById("pos-credit-customers-data");
-        let creditList = [];
-        if (el) {
-            try {
-                creditList = JSON.parse(el.textContent || "[]");
-            } catch (e) {
-                creditList = [];
-            }
-        }
-
-        const nameInput = document.getElementById("pos_customer_name");
-        const phoneInput = document.querySelector('#pos-checkout-form input[name="customer_phone"]');
-        const modeSelect = document.querySelector('#pos-checkout-form select[name="payment_mode"]');
-        const dropdownEl = document.getElementById("credit-customer-dropdown");
-        const metaEl = document.getElementById("selected-credit-meta");
-
-        if (!nameInput || !dropdownEl) return;
-
-        function updateSelectedMeta(cust) {
-            if (!metaEl) return;
-            if (!cust) {
-                metaEl.classList.add("hidden");
-                metaEl.textContent = "";
-                return;
-            }
-            const avail = Number(cust.available_credit ?? 0).toFixed(2);
-            const lim = Number(cust.credit_limit ?? 0).toFixed(2);
-            const cid = cust.credit_id ? ` • ${cust.credit_id}` : "";
-            metaEl.textContent = `Credit Limit: ₹${lim} | Available: ₹${avail}${cid}`;
-            metaEl.classList.remove("hidden");
-        }
-
-        function getMatchingCustomers(query) {
-            const q = String(query || "").trim().toLowerCase();
-            const isWalkingDefault = q === "walking customer";
-            const effectiveQ = isWalkingDefault ? "" : q;
-
-            const prefixMatches = [];
-            const substringMatches = [];
-
-            for (const c of creditList) {
-                const cName = String(c.name || "").trim();
-                const cPhone = String(c.phone || "").trim();
-                const cId = String(c.credit_id || "").trim().toLowerCase();
-                if (!cName) continue;
-
-                const lowerName = cName.toLowerCase();
-                if (!effectiveQ) {
-                    prefixMatches.push(c);
-                } else if (lowerName.startsWith(effectiveQ)) {
-                    prefixMatches.push(c);
-                } else if (lowerName.includes(effectiveQ) || cPhone.includes(effectiveQ) || cId.includes(effectiveQ)) {
-                    substringMatches.push(c);
+        (function () {
+            const el = document.getElementById("pos-credit-customers-data");
+            let creditList = [];
+            if (el) {
+                try {
+                    creditList = JSON.parse(el.textContent || "[]");
+                } catch (e) {
+                    creditList = [];
                 }
             }
 
-            return prefixMatches.concat(substringMatches);
-        }
+            const nameInput = document.getElementById("pos_customer_name");
+            const phoneInput = document.querySelector('#pos-checkout-form input[name="customer_phone"]');
+            const modeSelect = document.querySelector('#pos-checkout-form select[name="payment_mode"]');
+            const dropdownEl = document.getElementById("credit-customer-dropdown");
+            const metaEl = document.getElementById("selected-credit-meta");
 
-        function renderDropdown() {
-            const matches = getMatchingCustomers(nameInput.value);
-            if (!matches.length) {
-                dropdownEl.innerHTML = `<div class="px-3 py-2 text-[11px] font-semibold text-slate-500">No matching credit customer found.</div>`;
-                dropdownEl.classList.remove("hidden");
-                return;
+            if (!nameInput || !dropdownEl) return;
+
+            function updateSelectedMeta(cust) {
+                if (!metaEl) return;
+                if (!cust) {
+                    metaEl.classList.add("hidden");
+                    metaEl.textContent = "";
+                    return;
+                }
+                const avail = Number(cust.available_credit ?? 0).toFixed(2);
+                const lim = Number(cust.credit_limit ?? 0).toFixed(2);
+                const cid = cust.credit_id ? ` • ${cust.credit_id}` : "";
+                metaEl.textContent = `Credit Limit: ₹${lim} | Available: ₹${avail}${cid}`;
+                metaEl.classList.remove("hidden");
             }
 
-            dropdownEl.innerHTML = matches.slice(0, 25).map((c, idx) => {
-                const avail = Number(c.available_credit ?? 0).toFixed(2);
-                const phoneTxt = c.phone ? c.phone : "No phone";
-                return `
-                    <button type="button"
-                            data-cust-index="${idx}"
-                            class="w-full text-left px-3 py-2 hover:bg-emerald-50 flex items-center justify-between gap-2 transition cursor-pointer">
-                        <div class="min-w-0">
-                            <div class="font-extrabold text-slate-900 truncate">${c.name}</div>
-                            <div class="font-mono text-[10px] text-slate-500">${phoneTxt}${c.credit_id ? " • " + c.credit_id : ""}</div>
-                        </div>
-                        <span class="font-mono text-[10px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-lg shrink-0">
-                            Avail ₹${avail}
-                        </span>
-                    </button>
-                `;
-            }).join("");
+            function getMatchingCustomers(query) {
+                const q = String(query || "").trim().toLowerCase();
+                const isWalkingDefault = q === "walking customer";
+                const effectiveQ = isWalkingDefault ? "" : q;
 
-            dropdownEl.querySelectorAll("[data-cust-index]").forEach((btn) => {
-                const matchObj = matches[parseInt(btn.getAttribute("data-cust-index"), 10)];
-                btn.addEventListener("mousedown", function (e) {
-                    e.preventDefault();
-                    if (!matchObj) return;
-                    nameInput.value = matchObj.name;
-                    if (phoneInput && matchObj.phone) {
-                        phoneInput.value = matchObj.phone;
+                const prefixMatches = [];
+                const substringMatches = [];
+
+                for (const c of creditList) {
+                    const cName = String(c.name || "").trim();
+                    const cPhone = String(c.phone || "").trim();
+                    const cId = String(c.credit_id || "").trim().toLowerCase();
+                    if (!cName) continue;
+
+                    const lowerName = cName.toLowerCase();
+                    if (!effectiveQ) {
+                        prefixMatches.push(c);
+                    } else if (lowerName.startsWith(effectiveQ)) {
+                        prefixMatches.push(c);
+                    } else if (lowerName.includes(effectiveQ) || cPhone.includes(effectiveQ) || cId.includes(effectiveQ)) {
+                        substringMatches.push(c);
                     }
-                    if (modeSelect && modeSelect.value !== "Credit") {
-                        modeSelect.value = "Credit";
-                        if (typeof toggleCashInput === "function") toggleCashInput("Credit");
-                    }
-                    updateSelectedMeta(matchObj);
-                    dropdownEl.classList.add("hidden");
+                }
+
+                return prefixMatches.concat(substringMatches);
+            }
+
+            function renderDropdown() {
+                const matches = getMatchingCustomers(nameInput.value);
+                if (!matches.length) {
+                    dropdownEl.innerHTML = `<div class="px-3 py-2 text-[11px] font-semibold text-slate-500">No matching credit customer found.</div>`;
+                    dropdownEl.classList.remove("hidden");
+                    return;
+                }
+
+                dropdownEl.innerHTML = matches.slice(0, 25).map((c, idx) => {
+                    const avail = Number(c.available_credit ?? 0).toFixed(2);
+                    const phoneTxt = c.phone ? c.phone : "No phone";
+                    return `
+                        <button type="button"
+                                data-cust-index="${idx}"
+                                class="w-full text-left px-3 py-2 hover:bg-emerald-50 flex items-center justify-between gap-2 transition cursor-pointer">
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-slate-900 truncate">${escapeHtml(c.name)}</div>
+                                <div class="font-mono text-[10px] text-slate-500">${escapeHtml(phoneTxt)}${c.credit_id ? " • " + escapeHtml(c.credit_id) : ""}</div>
+                            </div>
+                            <span class="font-mono text-[10px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-lg shrink-0">
+                                Avail ₹${avail}
+                            </span>
+                        </button>
+                    `;
+                }).join("");
+
+                dropdownEl.querySelectorAll("[data-cust-index]").forEach((btn) => {
+                    const matchObj = matches[parseInt(btn.getAttribute("data-cust-index"), 10)];
+                    btn.addEventListener("mousedown", function (e) {
+                        e.preventDefault();
+                        if (!matchObj) return;
+                        nameInput.value = matchObj.name;
+                        if (phoneInput && matchObj.phone) {
+                            phoneInput.value = matchObj.phone;
+                        }
+                        if (modeSelect && modeSelect.value !== "Credit") {
+                            modeSelect.value = "Credit";
+                            if (typeof toggleCashInput === "function") toggleCashInput("Credit");
+                        }
+                        updateSelectedMeta(matchObj);
+                        dropdownEl.classList.add("hidden");
+                    });
                 });
+
+                dropdownEl.classList.remove("hidden");
+            }
+
+            nameInput.addEventListener("focus", function () {
+                if (nameInput.value.trim().toLowerCase() === "walking customer") {
+                    nameInput.select();
+                }
+                renderDropdown();
             });
 
-            dropdownEl.classList.remove("hidden");
-        }
+            nameInput.addEventListener("input", function () {
+                const typed = nameInput.value.trim().toLowerCase();
+                const exact = creditList.find(c => String(c.name || "").trim().toLowerCase() === typed);
+                updateSelectedMeta(exact || null);
+                renderDropdown();
+            });
 
-        nameInput.addEventListener("focus", function () {
-            if (nameInput.value.trim().toLowerCase() === "walking customer") {
-                nameInput.select();
-            }
-            renderDropdown();
-        });
+            nameInput.addEventListener("blur", function () {
+                setTimeout(() => dropdownEl.classList.add("hidden"), 120);
+            });
 
-        nameInput.addEventListener("input", function () {
-            const typed = nameInput.value.trim().toLowerCase();
-            const exact = creditList.find(c => String(c.name || "").trim().toLowerCase() === typed);
-            updateSelectedMeta(exact || null);
-            renderDropdown();
-        });
-
-        nameInput.addEventListener("blur", function () {
-            setTimeout(() => dropdownEl.classList.add("hidden"), 120);
-        });
-
-        document.addEventListener("click", function (e) {
-            if (!e.target.closest("#pos_customer_name") && !e.target.closest("#credit-customer-dropdown")) {
-                dropdownEl.classList.add("hidden");
-            }
-        });
-    })();
+            document.addEventListener("click", function (e) {
+                if (!e.target.closest("#pos_customer_name") && !e.target.closest("#credit-customer-dropdown")) {
+                    dropdownEl.classList.add("hidden");
+                }
+            });
+        })();
     </script>
 </body>
 </html>
