@@ -110,6 +110,74 @@
             } catch (e) {}
         }
 
+        function getAvailableStockForProduct(productId, fallbackName) {
+            const pidStr = String(productId || '').trim();
+            if (pidStr) {
+                const card = document.querySelector('.pos-product-card input[name="product_id"][value="' + pidStr.replace(/"/g, '') + '"]')?.closest('.pos-product-card');
+                if (card) {
+                    return parseFloat(card.getAttribute('data-stock') || '0') || 0;
+                }
+            }
+            const normName = String(fallbackName || '').trim().toLowerCase();
+            if (normName) {
+                for (const card of document.querySelectorAll('.pos-product-card')) {
+                    if (String(card.getAttribute('data-name') || '').trim().toLowerCase() === normName) {
+                        return parseFloat(card.getAttribute('data-stock') || '0') || 0;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function handleIncreaseCartQty(event, linkEl) {
+            const row = linkEl.closest('.pos-bill-item');
+            if (!row) return true;
+            const pid = row.getAttribute('data-product-id') || '';
+            const itemName = row.getAttribute('data-item-name') || 'Item';
+            const curQty = parseFloat(row.getAttribute('data-qty') || '0') || 0;
+            const avail = getAvailableStockForProduct(pid, itemName);
+
+            if (avail !== null && curQty + 1 > avail + 1e-9) {
+                event.preventDefault();
+                playScanErrorBeep();
+                alert('Only ' + avail + ' in stock for ' + itemName + '. Cannot add more to bill.');
+                return false;
+            }
+            markScanBeepForNextLoad();
+            return true;
+        }
+
+        function validatePosCheckoutStock() {
+            const items = Array.from(document.querySelectorAll('.pos-bill-item'));
+            if (items.length === 0) {
+                playScanErrorBeep();
+                alert('Bill is empty. Select products or scan a barcode.');
+                return false;
+            }
+
+            const reqByKey = new Map();
+            for (const row of items) {
+                if (row.getAttribute('data-free') === '1') continue;
+                const pid = String(row.getAttribute('data-product-id') || '').trim();
+                const name = String(row.getAttribute('data-item-name') || 'Item').trim();
+                const qty = parseFloat(row.getAttribute('data-qty') || '0') || 0;
+                const key = pid ? ('id:' + pid) : ('name:' + name.toLowerCase());
+                const prev = reqByKey.get(key) || { pid: pid, name: name, qty: 0 };
+                prev.qty = Number((prev.qty + qty).toFixed(4));
+                reqByKey.set(key, prev);
+            }
+
+            for (const entry of reqByKey.values()) {
+                const avail = getAvailableStockForProduct(entry.pid, entry.name);
+                if (avail !== null && entry.qty > avail + 1e-9) {
+                    playScanErrorBeep();
+                    alert('Cannot generate bill: ' + entry.name + ' has only ' + avail + ' in stock, but ' + entry.qty + ' is in the bill.');
+                    return false;
+                }
+            }
+            return true;
+        }
+
         function toggleCashInput(mode) {
             const box = document.getElementById('cash-tendered-box');
             const cashInput = document.getElementById('cash_tendered');
@@ -382,12 +450,38 @@
             const clearBtn = document.getElementById('clear-pos-search');
             const cashInput = document.getElementById('cash_tendered');
             const discInput = document.getElementById('discount_input');
+            const checkoutForm = document.getElementById('pos-checkout-form');
 
             if (cashInput) cashInput.addEventListener('input', updateLiveChange);
             if (discInput) discInput.addEventListener('input', syncPercentFromRupee);
 
+            if (checkoutForm) {
+                checkoutForm.addEventListener('submit', function (e) {
+                    if (!validatePosCheckoutStock()) {
+                        e.preventDefault();
+                    }
+                });
+            }
+
             document.querySelectorAll('.pos-product-card').forEach(function (cardForm) {
-                cardForm.addEventListener('submit', function () {
+                cardForm.addEventListener('submit', function (e) {
+                    const stock = parseFloat(cardForm.getAttribute('data-stock') || '0') || 0;
+                    const name = cardForm.getAttribute('data-name') || 'Item';
+                    const pid = cardForm.querySelector('input[name="product_id"]')?.value || '';
+                    let curInCart = 0;
+                    if (pid) {
+                        document.querySelectorAll('.pos-bill-item[data-product-id="' + pid.replace(/"/g, '') + '"]').forEach(function (row) {
+                            if (row.getAttribute('data-free') !== '1') {
+                                curInCart += parseFloat(row.getAttribute('data-qty') || '0') || 0;
+                            }
+                        });
+                    }
+                    if (stock <= 0 || curInCart + 1 > stock + 1e-9) {
+                        e.preventDefault();
+                        playScanErrorBeep();
+                        alert('Only ' + stock + ' in stock for ' + name + '. Cannot add more to bill.');
+                        return false;
+                    }
                     markScanBeepForNextLoad();
                 });
             });
@@ -786,8 +880,8 @@
                             {% endif %}
                             <p class="text-emerald-700 font-black font-mono tabular-nums text-base mt-1.5">₹{{ "%.2f"|format(p_price|float) }}</p>
                         </div>
-                        <button type="submit" class="mt-2.5 w-full {% if is_out %}bg-slate-600 hover:bg-slate-700{% else %}bg-emerald-600 hover:bg-emerald-700{% endif %} text-white py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
-                            + Add to Bill
+                        <button type="submit" {% if is_out %}disabled{% endif %} class="mt-2.5 w-full {% if is_out %}bg-slate-400 cursor-not-allowed{% else %}bg-emerald-600 hover:bg-emerald-700 cursor-pointer{% endif %} text-white py-1.5 rounded-xl text-xs font-extrabold transition">
+                            {% if is_out %}Out of Stock{% else %}+ Add to Bill{% endif %}
                         </button>
                     </form>
                     {% endfor %}
@@ -827,7 +921,11 @@
                     {% set paid_idx = namespace(val=0) %}
                     {% for item in cart %}
                     {% set is_free = item.is_free_offer or (item.price|float == 0) %}
-                    <div data-item-name="{{ (item.name or '') | e }}" class="pos-bill-item flex justify-between items-center gap-2 {% if is_free %}bg-emerald-50 border-emerald-300{% else %}bg-slate-50 border-slate-200{% endif %} p-2.5 rounded-xl border text-xs">
+                    <div data-item-name="{{ (item.name or '') | e }}"
+                         data-product-id="{{ item.id or item.product_id or '' }}"
+                         data-qty="{{ item.qty or 0 }}"
+                         data-free="{{ '1' if is_free else '0' }}"
+                         class="pos-bill-item flex justify-between items-center gap-2 {% if is_free %}bg-emerald-50 border-emerald-300{% else %}bg-slate-50 border-slate-200{% endif %} p-2.5 rounded-xl border text-xs">
                         <div class="min-w-0 flex-1">
                             <h4 class="font-extrabold text-slate-900 truncate">{{ item.name }}</h4>
                             <p class="text-[11px] font-mono font-bold text-slate-600 tabular-nums mt-0.5">
@@ -840,10 +938,10 @@
                         </div>
                         {% if not is_free %}
                         <div class="flex items-center space-x-1.5 shrink-0">
-                            <a href="/update_cart/{{ paid_idx.val }}/decrease" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition">-</a>
+                            <a href="/update_cart/{{ paid_idx.val }}/decrease" onclick="markScanBeepForNextLoad()" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition">-</a>
                             <span class="font-mono font-black text-slate-950 px-1 tabular-nums">{{ item.qty }}</span>
-                            <a href="/update_cart/{{ paid_idx.val }}/increase" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition">+</a>
-                            <a href="/update_cart/{{ paid_idx.val }}/remove" title="Remove item" class="text-rose-600 hover:text-rose-800 font-black ml-1">🗑️</a>
+                            <a href="/update_cart/{{ paid_idx.val }}/increase" onclick="return handleIncreaseCartQty(event, this)" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition">+</a>
+                            <a href="/update_cart/{{ paid_idx.val }}/remove" onclick="markScanBeepForNextLoad()" title="Remove item" class="text-rose-600 hover:text-rose-800 font-black ml-1">🗑️</a>
                         </div>
                         {% set paid_idx.val = paid_idx.val + 1 %}
                         {% else %}
