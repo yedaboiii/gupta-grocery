@@ -12,10 +12,18 @@
         }
     </style>
     <script>
-        const POS_SCAN_BEEP_KEY = 'swaraj_pos_play_scan_beep';
         const POS_MUTE_KEY = 'swaraj_pos_mute_audio';
         const POS_HOLD_BILL_KEY = 'swaraj_pos_held_bill_draft';
         let activeStockFilter = 'all';
+        let sharedPosAudioCtx = null;
+
+        function getPosAudioCtx() {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            if (!sharedPosAudioCtx) sharedPosAudioCtx = new AudioCtx();
+            if (sharedPosAudioCtx.state === 'suspended') sharedPosAudioCtx.resume().catch(() => {});
+            return sharedPosAudioCtx;
+        }
 
         function isPosMuted() {
             try {
@@ -49,27 +57,20 @@
         function playScanSuccessBeep() {
             if (isPosMuted()) return;
             try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                const ctx = new AudioCtx();
-                if (ctx.state === 'suspended') ctx.resume();
+                const ctx = getPosAudioCtx();
+                if (!ctx) return;
                 const now = ctx.currentTime;
-
-                const notes = [
-                    { freq: 1046.5, start: 0.0, dur: 0.075 },
-                    { freq: 1567.98, start: 0.08, dur: 0.11 }
-                ];
-
-                notes.forEach(function (n) {
+                [
+                    { freq: 1046.5, start: 0.0, dur: 0.065 },
+                    { freq: 1567.98, start: 0.07, dur: 0.09 }
+                ].forEach(function (n) {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
                     osc.type = 'triangle';
                     osc.frequency.setValueAtTime(n.freq, now + n.start);
-
                     gain.gain.setValueAtTime(0.001, now + n.start);
-                    gain.gain.exponentialRampToValueAtTime(0.28, now + n.start + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.25, now + n.start + 0.012);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
-
                     osc.connect(gain);
                     gain.connect(ctx.destination);
                     osc.start(now + n.start);
@@ -81,33 +82,202 @@
         function playScanErrorBeep() {
             if (isPosMuted()) return;
             try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                const ctx = new AudioCtx();
-                if (ctx.state === 'suspended') ctx.resume();
+                const ctx = getPosAudioCtx();
+                if (!ctx) return;
                 const now = ctx.currentTime;
-
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'sawtooth';
                 osc.frequency.setValueAtTime(240, now);
-                osc.frequency.linearRampToValueAtTime(175, now + 0.22);
-
+                osc.frequency.linearRampToValueAtTime(175, now + 0.2);
                 gain.gain.setValueAtTime(0.001, now);
                 gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
-
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
                 osc.start(now);
-                osc.stop(now + 0.24);
+                osc.stop(now + 0.22);
             } catch (e) {}
         }
 
-        function markScanBeepForNextLoad() {
+        function showPosToast(msg, isError) {
+            const box = document.getElementById('pos-live-toast');
+            if (!box) return;
+            box.textContent = (isError ? '⚠️ ' : '✅ ') + msg;
+            box.className = isError
+                ? 'mb-2 px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold shadow-sm'
+                : 'mb-2 px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold shadow-sm';
+            box.classList.remove('hidden');
+            clearTimeout(window._posToastTimer);
+            window._posToastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderCartFromSummary(data) {
+            const listEl = document.getElementById('pos-bill-items-list');
+            const badgeEl = document.getElementById('pos-cart-count-badge');
+            const filterWrap = document.getElementById('pos-bill-filter-wrap');
+            if (!listEl) return;
+
+            const items = Array.isArray(data.cart) ? data.cart : [];
+            if (badgeEl) {
+                badgeEl.innerText = `${items.length} Lines • ${data.total_qty || 0} Qty`;
+            }
+            if (filterWrap) {
+                filterWrap.classList.toggle('hidden', items.length <= 2);
+            }
+
+            if (items.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-slate-400 text-center py-8 text-xs font-bold bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        Bill is empty. Select products or scan a barcode.
+                    </div>
+                `;
+            } else {
+                let paidIdx = 0;
+                listEl.innerHTML = items.map(function (item) {
+                    const price = Number(item.price || 0);
+                    const isFree = Boolean(item.is_free_offer) || price === 0;
+                    const pid = item.id || item.product_id || '';
+                    const name = escapeHtml(item.name || 'Product');
+                    const qty = item.qty || 0;
+                    const gst = item.gst ?? 0;
+
+                    if (isFree) {
+                        return `
+                            <div data-item-name="${name}" data-product-id="${pid}" data-qty="${qty}" data-free="1"
+                                 class="pos-bill-item flex justify-between items-center gap-2 bg-emerald-50 border-emerald-300 p-2.5 rounded-xl border text-xs">
+                                <div class="min-w-0 flex-1">
+                                    <h4 class="font-extrabold text-slate-900 truncate">${name}</h4>
+                                    <p class="text-[11px] font-mono font-bold text-slate-600 tabular-nums mt-0.5">
+                                        <span class="text-emerald-700 font-black">FREE OFFER (₹0.00) × ${qty}</span>
+                                    </p>
+                                </div>
+                                <span class="bg-emerald-700 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shrink-0">FREE × ${qty}</span>
+                            </div>
+                        `;
+                    }
+
+                    const idx = paidIdx++;
+                    return `
+                        <div data-item-name="${name}" data-product-id="${pid}" data-qty="${qty}" data-free="0"
+                             class="pos-bill-item flex justify-between items-center gap-2 bg-slate-50 border-slate-200 p-2.5 rounded-xl border text-xs">
+                            <div class="min-w-0 flex-1">
+                                <h4 class="font-extrabold text-slate-900 truncate">${name}</h4>
+                                <p class="text-[11px] font-mono font-bold text-slate-600 tabular-nums mt-0.5">
+                                    ₹${price.toFixed(2)} × ${qty} • GST ${gst}%
+                                </p>
+                            </div>
+                            <div class="flex items-center space-x-1.5 shrink-0">
+                                <button type="button" onclick="ajaxUpdateCart(${idx}, 'decrease', this)" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition cursor-pointer">-</button>
+                                <span class="font-mono font-black text-slate-950 px-1 tabular-nums">${qty}</span>
+                                <button type="button" onclick="ajaxUpdateCart(${idx}, 'increase', this)" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition cursor-pointer">+</button>
+                                <button type="button" onclick="ajaxUpdateCart(${idx}, 'remove', this)" title="Remove item" class="text-rose-600 hover:text-rose-800 font-black ml-1 cursor-pointer">🗑️</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const subVal = Number(data.subtotal || 0);
+            const cgstVal = Number(data.cgst_total || 0);
+            const sgstVal = Number(data.sgst_total || 0);
+            const gtVal = Number(data.grand_total || 0);
+
+            const subEl = document.getElementById('pos-subtotal-val');
+            const cgstEl = document.getElementById('pos-cgst-val');
+            const sgstEl = document.getElementById('pos-sgst-val');
+            const gtEl = document.getElementById('grand-total-val');
+            const pctEl = document.getElementById('discount_percent_input');
+
+            if (subEl) subEl.innerText = '₹' + subVal.toFixed(2);
+            if (cgstEl) cgstEl.innerText = '₹' + cgstVal.toFixed(2);
+            if (sgstEl) sgstEl.innerText = '₹' + sgstVal.toFixed(2);
+            if (gtEl) {
+                gtEl.setAttribute('data-total', gtVal.toFixed(2));
+                gtEl.innerText = '₹' + gtVal.toFixed(2);
+            }
+            if (pctEl) {
+                pctEl.setAttribute('data-subtotal', subVal.toFixed(2));
+                if ((parseFloat(pctEl.value || '0') || 0) > 0) {
+                    updateRupeeDiscount();
+                    return;
+                }
+            }
+            updateLiveChange();
+        }
+
+        async function ajaxAddToCart(formData) {
             try {
-                sessionStorage.setItem(POS_SCAN_BEEP_KEY, '1');
-            } catch (e) {}
+                const body = new URLSearchParams(formData);
+                const res = await fetch('/add_to_cart', {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                    },
+                    body: body.toString()
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    playScanErrorBeep();
+                    showPosToast(data.error || 'Could not add product.', true);
+                    if (data.cart) renderCartFromSummary(data);
+                    return false;
+                }
+                renderCartFromSummary(data);
+                playScanSuccessBeep();
+                return true;
+            } catch (e) {
+                playScanErrorBeep();
+                showPosToast('Network error adding product.', true);
+                return false;
+            }
+        }
+
+        async function ajaxUpdateCart(index, action, btnEl) {
+            if (action === 'increase' && btnEl) {
+                const row = btnEl.closest('.pos-bill-item');
+                const pid = row?.getAttribute('data-product-id') || '';
+                const itemName = row?.getAttribute('data-item-name') || 'Item';
+                const curQty = parseFloat(row?.getAttribute('data-qty') || '0') || 0;
+                const avail = getAvailableStockForProduct(pid, itemName);
+                if (avail !== null && curQty + 1 > avail + 1e-9) {
+                    playScanErrorBeep();
+                    showPosToast(`Only ${avail} in stock for ${itemName}.`, true);
+                    return;
+                }
+            }
+
+            try {
+                const res = await fetch(`/update_cart/${index}/${action}`, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    playScanErrorBeep();
+                    showPosToast(data.error || 'Could not update quantity.', true);
+                    if (data.cart) renderCartFromSummary(data);
+                    return;
+                }
+                renderCartFromSummary(data);
+                playScanSuccessBeep();
+            } catch (e) {
+                playScanErrorBeep();
+                showPosToast('Network error updating cart.', true);
+            }
         }
 
         function getAvailableStockForProduct(productId, fallbackName) {
@@ -127,24 +297,6 @@
                 }
             }
             return null;
-        }
-
-        function handleIncreaseCartQty(event, linkEl) {
-            const row = linkEl.closest('.pos-bill-item');
-            if (!row) return true;
-            const pid = row.getAttribute('data-product-id') || '';
-            const itemName = row.getAttribute('data-item-name') || 'Item';
-            const curQty = parseFloat(row.getAttribute('data-qty') || '0') || 0;
-            const avail = getAvailableStockForProduct(pid, itemName);
-
-            if (avail !== null && curQty + 1 > avail + 1e-9) {
-                event.preventDefault();
-                playScanErrorBeep();
-                alert('Only ' + avail + ' in stock for ' + itemName + '. Cannot add more to bill.');
-                return false;
-            }
-            markScanBeepForNextLoad();
-            return true;
         }
 
         function validatePosCheckoutStock() {
@@ -431,19 +583,9 @@
             updateLiveChange();
             updateHoldDraftButton();
 
-            const hasErrorFlash = Boolean(document.getElementById('pos-flash-container'));
-            try {
-                if (sessionStorage.getItem(POS_SCAN_BEEP_KEY) === '1') {
-                    sessionStorage.removeItem(POS_SCAN_BEEP_KEY);
-                    if (hasErrorFlash) {
-                        playScanErrorBeep();
-                    } else {
-                        playScanSuccessBeep();
-                    }
-                } else if (hasErrorFlash) {
-                    playScanErrorBeep();
-                }
-            } catch (e) {}
+            if (document.getElementById('pos-flash-container')) {
+                playScanErrorBeep();
+            }
 
             const scanInput = document.getElementById('barcode_scan');
             const scanForm = document.getElementById('pos-scan-form');
@@ -464,7 +606,8 @@
             }
 
             document.querySelectorAll('.pos-product-card').forEach(function (cardForm) {
-                cardForm.addEventListener('submit', function (e) {
+                cardForm.addEventListener('submit', async function (e) {
+                    e.preventDefault();
                     const stock = parseFloat(cardForm.getAttribute('data-stock') || '0') || 0;
                     const name = cardForm.getAttribute('data-name') || 'Item';
                     const pid = cardForm.querySelector('input[name="product_id"]')?.value || '';
@@ -477,12 +620,14 @@
                         });
                     }
                     if (stock <= 0 || curInCart + 1 > stock + 1e-9) {
-                        e.preventDefault();
                         playScanErrorBeep();
-                        alert('Only ' + stock + ' in stock for ' + name + '. Cannot add more to bill.');
-                        return false;
+                        showPosToast('Only ' + stock + ' in stock for ' + name + '.', true);
+                        return;
                     }
-                    markScanBeepForNextLoad();
+                    const btn = cardForm.querySelector('button[type="submit"]');
+                    if (btn) btn.disabled = true;
+                    await ajaxAddToCart({ product_id: pid });
+                    if (btn && stock > 0) btn.disabled = false;
                 });
             });
 
@@ -514,8 +659,20 @@
             if (scanInput && scanForm) {
                 scanInput.focus();
 
-                scanForm.addEventListener('submit', function () {
-                    markScanBeepForNextLoad();
+                async function submitScannerQuery() {
+                    const val = scanInput.value.trim();
+                    if (!val) return;
+                    const ok = await ajaxAddToCart({ barcode_scan: val });
+                    if (ok) {
+                        scanInput.value = '';
+                        window.filterPosCatalog('');
+                    }
+                    scanInput.focus();
+                }
+
+                scanForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    submitScannerQuery();
                 });
 
                 let lastKeyTime = 0;
@@ -573,10 +730,7 @@
                     if (e.key === 'Enter') {
                         e.preventDefault();
                         if (autoSubmitTimer) clearTimeout(autoSubmitTimer);
-                        if (scanInput.value.trim()) {
-                            markScanBeepForNextLoad();
-                            scanForm.submit();
-                        }
+                        submitScannerQuery();
                         return;
                     }
 
@@ -597,10 +751,9 @@
                     if (rapidCharCount >= 3 && trimmed.length >= 3) {
                         autoSubmitTimer = setTimeout(function () {
                             if (scanInput.value.trim().length >= 3) {
-                                markScanBeepForNextLoad();
-                                scanForm.submit();
+                                submitScannerQuery();
                             }
-                        }, 80);
+                        }, 120);
                     }
                 });
 
@@ -659,7 +812,8 @@
         function playBeep() {
             if (isPosMuted()) return;
             try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const ctx = getPosAudioCtx();
+                if (!ctx) return;
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'sine';
@@ -729,12 +883,14 @@
                 }).catch(err => {});
         }
 
-        setInterval(pollOrders, 10000);
-        setInterval(pollLowStock, 10000);
-        setInterval(pollExpiringBatches, 10000);
-        pollOrders();
-        pollLowStock();
-        pollExpiringBatches();
+        setInterval(pollOrders, 15000);
+        setInterval(pollLowStock, 15000);
+        setInterval(pollExpiringBatches, 15000);
+        setTimeout(() => {
+            pollOrders();
+            pollLowStock();
+            pollExpiringBatches();
+        }, 1200);
     </script>
 
     {% with messages = get_flashed_messages() %}
@@ -770,7 +926,6 @@
         <!-- Left 8 Cols: Product Catalog & Barcode Scanner -->
         <div class="lg:col-span-8 bg-white p-4 md:p-5 rounded-2xl shadow-md border border-slate-200 flex flex-col justify-between space-y-4">
             <div class="space-y-3">
-                <!-- Catalog Title + Mini Telemetry Strip -->
                 <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 border-b border-slate-200 pb-3">
                     <div>
                         <h1 class="text-lg md:text-xl font-extrabold text-slate-900 tracking-tight">🏷️ Store Product Catalog &amp; Quick Scanner</h1>
@@ -901,23 +1056,23 @@
                         </button>
                         <button type="button" id="btn-restore-draft" onclick="restoreHeldCustomerNote()" class="hidden px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 text-[10px] font-extrabold transition cursor-pointer"></button>
                         <button type="button" id="btn-clear-draft" onclick="clearHeldCustomerNote()" title="Clear held draft" class="hidden px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-[10px] font-black transition cursor-pointer">✕</button>
-                        <span class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-xs font-extrabold tabular-nums">
+                        <span id="pos-cart-count-badge" class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-xs font-extrabold tabular-nums">
                             {{ (cart or [])|length }} Lines • {{ total_qty_ns.val }} Qty
                         </span>
                     </div>
                 </div>
 
-                {% if (cart or [])|length > 2 %}
-                <div>
+                <div id="pos-live-toast" class="hidden"></div>
+
+                <div id="pos-bill-filter-wrap" class="{% if (cart or [])|length <= 2 %}hidden{% endif %}">
                     <input type="text"
                            placeholder="Filter items in current bill..."
                            oninput="filterActiveBillItems(this.value)"
                            class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-bold text-slate-800 outline-none focus:border-emerald-500">
                 </div>
-                {% endif %}
 
                 <!-- Cart Line Items -->
-                <div class="overflow-y-auto max-h-[26vh] space-y-2 pr-1">
+                <div id="pos-bill-items-list" class="overflow-y-auto max-h-[26vh] space-y-2 pr-1">
                     {% set paid_idx = namespace(val=0) %}
                     {% for item in cart %}
                     {% set is_free = item.is_free_offer or (item.price|float == 0) %}
@@ -938,10 +1093,10 @@
                         </div>
                         {% if not is_free %}
                         <div class="flex items-center space-x-1.5 shrink-0">
-                            <a href="/update_cart/{{ paid_idx.val }}/decrease" onclick="markScanBeepForNextLoad()" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition">-</a>
+                            <button type="button" onclick="ajaxUpdateCart({{ paid_idx.val }}, 'decrease', this)" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition cursor-pointer">-</button>
                             <span class="font-mono font-black text-slate-950 px-1 tabular-nums">{{ item.qty }}</span>
-                            <a href="/update_cart/{{ paid_idx.val }}/increase" onclick="return handleIncreaseCartQty(event, this)" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition">+</a>
-                            <a href="/update_cart/{{ paid_idx.val }}/remove" onclick="markScanBeepForNextLoad()" title="Remove item" class="text-rose-600 hover:text-rose-800 font-black ml-1">🗑️</a>
+                            <button type="button" onclick="ajaxUpdateCart({{ paid_idx.val }}, 'increase', this)" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition cursor-pointer">+</button>
+                            <button type="button" onclick="ajaxUpdateCart({{ paid_idx.val }}, 'remove', this)" title="Remove item" class="text-rose-600 hover:text-rose-800 font-black ml-1 cursor-pointer">🗑️</button>
                         </div>
                         {% set paid_idx.val = paid_idx.val + 1 %}
                         {% else %}
@@ -964,15 +1119,15 @@
                 <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1 text-xs font-mono tabular-nums">
                     <div class="flex justify-between text-slate-700 font-bold">
                         <span class="font-sans">Subtotal:</span>
-                        <span>₹{{ "%.2f"|format((subtotal or 0)|float) }}</span>
+                        <span id="pos-subtotal-val">₹{{ "%.2f"|format((subtotal or 0)|float) }}</span>
                     </div>
                     <div class="flex justify-between text-slate-600 font-semibold">
                         <span class="font-sans">CGST (Central Tax):</span>
-                        <span>₹{{ "%.2f"|format((cgst_total or 0)|float) }}</span>
+                        <span id="pos-cgst-val">₹{{ "%.2f"|format((cgst_total or 0)|float) }}</span>
                     </div>
                     <div class="flex justify-between text-slate-600 font-semibold">
                         <span class="font-sans">SGST (State Tax):</span>
-                        <span>₹{{ "%.2f"|format((sgst_total or 0)|float) }}</span>
+                        <span id="pos-sgst-val">₹{{ "%.2f"|format((sgst_total or 0)|float) }}</span>
                     </div>
                     <div class="flex justify-between text-sm font-black text-slate-950 border-t border-slate-200 pt-1.5">
                         <span class="font-sans uppercase tracking-wide">Grand Total:</span>

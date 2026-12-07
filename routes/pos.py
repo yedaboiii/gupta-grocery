@@ -4,7 +4,7 @@ from functools import wraps
 import random
 import sqlite3
 from zoneinfo import ZoneInfo
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 from offers_engine import (
     apply_cart_offers,
     apply_stock_and_tracks_for_items,
@@ -87,8 +87,11 @@ except ImportError:
 pos_bp = Blueprint("pos", __name__)
 pos_cart = []
 DB_PATH = "store_pos.db"
-STORE_COUNTER_CODE = "01"  # 2-digit store/counter code (e.g., "01" for Katol Store)
+STORE_COUNTER_CODE = "01"
 IST = ZoneInfo("Asia/Kolkata")
+
+_SCHEMA_VERIFIED = False
+_PRODUCTS_HAS_SKU = None
 
 
 def get_db_connection(row_factory=False):
@@ -98,6 +101,7 @@ def get_db_connection(row_factory=False):
   cur = conn.cursor()
   try:
     cur.execute("PRAGMA journal_mode=WAL;")
+    cur.execute("PRAGMA synchronous=NORMAL;")
     cur.execute("PRAGMA busy_timeout=30000;")
   except sqlite3.OperationalError:
     pass
@@ -116,7 +120,6 @@ def _clean_phone_10(raw_phone):
 
 
 def round_nearest_rupee(amount):
-  """Rounds an amount to the nearest whole rupee using standard half-up rounding."""
   val = max(0.0, float(amount or 0.0))
   rounded = float(
       Decimal(str(round(val, 4))).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
@@ -126,13 +129,6 @@ def round_nearest_rupee(amount):
 
 
 def get_indian_financial_year(dt=None):
-  """
-  Returns 4-digit Indian Financial Year code (Apr 1 to Mar 31).
-  Examples:
-    - Nov 23, 2026 -> FY 2026-27 -> '2627'
-    - Feb 15, 2026 -> FY 2025-26 -> '2526'
-    - Apr 01, 2027 -> FY 2027-28 -> '2728'
-  """
   now = dt or datetime.now(IST)
   if now.month >= 4:
     start_yy = now.year % 100
@@ -155,8 +151,11 @@ def _parse_bill_datetime(ts_value):
   return None
 
 
-def ensure_billing_schema(cursor, conn):
-  """Ensures bills table has bill_no and round_off, backfills missing bill_no rows, and creates FY sequence table."""
+def ensure_billing_schema(cursor, conn, force=False):
+  global _SCHEMA_VERIFIED
+  if _SCHEMA_VERIFIED and not force:
+    return
+
   cursor.execute("""
       CREATE TABLE IF NOT EXISTS invoice_sequences (
           fy_code TEXT NOT NULL,
@@ -208,18 +207,22 @@ def ensure_billing_schema(cursor, conn):
   cursor.execute(
       "CREATE UNIQUE INDEX IF NOT EXISTS idx_bills_bill_no ON bills(bill_no)"
   )
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode)")
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_products_name ON products(name)")
   conn.commit()
+  _SCHEMA_VERIFIED = True
+
+
+def _products_has_sku_column(cursor):
+  global _PRODUCTS_HAS_SKU
+  if _PRODUCTS_HAS_SKU is None:
+    cursor.execute("PRAGMA table_info(products)")
+    prod_cols = {r[1] for r in cursor.fetchall()}
+    _PRODUCTS_HAS_SKU = "sku_code" in prod_cols
+  return _PRODUCTS_HAS_SKU
 
 
 def generate_16_digit_bill_no(conn, store_code=STORE_COUNTER_CODE):
-  """
-  Generates a unique 16-digit Bill ID:
-    [4 digits: FY code e.g. 2627]
-  + [2 digits: Store/Counter code e.g. 01]
-  + [6 digits: Sequential number for that FY e.g. 000001]
-  + [4 digits: Random uniqueness suffix e.g. 4829]
-  Total = 16 digits.
-  """
   fy_code = get_indian_financial_year()
   clean_store = (
       f"{int(str(store_code).strip()):02d}"
@@ -267,7 +270,6 @@ def generate_16_digit_bill_no(conn, store_code=STORE_COUNTER_CODE):
 
 
 def _deduplicate_paid_cart(items):
-  """Consolidates duplicate product entries in pos_cart so quantities are never double-counted."""
   merged = {}
   order = []
   for raw in (items or []):
@@ -301,6 +303,9 @@ def _deduplicate_paid_cart(items):
 
 def _build_effective_pos_cart(cursor, conn, items):
   deduped_paid = _deduplicate_paid_cart(items)
+  if not deduped_paid:
+    return []
+
   normalized = [
       {
           "product_id": item["id"],
@@ -328,11 +333,47 @@ def _build_effective_pos_cart(cursor, conn, items):
   return effective_cart
 
 
+def _compute_cart_summary(cursor, conn):
+  pos_cart[:] = _deduplicate_paid_cart(pos_cart)
+  effective_cart = _build_effective_pos_cart(cursor, conn, pos_cart)
+
+  subtotal = sum(float(item["price"]) * float(item["qty"]) for item in effective_cart)
+  gst_total = 0.0
+  for item in effective_cart:
+    item_gross = float(item["price"]) * float(item["qty"])
+    gst_rate = float(item["gst"])
+    if item_gross > 0 and gst_rate > 0:
+      taxable_base = item_gross / (1.0 + (gst_rate / 100.0))
+      gst_total += item_gross - taxable_base
+
+  cgst_total = round(gst_total / 2.0, 2)
+  sgst_total = round(gst_total / 2.0, 2)
+  grand_total = round(subtotal, 2)
+  rounded_total, round_off = round_nearest_rupee(grand_total)
+  total_qty = sum(int(float(it.get("qty") or 0)) for it in effective_cart)
+
+  return {
+      "cart": effective_cart,
+      "subtotal": round(subtotal, 2),
+      "cgst_total": cgst_total,
+      "sgst_total": sgst_total,
+      "gst_total": round(gst_total, 2),
+      "grand_total": grand_total,
+      "rounded_total": rounded_total,
+      "round_off": round_off,
+      "line_count": len(effective_cart),
+      "total_qty": total_qty,
+  }
+
+
+def _is_ajax_request():
+  return (
+      request.headers.get("X-Requested-With") == "XMLHttpRequest"
+      or "application/json" in (request.headers.get("Accept") or "")
+  )
+
+
 def _validate_cart_against_stock(cursor, items):
-  """
-  Ensures total requested quantity per product does not exceed available stock.
-  Raises ValueError with an actionable message if any item exceeds stock.
-  """
   required_by_pid = {}
   names_by_pid = {}
   stock_by_pid = {}
@@ -393,44 +434,53 @@ def _fetch_credit_customers(cursor):
     """)
     cc_rows = cursor.fetchall()
 
+    billed_by_phone = {}
+    billed_by_name = {}
+    cursor.execute("""
+        SELECT LOWER(TRIM(COALESCE(customer_name, ''))) AS cname,
+               TRIM(COALESCE(customer_phone, '')) AS cphone,
+               COALESCE(SUM(total_amount), 0.0) AS due_sum
+        FROM bills
+        WHERE LOWER(TRIM(COALESCE(payment_mode, ''))) = 'credit'
+          AND LOWER(TRIM(COALESCE(khata_status, 'Unpaid'))) != 'paid'
+        GROUP BY cname, cphone
+    """)
+    for cname, cphone, due_sum in cursor.fetchall():
+      amt = float(due_sum or 0.0)
+      p10 = _clean_phone_10(cphone)
+      if p10:
+        billed_by_phone[p10] = billed_by_phone.get(p10, 0.0) + amt
+      if cname:
+        billed_by_name[cname] = billed_by_name.get(cname, 0.0) + amt
+
+    repaid_by_phone = {}
+    repaid_by_name = {}
+    try:
+      cursor.execute("""
+          SELECT LOWER(TRIM(COALESCE(customer_name, ''))) AS cname,
+                 TRIM(COALESCE(customer_phone, '')) AS cphone,
+                 COALESCE(SUM(amount), 0.0) AS paid_sum
+          FROM khata_repayments
+          GROUP BY cname, cphone
+      """)
+      for cname, cphone, paid_sum in cursor.fetchall():
+        amt = float(paid_sum or 0.0)
+        p10 = _clean_phone_10(cphone)
+        if p10:
+          repaid_by_phone[p10] = repaid_by_phone.get(p10, 0.0) + amt
+        if cname:
+          repaid_by_name[cname] = repaid_by_name.get(cname, 0.0) + amt
+    except sqlite3.OperationalError:
+      pass
+
     for r in cc_rows:
       c_name = str(r[1] or "").strip()
       c_phone = _clean_phone_10(r[2])
       c_lim = round(float(r[3] or 2000.0), 2)
+      key_name = c_name.lower()
 
-      cursor.execute(
-          """
-          SELECT COALESCE(SUM(total_amount), 0.0)
-          FROM bills
-          WHERE LOWER(TRIM(COALESCE(payment_mode, ''))) = 'credit'
-            AND LOWER(TRIM(COALESCE(khata_status, 'Unpaid'))) != 'paid'
-            AND (
-                LOWER(TRIM(COALESCE(customer_name, ''))) = LOWER(TRIM(?))
-                OR (
-                    ? != ''
-                    AND REPLACE(REPLACE(TRIM(COALESCE(customer_phone, '')), '+91', ''), '-', '') LIKE ?
-                )
-            )
-          """,
-          (c_name, c_phone, f"%{c_phone}" if c_phone else ""),
-      )
-      open_billed = float(cur_val := (cursor.fetchone()[0] or 0.0))
-
-      repaid_amt = 0.0
-      try:
-        cursor.execute(
-            """
-            SELECT COALESCE(SUM(amount), 0.0)
-            FROM khata_repayments
-            WHERE LOWER(TRIM(COALESCE(customer_name, ''))) = LOWER(TRIM(?))
-               OR (? != '' AND REPLACE(REPLACE(TRIM(COALESCE(customer_phone, '')), '+91', ''), '-', '') LIKE ?)
-            """,
-            (c_name, c_phone, f"%{c_phone}" if c_phone else ""),
-        )
-        repaid_amt = float(cursor.fetchone()[0] or 0.0)
-      except sqlite3.OperationalError:
-        repaid_amt = 0.0
-
+      open_billed = billed_by_phone.get(c_phone, 0.0) if c_phone else billed_by_name.get(key_name, 0.0)
+      repaid_amt = repaid_by_phone.get(c_phone, 0.0) if c_phone else repaid_by_name.get(key_name, 0.0)
       khata_used = round(max(0.0, open_billed - repaid_amt), 2)
       avail_credit = round(max(0.0, c_lim - khata_used), 2)
 
@@ -447,11 +497,12 @@ def _fetch_credit_customers(cursor):
   return credit_customers
 
 
-# --- ADMIN AUTHENTICATION DECORATOR ---
 def admin_required(f):
   @wraps(f)
   def decorated_function(*args, **kwargs):
     if not session.get("is_admin"):
+      if _is_ajax_request():
+        return jsonify({"ok": False, "error": "Session expired. Please log in again."}), 401
       next_target = request.path
       if request.query_string:
         next_target = f"{request.path}?{request.query_string.decode('utf-8', errors='ignore')}"
@@ -464,48 +515,30 @@ def admin_required(f):
 @pos_bp.route("/pos")
 @admin_required
 def pos_terminal():
-  global pos_cart
-  pos_cart[:] = _deduplicate_paid_cart(pos_cart)
-
   conn = get_db_connection(row_factory=True)
   cursor = conn.cursor()
   ensure_billing_schema(cursor, conn)
   cursor.execute("SELECT * FROM products")
   products = cursor.fetchall()
   active_offers = fetch_active_offers(cursor, conn)
-  effective_cart = _build_effective_pos_cart(cursor, conn, pos_cart)
+  summary = _compute_cart_summary(cursor, conn)
   credit_customers = _fetch_credit_customers(cursor)
   current_fy = get_indian_financial_year()
   conn.close()
 
-  subtotal = sum(float(item["price"]) * float(item["qty"]) for item in effective_cart)
-
-  gst_total = 0.0
-  for item in effective_cart:
-    item_gross = float(item["price"]) * float(item["qty"])
-    gst_rate = float(item["gst"])
-    if item_gross > 0 and gst_rate > 0:
-      taxable_base = item_gross / (1.0 + (gst_rate / 100.0))
-      gst_total += item_gross - taxable_base
-
-  cgst_total = gst_total / 2
-  sgst_total = gst_total / 2
-  grand_total = subtotal
-  rounded_total, round_off = round_nearest_rupee(grand_total)
-
   return render_template(
       "pos.html",
       products=products,
-      cart=effective_cart,
+      cart=summary["cart"],
       active_offers=active_offers,
       credit_customers=credit_customers,
-      subtotal=subtotal,
-      cgst_total=cgst_total,
-      sgst_total=sgst_total,
-      gst_total=gst_total,
-      grand_total=grand_total,
-      rounded_total=rounded_total,
-      round_off=round_off,
+      subtotal=summary["subtotal"],
+      cgst_total=summary["cgst_total"],
+      sgst_total=summary["sgst_total"],
+      gst_total=summary["gst_total"],
+      grand_total=summary["grand_total"],
+      rounded_total=summary["rounded_total"],
+      round_off=summary["round_off"],
       current_fy=current_fy,
   )
 
@@ -514,6 +547,7 @@ def pos_terminal():
 @admin_required
 def add_to_cart():
   pos_cart[:] = _deduplicate_paid_cart(pos_cart)
+  is_ajax = _is_ajax_request()
 
   product_id = (request.form.get("product_id") or "").strip()
   barcode_scan = (
@@ -526,15 +560,15 @@ def add_to_cart():
     add_qty = 1.0
 
   if add_qty <= 0:
-    flash("❌ Quantity must be greater than 0.")
+    msg = "Quantity must be greater than 0."
+    if is_ajax:
+      return jsonify({"ok": False, "error": msg}), 400
+    flash(f"❌ {msg}")
     return redirect(url_for("pos.pos_terminal"))
 
   conn = get_db_connection(row_factory=True)
   cursor = conn.cursor()
-
-  cursor.execute("PRAGMA table_info(products)")
-  prod_cols = {r[1] for r in cursor.fetchall()}
-  has_sku = "sku_code" in prod_cols
+  has_sku = _products_has_sku_column(cursor)
 
   prod = None
   if product_id:
@@ -594,8 +628,7 @@ def add_to_cart():
         )
       prod = cursor.fetchone()
 
-  conn.close()
-
+  error_msg = None
   if prod:
     p_id = prod["id"]
     name = prod["name"]
@@ -604,48 +637,60 @@ def add_to_cart():
     gst = float(prod["gst_rate"] if prod["gst_rate"] is not None else 5.0)
 
     if stock <= 0:
-      flash(f"❌ {name} is out of stock (0 available)!")
-      return redirect(url_for("pos.pos_terminal"))
-
-    found = False
-    for item in pos_cart:
-      if item["id"] == p_id:
-        next_qty = float(item["qty"]) + add_qty
-        if next_qty > stock + 1e-9:
-          flash(f"❌ Only {stock:g} in stock for {name} (requested {next_qty:g}). Cannot add more!")
+      error_msg = f"{name} is out of stock (0 available)!"
+    else:
+      found = False
+      for item in pos_cart:
+        if item["id"] == p_id:
+          next_qty = float(item["qty"]) + add_qty
+          if next_qty > stock + 1e-9:
+            error_msg = f"Only {stock:g} in stock for {name} (requested {next_qty:g}). Cannot add more!"
+          else:
+            item["qty"] = next_qty
+          found = True
+          break
+      if not found:
+        if add_qty > stock + 1e-9:
+          error_msg = f"Only {stock:g} in stock for {name} (requested {add_qty:g}). Cannot add to bill!"
         else:
-          item["qty"] = next_qty
-        found = True
-        break
-    if not found:
-      if add_qty > stock + 1e-9:
-        flash(f"❌ Only {stock:g} in stock for {name} (requested {add_qty:g}). Cannot add to bill!")
-      else:
-        pos_cart.append(
-            {"id": p_id, "name": name, "price": price, "qty": add_qty, "gst": gst}
-        )
+          pos_cart.append(
+              {"id": p_id, "name": name, "price": price, "qty": add_qty, "gst": gst}
+          )
   elif barcode_scan:
-    flash(f"No product found for '{barcode_scan}' (barcode, code, or name)!")
+    error_msg = f"No product found for '{barcode_scan}' (barcode, code, or name)!"
 
+  if is_ajax:
+    summary = _compute_cart_summary(cursor, conn)
+    conn.close()
+    if error_msg:
+      return jsonify({"ok": False, "error": error_msg, **summary}), 400
+    return jsonify({"ok": True, **summary})
+
+  conn.close()
+  if error_msg:
+    flash(f"❌ {error_msg}")
   return redirect(url_for("pos.pos_terminal"))
 
 
-@pos_bp.route("/update_cart/<int:index>/<action>")
+@pos_bp.route("/update_cart/<int:index>/<action>", methods=["GET", "POST"])
 @admin_required
 def update_cart(index, action):
   pos_cart[:] = _deduplicate_paid_cart(pos_cart)
+  is_ajax = _is_ajax_request()
+  error_msg = None
+
+  conn = get_db_connection(row_factory=True)
+  cursor = conn.cursor()
+
   if 0 <= index < len(pos_cart):
     target_item = pos_cart[index]
     if action == "increase":
-      conn = get_db_connection(row_factory=True)
-      cursor = conn.cursor()
       cursor.execute("SELECT name, COALESCE(stock, 0) FROM products WHERE id = ?", (target_item["id"],))
       row = cursor.fetchone()
-      conn.close()
       avail = float(row[1] or 0.0) if row else 0.0
       pname = str(row[0] or target_item["name"]) if row else target_item["name"]
       if float(target_item["qty"]) + 1.0 > avail + 1e-9:
-        flash(f"❌ Only {avail:g} in stock for {pname}. Cannot exceed available stock!")
+        error_msg = f"Only {avail:g} in stock for {pname}. Cannot exceed available stock!"
       else:
         target_item["qty"] += 1
     elif action == "decrease":
@@ -654,6 +699,17 @@ def update_cart(index, action):
         pos_cart.remove(target_item)
     elif action == "remove":
       pos_cart.remove(target_item)
+
+  if is_ajax:
+    summary = _compute_cart_summary(cursor, conn)
+    conn.close()
+    if error_msg:
+      return jsonify({"ok": False, "error": error_msg, **summary}), 400
+    return jsonify({"ok": True, **summary})
+
+  conn.close()
+  if error_msg:
+    flash(f"❌ {error_msg}")
   return redirect(url_for("pos.pos_terminal"))
 
 
