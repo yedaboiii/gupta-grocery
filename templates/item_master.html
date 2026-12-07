@@ -79,7 +79,7 @@
             <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center border-b border-slate-200 pb-4 gap-4">
                 <div>
                     <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">🗂️ Item Master (Central SKU Catalog)</h1>
-                    <p class="text-xs text-slate-500 mt-1">Manage SKUs, kg weight variants (e.g., Toor Dal 1kg → 500g, 250g, 2kg, 5kg), cost & +₹ markup, GST/HSN, expiry dates, barcode sticker printing, and online store visibility.</p>
+                    <p class="text-xs text-slate-500 mt-1">Manage SKUs, kg weight variants (e.g., Toor Dal 1kg → 500g, 250g, 2kg, 5kg), cost &amp; +₹ markup, GST/HSN, expiry dates, barcode sticker printing, and online store visibility.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ url_for('admin.lock_item_master') }}" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-xl text-xs font-bold transition">
@@ -146,17 +146,17 @@
                 <div>
                     <select id="filter-category" onchange="filterMasterTable()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
                         <option value="ALL">All Categories</option>
-                        <option value="Grains & Flour">Grains & Flour</option>
+                        <option value="Grains & Flour">Grains &amp; Flour</option>
                         <option value="Essentials">Essentials</option>
-                        <option value="Oils & Ghee">Oils & Ghee</option>
-                        <option value="Pulses & Dal">Pulses & Dal</option>
+                        <option value="Oils & Ghee">Oils &amp; Ghee</option>
+                        <option value="Pulses & Dal">Pulses &amp; Dal</option>
                         <option value="Beverages">Beverages</option>
                         <option value="Cosmetics">Cosmetics</option>
                     </select>
                 </div>
                 <div>
                     <select id="filter-channel" onchange="filterMasterTable()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
-                        <option value="ALL">All Channels & Status</option>
+                        <option value="ALL">All Channels &amp; Status</option>
                         <option value="ONLINE">Online + POS</option>
                         <option value="POS_ONLY">POS Only</option>
                         <option value="DEALS">🔥 Best Deals Only</option>
@@ -190,7 +190,8 @@
                             {% for item in items %}
                             {% set u_profit = item.unit_profit | default(0.0) %}
                             {% set u_sold = item.units_sold | default(0) %}
-                            {% set e_profit = item.earned_profit | default(0.0) %}
+                            {% set e_rev = item.earned_revenue | default(0.0) %}
+                            {% set can_del = item.can_delete if item.can_delete is defined else ((u_sold|float) <= 0) %}
                             <tr class="master-row hover:bg-slate-50 transition align-middle"
                                 data-search="{{ (item.sku_code ~ ' ' ~ item.barcode ~ ' ' ~ item.name ~ ' ' ~ item.brand ~ ' ' ~ item.pack_size ~ ' ' ~ item.supplier_name ~ ' ' ~ item.hsn_code ~ ' ' ~ (item.expiry_date or ''))|lower }}"
                                 data-category="{{ item.category }}"
@@ -287,8 +288,8 @@
                                 </td>
                                 <td class="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
                                     <span class="text-slate-700 font-bold block text-[10px]">{{ u_sold }} sold</span>
-                                    <span class="text-[10px] font-extrabold {% if e_profit > 0 %}text-teal-700{% else %}text-slate-400{% endif %}">
-                                        ₹{{ "%.2f"|format(e_profit) }}
+                                    <span class="text-[10px] font-extrabold {% if e_rev > 0 %}text-emerald-700{% else %}text-slate-400{% endif %}">
+                                        ₹{{ "%.2f"|format(e_rev) }}
                                     </span>
                                 </td>
                                 <td class="py-2.5 px-2.5 text-center whitespace-nowrap tabular-nums">
@@ -315,7 +316,7 @@
                                     </a>
                                 </td>
                                 <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1">
+                                    <div class="inline-flex items-center gap-1 whitespace-nowrap">
                                         <a href="{{ url_for('admin.print_item_barcode', prod_id=item.id) }}"
                                            target="_blank"
                                            title="Print 50x25mm Barcode Sticker"
@@ -387,7 +388,10 @@
                                         <form action="/item_master" method="POST" onsubmit="return confirm('Delete {{ item.name }} from Item Master?');" class="inline">
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="prod_id" value="{{ item.id }}">
-                                            <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 px-1.5 py-1 rounded-lg font-bold text-[10px] transition whitespace-nowrap">
+                                            <button type="submit"
+                                                    {% if not can_del %}disabled{% endif %}
+                                                    title="{% if can_del %}Delete item{% else %}Cannot delete item with sales history{% endif %}"
+                                                    class="{% if can_del %}bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border-rose-200 cursor-pointer{% else %}bg-slate-100 text-slate-300 border-slate-200 opacity-50 cursor-not-allowed{% endif %} border px-1.5 py-1 rounded-lg font-bold text-[10px] transition whitespace-nowrap">
                                                 🗑️
                                             </button>
                                         </form>
@@ -476,7 +480,7 @@
                     <input type="hidden" name="base_product_id" id="f-base-id" value="">
                     <input type="hidden" name="weight_kg" id="f-weight-kg" value="1.0">
 
-                    <!-- Linked kg Weight Variant Quick-Presets (Shown when cloning a kg base item like Toor Dal 1kg) -->
+                    <!-- Linked kg Weight Variant Quick-Presets -->
                     <div id="kg-variant-box" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-3 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-extrabold text-indigo-950">⚖️ Root Cost Price &amp; MRP Copied • Set Selling Price for Variant</span>
@@ -518,10 +522,10 @@
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Category *</label>
                             <select name="category" id="f-category" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 font-semibold outline-none">
-                                <option value="Grains & Flour">Grains & Flour</option>
+                                <option value="Grains & Flour">Grains &amp; Flour</option>
                                 <option value="Essentials">Essentials</option>
-                                <option value="Oils & Ghee">Oils & Ghee</option>
-                                <option value="Pulses & Dal">Pulses & Dal</option>
+                                <option value="Oils & Ghee">Oils &amp; Ghee</option>
+                                <option value="Pulses & Dal">Pulses &amp; Dal</option>
                                 <option value="Beverages">Beverages</option>
                                 <option value="Cosmetics">Cosmetics</option>
                             </select>

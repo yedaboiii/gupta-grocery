@@ -639,7 +639,6 @@ def _verify_credit_identity(cursor, *, customer_name="", customer_phone="", cred
     norm_name = _normalize_credit_name(raw_name)
     cid_in = str(credit_id or "").strip().upper()
 
-    # Pull Name & Phone automatically when Credit ID is provided
     if cid_in and (len(clean_phone) != 10 or not norm_name or norm_name == "walking customer"):
         cursor.execute(
             "SELECT id, name, phone, credit_id, credit_limit FROM customers WHERE UPPER(TRIM(COALESCE(credit_id, ''))) = ?",
@@ -886,6 +885,8 @@ def _review_credit_limit_request(cursor, conn, *, request_id, decision, approved
     """, (cid, dec, prev_lim, final_lim, (admin_note or "").strip(), now_str, int(request_id)))
     conn.commit()
     return dec, final_lim, cid
+
+
 def _ensure_customer_offer_table(cursor, conn):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS customer_offer_logs (
@@ -2781,12 +2782,12 @@ def item_master():
 
     sold_map = {}
     try:
-        cursor.execute("SELECT LOWER(TRIM(item_name)) AS key_name, SUM(qty) AS sold_qty, SUM(total) AS sold_rev FROM bill_items GROUP BY LOWER(TRIM(item_name))")
+        cursor.execute("SELECT LOWER(TRIM(item_name)) AS key_name, SUM(qty) AS sold_qty, SUM(COALESCE(total, qty * price)) AS sold_rev FROM bill_items GROUP BY LOWER(TRIM(item_name))")
         for sr in cursor.fetchall():
             if sr["key_name"]:
                 sold_map[sr["key_name"]] = {
                     "qty": int(sr["sold_qty"] or 0),
-                    "rev": float(sr["sold_rev"] or 0.0)
+                    "rev": round(float(sr["sold_rev"] or 0.0), 2)
                 }
     except sqlite3.OperationalError:
         pass
@@ -2811,7 +2812,8 @@ def item_master():
 
         sold_info = sold_map.get((d.get("name") or "").strip().lower(), {"qty": 0, "rev": 0.0})
         units_sold = sold_info["qty"]
-        earned_profit = round(units_sold * unit_profit, 2) if cost > 0 else 0.0
+        earned_revenue = round(sold_info["rev"] if sold_info["rev"] > 0 else (units_sold * price), 2)
+        earned_profit = round(units_sold * unit_profit, 2) if cost > 0 else earned_revenue
         total_realized_profit += earned_profit
 
         d["price"] = price
@@ -2821,7 +2823,9 @@ def item_master():
         d["net_unit_profit"] = net_unit_profit
         d["margin_pct"] = margin_pct
         d["units_sold"] = units_sold
+        d["earned_revenue"] = earned_revenue
         d["earned_profit"] = earned_profit
+        d["can_delete"] = units_sold <= 0
         d["sku_code"] = d.get("sku_code") or f"SG-{d['id']:04d}"
         d["brand"] = d.get("brand") or ""
         d["pack_size"] = d.get("pack_size") or ""
@@ -2843,8 +2847,6 @@ def item_master():
         total_realized_profit=round(total_realized_profit, 2),
         admin_navbar=ADMIN_NAVBAR_SNIPPET
     )
-
-
 @admin_bp.route("/item_master/print_barcode/<int:prod_id>")
 @admin_required
 @item_master_lock_required
