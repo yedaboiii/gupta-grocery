@@ -407,6 +407,15 @@ def _process_bill_return(cursor, conn, *, bill_id, return_qty_by_item, reason="C
                 line_sub = line_gross
                 line_gst = 0.0
 
+            rem_item_qty = round(max(0.0, orig_qty - req_ret), 3)
+            if rem_item_qty <= 1e-9:
+                cursor.execute("DELETE FROM bill_items WHERE id = ?", (bi_id,))
+            else:
+                cursor.execute(
+                    "UPDATE bill_items SET qty = ?, total = ? WHERE id = ?",
+                    (rem_item_qty, round(unit_price * rem_item_qty, 2), bi_id),
+                )
+
             cursor.execute(
                 "SELECT id, barcode, category, COALESCE(stock, 0), COALESCE(sku_code, ''), COALESCE(unit, 'pcs'), COALESCE(pack_size, '') "
                 "FROM products WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) ORDER BY id ASC LIMIT 1",
@@ -456,10 +465,8 @@ def _process_bill_return(cursor, conn, *, bill_id, return_qty_by_item, reason="C
             raise ValueError("Enter a return quantity (> 0) for at least one billed item.")
 
         cursor.execute("SELECT COALESCE(SUM(qty), 0.0) FROM bill_items WHERE bill_id = ?", (int(bill_id),))
-        total_orig_qty = float(cursor.fetchone()[0] or 0.0)
-        cursor.execute("SELECT COALESCE(SUM(qty_returned), 0.0) FROM bill_returns WHERE bill_id = ?", (int(bill_id),))
-        total_ret_qty = float(cursor.fetchone()[0] or 0.0)
-        new_status = "Returned" if total_ret_qty + 1e-9 >= total_orig_qty else "Partially Returned"
+        rem_orig_qty = float(cursor.fetchone()[0] or 0.0)
+        new_status = "Returned" if rem_orig_qty <= 1e-9 else "Partially Returned"
     else:
         cursor.execute("SELECT COALESCE(SUM(refund_total), 0.0) FROM bill_returns WHERE bill_id = ?", (int(bill_id),))
         already_refunded = float(cursor.fetchone()[0] or 0.0)
@@ -522,15 +529,21 @@ def _process_bill_return(cursor, conn, *, bill_id, return_qty_by_item, reason="C
         returned_parts.append(summary_txt)
         new_status = "Returned"
 
+    new_sub = max(0.0, round(float(bill_row["subtotal"] or 0.0) - total_refund_sub, 2))
+    new_gst = max(0.0, round(float(bill_row["gst_amount"] or 0.0) - total_refund_gst, 2))
+    new_tot = max(0.0, round(float(bill_row["total_amount"] or 0.0) - total_refund_amt, 2))
+
     if payment_mode.lower() == "credit":
-        new_due = max(0.0, round(float(bill_row["total_amount"] or 0.0) - total_refund_amt, 2))
-        khata_st = "Paid" if new_due <= 0.009 else "Unpaid"
+        khata_st = "Paid" if new_tot <= 0.009 else "Unpaid"
         cursor.execute(
-            "UPDATE bills SET total_amount = ?, khata_status = ?, order_status = ? WHERE id = ?",
-            (new_due, khata_st, new_status, int(bill_id)),
+            "UPDATE bills SET subtotal = ?, gst_amount = ?, total_amount = ?, khata_status = ?, order_status = ? WHERE id = ?",
+            (new_sub, new_gst, new_tot, khata_st, new_status, int(bill_id)),
         )
     else:
-        cursor.execute("UPDATE bills SET order_status = ? WHERE id = ?", (new_status, int(bill_id)))
+        cursor.execute(
+            "UPDATE bills SET subtotal = ?, gst_amount = ?, total_amount = ?, order_status = ? WHERE id = ?",
+            (new_sub, new_gst, new_tot, new_status, int(bill_id)),
+        )
 
     conn.commit()
     return {
@@ -3840,8 +3853,6 @@ def purchase_entry():
         except Exception:
             pass
         return f"<h3 style='color:red; padding: 20px;'>Purchase / GRN Error: {str(e)}</h3><p style='padding: 0 20px;'><a href='/pos'>&larr; Return to POS</a></p>", 500
-
-
 @admin_bp.route("/daybook")
 @admin_required
 def daybook():
@@ -4067,6 +4078,8 @@ def return_bill(bill_id):
 
     next_target = request.form.get("next") or url_for("admin.daybook")
     return redirect(next_target if _is_safe_next_url(next_target) else url_for("admin.daybook"))
+
+
 @admin_bp.route("/tally_report")
 @admin_required
 def tally_report():
