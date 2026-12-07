@@ -37,7 +37,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-6 border-b border-slate-200">
             <div>
                 <h1 class="text-xl md:text-2xl font-extrabold text-purple-800 tracking-tight">📊 Counter Day Book &amp; Financial Audit</h1>
-                <p class="text-xs text-slate-500 mt-0.5 font-medium">Structured payment-mode, return/cancellation &amp; invoice ledger • Swaraj Grocery (Katol Store)</p>
+                <p class="text-xs text-slate-500 mt-0.5 font-medium">Structured payment-mode, partial/full return &amp; invoice ledger • Swaraj Grocery (Katol Store)</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs font-extrabold">
                 <span class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-900 border border-purple-200 font-mono">
@@ -151,29 +151,52 @@
         </div>
     </div>
 
-    <!-- Post-Bill Return / Cancel Modal -->
+    <!-- Post-Bill Return / Cancel Modal (Partial & Full Item Return) -->
     <div id="return-bill-modal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4 text-xs">
+        <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4 text-xs max-h-[90vh] flex flex-col">
             <div class="flex justify-between items-center border-b border-slate-200 pb-2.5">
                 <div>
-                    <h2 class="text-base font-black text-slate-900">↩ Return / Cancel Billed Order</h2>
+                    <h2 class="text-base font-black text-slate-900">↩ Return / Cancel Billed Items</h2>
                     <p id="return-modal-subtitle" class="text-[11px] font-mono text-slate-500 mt-0.5"></p>
                 </div>
                 <button type="button" onclick="closeReturnBillModal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-black cursor-pointer">✕</button>
             </div>
 
-            <form id="return-bill-form" method="POST" action="" class="space-y-3">
-                <input type="hidden" name="full_return" value="1">
+            <form id="return-bill-form" method="POST" action="" class="space-y-3 overflow-y-auto flex-1">
+                <input type="hidden" id="return-full-flag" name="full_return" value="0">
                 <input type="hidden" name="next" value="/daybook">
+
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-slate-700">Enter Return Qty for specific items (e.g. 1 of 10, or 2–3 of 15):</span>
+                    <button type="button" onclick="fillAllReturnQty()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-[10px] cursor-pointer">
+                        Fill All Qty
+                    </button>
+                </div>
+
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-slate-200 text-[10px] uppercase">
+                                <th class="py-2 px-3">Item</th>
+                                <th class="py-2 px-2 text-right">Rate</th>
+                                <th class="py-2 px-2 text-center">Billed Qty</th>
+                                <th class="py-2 px-3 text-right w-28">Return Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody id="return-items-tbody" class="divide-y divide-slate-100 bg-white">
+                            <tr><td colspan="4" class="py-4 text-center text-slate-400 font-bold">Loading items...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
 
                 <div>
                     <label class="block font-extrabold text-slate-700 mb-1">Reason for Return / Cancellation</label>
-                    <input type="text" name="reason" value="Customer Return / Order Cancelled" required
+                    <input type="text" name="reason" value="Partial / Full Item Return" required
                            class="w-full p-2.5 border border-slate-300 rounded-xl font-semibold text-slate-900 outline-none focus:border-amber-500">
                 </div>
 
                 <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-950 font-semibold leading-relaxed">
-                    Restores sold item quantities back to <strong>Inventory</strong>, updates linked variants, adjusts <strong>GST</strong> reporting, and posts a <strong>Credit Note</strong> in <strong>Tally</strong>.
+                    Restores only returned item quantities back to <strong>Inventory</strong>, updates linked variants, deducts returned amounts in <strong>GST</strong>, and posts a <strong>Credit Note</strong> in <strong>Tally</strong>.
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">
@@ -193,13 +216,59 @@
             const billAmt = btn.getAttribute('data-bill-amt') || '0.00';
             const form = document.getElementById('return-bill-form');
             const sub = document.getElementById('return-modal-subtitle');
+            const tbody = document.getElementById('return-items-tbody');
+            const fullFlag = document.getElementById('return-full-flag');
+
             if (form && billId) {
                 form.action = '/return_bill/' + billId;
             }
-            if (sub) {
-                sub.textContent = 'Bill: ' + billNo + ' • Amount: ₹' + billAmt;
+            if (fullFlag) {
+                fullFlag.value = '0';
             }
+            if (sub) {
+                sub.textContent = 'Bill: ' + billNo + ' • Current Balance: ₹' + billAmt;
+            }
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-400 font-bold">Loading bill items...</td></tr>';
+            }
+
             document.getElementById('return-bill-modal').classList.remove('hidden');
+
+            fetch('/api/bill_items/' + billId, { cache: 'no-store' })
+                .then(res => res.json())
+                .then(data => {
+                    if (!data.ok || !Array.isArray(data.items) || data.items.length === 0) {
+                        if (fullFlag) fullFlag.value = '1';
+                        if (tbody) {
+                            tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-600 font-bold">Full bill return will restore items &amp; refund ₹' + billAmt + '.</td></tr>';
+                        }
+                        return;
+                    }
+                    tbody.innerHTML = data.items.map(it => (
+                        '<tr>' +
+                            '<td class="py-2 px-3 font-extrabold text-slate-900">' + it.item_name + '</td>' +
+                            '<td class="py-2 px-2 text-right font-mono text-slate-700">₹' + Number(it.price || 0).toFixed(2) + '</td>' +
+                            '<td class="py-2 px-2 text-center font-mono font-bold text-slate-800">' + it.max_returnable + '</td>' +
+                            '<td class="py-2 px-3 text-right">' +
+                                '<input type="number" step="any" min="0" max="' + it.max_returnable + '" value="0" ' +
+                                'name="ret_qty_' + it.id + '" data-max-qty="' + it.max_returnable + '" ' +
+                                'class="ret-qty-input w-20 px-2 py-1 border border-slate-300 rounded-lg text-right font-mono font-extrabold text-slate-900 focus:border-rose-500 outline-none">' +
+                            '</td>' +
+                        '</tr>'
+                    )).join('');
+                })
+                .catch(() => {
+                    if (fullFlag) fullFlag.value = '1';
+                    if (tbody) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-600 font-bold">Full bill return ready for ' + billNo + '.</td></tr>';
+                    }
+                });
+        }
+
+        function fillAllReturnQty() {
+            document.querySelectorAll('#return-items-tbody .ret-qty-input').forEach(inp => {
+                inp.value = inp.getAttribute('data-max-qty') || '0';
+            });
         }
 
         function closeReturnBillModal() {
