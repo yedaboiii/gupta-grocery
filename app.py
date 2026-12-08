@@ -1,6 +1,6 @@
 import os
 from database import init_db
-from flask import Flask
+from flask import Flask, send_from_directory
 from routes.admin import admin_bp
 from routes.customer import customer_bp
 from routes.pos import pos_bp
@@ -15,6 +15,16 @@ init_db()
 app.register_blueprint(customer_bp)
 app.register_blueprint(pos_bp)
 app.register_blueprint(admin_bp)
+
+
+@app.route("/favicon.ico")
+def favicon():
+  return send_from_directory(
+      os.path.join(app.root_path, "static"),
+      "icon-192.png",
+      mimetype="image/png",
+  )
+
 
 if __name__ == "__main__":
   port = int(os.environ.get("PORT", 5001))
