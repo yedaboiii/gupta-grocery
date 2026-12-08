@@ -147,15 +147,17 @@
                 const isFree = Boolean(item.is_free_offer) || price === 0;
                 const pid = item.id || item.product_id || '';
                 const name = escapeHtml(item.name || 'Product');
+                const packSize = String(item.pack_size || '').trim();
+                const packBadge = packSize ? ` <span class="text-[10px] font-extrabold text-emerald-700">(${escapeHtml(packSize)})</span>` : '';
                 const qty = item.qty || 0;
                 const gst = item.gst ?? 0;
 
                 if (isFree) {
                     return `
-                        <div data-item-name="${name}" data-product-id="${pid}" data-qty="${qty}" data-free="1"
+                        <div data-item-name="${name}" data-pack="${escapeHtml(packSize)}" data-product-id="${pid}" data-qty="${qty}" data-free="1"
                              class="pos-bill-item flex justify-between items-center gap-2 bg-emerald-50 border-emerald-300 p-2.5 rounded-xl border text-xs">
                             <div class="min-w-0 flex-1">
-                                <h4 class="font-extrabold text-slate-900 truncate">${name}</h4>
+                                <h4 class="font-extrabold text-slate-900 truncate">${name}${packBadge}</h4>
                                 <p class="text-[11px] font-mono font-bold text-slate-600 tabular-nums mt-0.5">
                                     <span class="text-emerald-700 font-black">FREE OFFER (₹0.00) × ${qty}</span>
                                 </p>
@@ -167,10 +169,10 @@
 
                 const idx = paidIdx++;
                 return `
-                    <div data-item-name="${name}" data-product-id="${pid}" data-qty="${qty}" data-free="0"
+                    <div data-item-name="${name}" data-pack="${escapeHtml(packSize)}" data-product-id="${pid}" data-qty="${qty}" data-free="0"
                          class="pos-bill-item flex justify-between items-center gap-2 bg-slate-50 border-slate-200 p-2.5 rounded-xl border text-xs">
                         <div class="min-w-0 flex-1">
-                            <h4 class="font-extrabold text-slate-900 truncate">${name}</h4>
+                            <h4 class="font-extrabold text-slate-900 truncate">${name}${packBadge}</h4>
                             <p class="text-[11px] font-mono font-bold text-slate-600 tabular-nums mt-0.5">
                                 ₹${price.toFixed(2)} × ${qty} • GST ${gst}%
                             </p>
@@ -493,7 +495,8 @@
         const rows = document.querySelectorAll('.pos-bill-item');
         rows.forEach(function (r) {
             const name = (r.getAttribute('data-item-name') || '').toLowerCase();
-            r.style.display = (!q || name.includes(q)) ? '' : 'none';
+            const pack = (r.getAttribute('data-pack') || '').toLowerCase();
+            r.style.display = (!q || name.includes(q) || pack.includes(q)) ? '' : 'none';
         });
     }
 
@@ -689,11 +692,12 @@
                 let shown = 0;
                 cards.forEach(function (card) {
                     const name = (card.getAttribute('data-name') || '').toLowerCase();
+                    const pack = (card.getAttribute('data-pack') || '').toLowerCase();
                     const code = (card.getAttribute('data-code') || '').toLowerCase();
                     const barcode = (card.getAttribute('data-barcode') || '').toLowerCase();
                     const stock = parseFloat(card.getAttribute('data-stock') || '0') || 0;
 
-                    const textMatches = !q || name.includes(q) || code.includes(q) || barcode.includes(q);
+                    const textMatches = !q || name.includes(q) || pack.includes(q) || code.includes(q) || barcode.includes(q);
                     let stockMatches = true;
                     if (activeStockFilter === 'in') stockMatches = stock > 0;
                     else if (activeStockFilter === 'low') stockMatches = stock > 0 && stock <= 5;
@@ -1051,7 +1055,7 @@
                            id="barcode_scan"
                            name="barcode_scan"
                            autocomplete="off"
-                           placeholder="Scan barcode OR search by Name / SKU Code (e.g. SG-0001)..."
+                           placeholder="Scan barcode OR search by Name / Pack / SKU Code (e.g. 500g, SG-0001)..."
                            oninput="filterPosCatalog(this.value)"
                            autofocus
                            class="w-full p-2.5 pr-8 border border-emerald-400 rounded-xl text-xs bg-white font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700">
@@ -1103,6 +1107,7 @@
                 {% set p_name = (p.name if p is mapping else p[2]) or '' %}
                 {% set p_price = (p.price if p is mapping else p[3]) or 0 %}
                 {% set p_stock = (p.stock if p is mapping else p[4]) or 0 %}
+                {% set p_pack = (p.pack_size if (p is mapping and p.get('pack_size')) else '') or '' %}
                 {% set p_code = (p.sku_code if (p is mapping and p.get('sku_code')) else ('SG-%04d'|format(p_id|int))) %}
                 {% set is_out = (p_stock|float) <= 0 %}
                 {% set is_low = (p_stock|float) > 0 and (p_stock|float) <= 5 %}
@@ -1110,6 +1115,7 @@
                       method="POST"
                       data-index="{{ loop.index0 }}"
                       data-name="{{ p_name | e }}"
+                      data-pack="{{ p_pack | e }}"
                       data-code="{{ p_code | e }}"
                       data-barcode="{{ p_barcode | e }}"
                       data-price="{{ p_price }}"
@@ -1124,6 +1130,11 @@
                             </span>
                         </div>
                         <h3 class="font-extrabold text-xs md:text-sm text-slate-950 leading-snug line-clamp-2">{{ p_name }}</h3>
+                        {% if p_pack %}
+                        <span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold">
+                            {{ p_pack }}
+                        </span>
+                        {% endif %}
                         {% if p_barcode %}
                         <p class="text-[10px] font-mono text-slate-400 truncate mt-0.5">{{ p_barcode }}</p>
                         {% endif %}
@@ -1160,7 +1171,7 @@
 
             <div id="pos-bill-filter-wrap" class="{% if (cart or [])|length <= 2 %}hidden{% endif %}">
                 <input type="text"
-                       placeholder="Filter items in current bill..."
+                       placeholder="Filter items or pack size in current bill..."
                        oninput="filterActiveBillItems(this.value)"
                        class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-bold text-slate-800 outline-none focus:border-emerald-500">
             </div>
@@ -1170,13 +1181,20 @@
                 {% set paid_idx = namespace(val=0) %}
                 {% for item in cart %}
                 {% set is_free = item.is_free_offer or (item.price|float == 0) %}
+                {% set item_pack = (item.pack_size or '') %}
                 <div data-item-name="{{ (item.name or '') | e }}"
+                     data-pack="{{ item_pack | e }}"
                      data-product-id="{{ item.id or item.product_id or '' }}"
                      data-qty="{{ item.qty or 0 }}"
                      data-free="{{ '1' if is_free else '0' }}"
                      class="pos-bill-item flex justify-between items-center gap-2 {% if is_free %}bg-emerald-50 border-emerald-300{% else %}bg-slate-50 border-slate-200{% endif %} p-2.5 rounded-xl border text-xs">
                     <div class="min-w-0 flex-1">
-                        <h4 class="font-extrabold text-slate-900 truncate">{{ item.name }}</h4>
+                        <h4 class="font-extrabold text-slate-900 truncate">
+                            {{ item.name }}
+                            {% if item_pack %}
+                            <span class="text-[10px] font-extrabold text-emerald-700">({{ item_pack }})</span>
+                            {% endif %}
+                        </h4>
                         <p class="text-[11px] font-mono font-bold text-slate-600 tabular-nums mt-0.5">
                             {% if is_free %}
                             <span class="text-emerald-700 font-black">FREE OFFER (₹0.00) × {{ item.qty }}</span>
