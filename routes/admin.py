@@ -261,6 +261,68 @@ def _generate_products_batch(cursor, conn, *,
     return created
 
 
+FMCG_ALL_PRODUCTS = [
+    {"name": "Aashirvaad Shudh Chakki Atta", "brand": "Aashirvaad", "pack_size": "5 kg", "unit": "kg", "weight_kg": 5.0, "category": "Food & Staples", "mrp": 265.0, "price": 240.0, "cost_price": 212.0, "gst_rate": 0.0, "hsn_code": "1101", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf A"},
+    {"name": "Aashirvaad Shudh Chakki Atta", "brand": "Aashirvaad", "pack_size": "10 kg", "unit": "kg", "weight_kg": 10.0, "category": "Food & Staples", "mrp": 510.0, "price": 470.0, "cost_price": 418.0, "gst_rate": 0.0, "hsn_code": "1101", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf A"},
+    {"name": "Fortune Chakki Fresh Atta", "brand": "Fortune", "pack_size": "5 kg", "unit": "kg", "weight_kg": 5.0, "category": "Food & Staples", "mrp": 255.0, "price": 232.0, "cost_price": 205.0, "gst_rate": 0.0, "hsn_code": "1101", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf A"},
+    {"name": "India Gate Feast Rozzana Basmati Rice", "brand": "India Gate", "pack_size": "5 kg", "unit": "kg", "weight_kg": 5.0, "category": "Food & Staples", "mrp": 460.0, "price": 415.0, "cost_price": 360.0, "gst_rate": 5.0, "hsn_code": "1006", "stock": 18, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf B"},
+    {"name": "Kolam / Daily Rice", "brand": "Swaraj Select", "pack_size": "5 kg", "unit": "kg", "weight_kg": 5.0, "category": "Food & Staples", "mrp": 270.0, "price": 245.0, "cost_price": 212.0, "gst_rate": 0.0, "hsn_code": "1006", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf B"},
+    {"name": "Poha (Thin / Thick)", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 70.0, "price": 62.0, "cost_price": 52.0, "gst_rate": 0.0, "hsn_code": "1104", "stock": 35, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf C"},
+    {"name": "Sooji / Rava", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 68.0, "price": 60.0, "cost_price": 50.0, "gst_rate": 0.0, "hsn_code": "1103", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf C"},
+    {"name": "Besan (Gram Flour)", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 115.0, "price": 102.0, "cost_price": 86.0, "gst_rate": 0.0, "hsn_code": "1106", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf C"},
+    {"name": "Tata Sampann Unpolished Toor Dal", "brand": "Tata Sampann", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 175.0, "price": 158.0, "cost_price": 138.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf A"},
+    {"name": "Moong Dal Split Yellow", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 145.0, "price": 130.0, "cost_price": 112.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf A"},
+    {"name": "Chana Dal", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 110.0, "price": 98.0, "cost_price": 84.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf A"},
+    {"name": "Urad Dal Whole / Split", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 155.0, "price": 140.0, "cost_price": 122.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf B"},
+    {"name": "Masoor Dal", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 115.0, "price": 102.0, "cost_price": 88.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf B"},
+    {"name": "Kabuli Chana", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 165.0, "price": 148.0, "cost_price": 128.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf B"},
+    {"name": "Fortune Sunlite Refined Sunflower Oil", "brand": "Fortune", "pack_size": "1 L", "unit": "L", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 160.0, "price": 145.0, "cost_price": 128.0, "gst_rate": 5.0, "hsn_code": "1512", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf C"},
+    {"name": "Fortune Sunlite Refined Sunflower Oil", "brand": "Fortune", "pack_size": "5 L Jar", "unit": "L", "weight_kg": 5.0, "category": "Food & Staples", "mrp": 780.0, "price": 715.0, "cost_price": 635.0, "gst_rate": 5.0, "hsn_code": "1512", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf C"},
+    {"name": "Fortune Soyabean Refined Oil", "brand": "Fortune", "pack_size": "1 L", "unit": "L", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 145.0, "price": 132.0, "cost_price": 116.0, "gst_rate": 5.0, "hsn_code": "1507", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf C"},
+    {"name": "Groundnut / Singdana Oil", "brand": "Swaraj Select", "pack_size": "1 L", "unit": "L", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 195.0, "price": 178.0, "cost_price": 156.0, "gst_rate": 5.0, "hsn_code": "1508", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf C"},
+    {"name": "Amul Pure Cow Ghee", "brand": "Amul", "pack_size": "500 ml", "unit": "ml", "weight_kg": 0.5, "category": "Dairy & Ghee", "mrp": 360.0, "price": 342.0, "cost_price": 302.0, "gst_rate": 5.0, "hsn_code": "0405", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf D"},
+    {"name": "Tata Salt Vacuum Evaporated Iodised", "brand": "Tata Salt", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 28.0, "price": 28.0, "cost_price": 23.5, "gst_rate": 0.0, "hsn_code": "2501", "stock": 50, "reorder_level": 15, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf D"},
+    {"name": "Refined Sugar", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 48.0, "price": 44.0, "cost_price": 39.0, "gst_rate": 5.0, "hsn_code": "1701", "stock": 40, "reorder_level": 12, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf D"},
+    {"name": "Organic / Natural Jaggery (Gud)", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 75.0, "price": 66.0, "cost_price": 56.0, "gst_rate": 0.0, "hsn_code": "1701", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf D"},
+    {"name": "Turmeric Powder (Haldi)", "brand": "Swaraj / Everest", "pack_size": "200 g", "unit": "g", "weight_kg": 0.2, "category": "Spices & Masalas", "mrp": 62.0, "price": 56.0, "cost_price": 46.0, "gst_rate": 5.0, "hsn_code": "0910", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf A"},
+    {"name": "Red Chilli Powder (Lal Mirch)", "brand": "Swaraj / Everest", "pack_size": "200 g", "unit": "g", "weight_kg": 0.2, "category": "Spices & Masalas", "mrp": 85.0, "price": 76.0, "cost_price": 62.0, "gst_rate": 5.0, "hsn_code": "0904", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf A"},
+    {"name": "Coriander Powder (Dhaniya)", "brand": "Swaraj / Everest", "pack_size": "200 g", "unit": "g", "weight_kg": 0.2, "category": "Spices & Masalas", "mrp": 55.0, "price": 49.0, "cost_price": 40.0, "gst_rate": 5.0, "hsn_code": "0909", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf A"},
+    {"name": "Cumin Seeds (Jeera)", "brand": "Swaraj Select", "pack_size": "100 g", "unit": "g", "weight_kg": 0.1, "category": "Spices & Masalas", "mrp": 65.0, "price": 58.0, "cost_price": 47.0, "gst_rate": 5.0, "hsn_code": "0909", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf A"},
+    {"name": "Garam Masala Powder", "brand": "Everest / MDH", "pack_size": "100 g", "unit": "g", "weight_kg": 0.1, "category": "Spices & Masalas", "mrp": 75.0, "price": 68.0, "cost_price": 55.0, "gst_rate": 5.0, "hsn_code": "0910", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf A"},
+    {"name": "Tata Tea Gold Leaf Blend", "brand": "Tata Tea", "pack_size": "500 g", "unit": "g", "weight_kg": 0.5, "category": "Beverages", "mrp": 260.0, "price": 245.0, "cost_price": 210.0, "gst_rate": 5.0, "hsn_code": "0902", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf B"},
+    {"name": "Red Label Tea", "brand": "Brooke Bond", "pack_size": "500 g", "unit": "g", "weight_kg": 0.5, "category": "Beverages", "mrp": 225.0, "price": 210.0, "cost_price": 180.0, "gst_rate": 5.0, "hsn_code": "0902", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf B"},
+    {"name": "Nescafe Classic Instant Coffee", "brand": "Nescafe", "pack_size": "90 g Pouch", "unit": "g", "weight_kg": 0.09, "category": "Beverages", "mrp": 270.0, "price": 248.0, "cost_price": 205.0, "gst_rate": 5.0, "hsn_code": "2101", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf B"},
+    {"name": "Bru Instant Coffee", "brand": "Bru", "pack_size": "100 g Pouch", "unit": "g", "weight_kg": 0.1, "category": "Beverages", "mrp": 265.0, "price": 245.0, "cost_price": 202.0, "gst_rate": 5.0, "hsn_code": "2101", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf B"},
+    {"name": "Bournvita Health Drink", "brand": "Cadbury Bournvita", "pack_size": "500 g", "unit": "g", "weight_kg": 0.5, "category": "Beverages", "mrp": 245.0, "price": 228.0, "cost_price": 192.0, "gst_rate": 5.0, "hsn_code": "1901", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf B"},
+    {"name": "Parle-G Original Gluco Biscuits", "brand": "Parle", "pack_size": "800 g", "unit": "pack", "weight_kg": 0.8, "category": "Snacks & Biscuits", "mrp": 100.0, "price": 92.0, "cost_price": 76.0, "gst_rate": 5.0, "hsn_code": "1905", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf C"},
+    {"name": "Britannia Good Day Cashew Cookies", "brand": "Britannia", "pack_size": "300 g", "unit": "pack", "weight_kg": 0.3, "category": "Snacks & Biscuits", "mrp": 65.0, "price": 60.0, "cost_price": 49.0, "gst_rate": 5.0, "hsn_code": "1905", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf C"},
+    {"name": "Sunfeast Dark Fantasy Choco Fills", "brand": "Sunfeast", "pack_size": "275 g", "unit": "pack", "weight_kg": 0.275, "category": "Snacks & Biscuits", "mrp": 110.0, "price": 99.0, "cost_price": 80.0, "gst_rate": 5.0, "hsn_code": "1905", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf C"},
+    {"name": "Maggi 2-Minute Masala Noodles", "brand": "Maggi", "pack_size": "280 g (4-Pack)", "unit": "pack", "weight_kg": 0.28, "category": "Packaged Foods", "mrp": 60.0, "price": 56.0, "cost_price": 47.0, "gst_rate": 5.0, "hsn_code": "1902", "stock": 35, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf A"},
+    {"name": "Maggi 2-Minute Masala Noodles", "brand": "Maggi", "pack_size": "560 g (8-Pack)", "unit": "pack", "weight_kg": 0.56, "category": "Packaged Foods", "mrp": 118.0, "price": 110.0, "cost_price": 92.0, "gst_rate": 5.0, "hsn_code": "1902", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf A"},
+    {"name": "Yippee Mood Masala Noodles", "brand": "Sunfeast YiPPee!", "pack_size": "260 g (4-Pack)", "unit": "pack", "weight_kg": 0.26, "category": "Packaged Foods", "mrp": 56.0, "price": 52.0, "cost_price": 43.0, "gst_rate": 5.0, "hsn_code": "1902", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf A"},
+    {"name": "Haldiram's Nagpur Aloo Bhujia", "brand": "Haldiram's", "pack_size": "400 g", "unit": "pack", "weight_kg": 0.4, "category": "Snacks & Biscuits", "mrp": 110.0, "price": 102.0, "cost_price": 82.0, "gst_rate": 5.0, "hsn_code": "2106", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf B"},
+    {"name": "Haldiram's Bhujia Sev", "brand": "Haldiram's", "pack_size": "400 g", "unit": "pack", "weight_kg": 0.4, "category": "Snacks & Biscuits", "mrp": 110.0, "price": 102.0, "cost_price": 82.0, "gst_rate": 5.0, "hsn_code": "2106", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf B"},
+    {"name": "Lay's India's Magic Masala Chips", "brand": "Lay's", "pack_size": "90 g", "unit": "pack", "weight_kg": 0.09, "category": "Snacks & Biscuits", "mrp": 35.0, "price": 32.0, "cost_price": 26.0, "gst_rate": 5.0, "hsn_code": "2005", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf B"},
+    {"name": "Colgate Strong Teeth Anticavity Paste", "brand": "Colgate", "pack_size": "200 g", "unit": "pcs", "weight_kg": 0.2, "category": "Personal Care", "mrp": 115.0, "price": 105.0, "cost_price": 84.0, "gst_rate": 5.0, "hsn_code": "3306", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf A"},
+    {"name": "Closeup Everfresh Red Hot Gel Toothpaste", "brand": "Closeup", "pack_size": "150 g", "unit": "pcs", "weight_kg": 0.15, "category": "Personal Care", "mrp": 110.0, "price": 98.0, "cost_price": 78.0, "gst_rate": 5.0, "hsn_code": "3306", "stock": 18, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf A"},
+    {"name": "Lifebuoy Total Bathing Soap", "brand": "Lifebuoy", "pack_size": "125 g", "unit": "pcs", "weight_kg": 0.125, "category": "Personal Care", "mrp": 36.0, "price": 34.0, "cost_price": 27.0, "gst_rate": 5.0, "hsn_code": "3401", "stock": 40, "reorder_level": 12, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf B"},
+    {"name": "Dove Cream Beauty Bathing Bar", "brand": "Dove", "pack_size": "100 g", "unit": "pcs", "weight_kg": 0.1, "category": "Personal Care", "mrp": 68.0, "price": 62.0, "cost_price": 50.0, "gst_rate": 5.0, "hsn_code": "3401", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf B"},
+    {"name": "Lux Velvet Touch Soap", "brand": "Lux", "pack_size": "100 g", "unit": "pcs", "weight_kg": 0.1, "category": "Personal Care", "mrp": 42.0, "price": 38.0, "cost_price": 30.0, "gst_rate": 5.0, "hsn_code": "3401", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf B"},
+    {"name": "Clinic Plus Strong & Long Health Shampoo", "brand": "Clinic Plus", "pack_size": "340 ml", "unit": "ml", "weight_kg": 0.34, "category": "Personal Care", "mrp": 210.0, "price": 190.0, "cost_price": 154.0, "gst_rate": 5.0, "hsn_code": "3305", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf C"},
+    {"name": "Head & Shoulders Smooth & Silky Shampoo", "brand": "Head & Shoulders", "pack_size": "180 ml", "unit": "ml", "weight_kg": 0.18, "category": "Personal Care", "mrp": 195.0, "price": 176.0, "cost_price": 142.0, "gst_rate": 5.0, "hsn_code": "3305", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf C"},
+    {"name": "Parachute Advansed Coconut Hair Oil", "brand": "Parachute", "pack_size": "300 ml", "unit": "ml", "weight_kg": 0.3, "category": "Personal Care", "mrp": 145.0, "price": 132.0, "cost_price": 108.0, "gst_rate": 5.0, "hsn_code": "3305", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf C"},
+    {"name": "Vaseline Intensive Care Deep Moisture Lotion", "brand": "Vaseline", "pack_size": "400 ml", "unit": "ml", "weight_kg": 0.4, "category": "Personal Care", "mrp": 295.0, "price": 265.0, "cost_price": 215.0, "gst_rate": 5.0, "hsn_code": "3304", "stock": 12, "reorder_level": 4, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf C"},
+    {"name": "Surf Excel Easy Wash Detergent Powder", "brand": "Surf Excel", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Home Care", "mrp": 140.0, "price": 128.0, "cost_price": 104.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf A"},
+    {"name": "Surf Excel Matic Front / Top Liquid", "brand": "Surf Excel", "pack_size": "1 L", "unit": "L", "weight_kg": 1.0, "category": "Home Care", "mrp": 230.0, "price": 208.0, "cost_price": 168.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf A"},
+    {"name": "Rin Advanced Detergent Powder", "brand": "Rin", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Home Care", "mrp": 95.0, "price": 86.0, "cost_price": 70.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf A"},
+    {"name": "Wheel Active 2-in-1 Detergent Powder", "brand": "Wheel", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Home Care", "mrp": 72.0, "price": 66.0, "cost_price": 54.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf A"},
+    {"name": "Vim Dishwash Gel Lemon", "brand": "Vim", "pack_size": "500 ml", "unit": "ml", "weight_kg": 0.5, "category": "Home Care", "mrp": 115.0, "price": 104.0, "cost_price": 82.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf B"},
+    {"name": "Vim Dishwash Bar", "brand": "Vim", "pack_size": "200 g", "unit": "pcs", "weight_kg": 0.2, "category": "Home Care", "mrp": 25.0, "price": 23.0, "cost_price": 18.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 40, "reorder_level": 12, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf B"},
+    {"name": "Harpic Power Plus Disinfectant Toilet Cleaner", "brand": "Harpic", "pack_size": "500 ml", "unit": "ml", "weight_kg": 0.5, "category": "Home Care", "mrp": 108.0, "price": 98.0, "cost_price": 78.0, "gst_rate": 18.0, "hsn_code": "3808", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf C"},
+    {"name": "Lizol Disinfectant Surface Cleaner Citrus", "brand": "Lizol", "pack_size": "500 ml", "unit": "ml", "weight_kg": 0.5, "category": "Home Care", "mrp": 115.0, "price": 104.0, "cost_price": 82.0, "gst_rate": 18.0, "hsn_code": "3808", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf C"},
+]
+
+
 def _nagpur_now():
     return datetime.now(NAGPUR_IST)
 
@@ -2728,8 +2790,6 @@ def pack_order(order_id):
     conn.close()
     flash(f"Order {label} marked as Packed successfully!")
     return redirect(url_for("admin.online_orders"))
-
-
 @admin_bp.route("/item_master/unlock", methods=["GET", "POST"])
 @admin_required
 def unlock_item_master():
@@ -2752,6 +2812,48 @@ def unlock_item_master():
 def lock_item_master():
     session.pop("item_master_unlocked", None)
     flash("🔒 Item Master locked.")
+    return redirect(url_for("admin.item_master"))
+
+
+@admin_bp.route("/item_master/add_all_fmcg", methods=["POST"])
+@admin_required
+@item_master_lock_required
+def add_all_fmcg_products():
+    conn = _connect_db(row_factory=True)
+    cursor = conn.cursor()
+    _ensure_item_master_columns(cursor, conn)
+
+    added_count = 0
+    skipped_count = 0
+
+    try:
+        for item in FMCG_ALL_PRODUCTS:
+            clean_name = str(item.get("name") or "").strip()
+            clean_pack = str(item.get("pack_size") or "").strip()
+            cursor.execute(
+                "SELECT id FROM products WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) AND LOWER(TRIM(COALESCE(pack_size, ''))) = LOWER(TRIM(?))",
+                (clean_name, clean_pack),
+            )
+            if cursor.fetchone():
+                skipped_count += 1
+                continue
+
+            _insert_single_product_record(cursor, {
+                **item,
+                "auto_barcode": True,
+                "is_online": 1,
+                "is_active": 1,
+            })
+            added_count += 1
+
+        conn.commit()
+        flash(f"✅ Added {added_count} FMCG products to Item Master ({skipped_count} already existed). Edit any details directly in Item Master!")
+    except Exception as exc:
+        conn.rollback()
+        flash(f"❌ Add All FMCG Error: {str(exc)}")
+    finally:
+        conn.close()
+
     return redirect(url_for("admin.item_master"))
 
 
