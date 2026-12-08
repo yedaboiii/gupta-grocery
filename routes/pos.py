@@ -92,6 +92,7 @@ IST = ZoneInfo("Asia/Kolkata")
 
 _SCHEMA_VERIFIED = False
 _PRODUCTS_HAS_SKU = None
+_PRODUCTS_HAS_PACK = None
 
 
 def get_db_connection(row_factory=False):
@@ -231,12 +232,18 @@ def ensure_billing_schema(cursor, conn, force=False):
 
 
 def _products_has_sku_column(cursor):
-  global _PRODUCTS_HAS_SKU
-  if _PRODUCTS_HAS_SKU is None:
+  global _PRODUCTS_HAS_SKU, _PRODUCTS_HAS_PACK
+  if _PRODUCTS_HAS_SKU is None or _PRODUCTS_HAS_PACK is None:
     cursor.execute("PRAGMA table_info(products)")
     prod_cols = {r[1] for r in cursor.fetchall()}
     _PRODUCTS_HAS_SKU = "sku_code" in prod_cols
+    _PRODUCTS_HAS_PACK = "pack_size" in prod_cols
   return _PRODUCTS_HAS_SKU
+
+
+def _products_has_pack_column(cursor):
+  _products_has_sku_column(cursor)
+  return bool(_PRODUCTS_HAS_PACK)
 
 
 def generate_16_digit_bill_no(conn, store_code=STORE_COUNTER_CODE):
@@ -307,6 +314,7 @@ def _deduplicate_paid_cart(items):
       merged[pid_int] = {
           "id": pid_int,
           "name": raw.get("name") or f"Item #{pid_int}",
+          "pack_size": str(raw.get("pack_size") or "").strip(),
           "price": float(raw.get("price") or 0.0),
           "qty": qty_val,
           "gst": float(raw.get("gst") if raw.get("gst") is not None else (raw.get("gst_rate") or 0.0)),
@@ -314,6 +322,8 @@ def _deduplicate_paid_cart(items):
       order.append(pid_int)
     else:
       merged[pid_int]["qty"] += qty_val
+      if not merged[pid_int].get("pack_size") and raw.get("pack_size"):
+        merged[pid_int]["pack_size"] = str(raw.get("pack_size") or "").strip()
 
   return [merged[k] for k in order]
 
@@ -323,10 +333,12 @@ def _build_effective_pos_cart(cursor, conn, items):
   if not deduped_paid:
     return []
 
+  pack_by_pid = {item["id"]: str(item.get("pack_size") or "").strip() for item in deduped_paid}
   normalized = [
       {
           "product_id": item["id"],
           "name": item["name"],
+          "pack_size": item.get("pack_size") or "",
           "price": float(item["price"] or 0.0),
           "qty": float(item["qty"] or 0),
           "gst_rate": float(item["gst"] or 0.0),
@@ -338,10 +350,17 @@ def _build_effective_pos_cart(cursor, conn, items):
   evaluated = apply_cart_offers(cursor, conn, normalized)
   effective_cart = []
   for row in evaluated:
+    pid_val = row.get("product_id")
+    try:
+      pid_key = int(float(pid_val)) if pid_val is not None else None
+    except (TypeError, ValueError):
+      pid_key = None
+    pack_val = str(row.get("pack_size") or (pack_by_pid.get(pid_key, "") if pid_key is not None else "") or "").strip()
     effective_cart.append({
-        "id": row.get("product_id"),
-        "product_id": row.get("product_id"),
+        "id": pid_val,
+        "product_id": pid_val,
         "name": row.get("name"),
+        "pack_size": pack_val,
         "price": 0.0 if row.get("is_free_offer") else float(row.get("price") or 0.0),
         "qty": row.get("qty"),
         "gst": float(row.get("gst_rate") if row.get("gst_rate") is not None else (row.get("gst") or 0.0)),
@@ -760,8 +779,20 @@ def pos_terminal():
   conn = get_db_connection(row_factory=True)
   cursor = conn.cursor()
   ensure_billing_schema(cursor, conn)
-  cursor.execute("SELECT * FROM products")
-  products = cursor.fetchall()
+  has_pack = _products_has_pack_column(cursor)
+  if has_pack:
+    cursor.execute("""
+        SELECT *, COALESCE(pack_size, '') AS pack_size
+        FROM products
+        ORDER BY id ASC
+    """)
+  else:
+    cursor.execute("""
+        SELECT *, '' AS pack_size
+        FROM products
+        ORDER BY id ASC
+    """)
+  products = [dict(r) for r in cursor.fetchall()]
   active_offers = fetch_active_offers(cursor, conn)
   summary = _compute_cart_summary(cursor, conn)
   credit_customers = _fetch_credit_customers(cursor)
@@ -811,11 +842,13 @@ def add_to_cart():
   conn = get_db_connection(row_factory=True)
   cursor = conn.cursor()
   has_sku = _products_has_sku_column(cursor)
+  has_pack = _products_has_pack_column(cursor)
+  pack_expr = "COALESCE(pack_size, '') AS pack_size" if has_pack else "'' AS pack_size"
 
   prod = None
   if product_id:
     cursor.execute(
-        "SELECT id, name, price, stock, gst_rate FROM products WHERE id = ?",
+        f"SELECT id, name, {pack_expr}, price, stock, gst_rate FROM products WHERE id = ?",
         (product_id,),
     )
     prod = cursor.fetchone()
@@ -824,21 +857,21 @@ def add_to_cart():
     q_lower = q_clean.lower()
 
     cursor.execute(
-        "SELECT id, name, price, stock, gst_rate FROM products WHERE TRIM(COALESCE(barcode, '')) = ?",
+        f"SELECT id, name, {pack_expr}, price, stock, gst_rate FROM products WHERE TRIM(COALESCE(barcode, '')) = ?",
         (q_clean,),
     )
     prod = cursor.fetchone()
 
     if not prod and has_sku:
       cursor.execute(
-          "SELECT id, name, price, stock, gst_rate FROM products WHERE LOWER(TRIM(COALESCE(sku_code, ''))) = ?",
+          f"SELECT id, name, {pack_expr}, price, stock, gst_rate FROM products WHERE LOWER(TRIM(COALESCE(sku_code, ''))) = ?",
           (q_lower,),
       )
       prod = cursor.fetchone()
 
     if not prod and q_clean.isdigit():
       cursor.execute(
-          "SELECT id, name, price, stock, gst_rate FROM products WHERE id = ?",
+          f"SELECT id, name, {pack_expr}, price, stock, gst_rate FROM products WHERE id = ?",
           (int(q_clean),),
       )
       prod = cursor.fetchone()
@@ -846,8 +879,8 @@ def add_to_cart():
     if not prod:
       if has_sku:
         cursor.execute(
-            """
-            SELECT id, name, price, stock, gst_rate
+            f"""
+            SELECT id, name, {pack_expr}, price, stock, gst_rate
             FROM products
             WHERE LOWER(name) = ?
                OR LOWER(COALESCE(sku_code, '')) LIKE ?
@@ -859,8 +892,8 @@ def add_to_cart():
         )
       else:
         cursor.execute(
-            """
-            SELECT id, name, price, stock, gst_rate
+            f"""
+            SELECT id, name, {pack_expr}, price, stock, gst_rate
             FROM products
             WHERE LOWER(name) = ? OR LOWER(name) LIKE ?
             ORDER BY CASE WHEN LOWER(name) = ? THEN 0 ELSE 1 END, id ASC
@@ -874,29 +907,33 @@ def add_to_cart():
   if prod:
     p_id = prod["id"]
     name = prod["name"]
+    pack_size = str(prod["pack_size"] or "").strip()
     price = float(prod["price"] or 0.0)
     stock = float(prod["stock"] or 0.0)
     gst = float(prod["gst_rate"] if prod["gst_rate"] is not None else 5.0)
+    disp_label = f"{name} ({pack_size})" if pack_size else name
 
     if stock <= 0:
-      error_msg = f"{name} is out of stock (0 available)!"
+      error_msg = f"{disp_label} is out of stock (0 available)!"
     else:
       found = False
       for item in pos_cart:
         if item["id"] == p_id:
           next_qty = float(item["qty"]) + add_qty
           if next_qty > stock + 1e-9:
-            error_msg = f"Only {stock:g} in stock for {name} (requested {next_qty:g}). Cannot add more!"
+            error_msg = f"Only {stock:g} in stock for {disp_label} (requested {next_qty:g}). Cannot add more!"
           else:
             item["qty"] = next_qty
+            if pack_size and not item.get("pack_size"):
+              item["pack_size"] = pack_size
           found = True
           break
       if not found:
         if add_qty > stock + 1e-9:
-          error_msg = f"Only {stock:g} in stock for {name} (requested {add_qty:g}). Cannot add to bill!"
+          error_msg = f"Only {stock:g} in stock for {disp_label} (requested {add_qty:g}). Cannot add to bill!"
         else:
           pos_cart.append(
-              {"id": p_id, "name": name, "price": price, "qty": add_qty, "gst": gst}
+              {"id": p_id, "name": name, "pack_size": pack_size, "price": price, "qty": add_qty, "gst": gst}
           )
   elif barcode_scan:
     error_msg = f"No product found for '{barcode_scan}' (barcode, code, or name)!"
@@ -1035,6 +1072,7 @@ def checkout():
         "id": item["id"],
         "product_id": item["id"],
         "name": item["name"],
+        "pack_size": item.get("pack_size") or "",
         "price": unit_price,
         "qty": item["qty"],
         "gst": gst_rate,
@@ -1073,7 +1111,7 @@ def checkout():
   khata_status = "Unpaid" if payment_mode == "Credit" else "Paid"
 
   items_summary = ", ".join(
-      f"{i['name']} (x{i['qty']}{' FREE' if i.get('is_free_offer') else ''})"
+      f"{i['name']}{' (' + i['pack_size'] + ')' if i.get('pack_size') else ''} (x{i['qty']}{' FREE' if i.get('is_free_offer') else ''})"
       for i in item_breakdowns
   )
   timestamp = _current_timestamp()
@@ -1112,6 +1150,11 @@ def checkout():
     bill_id = cursor.lastrowid
 
     for item in item_breakdowns:
+      billed_name = (
+          f"{item['name']} ({item['pack_size']})"
+          if item.get("pack_size") and item["pack_size"].lower() not in item["name"].lower()
+          else item["name"]
+      )
       cursor.execute(
           """
               INSERT INTO bill_items (bill_id, item_name, price, qty, gst_rate, total)
@@ -1119,7 +1162,7 @@ def checkout():
           """,
           (
               bill_id,
-              item["name"],
+              billed_name,
               item["price"],
               item["qty"],
               item["gst"],
