@@ -764,7 +764,7 @@
 </head>
 <body class="bg-slate-100 font-sans p-3 md:p-5 text-slate-900">
     <!-- Admin Navigation Header -->
-    <div class="w-full bg-slate-900 text-white p-4 shadow-xl mb-5 rounded-2xl border border-slate-800">
+    <div id="pos-admin-navbar" class="w-full bg-slate-900 text-white p-4 shadow-xl mb-5 rounded-2xl border border-slate-800 relative z-30">
         <div class="flex flex-col md:flex-row justify-between items-center pb-3 mb-3 border-b border-slate-800 gap-2">
             <div class="flex flex-wrap items-center gap-2.5">
                 <span class="text-lg md:text-xl font-extrabold tracking-wide text-emerald-400">🛡️ SWARAJ GROCERY ADMIN ERP</span>
@@ -779,36 +779,122 @@
                 <a href="/admin_logout" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-lg font-extrabold transition">🔒 Logout</a>
             </div>
         </div>
-        <div class="flex flex-wrap gap-1.5 justify-center md:justify-start text-xs font-bold">
-            <a href="/pos" class="px-3 py-1.5 rounded-lg bg-green-600 text-white font-extrabold transition shadow-sm">🛍️ POS Counter</a>
-            <a href="/online_orders" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-extrabold transition shadow-sm flex items-center gap-1">
-                🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
-            </a>
-            <a href="/categories" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">🏷️ Categories</a>
-            <a href="/offers" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">🎁 Offers</a>
-            <a href="/item_master" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">🗂️ Item Master</a>
-            <a href="/inventory" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition shadow-sm">📦 Inventory</a>
-            <a href="/product_images" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition shadow-sm">🖼️ Online Images</a>
-            <a href="/low_stock" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
-                ⚠️ Low Stock <span id="low-stock-badge" class="bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
-            </a>
-            <a href="/batches" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition shadow-sm flex items-center gap-1">
-                ⏳ Batches <span id="expiring-batches-badge" class="bg-orange-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
-            </a>
-            <a href="/purchase" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition shadow-sm">📥 Purchases</a>
-            <a href="/khata" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">📒 Khata Dues</a>
-            <a href="/khata_limits" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-600 text-slate-200 hover:text-white transition shadow-sm">🛡️ Credit Limits</a>
-            <a href="/daybook" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-purple-600 text-slate-200 hover:text-white transition shadow-sm">📊 Day Book</a>
-            <a href="/profit_loss" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-700 text-slate-200 hover:text-white transition shadow-sm">📈 P&amp;L</a>
-            <a href="/gst_report" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">📑 GST Report</a>
-            <a href="/gstr_export" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white transition shadow-sm">📥 GSTR JSON</a>
-            <a href="/expenses" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white transition shadow-sm">💸 Expenses</a>
-            <a href="/settings" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition shadow-sm">⚙️ Bill Settings</a>
+
+        <div class="flex flex-wrap gap-2 justify-center md:justify-start text-xs font-bold">
+            <!-- 1. POS & Orders -->
+            <div class="pos-cat-wrapper relative inline-block">
+                <button type="button" onclick="togglePosCatMenu(event, 'pos-menu-ops')"
+                    class="px-3.5 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white font-extrabold transition shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+                    <span>🛍️ POS &amp; Orders</span>
+                    <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
+                    <span class="pos-cat-caret text-[10px]">▾</span>
+                </button>
+                <div id="pos-menu-ops" class="pos-cat-menu hidden absolute left-0 top-full mt-1.5 min-w-[200px] z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                    <a href="/pos" class="px-3 py-2 rounded-lg bg-green-600 text-white font-extrabold transition flex items-center gap-2">🛍️ POS Counter</a>
+                    <a href="/online_orders" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center justify-between gap-2">
+                        <span>🔔 Orders</span>
+                        <span id="order-badge-sub" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 2. Catalog -->
+            <div class="pos-cat-wrapper relative inline-block">
+                <button type="button" onclick="togglePosCatMenu(event, 'pos-menu-catalog')"
+                    class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-teal-300 hover:text-white font-extrabold transition shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+                    <span>🗂️ Catalog</span>
+                    <span class="pos-cat-caret text-[10px]">▾</span>
+                </button>
+                <div id="pos-menu-catalog" class="pos-cat-menu hidden absolute left-0 top-full mt-1.5 min-w-[200px] z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                    <a href="/categories" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">🏷️ Categories</a>
+                    <a href="/offers" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">🎁 Offers</a>
+                    <a href="/item_master" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">🗂️ Item Master</a>
+                    <a href="/product_images" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition flex items-center gap-2">🖼️ Online Images</a>
+                </div>
+            </div>
+
+            <!-- 3. Stock & Purchase -->
+            <div class="pos-cat-wrapper relative inline-block">
+                <button type="button" onclick="togglePosCatMenu(event, 'pos-menu-stock')"
+                    class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-sky-300 hover:text-white font-extrabold transition shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+                    <span>📦 Stock &amp; Purchase</span>
+                    <span class="pos-cat-caret text-[10px]">▾</span>
+                </button>
+                <div id="pos-menu-stock" class="pos-cat-menu hidden absolute left-0 top-full mt-1.5 min-w-[210px] z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                    <a href="/inventory" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition flex items-center gap-2">📦 Inventory</a>
+                    <a href="/low_stock" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition flex items-center justify-between gap-2">
+                        <span>⚠️ Low Stock</span>
+                        <span id="low-stock-badge" class="bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
+                    </a>
+                    <a href="/batches" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition flex items-center justify-between gap-2">
+                        <span>⏳ Batches</span>
+                        <span id="expiring-batches-badge" class="bg-orange-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
+                    </a>
+                    <a href="/purchase" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition flex items-center gap-2">📥 Purchases</a>
+                </div>
+            </div>
+
+            <!-- 4. Finance & Tax -->
+            <div class="pos-cat-wrapper relative inline-block">
+                <button type="button" onclick="togglePosCatMenu(event, 'pos-menu-finance')"
+                    class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-amber-300 hover:text-white font-extrabold transition shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+                    <span>💰 Finance &amp; Tax</span>
+                    <span class="pos-cat-caret text-[10px]">▾</span>
+                </button>
+                <div id="pos-menu-finance" class="pos-cat-menu hidden absolute left-0 top-full mt-1.5 min-w-[210px] z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                    <a href="/khata" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">📒 Khata Dues</a>
+                    <a href="/khata_limits" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-yellow-600 text-slate-200 hover:text-white transition flex items-center gap-2">🛡️ Credit Limits</a>
+                    <a href="/daybook" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-purple-600 text-slate-200 hover:text-white transition flex items-center gap-2">📊 Day Book</a>
+                    <a href="/profit_loss" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-yellow-700 text-slate-200 hover:text-white transition flex items-center gap-2">📈 P&amp;L</a>
+                    <a href="/gst_report" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">📑 GST Report</a>
+                    <a href="/gstr_export" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white transition flex items-center gap-2">📥 GSTR JSON</a>
+                    <a href="/expenses" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">💸 Expenses</a>
+                </div>
+            </div>
+
+            <!-- 5. Settings -->
+            <div class="pos-cat-wrapper relative inline-block">
+                <button type="button" onclick="togglePosCatMenu(event, 'pos-menu-settings')"
+                    class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-extrabold transition shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+                    <span>⚙️ Settings</span>
+                    <span class="pos-cat-caret text-[10px]">▾</span>
+                </button>
+                <div id="pos-menu-settings" class="pos-cat-menu hidden absolute left-0 top-full mt-1.5 min-w-[200px] z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                    <a href="/settings" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition flex items-center gap-2">⚙️ Bill Settings</a>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Background Polling Script for Orders, Low Stock & Expiring Batches -->
+    <!-- Background Polling & Category Dropdown Script -->
     <script>
+        function closePosCatMenus(exceptId) {
+            document.querySelectorAll('#pos-admin-navbar .pos-cat-menu').forEach(function (menu) {
+                if (menu.id !== exceptId) {
+                    menu.classList.add('hidden');
+                    const caret = menu.parentElement?.querySelector('.pos-cat-caret');
+                    if (caret) caret.innerText = '▾';
+                }
+            });
+        }
+
+        function togglePosCatMenu(e, menuId) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById(menuId);
+            if (!menu) return;
+            const willOpen = menu.classList.contains('hidden');
+            closePosCatMenus(willOpen ? menuId : null);
+            menu.classList.toggle('hidden', !willOpen);
+            const caret = menu.parentElement?.querySelector('.pos-cat-caret');
+            if (caret) caret.innerText = willOpen ? '▴' : '▾';
+        }
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('#pos-admin-navbar .pos-cat-wrapper')) {
+                closePosCatMenus(null);
+            }
+        });
+
         function playBeep() {
             if (isPosMuted()) return;
             try {
@@ -833,20 +919,28 @@
                 .then(res => res.json())
                 .then(data => {
                     const badge = document.getElementById('order-badge');
-                    if (!badge) return;
+                    const subBadge = document.getElementById('order-badge-sub');
+                    const cnt = parseInt(data.count || 0, 10);
                     if (lastOrderCount === null) {
-                        lastOrderCount = data.count;
-                        localStorage.setItem('swaraj_last_order_count', data.count);
-                    } else if (data.count > lastOrderCount) {
+                        lastOrderCount = cnt;
+                        localStorage.setItem('swaraj_last_order_count', cnt);
+                    } else if (cnt > lastOrderCount) {
                         playBeep();
-                        lastOrderCount = data.count;
-                        localStorage.setItem('swaraj_last_order_count', data.count);
+                        lastOrderCount = cnt;
+                        localStorage.setItem('swaraj_last_order_count', cnt);
                     }
-                    if (data.count > 0) {
-                        badge.innerText = data.count;
-                        badge.classList.remove('hidden');
+                    if (cnt > 0) {
+                        if (badge) {
+                            badge.innerText = cnt;
+                            badge.classList.remove('hidden');
+                        }
+                        if (subBadge) {
+                            subBadge.innerText = cnt;
+                            subBadge.classList.remove('hidden');
+                        }
                     } else {
-                        badge.classList.add('hidden');
+                        if (badge) badge.classList.add('hidden');
+                        if (subBadge) subBadge.classList.add('hidden');
                     }
                 }).catch(err => {});
         }
