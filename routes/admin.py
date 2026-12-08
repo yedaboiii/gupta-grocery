@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+import base64
 import hashlib
 import json
 import csv
@@ -25,6 +26,7 @@ except ZoneInfoNotFoundError:
 STORE_COUNTER_CODE = "01"
 ITEM_MASTER_PASSCODE = "swaraj"
 DB_PATH = "store_pos.db"
+PRODUCT_UPLOAD_DIR = os.path.join("static", "images", "products")
 
 
 def _connect_db(row_factory=False):
@@ -57,6 +59,36 @@ def _safe_float(val, default=0.0):
 
 def _safe_int(val, default=0):
     return int(round(_safe_float(val, default)))
+
+
+def _save_captured_product_photo(image_data, label="item"):
+    raw = str(image_data or "").strip()
+    if not raw:
+        raise ValueError("No photo data received.")
+
+    ext = "jpg"
+    b64_part = raw
+    if raw.startswith("data:image/"):
+        header, _, b64_part = raw.partition(",")
+        mime_match = re.search(r"data:image/([a-zA-Z0-9+.-]+);base64", header)
+        if mime_match:
+            ext_raw = mime_match.group(1).lower()
+            ext = "jpg" if ext_raw in ("jpeg", "jpg", "pjpeg") else re.sub(r"[^a-z0-9]", "", ext_raw) or "jpg"
+
+    img_bytes = base64.b64decode(b64_part, validate=False)
+    if not img_bytes or len(img_bytes) < 32:
+        raise ValueError("Captured photo is empty or invalid.")
+
+    os.makedirs(PRODUCT_UPLOAD_DIR, exist_ok=True)
+    safe_slug = re.sub(r"[^a-z0-9]+", "-", (label or "item").lower()).strip("-")[:28] or "item"
+    stamp = datetime.now(NAGPUR_IST).strftime("%Y%m%d_%H%M%S")
+    filename = f"{safe_slug}_{stamp}_{random.randint(1000, 9999)}.{ext}"
+    disk_path = os.path.join(PRODUCT_UPLOAD_DIR, filename)
+
+    with open(disk_path, "wb") as f:
+        f.write(img_bytes)
+
+    return f"/static/images/products/{filename}"
 
 
 def _generate_unique_barcode(cursor, seed_id, existing_barcodes=None):
@@ -261,66 +293,544 @@ def _generate_products_batch(cursor, conn, *,
     return created
 
 
-FMCG_ALL_PRODUCTS = [
-    {"name": "Aashirvaad Shudh Chakki Atta", "brand": "Aashirvaad", "pack_size": "5 kg", "unit": "kg", "weight_kg": 5.0, "category": "Food & Staples", "mrp": 265.0, "price": 240.0, "cost_price": 212.0, "gst_rate": 0.0, "hsn_code": "1101", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf A"},
-    {"name": "Aashirvaad Shudh Chakki Atta", "brand": "Aashirvaad", "pack_size": "10 kg", "unit": "kg", "weight_kg": 10.0, "category": "Food & Staples", "mrp": 510.0, "price": 470.0, "cost_price": 418.0, "gst_rate": 0.0, "hsn_code": "1101", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf A"},
-    {"name": "Fortune Chakki Fresh Atta", "brand": "Fortune", "pack_size": "5 kg", "unit": "kg", "weight_kg": 5.0, "category": "Food & Staples", "mrp": 255.0, "price": 232.0, "cost_price": 205.0, "gst_rate": 0.0, "hsn_code": "1101", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf A"},
-    {"name": "India Gate Feast Rozzana Basmati Rice", "brand": "India Gate", "pack_size": "5 kg", "unit": "kg", "weight_kg": 5.0, "category": "Food & Staples", "mrp": 460.0, "price": 415.0, "cost_price": 360.0, "gst_rate": 5.0, "hsn_code": "1006", "stock": 18, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf B"},
-    {"name": "Kolam / Daily Rice", "brand": "Swaraj Select", "pack_size": "5 kg", "unit": "kg", "weight_kg": 5.0, "category": "Food & Staples", "mrp": 270.0, "price": 245.0, "cost_price": 212.0, "gst_rate": 0.0, "hsn_code": "1006", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf B"},
-    {"name": "Poha (Thin / Thick)", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 70.0, "price": 62.0, "cost_price": 52.0, "gst_rate": 0.0, "hsn_code": "1104", "stock": 35, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf C"},
-    {"name": "Sooji / Rava", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 68.0, "price": 60.0, "cost_price": 50.0, "gst_rate": 0.0, "hsn_code": "1103", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf C"},
-    {"name": "Besan (Gram Flour)", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 115.0, "price": 102.0, "cost_price": 86.0, "gst_rate": 0.0, "hsn_code": "1106", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-1 Shelf C"},
-    {"name": "Tata Sampann Unpolished Toor Dal", "brand": "Tata Sampann", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 175.0, "price": 158.0, "cost_price": 138.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf A"},
-    {"name": "Moong Dal Split Yellow", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 145.0, "price": 130.0, "cost_price": 112.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf A"},
-    {"name": "Chana Dal", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 110.0, "price": 98.0, "cost_price": 84.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf A"},
-    {"name": "Urad Dal Whole / Split", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 155.0, "price": 140.0, "cost_price": 122.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf B"},
-    {"name": "Masoor Dal", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 115.0, "price": 102.0, "cost_price": 88.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf B"},
-    {"name": "Kabuli Chana", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 165.0, "price": 148.0, "cost_price": 128.0, "gst_rate": 0.0, "hsn_code": "0713", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf B"},
-    {"name": "Fortune Sunlite Refined Sunflower Oil", "brand": "Fortune", "pack_size": "1 L", "unit": "L", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 160.0, "price": 145.0, "cost_price": 128.0, "gst_rate": 5.0, "hsn_code": "1512", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf C"},
-    {"name": "Fortune Sunlite Refined Sunflower Oil", "brand": "Fortune", "pack_size": "5 L Jar", "unit": "L", "weight_kg": 5.0, "category": "Food & Staples", "mrp": 780.0, "price": 715.0, "cost_price": 635.0, "gst_rate": 5.0, "hsn_code": "1512", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf C"},
-    {"name": "Fortune Soyabean Refined Oil", "brand": "Fortune", "pack_size": "1 L", "unit": "L", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 145.0, "price": 132.0, "cost_price": 116.0, "gst_rate": 5.0, "hsn_code": "1507", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf C"},
-    {"name": "Groundnut / Singdana Oil", "brand": "Swaraj Select", "pack_size": "1 L", "unit": "L", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 195.0, "price": 178.0, "cost_price": 156.0, "gst_rate": 5.0, "hsn_code": "1508", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf C"},
-    {"name": "Amul Pure Cow Ghee", "brand": "Amul", "pack_size": "500 ml", "unit": "ml", "weight_kg": 0.5, "category": "Dairy & Ghee", "mrp": 360.0, "price": 342.0, "cost_price": 302.0, "gst_rate": 5.0, "hsn_code": "0405", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf D"},
-    {"name": "Tata Salt Vacuum Evaporated Iodised", "brand": "Tata Salt", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 28.0, "price": 28.0, "cost_price": 23.5, "gst_rate": 0.0, "hsn_code": "2501", "stock": 50, "reorder_level": 15, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf D"},
-    {"name": "Refined Sugar", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 48.0, "price": 44.0, "cost_price": 39.0, "gst_rate": 5.0, "hsn_code": "1701", "stock": 40, "reorder_level": 12, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf D"},
-    {"name": "Organic / Natural Jaggery (Gud)", "brand": "Swaraj Select", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Food & Staples", "mrp": 75.0, "price": 66.0, "cost_price": 56.0, "gst_rate": 0.0, "hsn_code": "1701", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-2 Shelf D"},
-    {"name": "Turmeric Powder (Haldi)", "brand": "Swaraj / Everest", "pack_size": "200 g", "unit": "g", "weight_kg": 0.2, "category": "Spices & Masalas", "mrp": 62.0, "price": 56.0, "cost_price": 46.0, "gst_rate": 5.0, "hsn_code": "0910", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf A"},
-    {"name": "Red Chilli Powder (Lal Mirch)", "brand": "Swaraj / Everest", "pack_size": "200 g", "unit": "g", "weight_kg": 0.2, "category": "Spices & Masalas", "mrp": 85.0, "price": 76.0, "cost_price": 62.0, "gst_rate": 5.0, "hsn_code": "0904", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf A"},
-    {"name": "Coriander Powder (Dhaniya)", "brand": "Swaraj / Everest", "pack_size": "200 g", "unit": "g", "weight_kg": 0.2, "category": "Spices & Masalas", "mrp": 55.0, "price": 49.0, "cost_price": 40.0, "gst_rate": 5.0, "hsn_code": "0909", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf A"},
-    {"name": "Cumin Seeds (Jeera)", "brand": "Swaraj Select", "pack_size": "100 g", "unit": "g", "weight_kg": 0.1, "category": "Spices & Masalas", "mrp": 65.0, "price": 58.0, "cost_price": 47.0, "gst_rate": 5.0, "hsn_code": "0909", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf A"},
-    {"name": "Garam Masala Powder", "brand": "Everest / MDH", "pack_size": "100 g", "unit": "g", "weight_kg": 0.1, "category": "Spices & Masalas", "mrp": 75.0, "price": 68.0, "cost_price": 55.0, "gst_rate": 5.0, "hsn_code": "0910", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf A"},
-    {"name": "Tata Tea Gold Leaf Blend", "brand": "Tata Tea", "pack_size": "500 g", "unit": "g", "weight_kg": 0.5, "category": "Beverages", "mrp": 260.0, "price": 245.0, "cost_price": 210.0, "gst_rate": 5.0, "hsn_code": "0902", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf B"},
-    {"name": "Red Label Tea", "brand": "Brooke Bond", "pack_size": "500 g", "unit": "g", "weight_kg": 0.5, "category": "Beverages", "mrp": 225.0, "price": 210.0, "cost_price": 180.0, "gst_rate": 5.0, "hsn_code": "0902", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf B"},
-    {"name": "Nescafe Classic Instant Coffee", "brand": "Nescafe", "pack_size": "90 g Pouch", "unit": "g", "weight_kg": 0.09, "category": "Beverages", "mrp": 270.0, "price": 248.0, "cost_price": 205.0, "gst_rate": 5.0, "hsn_code": "2101", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf B"},
-    {"name": "Bru Instant Coffee", "brand": "Bru", "pack_size": "100 g Pouch", "unit": "g", "weight_kg": 0.1, "category": "Beverages", "mrp": 265.0, "price": 245.0, "cost_price": 202.0, "gst_rate": 5.0, "hsn_code": "2101", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf B"},
-    {"name": "Bournvita Health Drink", "brand": "Cadbury Bournvita", "pack_size": "500 g", "unit": "g", "weight_kg": 0.5, "category": "Beverages", "mrp": 245.0, "price": 228.0, "cost_price": 192.0, "gst_rate": 5.0, "hsn_code": "1901", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf B"},
-    {"name": "Parle-G Original Gluco Biscuits", "brand": "Parle", "pack_size": "800 g", "unit": "pack", "weight_kg": 0.8, "category": "Snacks & Biscuits", "mrp": 100.0, "price": 92.0, "cost_price": 76.0, "gst_rate": 5.0, "hsn_code": "1905", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf C"},
-    {"name": "Britannia Good Day Cashew Cookies", "brand": "Britannia", "pack_size": "300 g", "unit": "pack", "weight_kg": 0.3, "category": "Snacks & Biscuits", "mrp": 65.0, "price": 60.0, "cost_price": 49.0, "gst_rate": 5.0, "hsn_code": "1905", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf C"},
-    {"name": "Sunfeast Dark Fantasy Choco Fills", "brand": "Sunfeast", "pack_size": "275 g", "unit": "pack", "weight_kg": 0.275, "category": "Snacks & Biscuits", "mrp": 110.0, "price": 99.0, "cost_price": 80.0, "gst_rate": 5.0, "hsn_code": "1905", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-3 Shelf C"},
-    {"name": "Maggi 2-Minute Masala Noodles", "brand": "Maggi", "pack_size": "280 g (4-Pack)", "unit": "pack", "weight_kg": 0.28, "category": "Packaged Foods", "mrp": 60.0, "price": 56.0, "cost_price": 47.0, "gst_rate": 5.0, "hsn_code": "1902", "stock": 35, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf A"},
-    {"name": "Maggi 2-Minute Masala Noodles", "brand": "Maggi", "pack_size": "560 g (8-Pack)", "unit": "pack", "weight_kg": 0.56, "category": "Packaged Foods", "mrp": 118.0, "price": 110.0, "cost_price": 92.0, "gst_rate": 5.0, "hsn_code": "1902", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf A"},
-    {"name": "Yippee Mood Masala Noodles", "brand": "Sunfeast YiPPee!", "pack_size": "260 g (4-Pack)", "unit": "pack", "weight_kg": 0.26, "category": "Packaged Foods", "mrp": 56.0, "price": 52.0, "cost_price": 43.0, "gst_rate": 5.0, "hsn_code": "1902", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf A"},
-    {"name": "Haldiram's Nagpur Aloo Bhujia", "brand": "Haldiram's", "pack_size": "400 g", "unit": "pack", "weight_kg": 0.4, "category": "Snacks & Biscuits", "mrp": 110.0, "price": 102.0, "cost_price": 82.0, "gst_rate": 5.0, "hsn_code": "2106", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf B"},
-    {"name": "Haldiram's Bhujia Sev", "brand": "Haldiram's", "pack_size": "400 g", "unit": "pack", "weight_kg": 0.4, "category": "Snacks & Biscuits", "mrp": 110.0, "price": 102.0, "cost_price": 82.0, "gst_rate": 5.0, "hsn_code": "2106", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf B"},
-    {"name": "Lay's India's Magic Masala Chips", "brand": "Lay's", "pack_size": "90 g", "unit": "pack", "weight_kg": 0.09, "category": "Snacks & Biscuits", "mrp": 35.0, "price": 32.0, "cost_price": 26.0, "gst_rate": 5.0, "hsn_code": "2005", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-4 Shelf B"},
-    {"name": "Colgate Strong Teeth Anticavity Paste", "brand": "Colgate", "pack_size": "200 g", "unit": "pcs", "weight_kg": 0.2, "category": "Personal Care", "mrp": 115.0, "price": 105.0, "cost_price": 84.0, "gst_rate": 5.0, "hsn_code": "3306", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf A"},
-    {"name": "Closeup Everfresh Red Hot Gel Toothpaste", "brand": "Closeup", "pack_size": "150 g", "unit": "pcs", "weight_kg": 0.15, "category": "Personal Care", "mrp": 110.0, "price": 98.0, "cost_price": 78.0, "gst_rate": 5.0, "hsn_code": "3306", "stock": 18, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf A"},
-    {"name": "Lifebuoy Total Bathing Soap", "brand": "Lifebuoy", "pack_size": "125 g", "unit": "pcs", "weight_kg": 0.125, "category": "Personal Care", "mrp": 36.0, "price": 34.0, "cost_price": 27.0, "gst_rate": 5.0, "hsn_code": "3401", "stock": 40, "reorder_level": 12, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf B"},
-    {"name": "Dove Cream Beauty Bathing Bar", "brand": "Dove", "pack_size": "100 g", "unit": "pcs", "weight_kg": 0.1, "category": "Personal Care", "mrp": 68.0, "price": 62.0, "cost_price": 50.0, "gst_rate": 5.0, "hsn_code": "3401", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf B"},
-    {"name": "Lux Velvet Touch Soap", "brand": "Lux", "pack_size": "100 g", "unit": "pcs", "weight_kg": 0.1, "category": "Personal Care", "mrp": 42.0, "price": 38.0, "cost_price": 30.0, "gst_rate": 5.0, "hsn_code": "3401", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf B"},
-    {"name": "Clinic Plus Strong & Long Health Shampoo", "brand": "Clinic Plus", "pack_size": "340 ml", "unit": "ml", "weight_kg": 0.34, "category": "Personal Care", "mrp": 210.0, "price": 190.0, "cost_price": 154.0, "gst_rate": 5.0, "hsn_code": "3305", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf C"},
-    {"name": "Head & Shoulders Smooth & Silky Shampoo", "brand": "Head & Shoulders", "pack_size": "180 ml", "unit": "ml", "weight_kg": 0.18, "category": "Personal Care", "mrp": 195.0, "price": 176.0, "cost_price": 142.0, "gst_rate": 5.0, "hsn_code": "3305", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf C"},
-    {"name": "Parachute Advansed Coconut Hair Oil", "brand": "Parachute", "pack_size": "300 ml", "unit": "ml", "weight_kg": 0.3, "category": "Personal Care", "mrp": 145.0, "price": 132.0, "cost_price": 108.0, "gst_rate": 5.0, "hsn_code": "3305", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf C"},
-    {"name": "Vaseline Intensive Care Deep Moisture Lotion", "brand": "Vaseline", "pack_size": "400 ml", "unit": "ml", "weight_kg": 0.4, "category": "Personal Care", "mrp": 295.0, "price": 265.0, "cost_price": 215.0, "gst_rate": 5.0, "hsn_code": "3304", "stock": 12, "reorder_level": 4, "batch_no": "FMCG-2026", "rack_location": "Rack-5 Shelf C"},
-    {"name": "Surf Excel Easy Wash Detergent Powder", "brand": "Surf Excel", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Home Care", "mrp": 140.0, "price": 128.0, "cost_price": 104.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf A"},
-    {"name": "Surf Excel Matic Front / Top Liquid", "brand": "Surf Excel", "pack_size": "1 L", "unit": "L", "weight_kg": 1.0, "category": "Home Care", "mrp": 230.0, "price": 208.0, "cost_price": 168.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 15, "reorder_level": 5, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf A"},
-    {"name": "Rin Advanced Detergent Powder", "brand": "Rin", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Home Care", "mrp": 95.0, "price": 86.0, "cost_price": 70.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 25, "reorder_level": 8, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf A"},
-    {"name": "Wheel Active 2-in-1 Detergent Powder", "brand": "Wheel", "pack_size": "1 kg", "unit": "kg", "weight_kg": 1.0, "category": "Home Care", "mrp": 72.0, "price": 66.0, "cost_price": 54.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 30, "reorder_level": 10, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf A"},
-    {"name": "Vim Dishwash Gel Lemon", "brand": "Vim", "pack_size": "500 ml", "unit": "ml", "weight_kg": 0.5, "category": "Home Care", "mrp": 115.0, "price": 104.0, "cost_price": 82.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf B"},
-    {"name": "Vim Dishwash Bar", "brand": "Vim", "pack_size": "200 g", "unit": "pcs", "weight_kg": 0.2, "category": "Home Care", "mrp": 25.0, "price": 23.0, "cost_price": 18.0, "gst_rate": 18.0, "hsn_code": "3402", "stock": 40, "reorder_level": 12, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf B"},
-    {"name": "Harpic Power Plus Disinfectant Toilet Cleaner", "brand": "Harpic", "pack_size": "500 ml", "unit": "ml", "weight_kg": 0.5, "category": "Home Care", "mrp": 108.0, "price": 98.0, "cost_price": 78.0, "gst_rate": 18.0, "hsn_code": "3808", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf C"},
-    {"name": "Lizol Disinfectant Surface Cleaner Citrus", "brand": "Lizol", "pack_size": "500 ml", "unit": "ml", "weight_kg": 0.5, "category": "Home Care", "mrp": 115.0, "price": 104.0, "cost_price": 82.0, "gst_rate": 18.0, "hsn_code": "3808", "stock": 20, "reorder_level": 6, "batch_no": "FMCG-2026", "rack_location": "Rack-6 Shelf C"},
-]
+def _build_mart_fmcg_catalog():
+    catalog_families = [
+        ("Aashirvaad Shudh Chakki Atta", "Aashirvaad", "Food & Staples", "kg", 0.0, "1101", "Rack-1A", [
+            ("1 kg", 1.0, 56.0, 52.0, 45.0, 120, False),
+            ("2 kg", 2.0, 112.0, 104.0, 90.0, 60, True),
+            ("5 kg", 5.0, 265.0, 240.0, 212.0, 24, True),
+            ("10 kg", 10.0, 510.0, 470.0, 418.0, 12, True),
+        ]),
+        ("Aashirvaad Select Sharbati Atta", "Aashirvaad", "Food & Staples", "kg", 0.0, "1101", "Rack-1A", [
+            ("1 kg", 1.0, 65.0, 60.0, 52.0, 80, False),
+            ("5 kg", 5.0, 310.0, 285.0, 248.0, 16, True),
+        ]),
+        ("Fortune Chakki Fresh Atta", "Fortune", "Food & Staples", "kg", 0.0, "1101", "Rack-1A", [
+            ("1 kg", 1.0, 54.0, 50.0, 43.0, 100, False),
+            ("5 kg", 5.0, 255.0, 232.0, 205.0, 20, True),
+            ("10 kg", 10.0, 495.0, 455.0, 402.0, 10, True),
+        ]),
+        ("Pillsbury Chakki Fresh Atta", "Pillsbury", "Food & Staples", "kg", 0.0, "1101", "Rack-1A", [
+            ("1 kg", 1.0, 55.0, 51.0, 44.0, 75, False),
+            ("5 kg", 5.0, 260.0, 238.0, 210.0, 15, True),
+        ]),
+        ("Jowar Flour / Bhakri Peeth", "Swaraj Select", "Food & Staples", "kg", 0.0, "1102", "Rack-1B", [
+            ("1 kg", 1.0, 72.0, 64.0, 54.0, 50, False),
+            ("500 g", 0.5, 38.0, 34.0, 28.0, 100, True),
+            ("2 kg", 2.0, 140.0, 125.0, 106.0, 25, True),
+        ]),
+        ("Bajra Flour", "Swaraj Select", "Food & Staples", "kg", 0.0, "1102", "Rack-1B", [
+            ("1 kg", 1.0, 68.0, 60.0, 50.0, 40, False),
+            ("500 g", 0.5, 36.0, 32.0, 26.0, 80, True),
+        ]),
+        ("Besan (Gram Flour)", "Swaraj Select", "Food & Staples", "kg", 0.0, "1106", "Rack-1B", [
+            ("1 kg", 1.0, 115.0, 102.0, 86.0, 60, False),
+            ("250 g", 0.25, 32.0, 28.0, 23.0, 240, True),
+            ("500 g", 0.5, 60.0, 54.0, 45.0, 120, True),
+            ("2 kg", 2.0, 225.0, 200.0, 170.0, 30, True),
+        ]),
+        ("Sooji / Rava", "Swaraj Select", "Food & Staples", "kg", 0.0, "1103", "Rack-1B", [
+            ("1 kg", 1.0, 68.0, 60.0, 50.0, 60, False),
+            ("250 g", 0.25, 20.0, 18.0, 14.0, 240, True),
+            ("500 g", 0.5, 36.0, 32.0, 27.0, 120, True),
+        ]),
+        ("Maida (Refined Wheat Flour)", "Swaraj Select", "Food & Staples", "kg", 0.0, "1101", "Rack-1B", [
+            ("1 kg", 1.0, 55.0, 48.0, 40.0, 50, False),
+            ("500 g", 0.5, 30.0, 26.0, 21.0, 100, True),
+        ]),
+        ("India Gate Feast Rozzana Basmati Rice", "India Gate", "Food & Staples", "kg", 5.0, "1006", "Rack-1C", [
+            ("1 kg", 1.0, 105.0, 94.0, 80.0, 90, False),
+            ("5 kg", 5.0, 460.0, 415.0, 360.0, 18, True),
+            ("10 kg", 10.0, 900.0, 815.0, 710.0, 9, True),
+        ]),
+        ("Kolam / Daily Rice", "Swaraj Select", "Food & Staples", "kg", 0.0, "1006", "Rack-1C", [
+            ("1 kg", 1.0, 60.0, 54.0, 46.0, 150, False),
+            ("2 kg", 2.0, 118.0, 106.0, 91.0, 75, True),
+            ("5 kg", 5.0, 270.0, 245.0, 212.0, 30, True),
+            ("10 kg", 10.0, 530.0, 480.0, 418.0, 15, True),
+        ]),
+        ("Indrayani / Ambemohar Rice", "Swaraj Select", "Food & Staples", "kg", 0.0, "1006", "Rack-1C", [
+            ("1 kg", 1.0, 85.0, 76.0, 65.0, 60, False),
+            ("5 kg", 5.0, 410.0, 370.0, 318.0, 12, True),
+        ]),
+        ("Poha (Thin / Kandapoha)", "Swaraj Select", "Food & Staples", "kg", 0.0, "1104", "Rack-1D", [
+            ("1 kg", 1.0, 70.0, 62.0, 52.0, 80, False),
+            ("500 g", 0.5, 38.0, 34.0, 28.0, 160, True),
+            ("2 kg", 2.0, 136.0, 120.0, 102.0, 40, True),
+        ]),
+        ("Poha (Thick)", "Swaraj Select", "Food & Staples", "kg", 0.0, "1104", "Rack-1D", [
+            ("1 kg", 1.0, 68.0, 60.0, 50.0, 60, False),
+            ("500 g", 0.5, 36.0, 32.0, 26.0, 120, True),
+        ]),
+        ("Sabudana (Sago)", "Swaraj Select", "Food & Staples", "kg", 0.0, "1903", "Rack-1D", [
+            ("1 kg", 1.0, 125.0, 112.0, 94.0, 50, False),
+            ("250 g", 0.25, 35.0, 31.0, 25.0, 200, True),
+            ("500 g", 0.5, 65.0, 58.0, 48.0, 100, True),
+        ]),
+        ("Tata Sampann Unpolished Toor Dal", "Tata Sampann", "Food & Staples", "kg", 0.0, "0713", "Rack-2A", [
+            ("1 kg", 1.0, 175.0, 158.0, 138.0, 60, False),
+            ("500 g", 0.5, 92.0, 84.0, 72.0, 120, True),
+            ("2 kg", 2.0, 345.0, 312.0, 274.0, 30, True),
+            ("5 kg", 5.0, 850.0, 770.0, 680.0, 12, True),
+        ]),
+        ("Toor Dal (Standard)", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2A", [
+            ("1 kg", 1.0, 160.0, 144.0, 126.0, 80, False),
+            ("250 g", 0.25, 44.0, 39.0, 33.0, 320, True),
+            ("500 g", 0.5, 84.0, 75.0, 65.0, 160, True),
+            ("2 kg", 2.0, 315.0, 284.0, 250.0, 40, True),
+            ("5 kg", 5.0, 780.0, 705.0, 620.0, 16, True),
+        ]),
+        ("Moong Dal Split Yellow", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2A", [
+            ("1 kg", 1.0, 145.0, 130.0, 112.0, 60, False),
+            ("250 g", 0.25, 40.0, 35.0, 30.0, 240, True),
+            ("500 g", 0.5, 76.0, 68.0, 58.0, 120, True),
+            ("2 kg", 2.0, 285.0, 256.0, 222.0, 30, True),
+        ]),
+        ("Moong Dal Chilka (Green Split)", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2A", [
+            ("1 kg", 1.0, 155.0, 140.0, 120.0, 40, False),
+            ("500 g", 0.5, 82.0, 74.0, 62.0, 80, True),
+        ]),
+        ("Moong Whole (Sabut Moong)", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2B", [
+            ("1 kg", 1.0, 140.0, 126.0, 108.0, 40, False),
+            ("500 g", 0.5, 74.0, 66.0, 56.0, 80, True),
+        ]),
+        ("Chana Dal", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2B", [
+            ("1 kg", 1.0, 110.0, 98.0, 84.0, 60, False),
+            ("250 g", 0.25, 30.0, 27.0, 22.0, 240, True),
+            ("500 g", 0.5, 58.0, 52.0, 44.0, 120, True),
+            ("2 kg", 2.0, 215.0, 192.0, 166.0, 30, True),
+        ]),
+        ("Urad Dal Split / Whole", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2B", [
+            ("1 kg", 1.0, 155.0, 140.0, 122.0, 50, False),
+            ("250 g", 0.25, 42.0, 38.0, 32.0, 200, True),
+            ("500 g", 0.5, 80.0, 72.0, 62.0, 100, True),
+        ]),
+        ("Masoor Dal", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2B", [
+            ("1 kg", 1.0, 115.0, 102.0, 88.0, 50, False),
+            ("500 g", 0.5, 60.0, 54.0, 46.0, 100, True),
+        ]),
+        ("Kabuli Chana (White)", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2C", [
+            ("1 kg", 1.0, 165.0, 148.0, 128.0, 40, False),
+            ("250 g", 0.25, 45.0, 40.0, 34.0, 160, True),
+            ("500 g", 0.5, 85.0, 76.0, 65.0, 80, True),
+        ]),
+        ("Desi Chana (Black Chickpeas)", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2C", [
+            ("1 kg", 1.0, 105.0, 94.0, 80.0, 40, False),
+            ("500 g", 0.5, 55.0, 49.0, 41.0, 80, True),
+        ]),
+        ("Rajma (Kidney Beans)", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2C", [
+            ("1 kg", 1.0, 170.0, 152.0, 130.0, 35, False),
+            ("500 g", 0.5, 90.0, 80.0, 68.0, 70, True),
+        ]),
+        ("Matki (Moth Beans)", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2C", [
+            ("1 kg", 1.0, 140.0, 125.0, 106.0, 35, False),
+            ("500 g", 0.5, 75.0, 66.0, 56.0, 70, True),
+        ]),
+        ("Vatana (Green / White Peas)", "Swaraj Select", "Food & Staples", "kg", 0.0, "0713", "Rack-2C", [
+            ("1 kg", 1.0, 125.0, 112.0, 94.0, 35, False),
+            ("500 g", 0.5, 65.0, 58.0, 48.0, 70, True),
+        ]),
+        ("Singdana (Raw Peanuts)", "Swaraj Select", "Food & Staples", "kg", 0.0, "1202", "Rack-2D", [
+            ("1 kg", 1.0, 150.0, 134.0, 115.0, 50, False),
+            ("250 g", 0.25, 42.0, 37.0, 31.0, 200, True),
+            ("500 g", 0.5, 78.0, 70.0, 59.0, 100, True),
+        ]),
+        ("Fortune Sunlite Refined Sunflower Oil", "Fortune", "Food & Staples", "L", 5.0, "1512", "Rack-3A", [
+            ("1 L Pouch", 1.0, 155.0, 142.0, 125.0, 60, False),
+            ("500 ml", 0.5, 82.0, 75.0, 65.0, 30, False),
+            ("2 L Jar", 2.0, 315.0, 288.0, 254.0, 20, False),
+            ("5 L Jar", 5.0, 780.0, 715.0, 635.0, 15, False),
+        ]),
+        ("Fortune Soyabean Refined Oil", "Fortune", "Food & Staples", "L", 5.0, "1507", "Rack-3A", [
+            ("1 L Pouch", 1.0, 142.0, 130.0, 114.0, 50, False),
+            ("500 ml", 0.5, 75.0, 69.0, 60.0, 25, False),
+            ("5 L Jar", 5.0, 710.0, 655.0, 580.0, 15, False),
+        ]),
+        ("Saffola Gold Blended Oil", "Saffola", "Food & Staples", "L", 5.0, "1517", "Rack-3A", [
+            ("1 L Pouch", 1.0, 195.0, 178.0, 152.0, 30, False),
+            ("5 L Jar", 5.0, 960.0, 880.0, 760.0, 10, False),
+        ]),
+        ("Groundnut / Singdana Oil", "Swaraj Select", "Food & Staples", "L", 5.0, "1508", "Rack-3A", [
+            ("1 L", 1.0, 195.0, 178.0, 156.0, 35, False),
+            ("500 ml", 0.5, 102.0, 92.0, 80.0, 20, False),
+            ("5 L Jar", 5.0, 950.0, 870.0, 765.0, 10, False),
+        ]),
+        ("Mustard Oil (Kachi Ghani)", "Fortune / Engine", "Food & Staples", "L", 5.0, "1514", "Rack-3A", [
+            ("1 L", 1.0, 175.0, 160.0, 140.0, 30, False),
+            ("500 ml", 0.5, 92.0, 84.0, 73.0, 20, False),
+        ]),
+        ("Amul Pure Cow Ghee", "Amul", "Dairy & Ghee", "L", 5.0, "0405", "Rack-3B", [
+            ("1 L Tin/Jar", 1.0, 700.0, 665.0, 590.0, 20, False),
+            ("200 ml", 0.2, 155.0, 146.0, 128.0, 25, False),
+            ("500 ml", 0.5, 360.0, 342.0, 302.0, 20, False),
+        ]),
+        ("Gowardhan Pure Cow Ghee", "Gowardhan", "Dairy & Ghee", "L", 5.0, "0405", "Rack-3B", [
+            ("1 L Jar", 1.0, 685.0, 650.0, 575.0, 15, False),
+            ("500 ml", 0.5, 350.0, 332.0, 292.0, 15, False),
+        ]),
+        ("Tata Salt Vacuum Evaporated Iodised", "Tata Salt", "Food & Staples", "kg", 0.0, "2501", "Rack-3B", [
+            ("1 kg", 1.0, 28.0, 28.0, 23.5, 60, False),
+            ("500 g", 0.5, 16.0, 15.0, 12.5, 40, False),
+        ]),
+        ("Aashirvaad Salt", "Aashirvaad", "Food & Staples", "kg", 0.0, "2501", "Rack-3B", [
+            ("1 kg", 1.0, 25.0, 24.0, 20.0, 35, False),
+        ]),
+        ("Sendha Namak (Rock Salt)", "Swaraj Select", "Food & Staples", "g", 0.0, "2501", "Rack-3B", [
+            ("500 g", 0.5, 45.0, 40.0, 32.0, 25, False),
+        ]),
+        ("Refined Sugar", "Swaraj Select", "Food & Staples", "kg", 5.0, "1701", "Rack-3C", [
+            ("1 kg", 1.0, 48.0, 44.0, 39.0, 120, False),
+            ("500 g", 0.5, 26.0, 24.0, 20.5, 240, True),
+            ("2 kg", 2.0, 95.0, 87.0, 77.0, 60, True),
+            ("5 kg", 5.0, 230.0, 212.0, 190.0, 24, True),
+        ]),
+        ("Organic / Natural Jaggery (Gud)", "Swaraj Select", "Food & Staples", "kg", 0.0, "1701", "Rack-3C", [
+            ("1 kg", 1.0, 75.0, 66.0, 56.0, 50, False),
+            ("500 g", 0.5, 40.0, 35.0, 29.0, 100, True),
+        ]),
+        ("Turmeric Powder (Haldi)", "Everest / Swaraj", "Spices & Masalas", "g", 5.0, "0910", "Rack-4A", [
+            ("100 g", 0.1, 34.0, 30.0, 24.0, 35, False),
+            ("200 g", 0.2, 62.0, 56.0, 46.0, 30, False),
+            ("500 g", 0.5, 148.0, 134.0, 110.0, 15, False),
+        ]),
+        ("Red Chilli Powder (Lal Mirch)", "Everest / Swaraj", "Spices & Masalas", "g", 5.0, "0904", "Rack-4A", [
+            ("100 g", 0.1, 45.0, 40.0, 32.0, 35, False),
+            ("200 g", 0.2, 85.0, 76.0, 62.0, 30, False),
+            ("500 g", 0.5, 205.0, 185.0, 152.0, 15, False),
+        ]),
+        ("Coriander Powder (Dhaniya)", "Everest / Swaraj", "Spices & Masalas", "g", 5.0, "0909", "Rack-4A", [
+            ("100 g", 0.1, 30.0, 26.0, 21.0, 30, False),
+            ("200 g", 0.2, 55.0, 49.0, 40.0, 30, False),
+            ("500 g", 0.5, 130.0, 116.0, 95.0, 15, False),
+        ]),
+        ("Cumin Seeds (Jeera)", "Swaraj Select", "Spices & Masalas", "g", 5.0, "0909", "Rack-4A", [
+            ("100 g", 0.1, 65.0, 58.0, 47.0, 30, False),
+            ("200 g", 0.2, 125.0, 112.0, 92.0, 20, False),
+            ("500 g", 0.5, 300.0, 270.0, 224.0, 10, False),
+        ]),
+        ("Mustard Seeds (Mohri / Rai)", "Swaraj Select", "Spices & Masalas", "g", 5.0, "1207", "Rack-4A", [
+            ("100 g", 0.1, 25.0, 22.0, 17.0, 30, False),
+            ("200 g", 0.2, 46.0, 41.0, 32.0, 20, False),
+        ]),
+        ("Garam Masala Powder", "Everest / MDH", "Spices & Masalas", "g", 5.0, "0910", "Rack-4B", [
+            ("50 g", 0.05, 42.0, 38.0, 30.0, 30, False),
+            ("100 g", 0.1, 75.0, 68.0, 55.0, 25, False),
+        ]),
+        ("Kitchen King Masala", "Everest / MDH", "Spices & Masalas", "g", 5.0, "0910", "Rack-4B", [
+            ("50 g", 0.05, 40.0, 36.0, 28.0, 25, False),
+            ("100 g", 0.1, 72.0, 65.0, 52.0, 20, False),
+        ]),
+        ("Pav Bhaji Masala", "Everest / Badshah", "Spices & Masalas", "g", 5.0, "0910", "Rack-4B", [
+            ("100 g", 0.1, 68.0, 62.0, 50.0, 20, False),
+        ]),
+        ("Chhole / Sabji Masala", "Everest / Suhana", "Spices & Masalas", "g", 5.0, "0910", "Rack-4B", [
+            ("100 g", 0.1, 65.0, 58.0, 47.0, 20, False),
+        ]),
+        ("Kala Masala / Goda Masala", "Suhana / Swaraj", "Spices & Masalas", "g", 5.0, "0910", "Rack-4B", [
+            ("100 g", 0.1, 70.0, 62.0, 50.0, 20, False),
+            ("200 g", 0.2, 132.0, 118.0, 96.0, 15, False),
+        ]),
+        ("Hing (Asafoetida)", "LG / Everest", "Spices & Masalas", "g", 5.0, "1301", "Rack-4B", [
+            ("50 g", 0.05, 85.0, 78.0, 64.0, 20, False),
+        ]),
+        ("Tata Tea Gold Leaf Blend", "Tata Tea", "Beverages", "g", 5.0, "0902", "Rack-4C", [
+            ("100 g", 0.1, 58.0, 54.0, 45.0, 30, False),
+            ("250 g", 0.25, 135.0, 125.0, 106.0, 25, False),
+            ("500 g", 0.5, 260.0, 245.0, 210.0, 20, False),
+            ("1 kg", 1.0, 510.0, 480.0, 410.0, 12, False),
+        ]),
+        ("Red Label Tea", "Brooke Bond", "Beverages", "g", 5.0, "0902", "Rack-4C", [
+            ("250 g", 0.25, 115.0, 106.0, 90.0, 25, False),
+            ("500 g", 0.5, 225.0, 210.0, 180.0, 20, False),
+            ("1 kg", 1.0, 440.0, 410.0, 352.0, 12, False),
+        ]),
+        ("Wagh Bakri Leaf Tea", "Wagh Bakri", "Beverages", "g", 5.0, "0902", "Rack-4C", [
+            ("250 g", 0.25, 125.0, 116.0, 98.0, 20, False),
+            ("500 g", 0.5, 240.0, 225.0, 192.0, 15, False),
+        ]),
+        ("Nescafe Classic Instant Coffee", "Nescafe", "Beverages", "g", 5.0, "2101", "Rack-4C", [
+            ("24 g Pouch", 0.024, 75.0, 70.0, 58.0, 25, False),
+            ("45 g Pouch", 0.045, 140.0, 128.0, 106.0, 20, False),
+            ("90 g Pouch", 0.09, 270.0, 248.0, 205.0, 15, False),
+        ]),
+        ("Bru Instant Coffee", "Bru", "Beverages", "g", 5.0, "2101", "Rack-4C", [
+            ("50 g Pouch", 0.05, 138.0, 126.0, 104.0, 20, False),
+            ("100 g Pouch", 0.1, 265.0, 245.0, 202.0, 15, False),
+        ]),
+        ("Bournvita Health Drink", "Cadbury Bournvita", "Beverages", "g", 5.0, "1901", "Rack-4D", [
+            ("200 g", 0.2, 115.0, 106.0, 88.0, 20, False),
+            ("500 g", 0.5, 245.0, 228.0, 192.0, 18, False),
+            ("1 kg", 1.0, 465.0, 435.0, 368.0, 10, False),
+        ]),
+        ("Horlicks Classic Malt", "Horlicks", "Beverages", "g", 5.0, "1901", "Rack-4D", [
+            ("500 g", 0.5, 265.0, 246.0, 208.0, 15, False),
+            ("1 kg", 1.0, 495.0, 462.0, 392.0, 10, False),
+        ]),
+        ("Glucon-D Tangy Orange", "Glucon-D", "Beverages", "g", 5.0, "1702", "Rack-4D", [
+            ("200 g", 0.2, 82.0, 75.0, 62.0, 20, False),
+            ("400 g", 0.4, 145.0, 132.0, 110.0, 15, False),
+        ]),
+        ("Real Fruit Juice Mixed Fruit", "Real", "Beverages", "L", 5.0, "2009", "Rack-4D", [
+            ("1 L", 1.0, 130.0, 118.0, 96.0, 20, False),
+            ("200 ml Pack", 0.2, 25.0, 23.0, 18.5, 40, False),
+        ]),
+        ("Parle-G Original Gluco Biscuits", "Parle", "Snacks & Biscuits", "pack", 5.0, "1905", "Rack-5A", [
+            ("100 g", 0.1, 12.0, 11.0, 9.0, 60, False),
+            ("250 g", 0.25, 30.0, 28.0, 23.0, 40, False),
+            ("800 g", 0.8, 100.0, 92.0, 76.0, 30, False),
+            ("1 kg", 1.0, 120.0, 110.0, 90.0, 20, False),
+        ]),
+        ("Britannia Good Day Cashew Cookies", "Britannia", "Snacks & Biscuits", "pack", 5.0, "1905", "Rack-5A", [
+            ("75 g", 0.075, 20.0, 18.0, 14.5, 40, False),
+            ("150 g", 0.15, 35.0, 32.0, 26.0, 30, False),
+            ("300 g", 0.3, 65.0, 60.0, 49.0, 25, False),
+            ("600 g", 0.6, 125.0, 115.0, 94.0, 15, False),
+        ]),
+        ("Britannia Marie Gold Biscuits", "Britannia", "Snacks & Biscuits", "pack", 5.0, "1905", "Rack-5A", [
+            ("120 g", 0.12, 20.0, 18.0, 14.5, 35, False),
+            ("250 g", 0.25, 35.0, 32.0, 26.0, 30, False),
+        ]),
+        ("Britannia NutriChoice Digestive", "Britannia", "Snacks & Biscuits", "pack", 5.0, "1905", "Rack-5A", [
+            ("100 g", 0.1, 25.0, 23.0, 18.5, 30, False),
+            ("250 g", 0.25, 50.0, 46.0, 38.0, 25, False),
+        ]),
+        ("Sunfeast Dark Fantasy Choco Fills", "Sunfeast", "Snacks & Biscuits", "pack", 5.0, "1905", "Rack-5A", [
+            ("75 g", 0.075, 35.0, 32.0, 26.0, 35, False),
+            ("275 g", 0.275, 110.0, 99.0, 80.0, 25, False),
+        ]),
+        ("Oreo Chocolate Creme Biscuits", "Cadbury Oreo", "Snacks & Biscuits", "pack", 5.0, "1905", "Rack-5A", [
+            ("46.25 g", 0.046, 10.0, 10.0, 8.0, 50, False),
+            ("120 g", 0.12, 35.0, 32.0, 26.0, 30, False),
+            ("288.75 g Family", 0.289, 85.0, 78.0, 64.0, 20, False),
+        ]),
+        ("Maggi 2-Minute Masala Noodles", "Maggi", "Packaged Foods", "pack", 5.0, "1902", "Rack-5B", [
+            ("70 g Single", 0.07, 15.0, 14.0, 11.5, 60, False),
+            ("140 g (2-Pack)", 0.14, 30.0, 28.0, 23.5, 40, False),
+            ("280 g (4-Pack)", 0.28, 60.0, 56.0, 47.0, 35, False),
+            ("560 g (8-Pack)", 0.56, 118.0, 110.0, 92.0, 20, False),
+        ]),
+        ("Yippee Mood Masala Noodles", "Sunfeast YiPPee!", "Packaged Foods", "pack", 5.0, "1902", "Rack-5B", [
+            ("65 g Single", 0.065, 15.0, 14.0, 11.5, 45, False),
+            ("260 g (4-Pack)", 0.26, 56.0, 52.0, 43.0, 25, False),
+        ]),
+        ("Haldiram's Nagpur Aloo Bhujia", "Haldiram's", "Snacks & Biscuits", "pack", 5.0, "2106", "Rack-5C", [
+            ("42 g", 0.042, 10.0, 10.0, 8.0, 50, False),
+            ("150 g", 0.15, 45.0, 42.0, 34.0, 30, False),
+            ("400 g", 0.4, 110.0, 102.0, 82.0, 25, False),
+            ("1 kg", 1.0, 260.0, 240.0, 195.0, 15, False),
+        ]),
+        ("Haldiram's Bhujia Sev", "Haldiram's", "Snacks & Biscuits", "pack", 5.0, "2106", "Rack-5C", [
+            ("150 g", 0.15, 45.0, 42.0, 34.0, 25, False),
+            ("400 g", 0.4, 110.0, 102.0, 82.0, 20, False),
+            ("1 kg", 1.0, 260.0, 240.0, 195.0, 12, False),
+        ]),
+        ("Haldiram's Khatta Meetha Mixture", "Haldiram's", "Snacks & Biscuits", "pack", 5.0, "2106", "Rack-5C", [
+            ("200 g", 0.2, 55.0, 50.0, 40.0, 25, False),
+            ("400 g", 0.4, 105.0, 96.0, 78.0, 20, False),
+        ]),
+        ("Lay's India's Magic Masala Chips", "Lay's", "Snacks & Biscuits", "pack", 5.0, "2005", "Rack-5C", [
+            ("48 g", 0.048, 20.0, 19.0, 15.0, 40, False),
+            ("90 g", 0.09, 35.0, 32.0, 26.0, 30, False),
+        ]),
+        ("Kurkure Masala Munch", "Kurkure", "Snacks & Biscuits", "pack", 5.0, "2106", "Rack-5C", [
+            ("45 g", 0.045, 10.0, 10.0, 8.0, 50, False),
+            ("85 g", 0.085, 25.0, 23.0, 18.5, 30, False),
+        ]),
+        ("Kissan Mixed Fruit Jam", "Kissan", "Packaged Foods", "pcs", 5.0, "2007", "Rack-5D", [
+            ("200 g Jar", 0.2, 85.0, 78.0, 64.0, 20, False),
+            ("500 g Jar", 0.5, 185.0, 170.0, 140.0, 12, False),
+        ]),
+        ("Tomato Ketchup", "Kissan / Maggi", "Packaged Foods", "pcs", 5.0, "2103", "Rack-5D", [
+            ("500 g Pouch", 0.5, 95.0, 86.0, 70.0, 20, False),
+            ("950 g Bottle", 0.95, 165.0, 150.0, 122.0, 15, False),
+        ]),
+        ("Colgate Strong Teeth Anticavity Paste", "Colgate", "Personal Care", "pcs", 5.0, "3306", "Rack-6A", [
+            ("100 g", 0.1, 65.0, 59.0, 47.0, 25, False),
+            ("200 g", 0.2, 115.0, 105.0, 84.0, 20, False),
+            ("300 g Saver", 0.3, 165.0, 150.0, 120.0, 15, False),
+        ]),
+        ("Closeup Everfresh Red Hot Gel Toothpaste", "Closeup", "Personal Care", "pcs", 5.0, "3306", "Rack-6A", [
+            ("80 g", 0.08, 62.0, 56.0, 44.0, 25, False),
+            ("150 g", 0.15, 110.0, 98.0, 78.0, 18, False),
+        ]),
+        ("Patanjali Dant Kanti Toothpaste", "Patanjali", "Personal Care", "pcs", 5.0, "3306", "Rack-6A", [
+            ("100 g", 0.1, 58.0, 53.0, 43.0, 25, False),
+            ("200 g", 0.2, 105.0, 96.0, 78.0, 18, False),
+        ]),
+        ("Lifebuoy Total Bathing Soap", "Lifebuoy", "Personal Care", "pcs", 5.0, "3401", "Rack-6B", [
+            ("125 g Single", 0.125, 36.0, 34.0, 27.0, 40, False),
+            ("4 x 125 g Pack", 0.5, 140.0, 128.0, 104.0, 20, False),
+        ]),
+        ("Dove Cream Beauty Bathing Bar", "Dove", "Personal Care", "pcs", 5.0, "3401", "Rack-6B", [
+            ("100 g Single", 0.1, 68.0, 62.0, 50.0, 25, False),
+            ("3 x 100 g Pack", 0.3, 195.0, 178.0, 144.0, 15, False),
+        ]),
+        ("Lux Velvet Touch Soap", "Lux", "Personal Care", "pcs", 5.0, "3401", "Rack-6B", [
+            ("100 g Single", 0.1, 42.0, 38.0, 30.0, 30, False),
+            ("4 x 100 g Pack", 0.4, 160.0, 145.0, 116.0, 15, False),
+        ]),
+        ("Santoor Sandalwood & Turmeric Soap", "Santoor", "Personal Care", "pcs", 5.0, "3401", "Rack-6B", [
+            ("100 g Single", 0.1, 38.0, 35.0, 28.0, 30, False),
+            ("4 x 100 g Pack", 0.4, 145.0, 132.0, 106.0, 18, False),
+        ]),
+        ("Dettol Original Handwash", "Dettol", "Personal Care", "ml", 5.0, "3401", "Rack-6B", [
+            ("200 ml Pump", 0.2, 99.0, 90.0, 72.0, 15, False),
+            ("675 ml Refill", 0.675, 125.0, 112.0, 90.0, 20, False),
+        ]),
+        ("Clinic Plus Strong & Long Health Shampoo", "Clinic Plus", "Personal Care", "ml", 5.0, "3305", "Rack-6C", [
+            ("175 ml", 0.175, 115.0, 104.0, 84.0, 18, False),
+            ("340 ml", 0.34, 210.0, 190.0, 154.0, 15, False),
+            ("650 ml Pump", 0.65, 375.0, 340.0, 276.0, 10, False),
+        ]),
+        ("Head & Shoulders Smooth & Silky Shampoo", "Head & Shoulders", "Personal Care", "ml", 5.0, "3305", "Rack-6C", [
+            ("180 ml", 0.18, 195.0, 176.0, 142.0, 15, False),
+            ("340 ml", 0.34, 345.0, 312.0, 254.0, 10, False),
+        ]),
+        ("Parachute Advansed Coconut Hair Oil", "Parachute", "Personal Care", "ml", 5.0, "3305", "Rack-6C", [
+            ("100 ml", 0.1, 52.0, 48.0, 39.0, 25, False),
+            ("175 ml", 0.175, 88.0, 80.0, 65.0, 20, False),
+            ("300 ml", 0.3, 145.0, 132.0, 108.0, 20, False),
+            ("600 ml", 0.6, 275.0, 250.0, 205.0, 12, False),
+        ]),
+        ("Vaseline Intensive Care Deep Moisture Lotion", "Vaseline", "Personal Care", "ml", 5.0, "3304", "Rack-6D", [
+            ("100 ml", 0.1, 95.0, 86.0, 69.0, 18, False),
+            ("200 ml", 0.2, 175.0, 158.0, 128.0, 15, False),
+            ("400 ml", 0.4, 295.0, 265.0, 215.0, 12, False),
+        ]),
+        ("Whisper Ultra Clean Sanitary Pads", "Whisper", "Personal Care", "pack", 5.0, "9619", "Rack-6D", [
+            ("7 Pads", 0.12, 72.0, 66.0, 54.0, 20, False),
+            ("15 Pads", 0.25, 145.0, 132.0, 108.0, 18, False),
+            ("30 Pads XL+", 0.5, 295.0, 268.0, 218.0, 12, False),
+        ]),
+        ("Surf Excel Easy Wash Detergent Powder", "Surf Excel", "Home Care", "kg", 18.0, "3402", "Rack-7A", [
+            ("500 g", 0.5, 75.0, 68.0, 55.0, 25, False),
+            ("1 kg", 1.0, 140.0, 128.0, 104.0, 25, False),
+            ("2 kg", 2.0, 275.0, 252.0, 205.0, 15, False),
+            ("4 kg", 4.0, 540.0, 495.0, 405.0, 12, False),
+        ]),
+        ("Surf Excel Matic Front / Top Liquid", "Surf Excel", "Home Care", "L", 18.0, "3402", "Rack-7A", [
+            ("500 ml Pouch", 0.5, 120.0, 108.0, 87.0, 20, False),
+            ("1 L Bottle", 1.0, 230.0, 208.0, 168.0, 15, False),
+            ("2 L Refill", 2.0, 430.0, 390.0, 316.0, 10, False),
+        ]),
+        ("Rin Advanced Detergent Powder", "Rin", "Home Care", "kg", 18.0, "3402", "Rack-7A", [
+            ("500 g", 0.5, 50.0, 45.0, 36.0, 25, False),
+            ("1 kg", 1.0, 95.0, 86.0, 70.0, 25, False),
+            ("2 kg", 2.0, 185.0, 168.0, 136.0, 15, False),
+        ]),
+        ("Wheel Active 2-in-1 Detergent Powder", "Wheel", "Home Care", "kg", 18.0, "3402", "Rack-7A", [
+            ("500 g", 0.5, 38.0, 35.0, 28.0, 30, False),
+            ("1 kg", 1.0, 72.0, 66.0, 54.0, 30, False),
+            ("2 kg", 2.0, 140.0, 128.0, 104.0, 18, False),
+        ]),
+        ("Ghadi Detergent Powder", "Ghadi", "Home Care", "kg", 18.0, "3402", "Rack-7A", [
+            ("500 g", 0.5, 36.0, 33.0, 27.0, 30, False),
+            ("1 kg", 1.0, 68.0, 62.0, 51.0, 30, False),
+            ("3 kg", 3.0, 198.0, 180.0, 148.0, 15, False),
+        ]),
+        ("Vim Dishwash Gel Lemon", "Vim", "Home Care", "ml", 18.0, "3402", "Rack-7B", [
+            ("250 ml", 0.25, 62.0, 56.0, 45.0, 25, False),
+            ("500 ml", 0.5, 115.0, 104.0, 82.0, 20, False),
+            ("750 ml Pouch", 0.75, 165.0, 148.0, 118.0, 15, False),
+        ]),
+        ("Vim Dishwash Bar", "Vim", "Home Care", "pcs", 18.0, "3402", "Rack-7B", [
+            ("200 g Single", 0.2, 25.0, 23.0, 18.0, 40, False),
+            ("3 x 200 g Pack", 0.6, 72.0, 66.0, 52.0, 20, False),
+        ]),
+        ("Harpic Power Plus Disinfectant Toilet Cleaner", "Harpic", "Home Care", "ml", 18.0, "3808", "Rack-7C", [
+            ("200 ml", 0.2, 46.0, 42.0, 33.0, 25, False),
+            ("500 ml", 0.5, 108.0, 98.0, 78.0, 20, False),
+            ("1 L", 1.0, 205.0, 186.0, 150.0, 12, False),
+        ]),
+        ("Lizol Disinfectant Surface Cleaner Citrus", "Lizol", "Home Care", "ml", 18.0, "3808", "Rack-7C", [
+            ("200 ml", 0.2, 52.0, 47.0, 37.0, 20, False),
+            ("500 ml", 0.5, 115.0, 104.0, 82.0, 20, False),
+            ("1 L", 1.0, 215.0, 195.0, 156.0, 12, False),
+        ]),
+        ("Good Knight Gold Flash Liquid Refill", "Good Knight", "Home Care", "pcs", 18.0, "3808", "Rack-7C", [
+            ("45 ml Single", 0.05, 85.0, 78.0, 62.0, 25, False),
+            ("2 x 45 ml Twin Pack", 0.1, 160.0, 146.0, 116.0, 15, False),
+        ]),
+    ]
+
+    items = []
+    for name, brand, cat, unit, gst, hsn, rack, variants in catalog_families:
+        for pack_size, wkg, mrp, price, cost, stock, link_to_root in variants:
+            items.append({
+                "name": name,
+                "brand": brand,
+                "pack_size": pack_size,
+                "unit": unit,
+                "weight_kg": float(wkg),
+                "category": cat,
+                "mrp": float(mrp),
+                "price": float(price),
+                "cost_price": float(cost),
+                "gst_rate": float(gst),
+                "hsn_code": str(hsn),
+                "stock": int(stock),
+                "reorder_level": max(4, int(stock // 3)),
+                "batch_no": "FMCG-2026",
+                "rack_location": rack,
+                "link_to_root": bool(link_to_root),
+            })
+    return items
+
+
+FMCG_ALL_PRODUCTS = _build_mart_fmcg_catalog()
+
+
+FMCG_IMAGE_MAP = {
+    "atta": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80",
+    "rice": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80",
+    "basmati": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80",
+    "poha": "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=600&q=80",
+    "sooji": "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=600&q=80",
+    "rava": "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=600&q=80",
+    "besan": "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=600&q=80",
+    "dal": "https://images.unsplash.com/photo-1515543237350-b3eea1ec8082?auto=format&fit=crop&w=600&q=80",
+    "chana": "https://images.unsplash.com/photo-1515543237350-b3eea1ec8082?auto=format&fit=crop&w=600&q=80",
+    "oil": "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=600&q=80",
+    "ghee": "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=600&q=80",
+    "salt": "https://images.unsplash.com/photo-1626197031507-c17099753214?auto=format&fit=crop&w=600&q=80",
+    "sugar": "https://images.unsplash.com/photo-1626197031507-c17099753214?auto=format&fit=crop&w=600&q=80",
+    "jaggery": "https://images.unsplash.com/photo-1626197031507-c17099753214?auto=format&fit=crop&w=600&q=80",
+    "tea": "https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?auto=format&fit=crop&w=600&q=80",
+    "coffee": "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=600&q=80",
+    "bournvita": "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=600&q=80",
+    "biscuit": "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=600&q=80",
+    "cookies": "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=600&q=80",
+    "noodles": "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=600&q=80",
+    "bhujia": "https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=600&q=80",
+    "sev": "https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=600&q=80",
+    "chips": "https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=600&q=80",
+    "paste": "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=600&q=80",
+    "soap": "https://images.unsplash.com/photo-1600857062241-98e5dba7f214?auto=format&fit=crop&w=600&q=80",
+    "shampoo": "https://images.unsplash.com/photo-1526947425960-945c6e72858f?auto=format&fit=crop&w=600&q=80",
+    "lotion": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=600&q=80",
+    "detergent": "https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=600&q=80",
+    "dishwash": "https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=600&q=80",
+    "cleaner": "https://images.unsplash.com/photo-1585421514738-01798e348b17?auto=format&fit=crop&w=600&q=80",
+}
+
+
+def _resolve_auto_product_image(name="", brand="", category="", pack_size=""):
+    slug = re.sub(r"[^a-z0-9]+", "-", f"{name} {pack_size}".strip().lower()).strip("-")
+    for ext in ("png", "jpg", "jpeg", "webp"):
+        rel_path = os.path.join(PRODUCT_UPLOAD_DIR, f"{slug}.{ext}")
+        if os.path.exists(rel_path):
+            return f"/{rel_path.replace(os.sep, '/')}"
+
+    haystack = f"{name} {brand} {category}".lower()
+    for keyword, url in FMCG_IMAGE_MAP.items():
+        if keyword in haystack:
+            return url
+
+    if "personal" in haystack or "cosmetic" in haystack:
+        return "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=600&q=80"
+    if "home" in haystack or "cleaner" in haystack or "detergent" in haystack:
+        return "https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=600&q=80"
+    return "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80"
 
 
 def _nagpur_now():
@@ -2790,6 +3300,8 @@ def pack_order(order_id):
     conn.close()
     flash(f"Order {label} marked as Packed successfully!")
     return redirect(url_for("admin.online_orders"))
+
+
 @admin_bp.route("/item_master/unlock", methods=["GET", "POST"])
 @admin_required
 def unlock_item_master():
@@ -2815,6 +3327,21 @@ def lock_item_master():
     return redirect(url_for("admin.item_master"))
 
 
+@admin_bp.route("/api/item_master/upload_photo", methods=["POST"])
+@admin_required
+@item_master_lock_required
+def api_upload_item_photo():
+    data = request.get_json(silent=True) or request.form or {}
+    try:
+        img_url = _save_captured_product_photo(
+            data.get("image_data") or data.get("photo") or "",
+            label=data.get("name") or data.get("sku_code") or "item",
+        )
+        return {"ok": True, "image_url": img_url}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}, 400
+
+
 @admin_bp.route("/item_master/add_all_fmcg", methods=["POST"])
 @admin_required
 @item_master_lock_required
@@ -2825,29 +3352,47 @@ def add_all_fmcg_products():
 
     added_count = 0
     skipped_count = 0
+    root_id_by_name = {}
 
     try:
         for item in FMCG_ALL_PRODUCTS:
             clean_name = str(item.get("name") or "").strip()
             clean_pack = str(item.get("pack_size") or "").strip()
+            name_key = clean_name.lower()
+
             cursor.execute(
                 "SELECT id FROM products WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) AND LOWER(TRIM(COALESCE(pack_size, ''))) = LOWER(TRIM(?))",
                 (clean_name, clean_pack),
             )
-            if cursor.fetchone():
+            existing = cursor.fetchone()
+            if existing:
+                if clean_pack == "1 kg":
+                    root_id_by_name[name_key] = int(existing["id"])
                 skipped_count += 1
                 continue
 
-            _insert_single_product_record(cursor, {
+            base_pid = root_id_by_name.get(name_key) if item.get("link_to_root") else None
+            resolved_img = str(item.get("image_url") or "").strip() or _resolve_auto_product_image(
+                name=clean_name,
+                brand=item.get("brand") or "",
+                category=item.get("category") or "",
+                pack_size=clean_pack,
+            )
+
+            new_id, _, _, _ = _insert_single_product_record(cursor, {
                 **item,
+                "base_product_id": base_pid,
+                "image_url": resolved_img,
                 "auto_barcode": True,
                 "is_online": 1,
                 "is_active": 1,
             })
+            if clean_pack == "1 kg" and name_key not in root_id_by_name:
+                root_id_by_name[name_key] = int(new_id)
             added_count += 1
 
         conn.commit()
-        flash(f"✅ Added {added_count} FMCG products to Item Master ({skipped_count} already existed). Edit any details directly in Item Master!")
+        flash(f"✅ Added {added_count} mart FMCG products & variants ({skipped_count} already existed). Edit any details in Item Master!")
     except Exception as exc:
         conn.rollback()
         flash(f"❌ Add All FMCG Error: {str(exc)}")
@@ -2855,6 +3400,58 @@ def add_all_fmcg_products():
         conn.close()
 
     return redirect(url_for("admin.item_master"))
+@admin_bp.route("/item_master/auto_fetch_images", methods=["POST"])
+@admin_required
+@item_master_lock_required
+def auto_fetch_item_master_images():
+    conn = _connect_db(row_factory=True)
+    cursor = conn.cursor()
+    _ensure_item_master_columns(cursor, conn)
+
+    overwrite_existing = request.form.get("overwrite") == "1"
+    updated_count = 0
+
+    try:
+        cursor.execute("SELECT id, name, brand, category, pack_size, image_url FROM products ORDER BY id ASC")
+        rows = cursor.fetchall()
+        for r in rows:
+            cur_img = str(r["image_url"] or "").strip()
+            if cur_img and not overwrite_existing:
+                continue
+            resolved_url = _resolve_auto_product_image(
+                name=r["name"] or "",
+                brand=r["brand"] or "",
+                category=r["category"] or "",
+                pack_size=r["pack_size"] or "",
+            )
+            if resolved_url and resolved_url != cur_img:
+                cursor.execute("UPDATE products SET image_url = ? WHERE id = ?", (resolved_url, int(r["id"])))
+                _sync_linked_weight_variants(cursor, int(r["id"]))
+                updated_count += 1
+
+        conn.commit()
+        flash(f"✅ Auto-fetched images for {updated_count} product(s) in Item Master!")
+    except Exception as exc:
+        conn.rollback()
+        flash(f"❌ Auto-Fetch Images Error: {str(exc)}")
+    finally:
+        conn.close()
+
+    return redirect(url_for("admin.item_master"))
+
+
+@admin_bp.route("/api/item_master/resolve_image", methods=["POST"])
+@admin_required
+@item_master_lock_required
+def api_resolve_item_image():
+    data = request.get_json(silent=True) or request.form or {}
+    url = _resolve_auto_product_image(
+        name=data.get("name") or "",
+        brand=data.get("brand") or "",
+        category=data.get("category") or "",
+        pack_size=data.get("pack_size") or "",
+    )
+    return {"ok": True, "image_url": url}
 
 
 @admin_bp.route("/api/item_master/generate", methods=["POST"])
