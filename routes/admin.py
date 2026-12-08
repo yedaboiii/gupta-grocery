@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, Response, send_file, session
 import sqlite3
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import hashlib
 import json
 import csv
@@ -17,7 +17,11 @@ from database import db, DEFAULT_CATEGORIES, ensure_categories_table, sync_categ
 from offers_engine import ensure_offers_table, fetch_active_offers
 from firebase_admin import firestore
 
-NAGPUR_IST = ZoneInfo("Asia/Kolkata")
+try:
+    NAGPUR_IST = ZoneInfo("Asia/Kolkata")
+except ZoneInfoNotFoundError:
+    NAGPUR_IST = timezone(timedelta(hours=5, minutes=30), name="IST")
+
 STORE_COUNTER_CODE = "01"
 ITEM_MASTER_PASSCODE = "swaraj"
 DB_PATH = "store_pos.db"
@@ -4800,6 +4804,18 @@ ADMIN_NAVBAR_SNIPPET = """
 </div>
 
 <script>
+    (function () {
+        const iconHref = '/static/icon-192.png?v=2';
+        let link = document.querySelector('link[rel="icon"]');
+        if (!link) {
+            link = document.createElement('link');
+            link.rel = 'icon';
+            document.head.appendChild(link);
+        }
+        link.type = 'image/png';
+        link.href = iconHref;
+    })();
+
     function ensureAdminTabsVisible() {
         const navbar = document.getElementById('swaraj-admin-navbar');
         if (navbar) {
