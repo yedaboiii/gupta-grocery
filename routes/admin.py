@@ -1131,6 +1131,8 @@ def _review_credit_limit_request(cursor, conn, *, request_id, decision, approved
     """, (cid, dec, prev_lim, final_lim, (admin_note or "").strip(), now_str, int(request_id)))
     conn.commit()
     return dec, final_lim, cid
+
+
 def _ensure_customer_offer_table(cursor, conn):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS customer_offer_logs (
