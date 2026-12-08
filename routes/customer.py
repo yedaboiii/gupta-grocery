@@ -706,7 +706,7 @@ def service_worker():
 
 @customer_bp.route("/privacy")
 def privacy_policy():
-  html = """<!DOCTYPE html>
+  html_doc = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -733,7 +733,7 @@ def privacy_policy():
   </div>
 </body>
 </html>"""
-  return html
+  return html_doc
 
 
 @customer_bp.route("/")
@@ -865,7 +865,7 @@ def online_checkout():
         continue
 
       cursor.execute(
-          "SELECT id, name, pack_size, price, gst_rate FROM products WHERE id = ?",
+          "SELECT id, name, pack_size, price, gst_rate, COALESCE(stock, 0) AS stock FROM products WHERE id = ?",
           (p_id,),
       )
       prod = cursor.fetchone()
@@ -875,10 +875,18 @@ def online_checkout():
         disp_name = f"{raw_name} ({pack_str})" if pack_str and f"({pack_str})" not in raw_name else raw_name
         price_val = float(prod["price"] or 0.0)
         gst_val = float(prod["gst_rate"] if prod["gst_rate"] is not None else 5.0)
+        avail_stock = float(prod["stock"] or 0.0)
+        if qty > avail_stock:
+          conn.close()
+          if avail_stock <= 0:
+            flash(f"⚠️ {disp_name} just went out of stock!")
+          else:
+            flash(f"⚠️ Only {avail_stock:g} left in stock for {disp_name} (you requested {qty:g}).")
+          return redirect(url_for("customer.customer_shop"))
       else:
-        disp_name = (entry.get("name") or f"Product #{p_id}").strip()
-        price_val = float(entry.get("price") or 0.0)
-        gst_val = float(entry.get("gst") if entry.get("gst") is not None else 5.0)
+        conn.close()
+        flash("⚠️ One of the items in your cart is no longer available.")
+        return redirect(url_for("customer.customer_shop"))
 
       hydrated_cart[str(p_id)] = {
           "product_id": p_id,

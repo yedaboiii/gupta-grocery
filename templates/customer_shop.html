@@ -312,6 +312,41 @@
             } catch (e) {}
         }
 
+        function getKnownStockForId(id, explicitStock) {
+            if (explicitStock !== undefined && explicitStock !== null && explicitStock !== '') {
+                const parsed = Number(explicitStock);
+                if (!Number.isNaN(parsed)) return parsed;
+            }
+            const container = document.querySelector('.product-action-container[data-id="' + String(id) + '"]');
+            if (container) {
+                const ds = container.getAttribute('data-stock');
+                if (ds !== null && ds !== '' && !Number.isNaN(Number(ds))) {
+                    return Number(ds);
+                }
+            }
+            const pill = document.querySelector('.variant-pill[data-id="' + String(id) + '"]');
+            if (pill) {
+                const ps = pill.getAttribute('data-stock');
+                if (ps !== null && ps !== '' && !Number.isNaN(Number(ps))) {
+                    return Number(ps);
+                }
+            }
+            if (cart[id] && cart[id].stock !== undefined && cart[id].stock !== null && !Number.isNaN(Number(cart[id].stock))) {
+                return Number(cart[id].stock);
+            }
+            return null;
+        }
+
+        function showStockLimitWarning(itemName, maxStock, requestedQty) {
+            const cleanName = itemName || 'Item';
+            if (maxStock <= 0) {
+                showAddedToast('⚠️ ' + cleanName + ' is out of stock!');
+                return;
+            }
+            const reqText = (requestedQty !== undefined && requestedQty !== null) ? (' (tried ' + requestedQty + ')') : '';
+            showAddedToast('⚠️ Only ' + maxStock + ' ' + cleanName + ' left in stock' + reqText + '!');
+        }
+
         function isCustomerSignedUp() {
             try {
                 const signedFlag = localStorage.getItem(SIGNED_UP_FLAG_KEY) === '1';
@@ -375,7 +410,7 @@
                 localStorage.removeItem(PENDING_CART_ITEM_KEY);
                 const item = JSON.parse(raw);
                 if (item && item.id) {
-                    addToCart(item.id, item.name, item.price, item.gst, item.mrp, true);
+                    addToCart(item.id, item.name, item.price, item.gst, item.mrp, true, item.stock);
                 }
             } catch (e) {}
         }
@@ -460,7 +495,7 @@
             const toast = document.getElementById('added-toast');
             const label = document.getElementById('added-toast-text');
             if (!toast || !label) return;
-            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline')
+            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.startsWith('⚠️') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline')
                 ? itemName
                 : 'Added ' + itemName;
             toast.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
@@ -470,7 +505,7 @@
             toastTimer = setTimeout(function () {
                 toast.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
                 toast.classList.remove('opacity-100', 'translate-y-0');
-            }, 1400);
+            }, 2200);
         }
 
         if ('serviceWorker' in navigator) {
@@ -550,18 +585,33 @@
             }
         }
 
-        function addToCart(id, name, price, gst, mrp, showToastFlag) {
+        function addToCart(id, name, price, gst, mrp, showToastFlag, stockArg) {
             const pPrice = parseFloat(price) || 0;
             const pMrp = parseFloat(mrp) || pPrice;
             const pGst = parseFloat(gst) || 0;
+            const maxStock = getKnownStockForId(id, stockArg);
 
             if (!requireCustomerSignupBeforeCart({
                 id: id,
                 name: name,
                 price: pPrice,
                 gst: pGst,
-                mrp: pMrp
+                mrp: pMrp,
+                stock: maxStock
             })) {
+                return;
+            }
+
+            if (maxStock !== null && maxStock <= 0) {
+                showStockLimitWarning(name, maxStock, 1);
+                return;
+            }
+
+            const currentQty = cart[id] ? (parseInt(cart[id].qty, 10) || 0) : 0;
+            const nextQty = currentQty + 1;
+
+            if (maxStock !== null && nextQty > maxStock) {
+                showStockLimitWarning(name, maxStock, nextQty);
                 return;
             }
 
@@ -572,12 +622,16 @@
                     price: pPrice,
                     mrp: pMrp,
                     gst: pGst,
+                    stock: maxStock,
                     qty: 1
                 };
             } else {
-                cart[id].qty = (parseInt(cart[id].qty, 10) || 0) + 1;
+                cart[id].qty = nextQty;
                 if (!cart[id].product_id) {
                     cart[id].product_id = parseInt(id, 10) || id;
+                }
+                if (maxStock !== null) {
+                    cart[id].stock = maxStock;
                 }
                 if (pMrp > (cart[id].mrp || pPrice)) {
                     cart[id].mrp = pMrp;
@@ -596,15 +650,21 @@
             const trigPrice = parseFloat(btnEl.getAttribute('data-trigger-price') || '0') || 0;
             const buyQty = Math.max(1, parseInt(btnEl.getAttribute('data-buy-qty') || '1', 10) || 1);
             const offerTitle = btnEl.getAttribute('data-offer-title') || 'Offer';
+            const maxStock = trigId ? getKnownStockForId(trigId, null) : null;
 
             if (!requireCustomerSignupBeforeCart(
-                trigId ? { id: trigId, name: trigName, price: trigPrice, gst: 0, mrp: trigPrice } : null
+                trigId ? { id: trigId, name: trigName, price: trigPrice, gst: 0, mrp: trigPrice, stock: maxStock } : null
             )) {
                 return;
             }
 
             if (!trigId) {
                 setCartDrawerOpen(true);
+                return;
+            }
+
+            if (maxStock !== null && buyQty > maxStock) {
+                showStockLimitWarning(trigName, maxStock, buyQty);
                 return;
             }
 
@@ -615,10 +675,14 @@
                     price: trigPrice,
                     mrp: trigPrice,
                     gst: 0,
+                    stock: maxStock,
                     qty: buyQty
                 };
             } else {
                 cart[trigId].qty = Math.max(parseInt(cart[trigId].qty || 0, 10), buyQty);
+                if (maxStock !== null) {
+                    cart[trigId].stock = maxStock;
+                }
             }
 
             saveCartToStorage();
@@ -720,7 +784,8 @@
             const price = parseFloat(container.getAttribute('data-price'));
             const mrp = parseFloat(container.getAttribute('data-mrp'));
             const gst = parseFloat(container.getAttribute('data-gst'));
-            addToCart(id, name, price, gst, mrp, true);
+            const stock = container.getAttribute('data-stock');
+            addToCart(id, name, price, gst, mrp, true, stock);
         }
 
         function incProdFromEl(btn) {
@@ -730,7 +795,8 @@
             const price = parseFloat(container.getAttribute('data-price'));
             const mrp = parseFloat(container.getAttribute('data-mrp'));
             const gst = parseFloat(container.getAttribute('data-gst'));
-            addToCart(id, name, price, gst, mrp, true);
+            const stock = container.getAttribute('data-stock');
+            addToCart(id, name, price, gst, mrp, true, stock);
         }
 
         function selectVariant(pillBtn) {
@@ -813,6 +879,7 @@
                 actionContainer.setAttribute('data-price', price.toFixed(2));
                 actionContainer.setAttribute('data-mrp', mrp.toFixed(2));
                 actionContainer.setAttribute('data-gst', gst);
+                actionContainer.setAttribute('data-stock', String(stock));
             }
 
             updateUI();
@@ -931,8 +998,21 @@
             } catch (e) {}
         }
 
-        function handleCheckoutSubmit() {
+        function handleCheckoutSubmit(event) {
             const payload = buildCheckoutCartPayload();
+            for (let key in payload) {
+                const item = payload[key];
+                if (!item || item.is_free_offer) continue;
+                const pid = item.product_id || key;
+                const maxStock = getKnownStockForId(pid, item.stock);
+                const reqQty = parseFloat(item.qty) || 0;
+                if (maxStock !== null && reqQty > maxStock) {
+                    if (event) event.preventDefault();
+                    showStockLimitWarning(item.name, maxStock, reqQty);
+                    return false;
+                }
+            }
+
             document.getElementById('cart_data_input').value = JSON.stringify(payload);
 
             const name = (document.getElementById('customer_name_input')?.value || '').trim();
@@ -984,6 +1064,7 @@
                 localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(existingOrders.slice(0, 15)));
                 localStorage.removeItem(CART_STORAGE_KEY);
             } catch (e) {}
+            return true;
         }
 
         function reorderPastOrder(orderIndex) {
@@ -993,9 +1074,20 @@
                 const order = orders[orderIndex];
                 if (!order || !Array.isArray(order.rawItems)) return;
 
+                let addedAny = false;
+                let warnedItem = '';
                 order.rawItems.forEach(function (it) {
                     if (it.is_free_offer) return;
                     const keyId = String(it.id);
+                    const reqAddQty = parseInt(it.qty, 10) || 1;
+                    const maxStock = getKnownStockForId(keyId, it.stock);
+                    const currQty = cart[keyId] ? (parseInt(cart[keyId].qty, 10) || 0) : 0;
+
+                    if (maxStock !== null && (currQty + reqAddQty) > maxStock) {
+                        warnedItem = it.name + ' (max ' + maxStock + ' in stock)';
+                        return;
+                    }
+
                     if (!cart[keyId]) {
                         cart[keyId] = {
                             product_id: parseInt(it.id, 10) || it.id,
@@ -1003,16 +1095,23 @@
                             price: parseFloat(it.price) || 0,
                             mrp: parseFloat(it.mrp) || parseFloat(it.price) || 0,
                             gst: parseFloat(it.gst) || 0,
-                            qty: parseInt(it.qty, 10) || 1
+                            stock: maxStock,
+                            qty: reqAddQty
                         };
                     } else {
-                        cart[keyId].qty += (parseInt(it.qty, 10) || 1);
+                        cart[keyId].qty += reqAddQty;
+                        if (maxStock !== null) cart[keyId].stock = maxStock;
                     }
+                    addedAny = true;
                 });
                 saveCartToStorage();
                 updateUI();
-                setCartDrawerOpen(true);
-                showAddedToast('Previous order items added');
+                if (addedAny) {
+                    setCartDrawerOpen(true);
+                    showAddedToast(warnedItem ? ('Added available items; skipped ' + warnedItem) : 'Previous order items added');
+                } else if (warnedItem) {
+                    showAddedToast('⚠️ Cannot reorder ' + warnedItem);
+                }
             } catch (e) {}
         }
 
@@ -1139,6 +1238,9 @@
                 const prodId = container.getAttribute('data-id');
                 const card = container.closest('.product-card');
                 const inCart = Boolean(cart[prodId]);
+                const maxStock = getKnownStockForId(prodId, container.getAttribute('data-stock'));
+                const currQty = inCart ? (parseInt(cart[prodId].qty, 10) || 0) : 0;
+                const atMaxStock = (maxStock !== null && currQty >= maxStock);
 
                 if (card) {
                     card.classList.toggle('border-teal-500', inCart);
@@ -1149,7 +1251,7 @@
                         '<div class="flex items-center justify-between bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white rounded-xl px-1 py-1 w-full">' +
                         '<button type="button" onclick="decrementCart(\'' + prodId + '\')" class="w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs leading-none">-</button>' +
                         '<span class="font-black text-[11px] sm:text-xs px-0.5 tabular-nums">' + cart[prodId].qty + '</span>' +
-                        '<button type="button" onclick="incProdFromEl(this)" class="w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs leading-none">+</button>' +
+                        '<button type="button" onclick="incProdFromEl(this)" class="w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center font-black ' + (atMaxStock ? 'bg-white/5 text-white/45' : 'bg-white/15') + ' rounded-lg text-xs leading-none">+</button>' +
                         '</div>';
                 } else {
                     container.innerHTML =
@@ -1171,6 +1273,9 @@
                 let unitMrp = parseFloat(item.mrp) || unitPrice;
                 let qtyNum = parseInt(item.qty) || 1;
                 if (qtyNum <= 0) continue;
+                const maxStock = getKnownStockForId(id, item.stock);
+                const atMaxStock = (maxStock !== null && qtyNum >= maxStock);
+
                 let itemTotal = unitPrice * qtyNum;
                 let itemSavings = unitMrp > unitPrice ? (unitMrp - unitPrice) * qtyNum : 0;
                 let rate = parseFloat(item.gst) || 0;
@@ -1191,7 +1296,7 @@
                 titleSpan.innerText = item.name;
                 const subSpan = document.createElement('span');
                 subSpan.className = 'text-[10px] text-slate-500 font-medium tabular-nums';
-                subSpan.innerText = '₹' + unitPrice.toFixed(2) + ' × ' + qtyNum + ' • ₹' + itemTotal.toFixed(2);
+                subSpan.innerText = '₹' + unitPrice.toFixed(2) + ' × ' + qtyNum + ' • ₹' + itemTotal.toFixed(2) + (maxStock !== null ? (' • Stock: ' + maxStock) : '');
                 infoDiv.appendChild(titleSpan);
                 infoDiv.appendChild(subSpan);
 
@@ -1209,9 +1314,9 @@
 
                 const incBtn = document.createElement('button');
                 incBtn.type = 'button';
-                incBtn.className = 'w-5 h-5 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs';
+                incBtn.className = 'w-5 h-5 flex items-center justify-center font-black ' + (atMaxStock ? 'bg-white/5 text-white/45' : 'bg-white/15') + ' rounded-lg text-xs';
                 incBtn.innerText = '+';
-                incBtn.onclick = function () { addToCart(id, item.name, unitPrice, rate, unitMrp, true); };
+                incBtn.onclick = function () { addToCart(id, item.name, unitPrice, rate, unitMrp, true, maxStock); };
 
                 ctrlDiv.appendChild(decBtn);
                 ctrlDiv.appendChild(qtySpan);
@@ -1553,7 +1658,7 @@
         <span class="w-4 h-4 rounded-full bg-emerald-400 flex items-center justify-center">
             <svg viewBox="0 0 24 24" class="w-3 h-3 fill-none stroke-slate-950 stroke-[3]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
         </span>
-        <span id="added-toast-text" class="truncate max-w-[240px]">Added to basket</span>
+        <span id="added-toast-text" class="truncate max-w-[280px]">Added to basket</span>
     </div>
 
     <header style="background: linear-gradient(135deg, #0F172A 0%, #115E59 60%, #0F766E 100%); border-color: rgba(255, 255, 255, 0.14);" class="text-white shadow-md sticky top-0 z-40 px-4 md:px-6 lg:px-8 py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2.5">
@@ -1819,7 +1924,8 @@
                              data-name="{{ v0.display_name | e }}"
                              data-price="{{ '%.2f'|format(v0.price) }}"
                              data-mrp="{{ '%.2f'|format(v0.mrp) }}"
-                             data-gst="{{ v0.gst }}">
+                             data-gst="{{ v0.gst }}"
+                             data-stock="{{ v0.stock }}">
                             <button type="button" onclick="addProdFromEl(this)" class="mint-add-btn w-full border py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black transition-colors tracking-wider">
                                 + ADD
                             </button>
@@ -1943,7 +2049,7 @@
                 <span>Grand Total:</span>
                 <span id="grand-total-display" class="text-teal-900 font-extrabold text-base tabular-nums">₹0.00</span>
             </div>
-            <form action="/online_checkout" method="POST" onsubmit="handleCheckoutSubmit()" class="space-y-2.5 mt-3">
+            <form action="/online_checkout" method="POST" onsubmit="return handleCheckoutSubmit(event)" class="space-y-2.5 mt-3">
                 <input type="hidden" name="cart_data" id="cart_data_input">
                 <div>
                     <label class="block text-[10px] font-bold text-slate-700 mb-1">Your Full Name:</label>
