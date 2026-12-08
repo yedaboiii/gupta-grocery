@@ -1187,12 +1187,8 @@
                     </div>
                     {% if not is_free %}
                     <div class="flex items-center space-x-1.5 shrink-0">
-                        <button type="button" onclick="ajaxUpdateCart({{ paid_idx.val }}, 'decrease', this)" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition cursor-pointer">-</button>
                         <span class="font-mono font-black text-slate-950 px-1 tabular-nums">{{ item.qty }}</span>
-                        <button type="button" onclick="ajaxUpdateCart({{ paid_idx.val }}, 'increase', this)" class="w-6 h-6 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-black transition cursor-pointer">+</button>
-                        <button type="button" onclick="ajaxUpdateCart({{ paid_idx.val }}, 'remove', this)" title="Remove item" class="text-rose-600 hover:text-rose-800 font-black ml-1 cursor-pointer">🗑️</button>
                     </div>
-                    {% set paid_idx.val = paid_idx.val + 1 %}
                     {% else %}
                     <span class="bg-emerald-700 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shrink-0">FREE × {{ item.qty }}</span>
                     {% endif %}
