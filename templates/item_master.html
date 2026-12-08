@@ -94,7 +94,12 @@
                     <button type="button" onclick="openBatchPrintModal()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow-sm transition cursor-pointer">
                         🖨️ Batch Print
                     </button>
-                    <form action="/item_master/add_all_fmcg" method="POST" class="inline" onsubmit="return confirm('Add all FMCG catalog items to Item Master? Existing items will be skipped.');">
+                    <form action="/item_master/auto_fetch_images" method="POST" class="inline">
+                        <button type="submit" class="bg-sky-700 hover:bg-sky-800 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow-sm transition cursor-pointer">
+                            🖼️ Auto-Fetch Images
+                        </button>
+                    </form>
+                    <form action="/item_master/add_all_fmcg" method="POST" class="inline" onsubmit="return confirm('Add all 200+ mart FMCG catalog items & variants to Item Master? Existing items will be skipped.');">
                         <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow-sm transition cursor-pointer">
                             ⚡ Add All FMCG
                         </button>
@@ -646,8 +651,16 @@
                             <input type="date" name="expiry_date" id="f-expiry" value="2027-12-31" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none">
                         </div>
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">Product Image URL</label>
-                            <input type="text" name="image_url" id="f-image" placeholder="https://..." class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none">
+                            <label class="block font-bold text-slate-700 mb-1">Product Image URL / Camera</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" name="image_url" id="f-image" placeholder="https://..." class="flex-1 min-w-0 p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none">
+                                <button type="button" onclick="autoFillModalImage()" class="px-2.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-extrabold text-[11px] shrink-0 transition cursor-pointer">
+                                    ✨ Auto-Fill
+                                </button>
+                                <button type="button" onclick="openCameraModal()" class="px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[11px] shrink-0 transition cursor-pointer">
+                                    📷 Take Photo
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -671,6 +684,43 @@
                         <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow">💾 Save Master Item</button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <!-- Take Photo Camera Modal -->
+        <div id="camera-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 p-5 space-y-3 text-xs">
+                <div class="flex justify-between items-center border-b pb-2.5">
+                    <h3 class="text-base font-black text-slate-900">📷 Take Product Photo</h3>
+                    <button type="button" onclick="closeCameraModal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer">✕</button>
+                </div>
+
+                <div class="bg-slate-900 rounded-2xl overflow-hidden aspect-video flex items-center justify-center relative">
+                    <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
+                    <canvas id="camera-canvas" class="hidden"></canvas>
+                    <img id="camera-preview-img" alt="Captured preview" class="hidden w-full h-full object-contain bg-slate-950">
+                </div>
+
+                <p id="camera-status" class="text-[11px] text-slate-500 font-semibold">Allow camera access or pick a photo file below.</p>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+                        📁 Pick / Mobile Camera
+                        <input type="file" id="camera-file-input" accept="image/*" capture="environment" onchange="onCameraFileSelected(event)" class="hidden">
+                    </label>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="camera-snap-btn" onclick="captureCameraPhoto()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer">
+                            📸 Capture
+                        </button>
+                        <button type="button" id="camera-retake-btn" onclick="retakeCameraPhoto()" class="hidden px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">
+                            🔄 Retake
+                        </button>
+                        <button type="button" id="camera-use-btn" onclick="saveCapturedPhotoToItem()" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">
+                            ✅ Use Photo
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -700,6 +750,8 @@
         let activeBaseItem = null;
         let batchItemsList = [];
         const batchSelections = new Map();
+        let cameraStream = null;
+        let capturedImageDataUrl = '';
 
         function escapeHtml(str) {
             return String(str || '')
@@ -707,6 +759,162 @@
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
+        }
+
+        async function autoFillModalImage() {
+            const payload = {
+                name: document.getElementById('f-name')?.value || '',
+                brand: document.getElementById('f-brand')?.value || '',
+                category: document.getElementById('f-category')?.value || '',
+                pack_size: document.getElementById('f-pack')?.value || ''
+            };
+            try {
+                const res = await fetch('/api/item_master/resolve_image', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.ok && data.image_url) {
+                    document.getElementById('f-image').value = data.image_url;
+                }
+            } catch (e) {}
+        }
+
+        async function openCameraModal() {
+            capturedImageDataUrl = '';
+            const modal = document.getElementById('camera-modal');
+            const video = document.getElementById('camera-video');
+            const previewImg = document.getElementById('camera-preview-img');
+            const snapBtn = document.getElementById('camera-snap-btn');
+            const retakeBtn = document.getElementById('camera-retake-btn');
+            const useBtn = document.getElementById('camera-use-btn');
+            const statusEl = document.getElementById('camera-status');
+
+            previewImg.classList.add('hidden');
+            video.classList.remove('hidden');
+            snapBtn.classList.remove('hidden');
+            retakeBtn.classList.add('hidden');
+            useBtn.classList.add('hidden');
+            modal.classList.remove('hidden');
+
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                try {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: 'environment' } },
+                        audio: false
+                    });
+                    video.srcObject = cameraStream;
+                    statusEl.innerText = 'Camera live. Point at product and click Capture.';
+                } catch (err) {
+                    statusEl.innerText = 'Live camera unavailable; use "Pick / Mobile Camera".';
+                }
+            } else {
+                statusEl.innerText = 'Browser camera API unavailable; use "Pick / Mobile Camera".';
+            }
+        }
+
+        function stopCameraStream() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(function (t) { t.stop(); });
+                cameraStream = null;
+            }
+            const video = document.getElementById('camera-video');
+            if (video) video.srcObject = null;
+        }
+
+        function closeCameraModal() {
+            stopCameraStream();
+            const modal = document.getElementById('camera-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function showCapturedPreview(dataUrl) {
+            capturedImageDataUrl = dataUrl;
+            const video = document.getElementById('camera-video');
+            const previewImg = document.getElementById('camera-preview-img');
+            const snapBtn = document.getElementById('camera-snap-btn');
+            const retakeBtn = document.getElementById('camera-retake-btn');
+            const useBtn = document.getElementById('camera-use-btn');
+            const statusEl = document.getElementById('camera-status');
+
+            previewImg.src = dataUrl;
+            previewImg.classList.remove('hidden');
+            video.classList.add('hidden');
+            snapBtn.classList.add('hidden');
+            retakeBtn.classList.remove('hidden');
+            useBtn.classList.remove('hidden');
+            statusEl.innerText = 'Photo captured. Click "Use Photo" to attach it to this item.';
+        }
+
+        function captureCameraPhoto() {
+            const video = document.getElementById('camera-video');
+            const canvas = document.getElementById('camera-canvas');
+            if (!video || !video.videoWidth) return;
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            showCapturedPreview(canvas.toDataURL('image/jpeg', 0.85));
+        }
+
+        function onCameraFileSelected(ev) {
+            const file = ev.target?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                if (e.target && e.target.result) {
+                    showCapturedPreview(String(e.target.result));
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function retakeCameraPhoto() {
+            capturedImageDataUrl = '';
+            const previewImg = document.getElementById('camera-preview-img');
+            const video = document.getElementById('camera-video');
+            const snapBtn = document.getElementById('camera-snap-btn');
+            const retakeBtn = document.getElementById('camera-retake-btn');
+            const useBtn = document.getElementById('camera-use-btn');
+            const fileInput = document.getElementById('camera-file-input');
+            if (fileInput) fileInput.value = '';
+            previewImg.classList.add('hidden');
+            video.classList.remove('hidden');
+            snapBtn.classList.remove('hidden');
+            retakeBtn.classList.add('hidden');
+            useBtn.classList.add('hidden');
+        }
+
+        async function saveCapturedPhotoToItem() {
+            if (!capturedImageDataUrl) return;
+            const useBtn = document.getElementById('camera-use-btn');
+            const statusEl = document.getElementById('camera-status');
+            if (useBtn) useBtn.disabled = true;
+            if (statusEl) statusEl.innerText = 'Saving photo...';
+
+            try {
+                const res = await fetch('/api/item_master/upload_photo', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image_data: capturedImageDataUrl,
+                        name: document.getElementById('f-name')?.value || 'item',
+                        sku_code: document.getElementById('f-sku')?.value || ''
+                    })
+                });
+                const data = await res.json();
+                if (data.ok && data.image_url) {
+                    document.getElementById('f-image').value = data.image_url;
+                    closeCameraModal();
+                } else {
+                    if (statusEl) statusEl.innerText = data.error || 'Failed to save photo.';
+                }
+            } catch (err) {
+                if (statusEl) statusEl.innerText = 'Network error saving photo.';
+            } finally {
+                if (useBtn) useBtn.disabled = false;
+            }
         }
 
         function renderFallbackBarsSvg(codeText) {
