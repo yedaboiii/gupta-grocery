@@ -3,3 +3,4 @@ gunicorn
 firebase-admin
 werkzeug
 openpyxl
+tzdata
