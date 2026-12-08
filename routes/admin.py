@@ -4746,6 +4746,7 @@ ADMIN_NAVBAR_SNIPPET = """
         display: flex !important;
         flex-wrap: wrap !important;
         align-items: center !important;
+        gap: 8px !important;
     }
     #swaraj-admin-navbar .admin-nav-tab {
         display: inline-flex !important;
@@ -4760,6 +4761,13 @@ ADMIN_NAVBAR_SNIPPET = """
         font-weight: 800 !important;
         box-shadow: 0 0 0 2px rgba(167, 243, 208, 0.55);
     }
+    .admin-cat-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        min-width: 215px;
+        z-index: 9999;
+    }
 </style>
 
 <div id="swaraj-admin-navbar" class="bg-slate-900 text-white p-4 shadow-xl mt-3 mb-6 rounded-2xl border border-slate-800">
@@ -4773,33 +4781,90 @@ ADMIN_NAVBAR_SNIPPET = """
             <a href="/admin_logout" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg font-bold transition whitespace-nowrap shrink-0">🔒 Logout</a>
         </div>
     </div>
-    <div id="admin-tabs-bar" class="flex flex-wrap gap-1.5 justify-start text-xs font-medium">
-        <a href="/pos" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-green-600 text-slate-200 hover:text-white transition shadow-sm">🛍️ POS Counter</a>
-        <a id="orders-nav-link" href="/online_orders" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm gap-1">
-            🔔 Orders <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
-        </a>
-        <a href="/registered_customers" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">👥 APK Users</a>
-        <a href="/categories" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">🏷️ Categories</a>
-        <a href="/offers" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">🎁 Offers</a>
-        <a href="/item_master" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">🗂️ Item Master</a>
-        <a href="/inventory" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white transition shadow-sm">📦 Inventory</a>
-        <a href="/product_images" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white transition shadow-sm">🖼️ Online Images</a>
-        <a href="/low_stock" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition shadow-sm gap-1">
-            ⚠️ Low Stock <span id="low-stock-badge" class="bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
-        </a>
-        <a href="/batches" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-600 text-slate-200 hover:text-white transition shadow-sm gap-1">
-            ⏳ Batches <span id="expiring-batches-badge" class="bg-orange-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
-        </a>
-        <a href="/purchase" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition shadow-sm">📥 Purchases</a>
-        <a href="/khata" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white transition shadow-sm">📒 Khata Dues</a>
-        <a href="/khata_limits" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-600 text-slate-200 hover:text-white transition shadow-sm">🛡️ Credit Limits</a>
-        <a href="/daybook" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-purple-600 text-slate-200 hover:text-white transition shadow-sm">📊 Day Book</a>
-        <a href="/profit_loss" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-700 text-slate-200 hover:text-white transition shadow-sm">📈 P&L</a>
-        <a href="/gst_report" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white transition shadow-sm">📑 GST Report</a>
-        <a href="/tally_report" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition shadow-sm">📊 Tally Report</a>
-        <a href="/gstr_export" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white transition shadow-sm">📥 GSTR JSON</a>
-        <a href="/expenses" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white transition shadow-sm">💸 Expenses</a>
-        <a href="/settings" class="admin-nav-tab px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition shadow-sm">⚙️ Bill Settings</a>
+
+    <div id="admin-tabs-bar" class="flex flex-wrap gap-2 justify-start text-xs font-medium">
+        <!-- 1. POS & Orders -->
+        <div class="admin-cat-wrapper relative inline-block">
+            <button type="button" onclick="toggleAdminCatMenu(event, 'cat-menu-pos')"
+                class="admin-nav-tab px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-emerald-300 hover:text-white font-bold transition shadow-sm gap-1.5">
+                🛍️ POS &amp; Orders
+                <span id="order-badge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
+                <span class="admin-cat-caret text-[10px]">▾</span>
+            </button>
+            <div id="cat-menu-pos" class="admin-cat-menu hidden bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                <a href="/pos" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-green-600 text-slate-200 hover:text-white transition flex items-center gap-2">🛍️ POS Counter</a>
+                <a id="orders-nav-link" href="/online_orders" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center justify-between gap-2">
+                    <span>🔔 Orders</span>
+                    <span id="order-badge-sub" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
+                </a>
+                <a href="/registered_customers" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">👥 APK Users</a>
+            </div>
+        </div>
+
+        <!-- 2. Catalog -->
+        <div class="admin-cat-wrapper relative inline-block">
+            <button type="button" onclick="toggleAdminCatMenu(event, 'cat-menu-catalog')"
+                class="admin-nav-tab px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-teal-600 text-teal-300 hover:text-white font-bold transition shadow-sm gap-1.5">
+                🗂️ Catalog <span class="admin-cat-caret text-[10px]">▾</span>
+            </button>
+            <div id="cat-menu-catalog" class="admin-cat-menu hidden bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                <a href="/categories" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">🏷️ Categories</a>
+                <a href="/offers" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">🎁 Offers</a>
+                <a href="/item_master" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">🗂️ Item Master</a>
+                <a href="/product_images" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-pink-600 text-slate-200 hover:text-white transition flex items-center gap-2">🖼️ Online Images</a>
+            </div>
+        </div>
+
+        <!-- 3. Stock & Purchase -->
+        <div class="admin-cat-wrapper relative inline-block">
+            <button type="button" onclick="toggleAdminCatMenu(event, 'cat-menu-stock')"
+                class="admin-nav-tab px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-sky-300 hover:text-white font-bold transition shadow-sm gap-1.5">
+                📦 Stock &amp; Purchase
+                <span id="stock-alert-dot" class="w-2 h-2 rounded-full bg-red-500 hidden"></span>
+                <span class="admin-cat-caret text-[10px]">▾</span>
+            </button>
+            <div id="cat-menu-stock" class="admin-cat-menu hidden bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                <a href="/inventory" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-blue-600 text-slate-200 hover:text-white transition flex items-center gap-2">📦 Inventory</a>
+                <a href="/low_stock" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-red-600 text-slate-200 hover:text-white transition flex items-center justify-between gap-2">
+                    <span>⚠️ Low Stock</span>
+                    <span id="low-stock-badge" class="bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
+                </a>
+                <a href="/batches" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-orange-600 text-slate-200 hover:text-white transition flex items-center justify-between gap-2">
+                    <span>⏳ Batches</span>
+                    <span id="expiring-batches-badge" class="bg-orange-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
+                </a>
+                <a href="/purchase" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-indigo-600 text-slate-200 hover:text-white transition flex items-center gap-2">📥 Purchases</a>
+            </div>
+        </div>
+
+        <!-- 4. Finance & Tax -->
+        <div class="admin-cat-wrapper relative inline-block">
+            <button type="button" onclick="toggleAdminCatMenu(event, 'cat-menu-finance')"
+                class="admin-nav-tab px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-amber-300 hover:text-white font-bold transition shadow-sm gap-1.5">
+                💰 Finance &amp; Tax <span class="admin-cat-caret text-[10px]">▾</span>
+            </button>
+            <div id="cat-menu-finance" class="admin-cat-menu hidden bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                <a href="/khata" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">📒 Khata Dues</a>
+                <a href="/khata_limits" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-yellow-600 text-slate-200 hover:text-white transition flex items-center gap-2">🛡️ Credit Limits</a>
+                <a href="/daybook" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-purple-600 text-slate-200 hover:text-white transition flex items-center gap-2">📊 Day Book</a>
+                <a href="/profit_loss" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-yellow-700 text-slate-200 hover:text-white transition flex items-center gap-2">📈 P&amp;L</a>
+                <a href="/gst_report" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">📑 GST Report</a>
+                <a href="/tally_report" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">📊 Tally Report</a>
+                <a href="/gstr_export" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-cyan-600 text-slate-200 hover:text-white transition flex items-center gap-2">📥 GSTR JSON</a>
+                <a href="/expenses" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">💸 Expenses</a>
+            </div>
+        </div>
+
+        <!-- 5. Settings -->
+        <div class="admin-cat-wrapper relative inline-block">
+            <button type="button" onclick="toggleAdminCatMenu(event, 'cat-menu-settings')"
+                class="admin-nav-tab px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold transition shadow-sm gap-1.5">
+                ⚙️ Settings <span class="admin-cat-caret text-[10px]">▾</span>
+            </button>
+            <div id="cat-menu-settings" class="admin-cat-menu hidden bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                <a href="/settings" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 hover:text-white transition flex items-center gap-2">⚙️ Bill Settings</a>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -4815,6 +4880,33 @@ ADMIN_NAVBAR_SNIPPET = """
         link.type = 'image/png';
         link.href = iconHref;
     })();
+
+    function closeAllAdminCatMenus(exceptId) {
+        document.querySelectorAll('#swaraj-admin-navbar .admin-cat-menu').forEach(menu => {
+            if (menu.id !== exceptId) {
+                menu.classList.add('hidden');
+                const btn = menu.parentElement?.querySelector('.admin-nav-tab .admin-cat-caret');
+                if (btn) btn.innerText = '▾';
+            }
+        });
+    }
+
+    function toggleAdminCatMenu(e, menuId) {
+        if (e) e.stopPropagation();
+        const menu = document.getElementById(menuId);
+        if (!menu) return;
+        const willOpen = menu.classList.contains('hidden');
+        closeAllAdminCatMenus(willOpen ? menuId : null);
+        menu.classList.toggle('hidden', !willOpen);
+        const caret = menu.parentElement?.querySelector('.admin-nav-tab .admin-cat-caret');
+        if (caret) caret.innerText = willOpen ? '▴' : '▾';
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('#swaraj-admin-navbar .admin-cat-wrapper')) {
+            closeAllAdminCatMenus(null);
+        }
+    });
 
     function ensureAdminTabsVisible() {
         const navbar = document.getElementById('swaraj-admin-navbar');
@@ -4839,18 +4931,20 @@ ADMIN_NAVBAR_SNIPPET = """
 
     function setActiveAdminTab(targetLink) {
         ensureAdminTabsVisible();
-        document.querySelectorAll('#admin-tabs-bar .admin-nav-tab').forEach(tab => {
+        document.querySelectorAll('#admin-tabs-bar .admin-nav-tab, .admin-cat-item').forEach(tab => {
             tab.classList.remove('admin-tab-active');
         });
         if (targetLink) {
             targetLink.classList.add('admin-tab-active');
+            const catBtn = targetLink.closest('.admin-cat-wrapper')?.querySelector('.admin-nav-tab');
+            if (catBtn) catBtn.classList.add('admin-tab-active');
         }
     }
 
     function syncActiveAdminTab() {
         ensureAdminTabsVisible();
         const currentPath = window.location.pathname || '/';
-        const tabs = Array.from(document.querySelectorAll('#admin-tabs-bar .admin-nav-tab'));
+        const tabs = Array.from(document.querySelectorAll('#admin-tabs-bar a.admin-nav-tab, .admin-cat-item'));
         const matched = tabs.find(tab => {
             try {
                 const tabPath = new URL(tab.getAttribute('href'), window.location.origin).pathname;
@@ -4864,7 +4958,7 @@ ADMIN_NAVBAR_SNIPPET = """
     }
 
     document.addEventListener('click', function (e) {
-        const clickedTab = e.target.closest('#admin-tabs-bar .admin-nav-tab');
+        const clickedTab = e.target.closest('#admin-tabs-bar a.admin-nav-tab, .admin-cat-item');
         if (clickedTab) {
             setActiveAdminTab(clickedTab);
         }
@@ -4924,11 +5018,20 @@ ADMIN_NAVBAR_SNIPPET = """
         const link = document.getElementById('orders-nav-link');
         if (!link) return;
         if (active) {
-            link.classList.remove('bg-slate-800', 'text-slate-200');
+            link.classList.remove('bg-slate-800/80', 'text-slate-200');
             link.classList.add('bg-amber-600', 'hover:bg-amber-700', 'text-white', 'font-bold');
         } else {
             link.classList.remove('bg-amber-600', 'hover:bg-amber-700', 'text-white', 'font-bold');
-            link.classList.add('bg-slate-800', 'text-slate-200');
+            link.classList.add('bg-slate-800/80', 'text-slate-200');
+        }
+    }
+
+    function updateStockAlertDot() {
+        const lowCnt = parseInt(document.getElementById('low-stock-badge')?.innerText || '0', 10) || 0;
+        const expCnt = parseInt(document.getElementById('expiring-batches-badge')?.innerText || '0', 10) || 0;
+        const dot = document.getElementById('stock-alert-dot');
+        if (dot) {
+            dot.classList.toggle('hidden', (lowCnt + expCnt) <= 0);
         }
     }
 
@@ -4941,6 +5044,7 @@ ADMIN_NAVBAR_SNIPPET = """
             .then(res => res.json())
             .then(data => {
                 const badge = document.getElementById('order-badge');
+                const subBadge = document.getElementById('order-badge-sub');
                 const cnt = parseInt(data.count || 0, 10);
                 if (lastOrderCount === null) {
                     lastOrderCount = cnt;
@@ -4958,10 +5062,17 @@ ADMIN_NAVBAR_SNIPPET = """
                         badge.innerText = cnt;
                         badge.classList.remove('hidden');
                     }
+                    if (subBadge) {
+                        subBadge.innerText = cnt;
+                        subBadge.classList.remove('hidden');
+                    }
                     setOrdersButtonHighlight(true);
                 } else {
                     if (badge) {
                         badge.classList.add('hidden');
+                    }
+                    if (subBadge) {
+                        subBadge.classList.add('hidden');
                     }
                     setOrdersButtonHighlight(false);
                 }
@@ -4981,6 +5092,7 @@ ADMIN_NAVBAR_SNIPPET = """
                 } else {
                     badge.classList.add('hidden');
                 }
+                updateStockAlertDot();
             }).catch(err => {});
     }
 
@@ -4997,6 +5109,7 @@ ADMIN_NAVBAR_SNIPPET = """
                 } else {
                     badge.classList.add('hidden');
                 }
+                updateStockAlertDot();
             }).catch(err => {});
     }
 
