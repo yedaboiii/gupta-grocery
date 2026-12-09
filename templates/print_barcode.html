@@ -3,76 +3,93 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Print Barcode Label - {{ item.name }} | Swaraj Grocery</title>
+    <title>Print Barcode - {{ item.name }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
     <style>
-        .sticker-label {
+        .sticker-preview-stage {
+            min-height: 220px;
+            padding: 28px 16px;
+            background: #e2e8f0;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .thermal-sticker {
             width: 50mm;
             height: 25mm;
-            padding: 1.4mm 2.2mm;
+            padding: 1mm 1.6mm;
+            border: 0.25mm solid #0f172a;
+            border-radius: 1mm;
             background: #ffffff;
-            color: #000000;
-            font-family: "Consolas", "Courier New", monospace;
-            box-sizing: border-box;
+            color: #0f172a;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            box-sizing: border-box;
             overflow: hidden;
         }
         .sticker-store {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 9.5pt;
-            font-weight: 800;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 8.5px;
+            font-weight: 900;
+            color: #0f172a;
             line-height: 1.05;
-            letter-spacing: -0.2px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .sticker-grid {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 2mm;
-            font-size: 7.4pt;
-            font-weight: 700;
-            line-height: 1.18;
-            margin-top: 0.5mm;
-        }
-        .sticker-left {
-            flex: 1 1 56%;
-            min-width: 0;
-        }
-        .sticker-right {
-            flex: 0 0 42%;
-            text-align: left;
-            white-space: nowrap;
         }
         .sticker-prod {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            font-size: 7px;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.12;
+            white-space: normal;
+            word-break: break-word;
+            overflow-wrap: anywhere;
         }
-        .sticker-barcode-wrap {
+        .sticker-meta {
             display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            margin-top: 0.4mm;
+            justify-content: space-between;
+            gap: 4px;
+            font-size: 6.8px;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
         }
-        .sticker-barcode-wrap svg {
-            height: 6.4mm;
-            max-width: 34mm;
+        .sticker-bottom {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 4px;
+            margin-top: 0.5px;
+        }
+        .sticker-barcode-box {
+            flex: 1;
+            min-width: 0;
+        }
+        .sticker-barcode-svg {
+            width: 100%;
+            height: 5.6mm;
             display: block;
         }
         .sticker-code-text {
-            font-size: 7.6pt;
-            font-weight: 700;
-            letter-spacing: 0.6px;
+            font-size: 6.5px;
+            font-weight: 800;
+            color: #0f172a;
             line-height: 1;
-            margin-top: 0.3mm;
+            text-align: center;
+            letter-spacing: 0.04em;
         }
-
+        .sticker-exp-text {
+            font-size: 6.5px;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.1;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
         @media print {
             @page {
                 size: 50mm 25mm;
@@ -80,109 +97,201 @@
             }
             body {
                 background: #ffffff !important;
-                margin: 0 !important;
                 padding: 0 !important;
+                margin: 0 !important;
             }
             .no-print {
                 display: none !important;
             }
-            .print-sheet {
+            #print-labels-container {
                 display: block !important;
+                width: 50mm !important;
                 padding: 0 !important;
                 margin: 0 !important;
-                background: none !important;
-                border: none !important;
-                box-shadow: none !important;
             }
-            .sticker-label {
+            #print-labels-container .thermal-sticker {
+                width: 50mm !important;
+                height: 25mm !important;
                 border: none !important;
                 border-radius: 0 !important;
-                box-shadow: none !important;
                 page-break-after: always;
                 break-after: page;
             }
-            .sticker-label:last-child {
+            #print-labels-container .thermal-sticker:last-child {
                 page-break-after: auto;
                 break-after: auto;
             }
         }
     </style>
 </head>
-<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-800">
-    <div class="no-print">
+<body class="bg-slate-100 font-sans p-3 md:p-6 text-slate-900">
+    <div class="no-print max-w-2xl mx-auto">
         {{ admin_navbar | safe }}
-    </div>
 
-    <!-- Control Toolbar (Hidden During Print) -->
-    <div class="no-print max-w-4xl mx-auto bg-white p-5 rounded-2xl shadow-md border border-slate-200 mb-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                <h1 class="text-lg font-extrabold text-slate-900">🏷️ Thermal Barcode Sticker Generator (50mm × 25mm)</h1>
-                <p class="text-xs text-slate-500 mt-0.5">
-                    Product: <strong class="text-slate-800">{{ item.name }}</strong> • Barcode: <span class="font-mono font-bold text-teal-700">{{ item.barcode }}</span>
-                </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <form method="GET" action="{{ url_for('admin.print_item_barcode', prod_id=item.id) }}" class="flex items-center gap-1.5">
-                    <label for="copies" class="text-xs font-bold text-slate-600">Copies:</label>
-                    <input type="number" id="copies" name="copies" min="1" max="200" value="{{ copies }}"
-                           class="w-16 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold text-center">
-                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">
-                        Update
-                    </button>
-                </form>
-
-                <button type="button" onclick="window.print()"
-                        class="px-4 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
-                    <span>🖨️</span>
-                    <span>Print Label{{ 's' if copies > 1 else '' }}</span>
-                </button>
-
-                <a href="{{ url_for('admin.item_master') }}"
-                   class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                    ← Item Master
+        <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                <div>
+                    <h1 class="text-lg font-extrabold text-slate-900">🏷️ Barcode Sticker Print (50×25mm)</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">{{ item.name }} • SKU: <span class="font-mono font-bold">{{ item.sku_code }}</span></p>
+                </div>
+                <a href="{{ url_for('admin.item_master') }}" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+                    ← Back to Item Master
                 </a>
             </div>
-        </div>
-    </div>
 
-    <!-- Sticker Preview & Print Sheet -->
-    <div class="print-sheet max-w-4xl mx-auto bg-slate-200/70 p-6 rounded-2xl border border-slate-300 flex flex-wrap gap-4 justify-center">
-        {% for _ in range(copies) %}
-        <div class="sticker-label rounded-md border border-slate-400 shadow-sm">
-            <div class="sticker-store">{{ item.store_name }}</div>
-
-            <div class="sticker-grid">
-                <div class="sticker-left">
+            <div class="sticker-preview-stage">
+                <div id="preview-sticker" class="thermal-sticker">
+                    <div class="sticker-store">{{ item.store_name }}</div>
                     <div class="sticker-prod">Prod:{{ item.name }}</div>
-                    <div>MRP:{{ "%.2f"|format(item.mrp) }}/-</div>
-                    <div class="sticker-barcode-wrap">
-                        <svg class="barcode-svg"
-                             jsbarcode-format="CODE128"
-                             jsbarcode-value="{{ item.barcode }}"
-                             jsbarcode-width="1.35"
-                             jsbarcode-height="24"
-                             jsbarcode-margin="0"
-                             jsbarcode-displayValue="false">
-                        </svg>
-                        <div class="sticker-code-text">{{ item.barcode }}</div>
+                    <div class="sticker-meta">
+                        <span>MRP:{{ "%.2f"|format(item.mrp) }}/-</span>
+                        <span>SP:{{ "%.2f"|format(item.sp) }}/-</span>
+                        <span>NWT:{{ item.nwt }}</span>
+                    </div>
+                    <div class="sticker-bottom">
+                        <div class="sticker-barcode-box">
+                            <svg id="preview-barcode-svg" class="sticker-barcode-svg"></svg>
+                            <div class="sticker-code-text">{{ item.barcode }}</div>
+                        </div>
+                        {% if item.exp and item.exp != '--' %}
+                        <div class="sticker-exp-text">EXP:{{ item.exp }}</div>
+                        {% endif %}
                     </div>
                 </div>
-
-                <div class="sticker-right">
-                    <div>NWT:{{ item.nwt }}</div>
-                    <div>SP:{{ "%.2f"|format(item.sp) }}/-</div>
-                    <div>EXP:{{ item.exp }}</div>
-                </div>
             </div>
+
+            <form method="GET" class="flex flex-wrap items-end justify-between gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs">
+                <div>
+                    <label for="copies" class="block font-bold text-slate-700 mb-1">Number of Stickers</label>
+                    <input type="number" id="copies" name="copies" min="1" max="200" value="{{ copies }}" class="w-28 px-3 py-2 border border-slate-300 rounded-xl bg-white font-mono font-bold text-slate-900 outline-none focus:border-emerald-600">
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold transition cursor-pointer">
+                        Update Preview
+                    </button>
+                    <button type="button" onclick="printStickerLabels()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow transition cursor-pointer">
+                        🖨️ Print {{ copies }} Sticker(s)
+                    </button>
+                </div>
+            </form>
         </div>
-        {% endfor %}
     </div>
 
+    <div id="print-labels-container" class="hidden"></div>
+
+    <script id="barcode-label-payload" type="application/json">{{ {
+        "barcode": item.barcode or "890000",
+        "copies": copies | int,
+        "store_name": item.store_name or "Swaraj Grocery",
+        "name": item.name or "Product",
+        "nwt": item.nwt or "pcs",
+        "mrp": "%.2f"|format(item.mrp or 0.0),
+        "sp": "%.2f"|format(item.sp or 0.0),
+        "exp": item.exp or ""
+    } | tojson }}</script>
+
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            JsBarcode(".barcode-svg").init();
+        function getLabelPayload() {
+            const rawEl = document.getElementById('barcode-label-payload');
+            if (!rawEl) {
+                return {
+                    barcode: '890000',
+                    copies: 1,
+                    store_name: 'Swaraj Grocery',
+                    name: 'Product',
+                    nwt: 'pcs',
+                    mrp: '0.00',
+                    sp: '0.00',
+                    exp: ''
+                };
+            }
+            try {
+                return JSON.parse(rawEl.textContent || '{}');
+            } catch (e) {
+                return {
+                    barcode: '890000',
+                    copies: 1,
+                    store_name: 'Swaraj Grocery',
+                    name: 'Product',
+                    nwt: 'pcs',
+                    mrp: '0.00',
+                    sp: '0.00',
+                    exp: ''
+                };
+            }
+        }
+
+        function escapeText(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderBarcodeSvg(svgEl, value) {
+            if (!svgEl || !value) return;
+            if (window.JsBarcode) {
+                try {
+                    JsBarcode(svgEl, String(value), {
+                        format: 'CODE128',
+                        width: 1.2,
+                        height: 16,
+                        displayValue: false,
+                        margin: 0
+                    });
+                } catch (e) {}
+            }
+        }
+
+        function buildPrintSheet() {
+            const payload = getLabelPayload();
+            const container = document.getElementById('print-labels-container');
+            if (!container) return;
+
+            const total = Math.max(1, Math.min(200, parseInt(payload.copies, 10) || 1));
+            const expHtml = (payload.exp && payload.exp !== '--')
+                ? '<div class="sticker-exp-text">EXP:' + escapeText(payload.exp) + '</div>'
+                : '';
+
+            const cards = [];
+            for (let i = 0; i < total; i++) {
+                const svgId = 'print-bc-' + i;
+                cards.push(
+                    '<div class="thermal-sticker">' +
+                        '<div class="sticker-store">' + escapeText(payload.store_name) + '</div>' +
+                        '<div class="sticker-prod">Prod:' + escapeText(payload.name) + '</div>' +
+                        '<div class="sticker-meta">' +
+                            '<span>MRP:' + escapeText(payload.mrp) + '/-</span>' +
+                            '<span>SP:' + escapeText(payload.sp) + '/-</span>' +
+                            '<span>NWT:' + escapeText(payload.nwt) + '</span>' +
+                        '</div>' +
+                        '<div class="sticker-bottom">' +
+                            '<div class="sticker-barcode-box">' +
+                                '<svg id="' + svgId + '" class="sticker-barcode-svg"></svg>' +
+                                '<div class="sticker-code-text">' + escapeText(payload.barcode) + '</div>' +
+                            '</div>' +
+                            expHtml +
+                        '</div>' +
+                    '</div>'
+                );
+            }
+            container.innerHTML = cards.join('');
+            for (let i = 0; i < total; i++) {
+                renderBarcodeSvg(document.getElementById('print-bc-' + i), payload.barcode);
+            }
+        }
+
+        function printStickerLabels() {
+            buildPrintSheet();
+            setTimeout(function () {
+                window.print();
+            }, 80);
+        }
+
+        window.addEventListener('DOMContentLoaded', function () {
+            const payload = getLabelPayload();
+            renderBarcodeSvg(document.getElementById('preview-barcode-svg'), payload.barcode);
         });
     </script>
 </body>
