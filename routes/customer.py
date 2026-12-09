@@ -679,6 +679,246 @@ def api_customer_signup():
   })
 
 
+@customer_bp.route("/api/mobile/catalog", methods=["GET"])
+def api_mobile_catalog():
+  conn = sqlite3.connect("store_pos.db")
+  conn.row_factory = sqlite3.Row
+  cursor = conn.cursor()
+  _ensure_storefront_columns(cursor, conn)
+  ensure_categories_table(cursor, conn)
+
+  cursor.execute(
+      "SELECT id, name, COALESCE(emoji, '🛒') AS emoji"
+      " FROM categories"
+      " WHERE COALESCE(is_active, 1) = 1"
+      " ORDER BY sort_order ASC, id ASC"
+  )
+  categories = [dict(row) for row in cursor.fetchall()]
+
+  cursor.execute(
+      "SELECT id, barcode, name, pack_size, mrp, price, stock, gst_rate,"
+      " batch_no, expiry_date, rack_location, category, image_url,"
+      " COALESCE(is_best_deal, 0) AS is_best_deal"
+      " FROM products"
+      " WHERE stock > 0"
+      " AND COALESCE(is_active, 1) = 1"
+      " AND COALESCE(is_online, 1) = 1"
+      " ORDER BY id ASC"
+  )
+  products = cursor.fetchall()
+  active_offers = fetch_active_offers(cursor, conn)
+  conn.close()
+
+  grouped_map = {}
+  grouped_products = []
+
+  for p in products:
+    base_name = (p["name"] or "").strip()
+    pack_size = (p["pack_size"] or "").strip()
+    mrp_val = float(p["mrp"] or p["price"] or 0.0)
+    sell_val = float(p["price"] or 0.0)
+    savings_val = max(0.0, round(mrp_val - sell_val, 2))
+    is_deal = bool(int(p["is_best_deal"] or 0) == 1 or savings_val > 0)
+    display_name = f"{base_name} ({pack_size})" if pack_size else base_name
+
+    variant_info = {
+        "id": p["id"],
+        "barcode": p["barcode"] or "",
+        "name": base_name,
+        "display_name": display_name,
+        "pack_size": pack_size or "Standard",
+        "has_pack": bool(pack_size),
+        "mrp": mrp_val,
+        "price": sell_val,
+        "savings": savings_val,
+        "is_best_deal": is_deal,
+        "stock": float(p["stock"] or 0),
+        "gst": float(p["gst_rate"] if p["gst_rate"] is not None else 5.0),
+        "category": p["category"] or "Essentials",
+        "image_url": p["image_url"] or "",
+    }
+
+    group_key = base_name.lower()
+    if group_key not in grouped_map:
+      group_entry = {
+          "name": base_name,
+          "category": variant_info["category"],
+          "image_url": variant_info["image_url"],
+          "is_best_deal": is_deal,
+          "variants": [variant_info],
+      }
+      grouped_map[group_key] = group_entry
+      grouped_products.append(group_entry)
+    else:
+      grouped_map[group_key]["variants"].append(variant_info)
+      if is_deal:
+        grouped_map[group_key]["is_best_deal"] = True
+      if not grouped_map[group_key]["image_url"] and variant_info["image_url"]:
+        grouped_map[group_key]["image_url"] = variant_info["image_url"]
+
+  return jsonify({
+      "ok": True,
+      "categories": categories,
+      "products": grouped_products,
+      "offers": active_offers,
+  })
+
+
+@customer_bp.route("/api/mobile/checkout", methods=["POST"])
+def api_mobile_checkout():
+  data = request.get_json(silent=True) or {}
+  customer_name = (data.get("customer_name") or "Online Customer").strip()
+  customer_phone = "".join(ch for ch in str(data.get("customer_phone") or "") if ch.isdigit())[:10]
+  area = (data.get("area") or "").strip()
+  house_no = (data.get("house_no") or "").strip()
+  locality_town = (data.get("locality_town") or "Katol").strip() or "Katol"
+  payment_mode = (data.get("payment_mode") or "Online UPI").strip()
+  raw_items = data.get("items") or []
+
+  if not isinstance(raw_items, list) or len(raw_items) == 0:
+    return jsonify({"ok": False, "error": "Your cart is empty."}), 400
+
+  address_parts = [p for p in [house_no, area, locality_town] if p]
+  delivery_address = ", ".join(address_parts)
+
+  conn = sqlite3.connect("store_pos.db")
+  conn.row_factory = sqlite3.Row
+  cursor = conn.cursor()
+  _ensure_storefront_columns(cursor, conn)
+  ensure_inventory_track_table(cursor, conn)
+
+  hydrated_cart = {}
+  for entry in raw_items:
+    if not isinstance(entry, dict):
+      continue
+    try:
+      p_id = int(float(entry.get("product_id")))
+    except (TypeError, ValueError):
+      continue
+    qty = float(entry.get("qty") or 0)
+    if qty <= 0:
+      continue
+
+    cursor.execute(
+        "SELECT id, name, pack_size, price, gst_rate, COALESCE(stock, 0) AS stock FROM products WHERE id = ?",
+        (p_id,),
+    )
+    prod = cursor.fetchone()
+    if not prod:
+      conn.close()
+      return jsonify({"ok": False, "error": "One of the items in your cart is no longer available."}), 400
+
+    raw_name = (prod["name"] or "").strip()
+    pack_str = (prod["pack_size"] or "").strip()
+    disp_name = f"{raw_name} ({pack_str})" if pack_str and f"({pack_str})" not in raw_name else raw_name
+    avail_stock = float(prod["stock"] or 0.0)
+    if qty > avail_stock:
+      conn.close()
+      return jsonify({
+          "ok": False,
+          "error": f"Only {avail_stock:g} left in stock for {disp_name} (requested {qty:g}).",
+      }), 400
+
+    hydrated_cart[str(p_id)] = {
+        "product_id": p_id,
+        "name": disp_name,
+        "price": float(prod["price"] or 0.0),
+        "qty": qty,
+        "gst_rate": float(prod["gst_rate"] if prod["gst_rate"] is not None else 5.0),
+    }
+
+  if not hydrated_cart:
+    conn.close()
+    return jsonify({"ok": False, "error": "Your cart is empty."}), 400
+
+  offer_calc = calculate_checkout_items_and_totals(cursor, conn, hydrated_cart)
+  final_items = offer_calc["items"]
+  subtotal = offer_calc["subtotal"]
+  gst_total = offer_calc["gst_amount"]
+  grand_total = offer_calc["grand_total"]
+  items_summary = offer_calc["items_summary"] or "General Order"
+  timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+  cursor.execute(
+      """
+      INSERT INTO bills (
+          customer_name, customer_phone, delivery_address, items_summary,
+          subtotal, discount, gst_amount, total_amount,
+          payment_mode, cash_tendered, change_returned, khata_status, order_status, order_source, timestamp
+      )
+      VALUES (?, ?, ?, ?, ?, 0.0, ?, ?, ?, 0.0, 0.0, 'Paid', 'Unpacked', 'APK', ?)
+      """,
+      (
+          customer_name,
+          customer_phone,
+          delivery_address,
+          items_summary,
+          subtotal,
+          gst_total,
+          grand_total,
+          payment_mode,
+          timestamp,
+      ),
+  )
+  bill_id = cursor.lastrowid
+  inv_no = f"APK-{bill_id:06d}"
+  cursor.execute(
+      "UPDATE bills SET bill_no = ? WHERE id = ? AND (bill_no IS NULL OR TRIM(bill_no) = '')",
+      (inv_no, bill_id),
+  )
+
+  for item in final_items:
+    cursor.execute(
+        """
+        INSERT INTO bill_items (bill_id, item_name, price, qty, gst_rate, total)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (
+            bill_id,
+            item["name"],
+            item["price"],
+            item["qty"],
+            item["gst_rate"],
+            item["total"],
+        ),
+    )
+
+  apply_stock_and_tracks_for_items(
+      cursor,
+      conn,
+      final_items,
+      source="Swaraj Grocery APK",
+      reference_id=inv_no,
+      record_track_fn=record_inventory_track,
+  )
+
+  if customer_phone:
+    earned_points = round(grand_total / 100.0, 2)
+    _upsert_customer_record(
+        cursor,
+        name=customer_name,
+        phone=customer_phone,
+        area=area,
+        house_no=house_no,
+        locality_town=locality_town,
+        source="APK",
+        add_points=earned_points,
+    )
+
+  conn.commit()
+  conn.close()
+
+  return jsonify({
+      "ok": True,
+      "bill_id": bill_id,
+      "bill_no": inv_no,
+      "subtotal": subtotal,
+      "gst_amount": gst_total,
+      "total_amount": grand_total,
+      "receipt_url": url_for("customer.customer_receipt", bill_id=bill_id, placed=1, _external=True),
+  })
+
+
 @customer_bp.route("/.well-known/assetlinks.json")
 def assetlinks_json():
   payload = """[
