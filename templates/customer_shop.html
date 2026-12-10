@@ -2429,6 +2429,17 @@
             } catch (e) {}
         }
 
+        function isBlockedNonKatolAddress(area, houseNo, town) {
+            const combined = [area, houseNo, town].join(' ').toLowerCase();
+            const blockedPlaces = ['nagpur', 'wardha', 'amravati', 'pune', 'mumbai', 'hingna', 'kalmeshwar', 'narkhed'];
+            for (let i = 0; i < blockedPlaces.length; i++) {
+                if (combined.includes(blockedPlaces[i])) {
+                    return blockedPlaces[i];
+                }
+            }
+            return '';
+        }
+
         function hasValidCustomerCoords() {
             const latVal = parseFloat(document.getElementById('customer_lat_input')?.value || '');
             const lonVal = parseFloat(document.getElementById('customer_lon_input')?.value || '');
@@ -2532,6 +2543,23 @@
 
             document.getElementById('cart_data_input').value = JSON.stringify(payload);
 
+            const name = (document.getElementById('customer_name_input')?.value || '').trim();
+            const phone = (document.getElementById('customer_phone_input')?.value || '').trim();
+            const area = (document.getElementById('area_input')?.value || '').trim();
+            const houseNo = (document.getElementById('house_no_input')?.value || '').trim();
+            const localityTown = (document.getElementById('locality_town_input')?.value || 'Katol').trim();
+            const paymentMode = document.getElementById('payment_mode_input')?.value || 'Online UPI';
+
+            const blockedPlace = isBlockedNonKatolAddress(area, houseNo, localityTown);
+            if (blockedPlace) {
+                if (event) event.preventDefault();
+                setRadiusUiState(
+                    null,
+                    'Order blocked: "' + blockedPlace.toUpperCase() + '" is outside our 10 km Katol delivery zone.'
+                );
+                return false;
+            }
+
             if (!hasValidCustomerCoords()) {
                 if (event) event.preventDefault();
                 setRadiusUiState(null, 'Location is compulsory before placing an order. Fetching your GPS location now...');
@@ -2547,13 +2575,6 @@
                 if (event) event.preventDefault();
                 return false;
             }
-
-            const name = (document.getElementById('customer_name_input')?.value || '').trim();
-            const phone = (document.getElementById('customer_phone_input')?.value || '').trim();
-            const area = (document.getElementById('area_input')?.value || '').trim();
-            const houseNo = (document.getElementById('house_no_input')?.value || '').trim();
-            const localityTown = (document.getElementById('locality_town_input')?.value || 'Katol').trim();
-            const paymentMode = document.getElementById('payment_mode_input')?.value || 'Online UPI';
 
             let totalAmt = 0;
             let rawItemsList = [];
