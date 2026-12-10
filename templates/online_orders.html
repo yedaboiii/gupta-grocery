@@ -150,27 +150,27 @@
         </div>
 
         <!-- Summary KPI Cards -->
-        {% set unpacked_sum = unpacked_orders | sum(attribute='total_amount') %}
-        {% set packed_sum = packed_orders | sum(attribute='total_amount') %}
+        {% set unpacked_sum = (unpacked_orders or []) | sum(attribute='total_amount') %}
+        {% set packed_sum = (packed_orders or []) | sum(attribute='total_amount') %}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900 block">Unpacked Queue</span>
                 <div class="flex items-baseline justify-between mt-1.5">
-                    <span class="text-2xl font-black text-amber-950">{{ unpacked_orders|length }}</span>
+                    <span class="text-2xl font-black text-amber-950">{{ (unpacked_orders or [])|length }}</span>
                     <span class="text-xs font-extrabold font-mono text-amber-800">₹{{ "%.2f"|format(unpacked_sum) }}</span>
                 </div>
             </div>
             <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 block">Packed &amp; Ready</span>
                 <div class="flex items-baseline justify-between mt-1.5">
-                    <span class="text-2xl font-black text-emerald-950">{{ packed_orders|length }}</span>
+                    <span class="text-2xl font-black text-emerald-950">{{ (packed_orders or [])|length }}</span>
                     <span class="text-xs font-extrabold font-mono text-emerald-800">₹{{ "%.2f"|format(packed_sum) }}</span>
                 </div>
             </div>
             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 block">Total Online Volume</span>
                 <div class="flex items-baseline justify-between mt-1.5">
-                    <span class="text-2xl font-black text-slate-950">{{ (unpacked_orders|length) + (packed_orders|length) }}</span>
+                    <span class="text-2xl font-black text-slate-950">{{ ((unpacked_orders or [])|length) + ((packed_orders or [])|length) }}</span>
                     <span class="text-xs font-extrabold font-mono text-slate-900">₹{{ "%.2f"|format(unpacked_sum + packed_sum) }}</span>
                 </div>
             </div>
@@ -184,13 +184,13 @@
                             id="orders-tab-btn-unpacked"
                             onclick="switchOrdersTab('unpacked')"
                             class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white shadow-xs transition">
-                        🔔 Active / Unpacked ({{ unpacked_orders|length }})
+                        🔔 Active / Unpacked ({{ (unpacked_orders or [])|length }})
                     </button>
                     <button type="button"
                             id="orders-tab-btn-packed"
                             onclick="switchOrdersTab('packed')"
                             class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-                        ✅ Marked / Packed Orders ({{ packed_orders|length }})
+                        ✅ Marked / Packed Orders ({{ (packed_orders or [])|length }})
                     </button>
                 </div>
                 <span class="text-[11px] text-slate-500 font-bold">Switch between active orders and marked/packed history.</span>
@@ -201,7 +201,7 @@
                 <div class="bg-amber-50 px-4 py-3 border-b border-amber-200 flex items-center justify-between">
                     <h3 class="text-xs font-black uppercase tracking-wider text-amber-950 flex items-center gap-2">
                         <span>🔔 Active / Unpacked Orders</span>
-                        <span class="bg-amber-600 text-white px-2.5 py-0.5 rounded-full text-[10px] font-black">{{ unpacked_orders|length }}</span>
+                        <span class="bg-amber-600 text-white px-2.5 py-0.5 rounded-full text-[10px] font-black">{{ (unpacked_orders or [])|length }}</span>
                     </h3>
                     <span class="text-[11px] text-amber-900 font-bold">Awaiting packing</span>
                 </div>
@@ -220,9 +220,11 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200/80 bg-white">
-                            {% for order in unpacked_orders %}
+                            {% for order in unpacked_orders or [] %}
                             {% set item_list = (order.items_summary or '').split(',') %}
-                            {% set dist_val = (order.distance_km if order.distance_km is defined and order.distance_km is not none else '') %}
+                            {% set raw_dist = order.distance_km if order.distance_km is defined and order.distance_km is not none else '' %}
+                            {% set addr_lower = (order.delivery_address or '')|lower %}
+                            {% set non_katol_flag = ('nagpur' in addr_lower) or ('dhantoli' in addr_lower) or ('wardha' in addr_lower) or ('hingna' in addr_lower) %}
                             <tr class="hover:bg-amber-50/40 transition align-top">
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     <span class="font-mono font-black text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg inline-block">
@@ -242,13 +244,18 @@
                                     <div class="bg-amber-50/60 border border-amber-200/80 text-slate-900 px-3 py-2 rounded-xl font-bold leading-snug">
                                         {{ order.delivery_address }}
                                     </div>
-                                    {% if dist_val != '' %}
-                                    {% set d_num = dist_val | float %}
-                                    {% if d_num > 10.0 %}
+                                    {% if non_katol_flag %}
+                                    <span class="inline-block bg-rose-100 text-rose-900 border border-rose-300 px-2 py-0.5 rounded-lg text-[10px] font-black">
+                                        ⚠️ Outside Katol Zone
+                                    </span>
+                                    {% endif %}
+                                    {% if raw_dist|string|trim != '' %}
+                                    {% set d_num = raw_dist|float(default=-1.0) %}
+                                    {% if d_num >= 0.0 and d_num > 10.0 %}
                                     <span class="inline-block bg-rose-100 text-rose-900 border border-rose-300 px-2 py-0.5 rounded-lg text-[10px] font-black">
                                         ⚠️ {{ "%.1f"|format(d_num) }} km (&gt; 10 km)
                                     </span>
-                                    {% else %}
+                                    {% elif d_num >= 0.0 %}
                                     <span class="inline-block bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-lg text-[10px] font-bold">
                                         ✓ {{ "%.1f"|format(d_num) }} km (≤ 10 km)
                                     </span>
@@ -302,7 +309,7 @@
                 <div class="bg-emerald-50 px-4 py-3 border-b border-emerald-200 flex items-center justify-between">
                     <h3 class="text-xs font-black uppercase tracking-wider text-emerald-950 flex items-center gap-2">
                         <span>✅ Marked / Packed Orders</span>
-                        <span class="bg-emerald-600 text-white px-2.5 py-0.5 rounded-full text-[10px] font-black">{{ packed_orders|length }}</span>
+                        <span class="bg-emerald-600 text-white px-2.5 py-0.5 rounded-full text-[10px] font-black">{{ (packed_orders or [])|length }}</span>
                     </h3>
                     <span class="text-[11px] text-emerald-900 font-bold">Completed packing history</span>
                 </div>
@@ -321,9 +328,9 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200/80 bg-white">
-                            {% for order in packed_orders %}
+                            {% for order in packed_orders or [] %}
                             {% set item_list = (order.items_summary or '').split(',') %}
-                            {% set dist_val = (order.distance_km if order.distance_km is defined and order.distance_km is not none else '') %}
+                            {% set raw_dist = order.distance_km if order.distance_km is defined and order.distance_km is not none else '' %}
                             <tr class="hover:bg-emerald-50/40 transition align-top">
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     <span class="font-mono font-black text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg inline-block">
@@ -343,11 +350,13 @@
                                     <div class="bg-emerald-50/70 border border-emerald-200 text-slate-900 px-3 py-2 rounded-xl font-bold leading-snug">
                                         {{ order.delivery_address }}
                                     </div>
-                                    {% if dist_val != '' %}
-                                    {% set d_num = dist_val | float %}
+                                    {% if raw_dist|string|trim != '' %}
+                                    {% set d_num = raw_dist|float(default=-1.0) %}
+                                    {% if d_num >= 0.0 %}
                                     <span class="inline-block bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-lg text-[10px] font-bold">
                                         ✓ {{ "%.1f"|format(d_num) }} km
                                     </span>
+                                    {% endif %}
                                     {% endif %}
                                 </td>
                                 <td class="py-3.5 px-4 min-w-[210px] max-w-sm">
