@@ -378,7 +378,7 @@
                         <div class="max-w-xl min-w-0">
                             <span class="bg-amber-400/20 text-amber-200 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider border border-amber-300/35">Fresh Daily Essentials</span>
                             <h1 class="text-lg sm:text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Quality groceries at your doorstep.</h1>
-                            <p class="text-[11px] sm:text-xs md:text-sm text-teal-50 mt-1 font-medium">Fast doorstep delivery within 10 km of Katol • UPI &amp; COD</p>
+                            <p class="text-[11px] sm:text-xs md:text-sm text-teal-50 mt-1 font-medium">Fast doorstep delivery in Katol • UPI &amp; COD</p>
                             <button type="button" onclick="pickCategoryFromGrid('All')" class="mt-2.5 sm:mt-3 bg-[#FFFDF9] text-teal-950 hover:bg-amber-50 px-3.5 py-1.5 rounded-xl text-[11px] font-black transition">Shop All</button>
                         </div>
                         <div class="w-14 h-14 sm:w-16 sm:h-16 md:w-24 md:h-24 rounded-2xl sm:rounded-3xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0">
@@ -652,7 +652,7 @@
         <footer class="mt-10 bg-[#FFFDF9] border border-stone-200/90 rounded-3xl px-4 py-3.5 flex flex-wrap justify-between items-center gap-3 text-[11px] text-slate-600">
             <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2 h-2 rounded-full bg-teal-600 shrink-0"></span>
-                <span class="font-extrabold text-slate-900 truncate">Swaraj Grocery • Katol (10 km Zone)</span>
+                <span class="font-extrabold text-slate-900 truncate">Swaraj Grocery • Katol</span>
                 <span class="hidden sm:inline text-stone-300">•</span>
                 <span class="hidden sm:inline text-slate-500 truncate">Daily Essentials &amp; Doorstep Delivery</span>
             </div>
@@ -715,7 +715,7 @@
                         <span id="detail-mrp-display" class="text-sm text-slate-400 line-through font-semibold">₹0</span>
                         <span id="detail-discount-badge" class="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">0% OFF</span>
                     </div>
-                    <p id="detail-stock-note" class="text-xs font-bold text-teal-800 mt-1">In stock • Fast doorstep delivery within 10 km of Katol</p>
+                    <p id="detail-stock-note" class="text-xs font-bold text-teal-800 mt-1">In stock • Fast doorstep delivery in Katol</p>
                 </div>
 
                 <div class="pt-3 border-t border-stone-200/80 space-y-2.5">
@@ -817,25 +817,31 @@
                 </div>
 
                 <div class="pt-2 border-t border-stone-200 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span id="delivery-loc-heading" class="text-xs font-extrabold text-slate-800">Delivery Location (Compulsory • Max 10 km)</span>
-                        <span id="doorstep-badge-label" class="text-[10px] text-teal-800 font-bold">Doorstep Delivery</span>
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="delivery-loc-heading" class="text-xs font-extrabold text-slate-800">Delivery Location</span>
+                        <button type="button"
+                                id="autofetch-loc-btn"
+                                onclick="autofetchAreaAndHouse()"
+                                class="shrink-0 inline-flex items-center gap-1 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 px-2.5 py-1 rounded-xl text-[10px] font-black transition">
+                            <svg viewBox="0 0 24 24" class="w-3 h-3 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            <span id="autofetch-loc-label">Autofetch Location</span>
+                        </button>
                     </div>
 
                     <div>
                         <label id="area-label" for="area_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">Area*</label>
-                        <input type="text" id="area_input" name="area" required oninput="syncHeaderLocation()" placeholder="e.g., Ambedkar Chowk" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
+                        <input type="text" id="area_input" name="area" required oninput="syncHeaderLocation()" placeholder="e.g., Ambedkar Chowk / Dhantoli" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                     </div>
 
                     <div>
                         <label id="house-no-label" for="house_no_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">House Number / Tower / Block*</label>
-                        <input type="text" id="house_no_input" name="house_no" required placeholder="e.g., Jaising Lay Out" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
+                        <input type="text" id="house_no_input" name="house_no" required placeholder="e.g., House No. 12, Jaising Lay Out" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                         <p id="house-no-hint" class="text-[10px] text-amber-800 font-semibold mt-0.5">*House Number will allow a doorstep delivery</p>
                     </div>
 
                     <div>
                         <label id="locality-town-label" for="locality_town_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">Locality / Town*</label>
-                        <input type="text" id="locality_town_input" name="locality_town" value="Katol" required oninput="syncHeaderLocation()" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
+                        <input type="text" id="locality_town_input" name="locality_town" value="Katol" readonly tabindex="-1" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-stone-100 text-slate-700 font-bold outline-none cursor-not-allowed">
                     </div>
                 </div>
 
@@ -846,19 +852,6 @@
                         <option value="Cash">Cash on Delivery (COD)</option>
                     </select>
                 </div>
-
-                <div id="delivery-radius-warning" class="hidden bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl p-3 text-xs space-y-1">
-                    <div id="delivery-radius-warning-title" class="font-black">Location Required / Outside 10 km Range</div>
-                    <p id="delivery-radius-warning-text" class="text-[11px] font-semibold leading-snug">
-                        GPS location check is compulsory and must be within 10 km of our Katol shop before placing an order.
-                    </p>
-                </div>
-
-                <div id="delivery-radius-status" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-3 py-2 text-[11px] font-bold"></div>
-
-                <button type="button" id="gps-check-btn" onclick="detectCustomerDistance10Km(true)" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 py-2 rounded-xl text-[11px] font-black transition">
-                    Autofetch / Verify 10 km GPS Location (Required)
-                </button>
 
                 <button type="submit" id="place-order-btn" class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white py-3.5 rounded-2xl font-black text-xs tracking-wide">
                     Place Order &amp; Generate Tax Invoice
@@ -963,8 +956,8 @@
 
         const SHOP_LAT = 21.270234;
         const SHOP_LON = 78.583369;
-        const MAX_DELIVERY_KM = 10.0;
-        let locationCheckInFlight = false;
+        let autofetchInFlight = false;
+        const reverseGeocodeCache = {};
         let currentLang = 'en';
 
         const I18N_UI = {
@@ -980,18 +973,15 @@
                 grandTotal: "Grand Total:",
                 fullName: "Your Full Name:",
                 phone: "WhatsApp / Phone Number:",
-                deliveryLoc: "Delivery Location (Compulsory • Max 10 km)",
-                doorstep: "Doorstep Delivery",
+                deliveryLoc: "Delivery Location",
+                autofetchBtn: "Autofetch Location",
                 area: "Area*",
                 houseNo: "House Number / Tower / Block*",
                 houseHint: "*House Number will allow a doorstep delivery",
                 localityTown: "Locality / Town*",
                 paymentMethod: "Payment Method:",
-                gpsBtn: "Autofetch / Verify 10 km GPS Location (Required)",
                 placeOrder: "Place Order & Generate Tax Invoice",
-                outOfRangeTitle: "Location Required / Outside 10 km Range",
-                outOfRangeDefault: "GPS location check is compulsory and must be within 10 km of our Katol shop before placing an order.",
-                inStockKatol: "In stock • Fast doorstep delivery within 10 km of Katol",
+                inStockKatol: "In stock • Fast doorstep delivery in Katol",
                 addToBasket: "Add to Basket",
                 packSizes: "Pack sizes",
                 variantsLabel: "Variants:",
@@ -1019,18 +1009,15 @@
                 grandTotal: "अंतिम एकूण:",
                 fullName: "पूर्ण नाव:",
                 phone: "WhatsApp / मोबाईल नंबर:",
-                deliveryLoc: "डिलिव्हरी पत्ता (अनिवार्य • कमाल १० किमी)",
-                doorstep: "घरपोच डिलिव्हरी",
+                deliveryLoc: "डिलिव्हरी पत्ता",
+                autofetchBtn: "लोकेशन ऑटोफेच करा",
                 area: "परिसर / चौक*",
                 houseNo: "घर क्रमांक / बिल्डिंग / ब्लॉक*",
                 houseHint: "*घर क्रमांकामुळे घरपोच डिलिव्हरी सोपी होते",
                 localityTown: "गाव / शहर*",
                 paymentMethod: "पेमेंट पद्धत:",
-                gpsBtn: "१० किमी GPS लोकेशन तपासा / घ्या (अनिवार्य)",
                 placeOrder: "ऑर्डर द्या व टॅक्स इनव्हॉइस तयार करा",
-                outOfRangeTitle: "लोकेशन आवश्यक / १० किमी मर्यादेबाहेर",
-                outOfRangeDefault: "ऑर्डर देण्यापूर्वी GPS लोकेशन अनिवार्य आहे आणि ते काटोल दुकानापासून १० किमीच्या आत असणे आवश्यक आहे.",
-                inStockKatol: "स्टॉकमध्ये उपलब्ध • काटोलपासून १० किमीच्या आत जलद घरपोच डिलिव्हरी",
+                inStockKatol: "स्टॉकमध्ये उपलब्ध • काटोलमध्ये जलद घरपोच डिलिव्हरी",
                 addToBasket: "बास्केटमध्ये टाका",
                 packSizes: "पॅक साइज",
                 variantsLabel: "पर्याय:",
@@ -1058,18 +1045,15 @@
                 grandTotal: "कुल राशि:",
                 fullName: "पूरा नाम:",
                 phone: "WhatsApp / फ़ोन नंबर:",
-                deliveryLoc: "डिलीवरी लोकेशन (अनिवार्य • अधिकतम 10 किमी)",
-                doorstep: "घर तक डिलीवरी",
+                deliveryLoc: "डिलीवरी लोकेशन",
+                autofetchBtn: "लोकेशन ऑटोफेच करें",
                 area: "एरिया / चौक*",
                 houseNo: "मकान नंबर / टावर / ब्लॉक*",
                 houseHint: "*मकान नंबर से घर तक डिलीवरी आसान होती है",
                 localityTown: "इलाका / शहर*",
                 paymentMethod: "भुगतान का तरीका:",
-                gpsBtn: "10 किमी GPS लोकेशन जांचें / लें (अनिवार्य)",
                 placeOrder: "ऑर्डर दें और टैक्स इनवॉइस बनाएं",
-                outOfRangeTitle: "लोकेशन ज़रूरी / 10 किमी सीमा से बाहर",
-                outOfRangeDefault: "ऑर्डर देने से पहले GPS लोकेशन अनिवार्य है और यह काटोल दुकान से 10 किमी के भीतर होना चाहिए।",
-                inStockKatol: "स्टॉक में उपलब्ध • काटोल से 10 किमी के भीतर तेज़ डिलीवरी",
+                inStockKatol: "स्टॉक में उपलब्ध • काटोल में तेज़ डिलीवरी",
                 addToBasket: "बास्केट में डालें",
                 packSizes: "पैक साइज़",
                 variantsLabel: "विकल्प:",
@@ -1164,15 +1148,12 @@
             setText('customer-name-label', tStr('fullName'));
             setText('customer-phone-label', tStr('phone'));
             setText('delivery-loc-heading', tStr('deliveryLoc'));
-            setText('doorstep-badge-label', tStr('doorstep'));
+            setText('autofetch-loc-label', tStr('autofetchBtn'));
             setText('area-label', tStr('area'));
             setText('house-no-label', tStr('houseNo'));
             setText('house-no-hint', tStr('houseHint'));
             setText('locality-town-label', tStr('localityTown'));
             setText('payment-mode-label', tStr('paymentMethod'));
-            setText('delivery-radius-warning-title', tStr('outOfRangeTitle'));
-            setText('delivery-radius-warning-text', tStr('outOfRangeDefault'));
-            setText('gps-check-btn', tStr('gpsBtn'));
             setText('place-order-btn', tStr('placeOrder'));
             setText('floating-view-cart-btn', tStr('viewCart'));
             setText('nav-shop-label', tStr('navShop'));
@@ -1243,6 +1224,28 @@
             document.documentElement.lang = currentLang;
             applyLanguage();
         }
+        const ACTIVE_OFFERS = (function () {
+            try {
+                const el = document.getElementById('active-offers-json');
+                return el ? JSON.parse(el.textContent || '[]') : [];
+            } catch (e) {
+                return [];
+            }
+        })();
+
+        const GROUPED_PRODUCTS_DATA = (function () {
+            try {
+                const el = document.getElementById('grouped-products-json');
+                return el ? JSON.parse(el.textContent || '[]') : [];
+            } catch (e) {
+                return [];
+            }
+        })();
+
+        const ICON_HEART_EMPTY = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-none stroke-slate-500 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>';
+        const ICON_HEART_FILLED = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-rose-600 stroke-rose-600 stroke-[1.8]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>';
+        const ICON_SORT_CHECK = '<svg viewBox="0 0 24 24" class="w-2.5 h-2.5 fill-none stroke-current stroke-[3]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+
         let cart = {};
         let wishlist = [];
         let currentCategory = 'All';
@@ -1260,6 +1263,10 @@
         const TOTAL_SLIDES = 4;
         let sliderInterval = null;
         let touchStartX = 0;
+
+        function safeEl(id) {
+            return document.getElementById(id);
+        }
 
         function loadCartFromStorage() {
             try {
@@ -1361,7 +1368,7 @@
                         email: em,
                         area: (prof.area || '').trim(),
                         house_no: (prof.house_no || '').trim(),
-                        locality_town: (prof.locality_town || 'Katol').trim() || 'Katol',
+                        locality_town: 'Katol',
                         source: 'APK'
                     })
                 }).catch(function () {});
@@ -1410,8 +1417,8 @@
             } catch (e) {}
 
             const signed = isCustomerSignedUp();
-            const desktopBtn = document.getElementById('customer-login-btn-desktop');
-            const navAccountLabel = document.getElementById('nav-account-label');
+            const desktopBtn = safeEl('customer-login-btn-desktop');
+            const navAccountLabel = safeEl('nav-account-label');
 
             if (desktopBtn) {
                 desktopBtn.innerText = (signed && label) ? label : 'Sign Up / Login';
@@ -1422,7 +1429,7 @@
         }
 
         function updateNetworkStatusBanner() {
-            const banner = document.getElementById('offline-status-banner');
+            const banner = safeEl('offline-status-banner');
             if (banner) {
                 banner.classList.toggle('hidden', navigator.onLine);
             }
@@ -1430,7 +1437,7 @@
 
         function goToHeroSlide(index) {
             currentSlide = (index + TOTAL_SLIDES) % TOTAL_SLIDES;
-            const track = document.getElementById('hero-slider-track');
+            const track = safeEl('hero-slider-track');
             if (track) {
                 track.style.transform = 'translate3d(-' + (currentSlide * 100) + '%, 0, 0)';
             }
@@ -1451,7 +1458,7 @@
         }
 
         function initHeroSlider() {
-            const wrapper = document.getElementById('hero-slider-wrapper');
+            const wrapper = safeEl('hero-slider-wrapper');
             if (!wrapper) return;
 
             wrapper.addEventListener('touchstart', function (e) {
@@ -1472,10 +1479,10 @@
         }
 
         function showAddedToast(itemName) {
-            const toast = document.getElementById('added-toast');
-            const label = document.getElementById('added-toast-text');
+            const toast = safeEl('added-toast');
+            const label = safeEl('added-toast-text');
             if (!toast || !label) return;
-            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.startsWith('⚠️') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline') || itemName.includes('भाषा') || itemName.includes('Language')
+            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.startsWith('⚠️') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline') || itemName.includes('भाषा') || itemName.includes('Language') || itemName.includes('Area') || itemName.includes('GPS')
                 ? itemName
                 : 'Added ' + itemName;
             toast.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
@@ -1558,11 +1565,11 @@
             const count = activeGalleryImages.length;
             if (!count) return;
             activeGalleryIndex = ((idx % count) + count) % count;
-            const track = document.getElementById('detail-gallery-track');
+            const track = safeEl('detail-gallery-track');
             if (track) {
                 track.style.transform = 'translate3d(-' + (activeGalleryIndex * 100) + '%, 0, 0)';
             }
-            const counterEl = document.getElementById('detail-photo-counter');
+            const counterEl = safeEl('detail-photo-counter');
             if (counterEl) {
                 counterEl.innerText = (activeGalleryIndex + 1) + ' / ' + count;
             }
@@ -1583,11 +1590,11 @@
         }
 
         function renderGalleryTrack() {
-            const track = document.getElementById('detail-gallery-track');
-            const dotsEl = document.getElementById('detail-gallery-dots');
-            const thumbsEl = document.getElementById('detail-gallery-thumbs');
-            const monoEl = document.getElementById('detail-product-monogram');
-            const counterEl = document.getElementById('detail-photo-counter');
+            const track = safeEl('detail-gallery-track');
+            const dotsEl = safeEl('detail-gallery-dots');
+            const thumbsEl = safeEl('detail-gallery-thumbs');
+            const monoEl = safeEl('detail-product-monogram');
+            const counterEl = safeEl('detail-photo-counter');
             if (!track) return;
 
             if (!activeGalleryImages.length) {
@@ -1607,7 +1614,7 @@
                 monoEl.classList.remove('flex');
             }
 
-            const title = document.getElementById('detail-product-title')?.innerText || 'Product';
+            const title = safeEl('detail-product-title')?.innerText || 'Product';
             track.innerHTML = activeGalleryImages.map(function (url, idx) {
                 return (
                     '<div class="w-full min-w-full shrink-0 h-64 sm:h-72 flex items-center justify-center p-6 pt-14">' +
@@ -1644,7 +1651,7 @@
         }
 
         function initDetailGallerySwipe() {
-            const stage = document.getElementById('detail-gallery-stage');
+            const stage = safeEl('detail-gallery-stage');
             if (!stage) return;
 
             stage.addEventListener('touchstart', function (e) {
@@ -1688,8 +1695,8 @@
 
             renderProductDetailSheet();
 
-            const backdrop = document.getElementById('detail-backdrop');
-            const sheet = document.getElementById('product-detail-sheet');
+            const backdrop = safeEl('detail-backdrop');
+            const sheet = safeEl('product-detail-sheet');
             if (backdrop) backdrop.classList.remove('hidden');
             if (sheet) {
                 sheet.classList.remove('hidden');
@@ -1700,8 +1707,8 @@
         }
 
         function closeProductDetail() {
-            const backdrop = document.getElementById('detail-backdrop');
-            const sheet = document.getElementById('product-detail-sheet');
+            const backdrop = safeEl('detail-backdrop');
+            const sheet = safeEl('product-detail-sheet');
             if (backdrop) backdrop.classList.add('hidden');
             if (sheet) {
                 sheet.classList.add('translate-y-full');
@@ -1802,18 +1809,18 @@
                 activeGalleryIndex = 0;
             }
 
-            const monoInitialsEl = document.getElementById('detail-monogram-initials');
-            const monoCatEl = document.getElementById('detail-monogram-cat');
+            const monoInitialsEl = safeEl('detail-monogram-initials');
+            const monoCatEl = safeEl('detail-monogram-cat');
             if (monoInitialsEl) monoInitialsEl.innerText = initials;
             if (monoCatEl) monoCatEl.innerText = localizedCategory;
 
-            const catEl = document.getElementById('detail-category-badge');
-            const titleEl = document.getElementById('detail-product-title');
-            const priceEl = document.getElementById('detail-price-display');
-            const mrpEl = document.getElementById('detail-mrp-display');
-            const offEl = document.getElementById('detail-discount-badge');
-            const packHeadingEl = document.getElementById('detail-pack-heading');
-            const stockNoteEl = document.getElementById('detail-stock-note');
+            const catEl = safeEl('detail-category-badge');
+            const titleEl = safeEl('detail-product-title');
+            const priceEl = safeEl('detail-price-display');
+            const mrpEl = safeEl('detail-mrp-display');
+            const offEl = safeEl('detail-discount-badge');
+            const packHeadingEl = safeEl('detail-pack-heading');
+            const stockNoteEl = safeEl('detail-stock-note');
 
             if (catEl) catEl.innerText = localizedCategory;
             if (titleEl) titleEl.innerText = localizedName;
@@ -1857,14 +1864,14 @@
 
             const wishKey = name + '|' + category;
             const isSaved = wishlist.indexOf(wishKey) >= 0;
-            const detailWishBtn = document.getElementById('detail-wish-btn');
+            const detailWishBtn = safeEl('detail-wish-btn');
             if (detailWishBtn) {
                 detailWishBtn.innerHTML = isSaved ? ICON_HEART_FILLED : ICON_HEART_EMPTY;
                 detailWishBtn.classList.toggle('border-rose-300', isSaved);
                 detailWishBtn.classList.toggle('bg-rose-50', isSaved);
             }
 
-            const packCardsEl = document.getElementById('detail-pack-cards');
+            const packCardsEl = safeEl('detail-pack-cards');
             if (packCardsEl) {
                 packCardsEl.innerHTML = variants.map(function (vr, idx) {
                     const vPrice = parseFloat(vr.price ?? 0) || 0;
@@ -1895,7 +1902,7 @@
                 }).join('');
             }
 
-            const variantThumbsEl = document.getElementById('detail-variant-thumbs');
+            const variantThumbsEl = safeEl('detail-variant-thumbs');
             if (variantThumbsEl) {
                 variantThumbsEl.innerHTML = variants.map(function (vr, idx) {
                     const selected = idx === activeDetailVariantIndex;
@@ -1916,12 +1923,12 @@
                 }).join('');
             }
 
-            const descEl = document.getElementById('detail-about-text');
+            const descEl = safeEl('detail-about-text');
             if (descEl) {
                 const customDesc = (v.description || group.description || '').trim();
                 descEl.innerText = customDesc || (
                     localizedName + ' (' + localizedPack + ') in ' + localizedCategory +
-                    ' is carefully sourced and stocked for everyday household needs within 10 km of Katol. Available with transparent pricing and doorstep delivery from Swaraj Grocery.'
+                    ' is carefully sourced and stocked for everyday household needs in Katol. Available with transparent pricing and doorstep delivery from Swaraj Grocery.'
                 );
             }
 
@@ -1931,15 +1938,15 @@
                     totalCartQty += (parseInt(cart[k].qty, 10) || 0);
                 }
             }
-            const detailBasketCountEl = document.getElementById('detail-basket-count');
+            const detailBasketCountEl = safeEl('detail-basket-count');
             if (detailBasketCountEl) {
                 detailBasketCountEl.innerText = totalCartQty;
             }
         }
 
         function toggleDetailAbout() {
-            const body = document.getElementById('detail-about-body');
-            const chev = document.getElementById('detail-about-chevron');
+            const body = safeEl('detail-about-body');
+            const chev = safeEl('detail-about-chevron');
             if (!body) return;
             const isHidden = body.classList.contains('hidden');
             body.classList.toggle('hidden', !isHidden);
@@ -1949,9 +1956,9 @@
         }
 
         function switchAppTab(tabName) {
-            const shopView = document.getElementById('tab-view-shop');
-            const categoriesView = document.getElementById('tab-view-categories');
-            const ordersView = document.getElementById('tab-view-orders');
+            const shopView = safeEl('tab-view-shop');
+            const categoriesView = safeEl('tab-view-categories');
+            const ordersView = safeEl('tab-view-orders');
 
             if (shopView) shopView.classList.toggle('hidden', tabName !== 'shop');
             if (categoriesView) categoriesView.classList.toggle('hidden', tabName !== 'categories');
@@ -2009,11 +2016,11 @@
                 btn.classList.toggle('border-rose-300', saved);
                 btn.classList.toggle('bg-rose-50', saved);
             });
-            const savedCountEl = document.getElementById('saved-count-pill');
+            const savedCountEl = safeEl('saved-count-pill');
             if (savedCountEl) {
                 savedCountEl.innerText = wishlist.length;
             }
-            const savedCountMobileEl = document.getElementById('saved-count-pill-mobile');
+            const savedCountMobileEl = safeEl('saved-count-pill-mobile');
             if (savedCountMobileEl) {
                 savedCountMobileEl.innerText = wishlist.length;
             }
@@ -2326,8 +2333,8 @@
         }
 
         function setCartDrawerOpen(open) {
-            const drawer = document.getElementById('cart-drawer');
-            const backdrop = document.getElementById('drawer-backdrop');
+            const drawer = safeEl('cart-drawer');
+            const backdrop = safeEl('drawer-backdrop');
             if (!drawer || !backdrop) return;
             if (open) {
                 try {
@@ -2339,13 +2346,8 @@
                     if (!cart || Object.keys(cart).length === 0) {
                         cart = loadCartFromStorage();
                     }
-                    if (typeof loadSavedCustomerProfile === 'function') loadSavedCustomerProfile();
-                    if (typeof updateUI === 'function') updateUI();
-                    if (typeof hasValidCustomerCoords === 'function' && typeof detectCustomerDistance10Km === 'function') {
-                        if (!hasValidCustomerCoords()) {
-                            detectCustomerDistance10Km(false);
-                        }
-                    }
+                    loadSavedCustomerProfile();
+                    updateUI();
                 } catch (e) {}
             } else {
                 drawer.classList.add('translate-x-full');
@@ -2354,28 +2356,28 @@
         }
 
         function toggleCartDrawer() {
-            const drawer = document.getElementById('cart-drawer');
+            const drawer = safeEl('cart-drawer');
             if (!drawer) return;
             const willOpen = drawer.classList.contains('translate-x-full');
             setCartDrawerOpen(willOpen);
         }
 
         function openSortSheet() {
-            const sheet = document.getElementById('sort-sheet');
-            const backdrop = document.getElementById('sort-backdrop');
+            const sheet = safeEl('sort-sheet');
+            const backdrop = safeEl('sort-backdrop');
             if (sheet) sheet.classList.remove('hidden');
             if (backdrop) backdrop.classList.remove('hidden');
         }
 
         function closeSortSheet() {
-            const sheet = document.getElementById('sort-sheet');
-            const backdrop = document.getElementById('sort-backdrop');
+            const sheet = safeEl('sort-sheet');
+            const backdrop = safeEl('sort-backdrop');
             if (sheet) sheet.classList.add('hidden');
             if (backdrop) backdrop.classList.add('hidden');
         }
 
         function syncSortSheetUI(mode, labelText) {
-            const labelEl = document.getElementById('sort-trigger-label');
+            const labelEl = safeEl('sort-trigger-label');
             if (labelEl && labelText) {
                 labelEl.innerText = labelText;
             }
@@ -2409,15 +2411,22 @@
             closeSortSheet();
         }
 
-        function syncHeaderLocation() {
-            const area = (document.getElementById('area_input')?.value || '').trim();
-            const town = (document.getElementById('locality_town_input')?.value || '').trim();
-            const headerCity = document.getElementById('header-delivery-city');
-            const headerArea = document.getElementById('header-delivery-area');
-
-            if (headerCity && town) {
-                headerCity.innerText = 'Home Delivery in ' + town;
+        function lockKatolDefault() {
+            const townEl = safeEl('locality_town_input');
+            if (townEl) {
+                townEl.value = 'Katol';
+                townEl.readOnly = true;
             }
+            const headerCity = safeEl('header-delivery-city');
+            if (headerCity) {
+                headerCity.innerText = 'Home Delivery in Katol';
+            }
+        }
+
+        function syncHeaderLocation() {
+            lockKatolDefault();
+            const area = (safeEl('area_input')?.value || '').trim();
+            const headerArea = safeEl('header-delivery-area');
             if (headerArea) {
                 headerArea.innerText = (area ? area : 'Ambedkar Chowk');
             }
@@ -2425,6 +2434,7 @@
 
         function loadSavedCustomerProfile() {
             try {
+                lockKatolDefault();
                 const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
                 let verifiedPhone = '';
                 try {
@@ -2432,116 +2442,127 @@
                 } catch (e) {}
                 if (raw) {
                     const prof = JSON.parse(raw);
-                    if (prof.name) document.getElementById('customer_name_input').value = prof.name;
-                    if (prof.phone || verifiedPhone) document.getElementById('customer_phone_input').value = verifiedPhone || prof.phone;
-                    if (prof.area) document.getElementById('area_input').value = prof.area;
-                    if (prof.house_no) document.getElementById('house_no_input').value = prof.house_no;
-                    if (prof.locality_town) document.getElementById('locality_town_input').value = prof.locality_town;
-                    syncHeaderLocation();
-                } else if (verifiedPhone) {
-                    document.getElementById('customer_phone_input').value = verifiedPhone;
-                }
-            } catch (e) {}
-        }
-
-        function isBlockedNonKatolAddress(area, houseNo, town) {
-            const combined = [area, houseNo, town].join(' ').toLowerCase();
-            const blockedPlaces = ['nagpur', 'wardha', 'amravati', 'pune', 'mumbai', 'hingna', 'kalmeshwar', 'narkhed'];
-            for (let i = 0; i < blockedPlaces.length; i++) {
-                if (combined.includes(blockedPlaces[i])) {
-                    return blockedPlaces[i];
-                }
-            }
-            return '';
-        }
-
-        function hasValidCustomerCoords() {
-            const latVal = parseFloat(document.getElementById('customer_lat_input')?.value || '');
-            const lonVal = parseFloat(document.getElementById('customer_lon_input')?.value || '');
-            return !Number.isNaN(latVal) && !Number.isNaN(lonVal) && Math.abs(latVal) <= 90 && Math.abs(lonVal) <= 180;
-        }
-
-        function haversineKm(lat1, lon1, lat2, lon2) {
-            const toRad = function (deg) { return (deg * Math.PI) / 180; };
-            const R = 6371.0;
-            const dLat = toRad(lat2 - lat1);
-            const dLon = toRad(lon2 - lon1);
-            const a =
-                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-                Math.sin(dLon / 2) * Math.sin(dLon / 2);
-            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-            return R * c;
-        }
-
-        function setRadiusUiState(distKm, errorMsg) {
-            const warnBox = document.getElementById('delivery-radius-warning');
-            const warnText = document.getElementById('delivery-radius-warning-text');
-            const statusBox = document.getElementById('delivery-radius-status');
-            const distInput = document.getElementById('distance_km_input');
-
-            if (distInput && typeof distKm === 'number' && !Number.isNaN(distKm)) {
-                distInput.value = distKm.toFixed(2);
-            }
-
-            if (errorMsg) {
-                if (warnText) warnText.innerText = errorMsg;
-                if (warnBox) warnBox.classList.remove('hidden');
-                if (statusBox) statusBox.classList.add('hidden');
-                showAddedToast('⚠️ ' + errorMsg);
-                return;
-            }
-
-            if (typeof distKm === 'number' && !Number.isNaN(distKm)) {
-                if (distKm > MAX_DELIVERY_KM) {
-                    const msg = 'Order blocked: you are ' + distKm.toFixed(1) + ' km away from our Katol shop (max allowed: ' + MAX_DELIVERY_KM + ' km).';
-                    if (warnText) warnText.innerText = msg;
-                    if (warnBox) warnBox.classList.remove('hidden');
-                    if (statusBox) statusBox.classList.add('hidden');
-                    showAddedToast('⚠️ Outside 10 km delivery range (' + distKm.toFixed(1) + ' km)');
-                } else {
-                    if (warnBox) warnBox.classList.add('hidden');
-                    if (statusBox) {
-                        statusBox.innerText = 'GPS verified: ' + distKm.toFixed(1) + ' km from shop (within 10 km limit)';
-                        statusBox.classList.remove('hidden');
+                    if (prof.name && safeEl('customer_name_input')) safeEl('customer_name_input').value = prof.name;
+                    if ((prof.phone || verifiedPhone) && safeEl('customer_phone_input')) {
+                        safeEl('customer_phone_input').value = verifiedPhone || prof.phone;
                     }
+                    if (prof.area && safeEl('area_input')) safeEl('area_input').value = prof.area;
+                    if (prof.house_no && safeEl('house_no_input')) safeEl('house_no_input').value = prof.house_no;
+                    lockKatolDefault();
+                    syncHeaderLocation();
+                } else if (verifiedPhone && safeEl('customer_phone_input')) {
+                    safeEl('customer_phone_input').value = verifiedPhone;
+                    syncHeaderLocation();
                 }
+            } catch (e) {
+                lockKatolDefault();
             }
         }
 
-        function detectCustomerDistance10Km(showFeedbackToast) {
+        function autofetchAreaAndHouse() {
+            lockKatolDefault();
+
             if (!navigator.geolocation) {
-                setRadiusUiState(null, 'GPS is unavailable on this device. Location is required to place an order.');
+                showAddedToast('GPS is not supported on this device');
                 return;
             }
-            if (locationCheckInFlight) return;
-            locationCheckInFlight = true;
+            if (autofetchInFlight) return;
+            autofetchInFlight = true;
 
-            if (showFeedbackToast) {
-                showAddedToast('Fetching your GPS location...');
-            }
+            const btnLabel = safeEl('autofetch-loc-label');
+            const prevLabel = btnLabel ? btnLabel.innerText : tStr('autofetchBtn');
+            if (btnLabel) btnLabel.innerText = 'Fetching...';
+
+            const restoreBtn = function () {
+                autofetchInFlight = false;
+                if (btnLabel) btnLabel.innerText = prevLabel;
+            };
+
             navigator.geolocation.getCurrentPosition(
                 function (pos) {
-                    locationCheckInFlight = false;
                     const lat = pos.coords.latitude;
                     const lon = pos.coords.longitude;
-                    const latEl = document.getElementById('customer_lat_input');
-                    const lonEl = document.getElementById('customer_lon_input');
-                    if (latEl) latEl.value = String(lat);
-                    if (lonEl) lonEl.value = String(lon);
+                    if (safeEl('customer_lat_input')) safeEl('customer_lat_input').value = String(lat);
+                    if (safeEl('customer_lon_input')) safeEl('customer_lon_input').value = String(lon);
 
-                    const dist = haversineKm(SHOP_LAT, SHOP_LON, lat, lon);
-                    setRadiusUiState(dist, null);
+                    const cacheKey = lat.toFixed(4) + ',' + lon.toFixed(4);
+                    const applyAddressParts = function (data) {
+                        const addr = (data && data.address) || {};
+                        const areaCandidate =
+                            addr.neighbourhood ||
+                            addr.suburb ||
+                            addr.residential ||
+                            addr.hamlet ||
+                            addr.quarter ||
+                            addr.road ||
+                            addr.village ||
+                            '';
+
+                        const houseCandidate = [
+                            addr.house_number,
+                            addr.building,
+                            (addr.road && addr.neighbourhood) ? addr.road : ''
+                        ].filter(Boolean).join(', ');
+
+                        const areaInput = safeEl('area_input');
+                        const houseInput = safeEl('house_no_input');
+
+                        if (areaInput && areaCandidate) {
+                            areaInput.value = areaCandidate;
+                        }
+                        if (houseInput && houseCandidate) {
+                            houseInput.value = houseCandidate;
+                        }
+                        lockKatolDefault();
+                        syncHeaderLocation();
+                        showAddedToast('Area & House No updated');
+                    };
+
+                    if (reverseGeocodeCache[cacheKey]) {
+                        applyAddressParts(reverseGeocodeCache[cacheKey]);
+                        restoreBtn();
+                        return;
+                    }
+
+                    const url =
+                        'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=' +
+                        encodeURIComponent(lat) +
+                        '&lon=' +
+                        encodeURIComponent(lon);
+
+                    fetch(url, {
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    })
+                        .then(function (resp) { return resp.ok ? resp.json() : null; })
+                        .then(function (json) {
+                            if (json) {
+                                reverseGeocodeCache[cacheKey] = json;
+                                applyAddressParts(json);
+                            } else {
+                                lockKatolDefault();
+                                showAddedToast('GPS captured; enter Area & House No');
+                            }
+                            restoreBtn();
+                        })
+                        .catch(function () {
+                            lockKatolDefault();
+                            showAddedToast('GPS captured; enter Area & House No');
+                            restoreBtn();
+                        });
                 },
                 function () {
-                    locationCheckInFlight = false;
-                    setRadiusUiState(null, 'Location permission is required. Please allow GPS location to place your order.');
+                    restoreBtn();
+                    lockKatolDefault();
+                    showAddedToast('Please enable GPS location permission');
                 },
                 { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
             );
         }
 
         function handleCheckoutSubmit(event) {
+            lockKatolDefault();
             const payload = buildCheckoutCartPayload();
             for (let key in payload) {
                 const item = payload[key];
@@ -2556,40 +2577,16 @@
                 }
             }
 
-            document.getElementById('cart_data_input').value = JSON.stringify(payload);
-
-            const name = (document.getElementById('customer_name_input')?.value || '').trim();
-            const phone = (document.getElementById('customer_phone_input')?.value || '').trim();
-            const area = (document.getElementById('area_input')?.value || '').trim();
-            const houseNo = (document.getElementById('house_no_input')?.value || '').trim();
-            const localityTown = (document.getElementById('locality_town_input')?.value || 'Katol').trim();
-            const paymentMode = document.getElementById('payment_mode_input')?.value || 'Online UPI';
-
-            const blockedPlace = isBlockedNonKatolAddress(area, houseNo, localityTown);
-            if (blockedPlace) {
-                if (event) event.preventDefault();
-                setRadiusUiState(
-                    null,
-                    'Order blocked: "' + blockedPlace.toUpperCase() + '" is outside our 10 km Katol delivery zone.'
-                );
-                return false;
+            if (safeEl('cart_data_input')) {
+                safeEl('cart_data_input').value = JSON.stringify(payload);
             }
 
-            if (!hasValidCustomerCoords()) {
-                if (event) event.preventDefault();
-                setRadiusUiState(null, 'Location is compulsory before placing an order. Fetching your GPS location now...');
-                detectCustomerDistance10Km(true);
-                return false;
-            }
-
-            const latVal = parseFloat(document.getElementById('customer_lat_input')?.value || '');
-            const lonVal = parseFloat(document.getElementById('customer_lon_input')?.value || '');
-            const distKm = haversineKm(SHOP_LAT, SHOP_LON, latVal, lonVal);
-            setRadiusUiState(distKm, null);
-            if (distKm > MAX_DELIVERY_KM) {
-                if (event) event.preventDefault();
-                return false;
-            }
+            const name = (safeEl('customer_name_input')?.value || '').trim();
+            const phone = (safeEl('customer_phone_input')?.value || '').trim();
+            const area = (safeEl('area_input')?.value || '').trim();
+            const houseNo = (safeEl('house_no_input')?.value || '').trim();
+            const localityTown = 'Katol';
+            const paymentMode = safeEl('payment_mode_input')?.value || 'Online UPI';
 
             let totalAmt = 0;
             let rawItemsList = [];
@@ -2685,7 +2682,7 @@
         }
 
         function renderOrderHistory() {
-            const listEl = document.getElementById('order-history-list');
+            const listEl = safeEl('order-history-list');
             if (!listEl) return;
             let orders = [];
             try {
@@ -2770,10 +2767,10 @@
         }
 
         function updateDeliveryProgress(subtotal, totalCount) {
-            const box = document.getElementById('delivery-progress-box');
-            const msg = document.getElementById('delivery-progress-text');
-            const bar = document.getElementById('delivery-progress-bar');
-            const detailPromo = document.getElementById('detail-delivery-promo');
+            const box = safeEl('delivery-progress-box');
+            const msg = safeEl('delivery-progress-text');
+            const bar = safeEl('delivery-progress-bar');
+            const detailPromo = safeEl('detail-delivery-promo');
             if (detailPromo) {
                 const remDetail = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
                 detailPromo.innerText = remDetail === 0
@@ -2809,13 +2806,19 @@
             let savingsTotal = 0;
             let totalCount = 0;
 
+            if (!cart || typeof cart !== 'object') {
+                cart = loadCartFromStorage();
+            }
+
             const addButtons = document.querySelectorAll('.product-action-container');
             addButtons.forEach(function (container) {
                 const prodId = container.getAttribute('data-id');
+                if (!prodId) return;
                 const card = container.closest('.product-card');
-                const inCart = Boolean(cart[prodId]);
+                const cartItem = cart[prodId];
+                const inCart = Boolean(cartItem && !cartItem.is_free_offer && (Number(cartItem.qty) || 0) > 0);
                 const maxStock = getKnownStockForId(prodId, container.getAttribute('data-stock'));
-                const currQty = inCart ? (parseInt(cart[prodId].qty, 10) || 0) : 0;
+                const currQty = inCart ? (parseInt(cartItem.qty, 10) || 0) : 0;
                 const atMaxStock = (maxStock !== null && currQty >= maxStock);
 
                 if (card) {
@@ -2826,7 +2829,7 @@
                     container.innerHTML =
                         '<div class="flex items-center justify-between bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white rounded-xl px-1.5 py-1 w-full">' +
                         '<button type="button" onclick="decrementCart(\'' + prodId + '\')" class="w-6 h-6 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs leading-none">-</button>' +
-                        '<span class="font-black text-xs px-1 tabular-nums">' + cart[prodId].qty + '</span>' +
+                        '<span class="font-black text-xs px-1 tabular-nums">' + currQty + '</span>' +
                         '<button type="button" onclick="incProdFromEl(this)" class="w-6 h-6 flex items-center justify-center font-black ' + (atMaxStock ? 'bg-white/5 text-white/45' : 'bg-white/15') + ' rounded-lg text-xs leading-none">+</button>' +
                         '</div>';
                 } else {
@@ -2837,30 +2840,39 @@
                 }
             });
 
-            const container = document.getElementById('cart-items');
-            const floatingBar = document.getElementById('floating-cart-bar');
-            const navBadge = document.getElementById('nav-basket-badge');
-            container.innerHTML = '';
+            const container = safeEl('cart-items');
+            const floatingBar = safeEl('floating-cart-bar');
+            const navBadge = safeEl('nav-basket-badge');
+            if (container) container.innerHTML = '';
 
             for (let id in cart) {
                 let item = cart[id];
-                if (!item || item.is_free_offer) continue;
-                let unitPrice = parseFloat(item.price) || 0;
-                let unitMrp = parseFloat(item.mrp) || unitPrice;
-                let qtyNum = parseInt(item.qty) || 1;
-                if (qtyNum <= 0) continue;
+                if (!item || typeof item !== 'object' || item.is_free_offer) continue;
+
+                let unitPrice = parseFloat(item.price);
+                if (Number.isNaN(unitPrice) || unitPrice < 0) unitPrice = 0;
+
+                let unitMrp = parseFloat(item.mrp);
+                if (Number.isNaN(unitMrp) || unitMrp < unitPrice) unitMrp = unitPrice;
+
+                let qtyNum = parseInt(item.qty, 10);
+                if (Number.isNaN(qtyNum) || qtyNum <= 0) continue;
+
                 const maxStock = getKnownStockForId(id, item.stock);
                 const atMaxStock = (maxStock !== null && qtyNum >= maxStock);
 
                 let itemTotal = unitPrice * qtyNum;
                 let itemSavings = unitMrp > unitPrice ? (unitMrp - unitPrice) * qtyNum : 0;
-                let rate = parseFloat(item.gst) || 0;
+                let rate = parseFloat(item.gst);
+                if (Number.isNaN(rate) || rate < 0) rate = 0;
                 let itemGst = rate > 0 ? (itemTotal * rate) / (100 + rate) : 0;
 
                 subtotal += itemTotal;
                 gstTotal += itemGst;
                 savingsTotal += itemSavings;
                 totalCount += qtyNum;
+
+                if (!container) continue;
 
                 const rowEl = document.createElement('div');
                 rowEl.className = 'flex justify-between items-center bg-[#F7F5EE] p-3 rounded-2xl border border-stone-200/80 text-xs mb-2';
@@ -2869,7 +2881,7 @@
                 infoDiv.className = 'pr-2';
                 const titleSpan = document.createElement('span');
                 titleSpan.className = 'font-bold text-slate-900 block';
-                titleSpan.innerText = getLocalizedProductName(item.name);
+                titleSpan.innerText = getLocalizedProductName(item.name || 'Item');
                 const subSpan = document.createElement('span');
                 subSpan.className = 'text-[10px] text-slate-500 font-medium tabular-nums';
                 subSpan.innerText = '₹' + unitPrice.toFixed(2) + ' × ' + qtyNum + ' • ₹' + itemTotal.toFixed(2) + (maxStock !== null ? (' • Stock: ' + maxStock) : '');
@@ -2905,6 +2917,7 @@
 
             const freeLines = getApplicableFreeOfferLines(cart);
             freeLines.forEach(function (fl) {
+                if (!container) return;
                 const freeRow = document.createElement('div');
                 freeRow.className = 'flex justify-between items-center bg-emerald-50 p-3 rounded-2xl border border-emerald-200 text-xs mb-2';
 
@@ -2928,26 +2941,26 @@
                 container.appendChild(freeRow);
             });
 
-            if (totalCount === 0 && freeLines.length === 0) {
+            if (container && totalCount === 0 && freeLines.length === 0) {
                 container.innerHTML = '<p class="text-slate-400 text-center text-xs py-6 font-medium">Your basket is empty.</p>';
             }
 
             let grandTotal = subtotal;
-            document.getElementById('subtotal-display').innerText = '₹' + subtotal.toFixed(2);
-            document.getElementById('gst-display').innerText = '₹' + gstTotal.toFixed(2);
-            document.getElementById('grand-total-display').innerText = '₹' + grandTotal.toFixed(2);
-            document.getElementById('basket-count').innerText = totalCount + ' Items';
-            document.getElementById('cart_data_input').value = JSON.stringify(buildCheckoutCartPayload());
+            if (safeEl('subtotal-display')) safeEl('subtotal-display').innerText = '₹' + subtotal.toFixed(2);
+            if (safeEl('gst-display')) safeEl('gst-display').innerText = '₹' + gstTotal.toFixed(2);
+            if (safeEl('grand-total-display')) safeEl('grand-total-display').innerText = '₹' + grandTotal.toFixed(2);
+            if (safeEl('basket-count')) safeEl('basket-count').innerText = totalCount + ' Items';
+            if (safeEl('cart_data_input')) safeEl('cart_data_input').value = JSON.stringify(buildCheckoutCartPayload());
 
-            const detailBasketCountEl = document.getElementById('detail-basket-count');
+            const detailBasketCountEl = safeEl('detail-basket-count');
             if (detailBasketCountEl) {
                 detailBasketCountEl.innerText = totalCount;
             }
 
             updateDeliveryProgress(subtotal, totalCount);
 
-            const savingsBanner = document.getElementById('cart-savings-banner');
-            const savingsVal = document.getElementById('basket-savings-amount');
+            const savingsBanner = safeEl('cart-savings-banner');
+            const savingsVal = safeEl('basket-savings-amount');
             if (savingsBanner && savingsVal) {
                 if (savingsTotal > 0) {
                     savingsVal.innerText = '₹' + savingsTotal.toFixed(2);
@@ -2966,13 +2979,17 @@
                 }
             }
 
-            if (totalCount === 0) {
-                if (floatingBar) floatingBar.classList.add('translate-y-36', 'opacity-0', 'pointer-events-none');
-            } else {
-                if (floatingBar) {
+            if (floatingBar) {
+                if (totalCount === 0) {
+                    floatingBar.classList.add('translate-y-36', 'opacity-0', 'pointer-events-none');
+                } else {
                     floatingBar.classList.remove('translate-y-36', 'opacity-0', 'pointer-events-none');
-                    document.getElementById('floating-item-count').innerText = totalCount + (totalCount === 1 ? ' item' : ' items');
-                    document.getElementById('floating-total-amt').innerText = '₹' + grandTotal.toFixed(2);
+                    if (safeEl('floating-item-count')) {
+                        safeEl('floating-item-count').innerText = totalCount + (totalCount === 1 ? ' item' : ' items');
+                    }
+                    if (safeEl('floating-total-amt')) {
+                        safeEl('floating-total-amt').innerText = '₹' + grandTotal.toFixed(2);
+                    }
                 }
             }
         }
@@ -2992,7 +3009,7 @@
                 b.classList.toggle('text-slate-700', !matches);
             });
 
-            const heading = document.getElementById('products-heading');
+            const heading = safeEl('products-heading');
             if (heading) {
                 if (cat === 'All') heading.innerText = tStr('exploreProducts');
                 else if (cat === 'Deals') heading.innerText = tStr('latestDeals');
@@ -3008,7 +3025,7 @@
         }
 
         function clearSearchQuery() {
-            const input = document.getElementById('search-input');
+            const input = safeEl('search-input');
             if (!input) return;
             input.value = '';
             applyAllFilters();
@@ -3016,7 +3033,7 @@
         }
 
         function resetAllFilters() {
-            const input = document.getElementById('search-input');
+            const input = safeEl('search-input');
             if (input) input.value = '';
             currentSort = 'default';
             syncSortSheetUI('default', tStr('sortFeatured'));
@@ -3033,7 +3050,7 @@
 
         function sortProducts(mode) {
             currentSort = mode || 'default';
-            const grid = document.getElementById('product-grid');
+            const grid = safeEl('product-grid');
             if (!grid) return;
             const cards = Array.from(grid.getElementsByClassName('product-card'));
             cards.sort(function (a, b) {
@@ -3057,8 +3074,8 @@
         }
 
         function applyAllFilters() {
-            const inputEl = document.getElementById('search-input');
-            const clearBtn = document.getElementById('clear-search-btn');
+            const inputEl = safeEl('search-input');
+            const clearBtn = safeEl('clear-search-btn');
             const rawQuery = inputEl?.value || '';
             const query = rawQuery.toLowerCase().trim();
 
@@ -3092,13 +3109,13 @@
                 }
             }
 
-            const countPill = document.getElementById('live-count-pill');
+            const countPill = safeEl('live-count-pill');
             if (countPill) {
                 countPill.innerText = visibleCount + (visibleCount === 1 ? ' item' : ' items');
             }
 
-            const activeFilterBar = document.getElementById('active-filter-bar');
-            const activeFilterLabel = document.getElementById('active-filter-label');
+            const activeFilterBar = safeEl('active-filter-bar');
+            const activeFilterLabel = safeEl('active-filter-label');
             const hasActiveFilter = currentCategory !== 'All' || query.length > 0;
             if (activeFilterBar && activeFilterLabel) {
                 activeFilterBar.classList.toggle('hidden', !hasActiveFilter);
@@ -3112,7 +3129,7 @@
                 activeFilterLabel.innerText = 'Filtered by: ' + parts.join(' • ');
             }
 
-            const emptyState = document.getElementById('empty-search-state');
+            const emptyState = safeEl('empty-search-state');
             if (emptyState) {
                 emptyState.classList.toggle('hidden', visibleCount > 0);
             }
@@ -3146,7 +3163,7 @@
         });
 
         window.addEventListener('DOMContentLoaded', function () {
-            const curtain = document.getElementById('apk-transition-curtain');
+            const curtain = safeEl('apk-transition-curtain');
             let curtainDismissed = false;
             const hideCurtain = function () {
                 if (!curtain || curtainDismissed) return;
@@ -3161,6 +3178,7 @@
                 });
             };
 
+            lockKatolDefault();
             cart = loadCartFromStorage();
             updateNetworkStatusBanner();
             initHeroSlider();
