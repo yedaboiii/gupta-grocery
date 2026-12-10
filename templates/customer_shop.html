@@ -252,6 +252,7 @@
         const PENDING_CART_ITEM_KEY = 'swaraj_pending_cart_item_v1';
         const FREE_DELIVERY_THRESHOLD = 499;
         const ACTIVE_OFFERS = JSON.parse('{{ (active_offers or []) | tojson | replace("\\\\", "\\\\\\\\") | replace("\'", "\\\\\'") }}');
+        const GROUPED_PRODUCTS_DATA = JSON.parse('{{ (grouped_products or []) | tojson | replace("\\\\", "\\\\\\\\") | replace("\'", "\\\\\'") }}');
 
         const ICON_HEART_EMPTY = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-none stroke-slate-500 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>';
         const ICON_HEART_FILLED = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-rose-600 stroke-rose-600 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>';
@@ -263,6 +264,9 @@
         let currentSort = 'default';
         let searchDebounceTimer = null;
         let toastTimer = null;
+
+        let activeDetailGroupIndex = null;
+        let activeDetailVariantIndex = 0;
 
         let currentSlide = 0;
         const TOTAL_SLIDES = 4;
@@ -500,6 +504,313 @@
             window.addEventListener('load', function () {
                 navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
             });
+        }
+
+        function computeUnitRateText(packLabel, priceVal) {
+            if (!packLabel || !priceVal || priceVal <= 0) return '';
+            const norm = String(packLabel).toLowerCase().replace(/\s+/g, '');
+            let grams = 0;
+            if (norm.endsWith('kg')) {
+                const n = parseFloat(norm.replace('kg', ''));
+                if (!Number.isNaN(n) && n > 0) grams = n * 1000;
+            } else if (norm.endsWith('g')) {
+                const n = parseFloat(norm.replace('g', ''));
+                if (!Number.isNaN(n) && n > 0) grams = n;
+            } else if (norm.endsWith('l') || norm.endsWith('lt')) {
+                const n = parseFloat(norm.replace(/lt?$/, ''));
+                if (!Number.isNaN(n) && n > 0) grams = n * 1000;
+            } else if (norm.endsWith('ml')) {
+                const n = parseFloat(norm.replace('ml', ''));
+                if (!Number.isNaN(n) && n > 0) grams = n;
+            }
+            if (grams >= 100) {
+                const per100 = (priceVal / grams) * 100;
+                return '(₹' + per100.toFixed(2) + '/100)';
+            }
+            return '';
+        }
+
+        function openProductDetail(groupIndex) {
+            if (!Array.isArray(GROUPED_PRODUCTS_DATA) || !GROUPED_PRODUCTS_DATA[groupIndex]) return;
+            activeDetailGroupIndex = groupIndex;
+            const cardEl = document.querySelector('.product-card[data-index="' + String(groupIndex) + '"]');
+            const currentActiveId = cardEl
+                ? cardEl.querySelector('.product-action-container')?.getAttribute('data-id')
+                : null;
+
+            const group = GROUPED_PRODUCTS_DATA[groupIndex];
+            const variants = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
+            let vIdx = 0;
+            if (currentActiveId) {
+                const foundIdx = variants.findIndex(function (v) { return String(v.id) === String(currentActiveId); });
+                if (foundIdx >= 0) vIdx = foundIdx;
+            }
+            activeDetailVariantIndex = vIdx;
+
+            renderProductDetailSheet();
+
+            const backdrop = document.getElementById('detail-backdrop');
+            const sheet = document.getElementById('product-detail-sheet');
+            if (backdrop) backdrop.classList.remove('hidden');
+            if (sheet) {
+                sheet.classList.remove('hidden');
+                requestAnimationFrame(function () {
+                    sheet.classList.remove('translate-y-full');
+                });
+            }
+        }
+
+        function closeProductDetail() {
+            const backdrop = document.getElementById('detail-backdrop');
+            const sheet = document.getElementById('product-detail-sheet');
+            if (backdrop) backdrop.classList.add('hidden');
+            if (sheet) {
+                sheet.classList.add('translate-y-full');
+                setTimeout(function () {
+                    if (sheet.classList.contains('translate-y-full')) {
+                        sheet.classList.add('hidden');
+                    }
+                }, 220);
+            }
+        }
+
+        function selectDetailVariant(varIdx) {
+            if (activeDetailGroupIndex === null) return;
+            const group = GROUPED_PRODUCTS_DATA[activeDetailGroupIndex];
+            const variants = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
+            if (!variants[varIdx]) return;
+
+            activeDetailVariantIndex = varIdx;
+            const chosen = variants[varIdx];
+
+            const cardEl = document.querySelector('.product-card[data-index="' + String(activeDetailGroupIndex) + '"]');
+            if (cardEl && chosen.id !== undefined) {
+                const matchingPill = cardEl.querySelector('.variant-pill[data-id="' + String(chosen.id) + '"]');
+                if (matchingPill) {
+                    selectVariant(matchingPill);
+                }
+            }
+            renderProductDetailSheet();
+        }
+
+        function toggleDetailWishlist() {
+            if (activeDetailGroupIndex === null) return;
+            const group = GROUPED_PRODUCTS_DATA[activeDetailGroupIndex];
+            const wishKey = (group.name || '') + '|' + (group.category || '');
+            toggleWishlist(wishKey, null);
+            renderProductDetailSheet();
+        }
+
+        function addDetailVariantToBasket() {
+            if (activeDetailGroupIndex === null) return;
+            const group = GROUPED_PRODUCTS_DATA[activeDetailGroupIndex];
+            const variants = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
+            const v = variants[activeDetailVariantIndex] || variants[0] || group;
+
+            const pid = v.id || group.id;
+            const name = v.display_name || group.name || 'Item';
+            const price = parseFloat(v.price ?? group.price ?? 0) || 0;
+            const mrp = parseFloat(v.mrp ?? group.mrp ?? price) || price;
+            const gst = parseFloat(v.gst ?? group.gst ?? 5) || 0;
+            const stock = v.stock !== undefined ? v.stock : group.stock;
+
+            addToCart(pid, name, price, gst, mrp, true, stock);
+            renderProductDetailSheet();
+        }
+
+        function shareCurrentProduct() {
+            if (activeDetailGroupIndex === null) return;
+            const group = GROUPED_PRODUCTS_DATA[activeDetailGroupIndex];
+            const shareText = (group.name || 'Swaraj Grocery') + ' — available at Swaraj Grocery, Katol (' + window.location.origin + ')';
+            if (navigator.share) {
+                navigator.share({
+                    title: group.name || 'Swaraj Grocery',
+                    text: shareText,
+                    url: window.location.href
+                }).catch(function () {});
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareText).then(function () {
+                    showAddedToast('Product link copied');
+                }).catch(function () {});
+            } else {
+                showAddedToast(group.name || 'Swaraj Grocery');
+            }
+        }
+
+        function renderProductDetailSheet() {
+            if (activeDetailGroupIndex === null) return;
+            const group = GROUPED_PRODUCTS_DATA[activeDetailGroupIndex];
+            const variants = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
+            const v = variants[activeDetailVariantIndex] || variants[0] || group;
+
+            const price = parseFloat(v.price ?? group.price ?? 0) || 0;
+            const mrp = parseFloat(v.mrp ?? group.mrp ?? price) || price;
+            const savings = mrp > price ? (mrp - price) : (parseFloat(v.savings ?? 0) || 0);
+            const pct = (savings > 0 && mrp > 0) ? Math.round((savings / mrp) * 100) : 0;
+            const packLabel = v.pack_size || group.pack_size || 'Standard Pack';
+            const imgUrl = v.image_url || group.image_url || '';
+            const category = group.category || 'Essentials';
+            const name = group.name || 'Item';
+            const initials = ((name.trim().split(/\s+/)[0] || 'SG').slice(0, 2)).toUpperCase();
+            const unitRate = computeUnitRateText(packLabel, price);
+            const stock = v.stock !== undefined ? parseInt(v.stock, 10) : null;
+
+            const imgEl = document.getElementById('detail-product-img');
+            const monoEl = document.getElementById('detail-product-monogram');
+            const monoInitialsEl = document.getElementById('detail-monogram-initials');
+            const monoCatEl = document.getElementById('detail-monogram-cat');
+
+            if (monoInitialsEl) monoInitialsEl.innerText = initials;
+            if (monoCatEl) monoCatEl.innerText = category;
+
+            if (imgEl && monoEl) {
+                if (imgUrl) {
+                    imgEl.src = imgUrl;
+                    imgEl.alt = name;
+                    imgEl.classList.remove('hidden');
+                    monoEl.classList.add('hidden');
+                } else {
+                    imgEl.classList.add('hidden');
+                    monoEl.classList.remove('hidden');
+                }
+            }
+
+            const catEl = document.getElementById('detail-category-badge');
+            const titleEl = document.getElementById('detail-product-title');
+            const priceEl = document.getElementById('detail-price-display');
+            const mrpEl = document.getElementById('detail-mrp-display');
+            const offEl = document.getElementById('detail-discount-badge');
+            const packHeadingEl = document.getElementById('detail-pack-heading');
+            const stockNoteEl = document.getElementById('detail-stock-note');
+
+            if (catEl) catEl.innerText = category;
+            if (titleEl) titleEl.innerText = name;
+            if (priceEl) priceEl.innerText = '₹' + price.toFixed(0);
+            if (mrpEl) {
+                if (mrp > price) {
+                    mrpEl.innerText = '₹' + mrp.toFixed(0);
+                    mrpEl.classList.remove('hidden');
+                } else {
+                    mrpEl.classList.add('hidden');
+                }
+            }
+            if (offEl) {
+                if (savings > 0 && pct > 0) {
+                    offEl.innerText = pct + '% OFF';
+                    offEl.classList.remove('hidden');
+                } else if (savings > 0) {
+                    offEl.innerText = 'Save ₹' + Math.round(savings);
+                    offEl.classList.remove('hidden');
+                } else {
+                    offEl.classList.add('hidden');
+                }
+            }
+            if (packHeadingEl) {
+                packHeadingEl.innerText = 'Pack sizes - ' + packLabel;
+            }
+            if (stockNoteEl) {
+                if (stock !== null && stock <= 0) {
+                    stockNoteEl.innerText = 'Currently out of stock';
+                    stockNoteEl.className = 'text-xs font-extrabold text-rose-700 mt-1';
+                } else if (stock !== null && stock < 10) {
+                    stockNoteEl.innerText = 'Hurry! Only ' + stock + ' left in stock';
+                    stockNoteEl.className = 'text-xs font-extrabold text-amber-800 mt-1';
+                } else {
+                    stockNoteEl.innerText = 'In stock • Fast doorstep delivery in Katol';
+                    stockNoteEl.className = 'text-xs font-bold text-teal-800 mt-1';
+                }
+            }
+
+            const wishKey = name + '|' + category;
+            const isSaved = wishlist.indexOf(wishKey) >= 0;
+            const detailWishBtn = document.getElementById('detail-wish-btn');
+            if (detailWishBtn) {
+                detailWishBtn.innerHTML = isSaved ? ICON_HEART_FILLED : ICON_HEART_EMPTY;
+                detailWishBtn.classList.toggle('border-rose-300', isSaved);
+                detailWishBtn.classList.toggle('bg-rose-50', isSaved);
+            }
+
+            const packCardsEl = document.getElementById('detail-pack-cards');
+            if (packCardsEl) {
+                packCardsEl.innerHTML = variants.map(function (vr, idx) {
+                    const vPrice = parseFloat(vr.price ?? 0) || 0;
+                    const vMrp = parseFloat(vr.mrp ?? vPrice) || vPrice;
+                    const vSave = vMrp > vPrice ? (vMrp - vPrice) : (parseFloat(vr.savings ?? 0) || 0);
+                    const vPct = (vSave > 0 && vMrp > 0) ? Math.round((vSave / vMrp) * 100) : 0;
+                    const vPack = vr.pack_size || 'Standard';
+                    const vUnit = computeUnitRateText(vPack, vPrice);
+                    const selected = idx === activeDetailVariantIndex;
+
+                    return (
+                        '<button type="button" onclick="selectDetailVariant(' + idx + ')" class="shrink-0 text-left rounded-2xl border p-3 min-w-[132px] max-w-[165px] transition ' +
+                        (selected
+                            ? 'border-emerald-700 bg-emerald-50/60 ring-1 ring-emerald-700'
+                            : 'border-stone-200 bg-white hover:border-teal-400') + '">' +
+                        '<div class="flex items-center justify-between gap-1.5 text-[11px] font-black text-slate-900">' +
+                        '<span class="truncate">' + vPack + '</span>' +
+                        (vPct > 0 ? '<span class="text-[10px] font-black text-emerald-700 shrink-0">' + vPct + '% OFF</span>' : '') +
+                        '</div>' +
+                        '<div class="flex items-baseline gap-1.5 mt-1.5 tabular-nums">' +
+                        '<span class="text-sm font-black text-slate-950">₹' + vPrice.toFixed(0) + '</span>' +
+                        (vMrp > vPrice ? '<span class="text-[11px] text-slate-400 line-through">₹' + vMrp.toFixed(0) + '</span>' : '') +
+                        (vUnit ? '<span class="text-[10px] text-slate-500 truncate">' + vUnit + '</span>' : '') +
+                        '</div>' +
+                        '</button>'
+                    );
+                }).join('');
+            }
+
+            const variantThumbsEl = document.getElementById('detail-variant-thumbs');
+            if (variantThumbsEl) {
+                variantThumbsEl.innerHTML = variants.map(function (vr, idx) {
+                    const selected = idx === activeDetailVariantIndex;
+                    const vImg = vr.image_url || imgUrl || '';
+                    const vPack = vr.pack_size || name;
+                    return (
+                        '<button type="button" onclick="selectDetailVariant(' + idx + ')" class="shrink-0 w-16 h-16 rounded-2xl border overflow-hidden flex flex-col items-center justify-center p-1 transition ' +
+                        (selected
+                            ? 'border-emerald-700 bg-emerald-50/60 ring-1 ring-emerald-700'
+                            : 'border-stone-200 bg-[#F7F5EE]') + '">' +
+                        (vImg
+                            ? '<img src="' + vImg + '" alt="' + vPack + '" onerror="this.classList.add(\'hidden\'); this.nextElementSibling.classList.remove(\'hidden\');" class="w-9 h-9 object-cover rounded-lg">'
+                            : '') +
+                        '<span class="' + (vImg ? 'hidden ' : '') + 'text-[10px] font-black text-teal-900">' + initials + '</span>' +
+                        '<span class="text-[9px] font-bold text-slate-700 truncate w-full text-center mt-0.5">' + vPack + '</span>' +
+                        '</button>'
+                    );
+                }).join('');
+            }
+
+            const descEl = document.getElementById('detail-about-text');
+            if (descEl) {
+                const customDesc = (v.description || group.description || '').trim();
+                descEl.innerText = customDesc || (
+                    name + ' (' + packLabel + ') in ' + category +
+                    ' is carefully sourced and stocked for everyday household needs in Katol. Available with transparent pricing and doorstep delivery from Swaraj Grocery.'
+                );
+            }
+
+            let totalCartQty = 0;
+            for (const k in cart) {
+                if (cart[k] && !cart[k].is_free_offer) {
+                    totalCartQty += (parseInt(cart[k].qty, 10) || 0);
+                }
+            }
+            const detailBasketCountEl = document.getElementById('detail-basket-count');
+            if (detailBasketCountEl) {
+                detailBasketCountEl.innerText = totalCartQty;
+            }
+        }
+
+        function toggleDetailAbout() {
+            const body = document.getElementById('detail-about-body');
+            const chev = document.getElementById('detail-about-chevron');
+            if (!body) return;
+            const isHidden = body.classList.contains('hidden');
+            body.classList.toggle('hidden', !isHidden);
+            if (chev) {
+                chev.classList.toggle('rotate-180', !isHidden);
+            }
         }
 
         function switchAppTab(tabName) {
@@ -885,6 +1196,7 @@
             const backdrop = document.getElementById('drawer-backdrop');
             if (!drawer || !backdrop) return;
             if (open) {
+                closeProductDetail();
                 if (!cart || Object.keys(cart).length === 0) {
                     cart = loadCartFromStorage();
                 }
@@ -1195,6 +1507,13 @@
             const box = document.getElementById('delivery-progress-box');
             const msg = document.getElementById('delivery-progress-text');
             const bar = document.getElementById('delivery-progress-bar');
+            const detailPromo = document.getElementById('detail-delivery-promo');
+            if (detailPromo) {
+                const remDetail = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
+                detailPromo.innerText = remDetail === 0
+                    ? 'Free / Priority Katol delivery unlocked!'
+                    : ('Shop for ₹' + remDetail.toFixed(0) + ' more for ₹' + FREE_DELIVERY_THRESHOLD + ' super-saver basket');
+            }
             if (!box || !msg || !bar) return;
 
             if (totalCount === 0) {
@@ -1353,6 +1672,11 @@
             document.getElementById('grand-total-display').innerText = '₹' + grandTotal.toFixed(2);
             document.getElementById('basket-count').innerText = totalCount + ' Items';
             document.getElementById('cart_data_input').value = JSON.stringify(buildCheckoutCartPayload());
+
+            const detailBasketCountEl = document.getElementById('detail-basket-count');
+            if (detailBasketCountEl) {
+                detailBasketCountEl.innerText = totalCount;
+            }
 
             updateDeliveryProgress(subtotal, totalCount);
 
@@ -1550,6 +1874,7 @@
             if (e.key === 'Escape') {
                 setCartDrawerOpen(false);
                 closeSortSheet();
+                closeProductDetail();
             }
         });
 
@@ -1849,14 +2174,14 @@
                          data-savings="{{ '%.2f'|format(v0.savings) }}"
                          data-best-deal="{{ '1' if has_deal0 else '0' }}">
                         <div>
-                            <div class="product-img-well h-28 sm:h-32 md:h-36 rounded-xl sm:rounded-2xl mb-2.5 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 relative">
+                            <div onclick="openProductDetail({{ loop.index0 }})" class="cursor-pointer product-img-well h-28 sm:h-32 md:h-36 rounded-xl sm:rounded-2xl mb-2.5 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 relative">
                                 <span class="card-save-badge {% if not has_deal0 %}hidden{% endif %} whitespace-nowrap z-10 absolute top-2 left-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/70 text-[9px] font-black px-2 py-0.5 rounded-full"
                                       title="{{ badge0_text }}{% if v0.savings > 0 %} • Save ₹{{ '%.0f'|format(v0.savings) }}{% endif %}">
                                     {{ badge0_text }}
                                 </span>
                                 <button type="button"
                                         data-wish-key="{{ wish_key }}"
-                                        onclick="toggleWishlist('{{ wish_key }}', this)"
+                                        onclick="event.stopPropagation(); toggleWishlist('{{ wish_key }}', this)"
                                         title="Save item"
                                         class="wish-btn shrink-0 z-10 absolute top-2 right-2 w-7 h-7 rounded-full bg-white/95 border border-stone-200 flex items-center justify-center transition">
                                     <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-none stroke-slate-500 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
@@ -1876,7 +2201,7 @@
                                 </div>
                             </div>
                             <span class="text-[9px] bg-[#E6F7F1] text-[#0F766E] border border-[#B7EAD9] px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wider inline-block max-w-full truncate">{{ group.category }}</span>
-                            <h3 class="font-bold text-xs sm:text-sm text-slate-900 mt-1.5 line-clamp-2 leading-snug">{{ group.name }}</h3>
+                            <h3 onclick="openProductDetail({{ loop.index0 }})" class="cursor-pointer hover:text-teal-800 font-bold text-xs sm:text-sm text-slate-900 mt-1.5 line-clamp-2 leading-snug">{{ group.name }}</h3>
 
                             {% if group.variants|length > 1 %}
                             <div class="flex flex-wrap gap-1 mt-2">
@@ -1898,7 +2223,7 @@
                                 {% endfor %}
                             </div>
                             {% elif v0.has_pack %}
-                            <span class="inline-block mt-1.5 text-[10px] font-bold text-slate-700 bg-stone-100 border border-stone-200/70 px-2 py-0.5 rounded-md">
+                            <span onclick="openProductDetail({{ loop.index0 }})" class="cursor-pointer inline-block mt-1.5 text-[10px] font-bold text-slate-700 bg-stone-100 border border-stone-200/70 px-2 py-0.5 rounded-md">
                                 {{ v0.pack_size }}
                             </span>
                             {% endif %}
@@ -1913,7 +2238,7 @@
                         </div>
 
                         <div class="mt-3 pt-2.5 border-t border-stone-100 flex items-end justify-between gap-2">
-                            <div class="min-w-0">
+                            <div onclick="openProductDetail({{ loop.index0 }})" class="cursor-pointer min-w-0">
                                 <span class="card-mrp text-[10px] text-slate-400 {% if v0.mrp > v0.price %}line-through{% endif %} block leading-none font-medium truncate">
                                     {% if v0.mrp > v0.price %}MRP ₹{{ "%.2f"|format(v0.mrp) }}{% else %}Best Price{% endif %}
                                 </span>
@@ -2005,6 +2330,98 @@
             </div>
         </footer>
     </main>
+
+    <!-- Mobile / Responsive Product Detail Sheet -->
+    <div id="detail-backdrop" onclick="closeProductDetail()" class="hidden fixed inset-0 bg-slate-950/55 z-50"></div>
+    <div id="product-detail-sheet" class="hidden fixed inset-0 md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-lg md:max-h-[88dvh] md:rounded-3xl bg-[#FFFDF9] z-50 flex flex-col justify-between overflow-hidden translate-y-full transition-transform duration-200 ease-out shadow-2xl">
+        <div class="overflow-y-auto flex-1 pb-24">
+            <div class="relative bg-[#F7F5EE] border-b border-stone-200/80">
+                <div class="absolute top-3 inset-x-3 z-10 flex items-center justify-between">
+                    <button type="button" onclick="closeProductDetail()" aria-label="Back" class="w-9 h-9 rounded-full bg-white/95 border border-stone-200 text-slate-800 flex items-center justify-center shadow-xs">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.4]"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeProductDetail(); document.getElementById('search-input')?.focus();" aria-label="Search" class="w-9 h-9 rounded-full bg-white/95 border border-stone-200 text-slate-800 flex items-center justify-center shadow-xs">
+                            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 106.05 6.05a7.5 7.5 0 0010.6 10.6z"/></svg>
+                        </button>
+                        <button type="button" onclick="shareCurrentProduct()" aria-label="Share" class="w-9 h-9 rounded-full bg-white/95 border border-stone-200 text-slate-800 flex items-center justify-center shadow-xs">
+                            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="h-64 sm:h-72 w-full flex items-center justify-center p-6 pt-14">
+                    <img id="detail-product-img" src="" alt="" onerror="this.classList.add('hidden'); document.getElementById('detail-product-monogram')?.classList.remove('hidden');" class="hidden max-h-full max-w-full object-contain rounded-2xl">
+                    <div id="detail-product-monogram" class="flex flex-col items-center justify-center text-center">
+                        <span id="detail-monogram-initials" class="w-20 h-20 rounded-3xl bg-white border border-teal-800/15 text-teal-900 font-black text-2xl flex items-center justify-center shadow-xs">SG</span>
+                        <span id="detail-monogram-cat" class="text-xs font-extrabold text-teal-900/75 mt-2">Essentials</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-xs border border-emerald-700 flex items-center justify-center">
+                            <span class="w-2 h-2 rounded-full bg-emerald-700"></span>
+                        </span>
+                        <span id="detail-category-badge" class="text-[11px] font-extrabold text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-lg">Essentials</span>
+                    </div>
+                    <button type="button" id="detail-wish-btn" onclick="toggleDetailWishlist()" aria-label="Save item" class="w-9 h-9 rounded-full bg-white border border-stone-200 flex items-center justify-center">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-slate-500 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                    </button>
+                </div>
+
+                <div>
+                    <h2 id="detail-product-title" class="text-lg sm:text-xl font-black text-slate-950 leading-snug">Product Name</h2>
+                    <div class="flex items-baseline gap-2 mt-1.5 tabular-nums">
+                        <span id="detail-price-display" class="text-xl font-black text-slate-950">₹0</span>
+                        <span id="detail-mrp-display" class="text-sm text-slate-400 line-through font-semibold">₹0</span>
+                        <span id="detail-discount-badge" class="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">0% OFF</span>
+                    </div>
+                    <p id="detail-stock-note" class="text-xs font-bold text-teal-800 mt-1">In stock • Fast doorstep delivery in Katol</p>
+                </div>
+
+                <div class="pt-3 border-t border-stone-200/80 space-y-2.5">
+                    <h3 id="detail-pack-heading" class="text-xs font-black text-slate-900">Pack sizes</h3>
+                    <div id="detail-pack-cards" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+                </div>
+
+                <div class="pt-3 border-t border-stone-200/80 space-y-2">
+                    <h3 class="text-xs font-black text-slate-900">Variants:</h3>
+                    <div id="detail-variant-thumbs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+                </div>
+
+                <div class="pt-3 border-t border-stone-200/80">
+                    <button type="button" onclick="toggleDetailAbout()" class="w-full flex items-center justify-between text-left py-1">
+                        <div>
+                            <div class="text-sm font-black text-slate-950">Product details</div>
+                            <div class="text-xs font-bold text-slate-700 mt-0.5">About the Product</div>
+                        </div>
+                        <svg id="detail-about-chevron" viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-slate-600 stroke-[2.2] transition-transform"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                    </button>
+                    <div id="detail-about-body" class="mt-2 space-y-2.5">
+                        <p id="detail-about-text" class="text-xs text-slate-600 leading-relaxed"></p>
+                        <div class="bg-emerald-50/75 border border-emerald-200/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                            <span id="detail-delivery-promo" class="text-[11px] font-extrabold text-emerald-950">Shop for ₹499 more for ₹499 super-saver basket</span>
+                            <span class="text-[10px] font-black text-emerald-800 bg-white px-2 py-0.5 rounded-lg border border-emerald-200 shrink-0">Katol</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-[#FFFDF9] border-t border-stone-200 px-4 py-3 flex items-center gap-3">
+            <button type="button" onclick="setCartDrawerOpen(true)" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-3 rounded-2xl border border-emerald-700/30 bg-emerald-50/60 text-emerald-900 text-xs font-black">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                <span>Basket</span>
+                <span id="detail-basket-count" class="w-5 h-5 rounded-full bg-emerald-700 text-white text-[10px] font-black flex items-center justify-center tabular-nums">0</span>
+            </button>
+            <button type="button" onclick="addDetailVariantToBasket()" class="flex-[1.35] py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-600 hover:opacity-95 text-white text-xs font-black tracking-wide shadow-sm">
+                Add to Basket
+            </button>
+        </div>
+    </div>
 
     <div id="drawer-backdrop" onclick="setCartDrawerOpen(false)" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
     <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FFFDF9] shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col justify-between p-6 border-l border-stone-200 overflow-y-auto">
