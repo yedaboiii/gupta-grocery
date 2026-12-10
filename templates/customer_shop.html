@@ -32,7 +32,7 @@
             overflow: hidden;
             opacity: 1;
             transform: scale(1);
-            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+            transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.4s ease;
             will-change: opacity, transform;
         }
         #apk-transition-curtain.curtain-hide {
@@ -284,7 +284,7 @@
                 curtain.classList.add('curtain-hide');
                 curtain.style.display = 'none';
             }
-        }, 1500);
+        }, 1200);
     </script>
 
     <div id="offline-status-banner" class="hidden bg-amber-600 text-white text-[11px] font-extrabold px-4 py-2 text-center items-center justify-center gap-2">
@@ -2326,22 +2326,23 @@
         }
 
         function setCartDrawerOpen(open) {
-            if (open && !requireCustomerSignupBeforeCart(null)) return;
             const drawer = document.getElementById('cart-drawer');
             const backdrop = document.getElementById('drawer-backdrop');
             if (!drawer || !backdrop) return;
             if (open) {
-                closeProductDetail();
+                if (typeof closeProductDetail === 'function') closeProductDetail();
                 if (!cart || Object.keys(cart).length === 0) {
                     cart = loadCartFromStorage();
                 }
-                loadSavedCustomerProfile();
-                updateUI();
+                if (typeof loadSavedCustomerProfile === 'function') loadSavedCustomerProfile();
+                if (typeof updateUI === 'function') updateUI();
                 drawer.classList.remove('translate-x-full');
-                if (!hasValidCustomerCoords()) {
-                    detectCustomerDistance10Km(false);
-                }
                 backdrop.classList.remove('hidden');
+                if (typeof hasValidCustomerCoords === 'function' && typeof detectCustomerDistance10Km === 'function') {
+                    if (!hasValidCustomerCoords()) {
+                        detectCustomerDistance10Km(false);
+                    }
+                }
             } else {
                 drawer.classList.add('translate-x-full');
                 backdrop.classList.add('hidden');
@@ -3156,15 +3157,6 @@
                 });
             };
 
-            const isMobileOrApk =
-                window.matchMedia('(display-mode: standalone)').matches ||
-                window.navigator.standalone === true ||
-                window.innerWidth < 768;
-            if (isMobileOrApk && !isCustomerSignedUp()) {
-                window.location.replace('/customer_login');
-                return;
-            }
-
             cart = loadCartFromStorage();
             updateNetworkStatusBanner();
             initHeroSlider();
@@ -3192,7 +3184,7 @@
                 hideCurtain();
             } else {
                 window.addEventListener('load', hideCurtain, { once: true });
-                setTimeout(hideCurtain, 1200);
+                setTimeout(hideCurtain, 1000);
             }
         });
     </script>
