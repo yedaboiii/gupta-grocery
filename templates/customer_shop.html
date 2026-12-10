@@ -1482,7 +1482,7 @@
             const toast = safeEl('added-toast');
             const label = safeEl('added-toast-text');
             if (!toast || !label) return;
-            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.startsWith('⚠️') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline') || itemName.includes('भाषा') || itemName.includes('Language') || itemName.includes('Area') || itemName.includes('GPS')
+            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.startsWith('⚠️') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline') || itemName.includes('भाषा') || itemName.includes('Language') || itemName.includes('Area') || itemName.includes('GPS') || itemName.includes('Location')
                 ? itemName
                 : 'Added ' + itemName;
             toast.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
@@ -2463,7 +2463,7 @@
             lockKatolDefault();
 
             if (!navigator.geolocation) {
-                showAddedToast('GPS is not supported on this device');
+                showAddedToast('GPS not supported on this device');
                 return;
             }
             if (autofetchInFlight) return;
@@ -2478,6 +2478,59 @@
                 if (btnLabel) btnLabel.innerText = prevLabel;
             };
 
+            const areaInput = safeEl('area_input');
+            const houseInput = safeEl('house_no_input');
+
+            const applyReverseData = function (data, lat, lon) {
+                const addr = (data && data.address) || {};
+                const displayParts = String((data && data.display_name) || '')
+                    .split(',')
+                    .map(function (s) { return s.trim(); })
+                    .filter(Boolean);
+
+                const areaCandidate =
+                    addr.neighbourhood ||
+                    addr.suburb ||
+                    addr.residential ||
+                    addr.quarter ||
+                    addr.hamlet ||
+                    addr.road ||
+                    addr.village ||
+                    addr.town ||
+                    addr.county ||
+                    displayParts[1] ||
+                    displayParts[0] ||
+                    '';
+
+                const houseCandidate = [
+                    addr.house_number,
+                    addr.building,
+                    (!addr.neighbourhood && addr.road) ? addr.road : ''
+                ].filter(Boolean).join(', ');
+
+                let updatedAny = false;
+                if (areaInput && areaCandidate) {
+                    areaInput.value = areaCandidate;
+                    updatedAny = true;
+                }
+                if (houseInput && houseCandidate) {
+                    houseInput.value = houseCandidate;
+                    updatedAny = true;
+                } else if (houseInput && !houseInput.value.trim()) {
+                    houseInput.value = 'Near GPS (' + lat.toFixed(4) + ', ' + lon.toFixed(4) + ')';
+                    updatedAny = true;
+                }
+
+                lockKatolDefault();
+                syncHeaderLocation();
+
+                if (updatedAny) {
+                    showAddedToast('Location autofetched');
+                } else {
+                    showAddedToast('GPS captured; please type Area & House No');
+                }
+            };
+
             navigator.geolocation.getCurrentPosition(
                 function (pos) {
                     const lat = pos.coords.latitude;
@@ -2486,78 +2539,78 @@
                     if (safeEl('customer_lon_input')) safeEl('customer_lon_input').value = String(lon);
 
                     const cacheKey = lat.toFixed(4) + ',' + lon.toFixed(4);
-                    const applyAddressParts = function (data) {
-                        const addr = (data && data.address) || {};
-                        const areaCandidate =
-                            addr.neighbourhood ||
-                            addr.suburb ||
-                            addr.residential ||
-                            addr.hamlet ||
-                            addr.quarter ||
-                            addr.road ||
-                            addr.village ||
-                            '';
-
-                        const houseCandidate = [
-                            addr.house_number,
-                            addr.building,
-                            (addr.road && addr.neighbourhood) ? addr.road : ''
-                        ].filter(Boolean).join(', ');
-
-                        const areaInput = safeEl('area_input');
-                        const houseInput = safeEl('house_no_input');
-
-                        if (areaInput && areaCandidate) {
-                            areaInput.value = areaCandidate;
-                        }
-                        if (houseInput && houseCandidate) {
-                            houseInput.value = houseCandidate;
-                        }
-                        lockKatolDefault();
-                        syncHeaderLocation();
-                        showAddedToast('Area & House No updated');
-                    };
-
                     if (reverseGeocodeCache[cacheKey]) {
-                        applyAddressParts(reverseGeocodeCache[cacheKey]);
+                        applyReverseData(reverseGeocodeCache[cacheKey], lat, lon);
                         restoreBtn();
                         return;
                     }
 
-                    const url =
+                    const nominatimUrl =
                         'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=' +
                         encodeURIComponent(lat) +
                         '&lon=' +
                         encodeURIComponent(lon);
 
-                    fetch(url, {
-                        headers: {
-                            'Accept': 'application/json'
-                        }
+                    fetch(nominatimUrl, {
+                        headers: { 'Accept': 'application/json' }
                     })
                         .then(function (resp) { return resp.ok ? resp.json() : null; })
                         .then(function (json) {
-                            if (json) {
+                            if (json && (json.address || json.display_name)) {
                                 reverseGeocodeCache[cacheKey] = json;
-                                applyAddressParts(json);
-                            } else {
-                                lockKatolDefault();
-                                showAddedToast('GPS captured; enter Area & House No');
+                                applyReverseData(json, lat, lon);
+                                restoreBtn();
+                                return;
                             }
-                            restoreBtn();
+                            const bdcUrl =
+                                'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
+                                encodeURIComponent(lat) +
+                                '&longitude=' +
+                                encodeURIComponent(lon) +
+                                '&localityLanguage=en';
+                            return fetch(bdcUrl)
+                                .then(function (r) { return r.ok ? r.json() : null; })
+                                .then(function (bdc) {
+                                    if (bdc) {
+                                        const mapped = {
+                                            address: {
+                                                suburb: bdc.locality || '',
+                                                road: (bdc.localityInfo && bdc.localityInfo.administrative && bdc.localityInfo.administrative[3] && bdc.localityInfo.administrative[3].name) || ''
+                                            },
+                                            display_name: [bdc.locality, bdc.city, bdc.principalSubdivision].filter(Boolean).join(', ')
+                                        };
+                                        reverseGeocodeCache[cacheKey] = mapped;
+                                        applyReverseData(mapped, lat, lon);
+                                    } else {
+                                        lockKatolDefault();
+                                        showAddedToast('GPS captured; type Area & House No');
+                                    }
+                                    restoreBtn();
+                                });
                         })
                         .catch(function () {
                             lockKatolDefault();
-                            showAddedToast('GPS captured; enter Area & House No');
+                            if (houseInput && !houseInput.value.trim()) {
+                                houseInput.value = 'GPS ' + lat.toFixed(4) + ', ' + lon.toFixed(4);
+                            }
+                            showAddedToast('GPS saved; enter Area & House No');
                             restoreBtn();
                         });
                 },
-                function () {
+                function (err) {
                     restoreBtn();
                     lockKatolDefault();
-                    showAddedToast('Please enable GPS location permission');
+                    if (err && err.code === 1) {
+                        showAddedToast('Location permission denied');
+                    } else if (err && err.code === 2) {
+                        showAddedToast('GPS position unavailable');
+                    } else if (err && err.code === 3) {
+                        showAddedToast('GPS timed out — tap Autofetch again');
+                    } else {
+                        showAddedToast('Unable to fetch GPS location');
+                    }
                 },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+                { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
             );
         }
 
