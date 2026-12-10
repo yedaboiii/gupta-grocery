@@ -137,7 +137,7 @@
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 pb-5 gap-4">
             <div>
                 <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">🌐 Online Store Orders Management</h1>
-                <p class="text-xs text-slate-500 mt-1 font-medium">Structured fulfillment view for online orders, customer contact details, delivery addresses, and invoices.</p>
+                <p class="text-xs text-slate-500 mt-1 font-medium">Structured fulfillment view for online orders (10 km Katol delivery zone), customer details, delivery addresses, and invoices.</p>
             </div>
             <div class="flex items-center gap-2.5">
                 <button type="button" onclick="window.location.reload()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3.5 py-2 rounded-xl text-xs font-extrabold transition">
@@ -222,6 +222,7 @@
                         <tbody class="divide-y divide-slate-200/80 bg-white">
                             {% for order in unpacked_orders %}
                             {% set item_list = (order.items_summary or '').split(',') %}
+                            {% set dist_val = (order.distance_km if order.distance_km is defined and order.distance_km is not none else '') %}
                             <tr class="hover:bg-amber-50/40 transition align-top">
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     <span class="font-mono font-black text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg inline-block">
@@ -237,10 +238,22 @@
                                         📞 {{ order.customer_phone }}
                                     </div>
                                 </td>
-                                <td class="py-3.5 px-4 text-slate-800 min-w-[210px] max-w-xs">
+                                <td class="py-3.5 px-4 text-slate-800 min-w-[210px] max-w-xs space-y-1.5">
                                     <div class="bg-amber-50/60 border border-amber-200/80 text-slate-900 px-3 py-2 rounded-xl font-bold leading-snug">
                                         {{ order.delivery_address }}
                                     </div>
+                                    {% if dist_val != '' %}
+                                    {% set d_num = dist_val | float %}
+                                    {% if d_num > 10.0 %}
+                                    <span class="inline-block bg-rose-100 text-rose-900 border border-rose-300 px-2 py-0.5 rounded-lg text-[10px] font-black">
+                                        ⚠️ {{ "%.1f"|format(d_num) }} km (&gt; 10 km)
+                                    </span>
+                                    {% else %}
+                                    <span class="inline-block bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-lg text-[10px] font-bold">
+                                        ✓ {{ "%.1f"|format(d_num) }} km (≤ 10 km)
+                                    </span>
+                                    {% endif %}
+                                    {% endif %}
                                 </td>
                                 <td class="py-3.5 px-4 min-w-[210px] max-w-sm">
                                     <div class="flex flex-wrap gap-1.5">
@@ -310,6 +323,7 @@
                         <tbody class="divide-y divide-slate-200/80 bg-white">
                             {% for order in packed_orders %}
                             {% set item_list = (order.items_summary or '').split(',') %}
+                            {% set dist_val = (order.distance_km if order.distance_km is defined and order.distance_km is not none else '') %}
                             <tr class="hover:bg-emerald-50/40 transition align-top">
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     <span class="font-mono font-black text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg inline-block">
@@ -325,10 +339,16 @@
                                         📞 {{ order.customer_phone }}
                                     </div>
                                 </td>
-                                <td class="py-3.5 px-4 text-slate-800 min-w-[210px] max-w-xs">
+                                <td class="py-3.5 px-4 text-slate-800 min-w-[210px] max-w-xs space-y-1.5">
                                     <div class="bg-emerald-50/70 border border-emerald-200 text-slate-900 px-3 py-2 rounded-xl font-bold leading-snug">
                                         {{ order.delivery_address }}
                                     </div>
+                                    {% if dist_val != '' %}
+                                    {% set d_num = dist_val | float %}
+                                    <span class="inline-block bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-lg text-[10px] font-bold">
+                                        ✓ {{ "%.1f"|format(d_num) }} km
+                                    </span>
+                                    {% endif %}
                                 </td>
                                 <td class="py-3.5 px-4 min-w-[210px] max-w-sm">
                                     <div class="flex flex-wrap gap-1.5">

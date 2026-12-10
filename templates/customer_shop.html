@@ -345,7 +345,6 @@
     </header>
 
     <main class="max-w-7xl mx-auto px-3.5 sm:px-4 md:px-8 py-3.5 sm:py-4 md:py-6 overflow-x-hidden">
-
         <section id="tab-view-shop">
             <div id="hero-slider-wrapper" class="relative w-full rounded-3xl overflow-hidden shadow-sm mb-4 border border-stone-200/90">
                 <div id="hero-slider-track" class="flex w-full transition-transform duration-300 ease-out" style="will-change: transform;">
@@ -353,7 +352,7 @@
                         <div class="max-w-xl min-w-0">
                             <span class="bg-amber-400/20 text-amber-200 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider border border-amber-300/35">Fresh Daily Essentials</span>
                             <h1 class="text-lg sm:text-xl md:text-4xl font-black mt-2 tracking-tight leading-snug">Quality groceries at your doorstep.</h1>
-                            <p class="text-[11px] sm:text-xs md:text-sm text-teal-50 mt-1 font-medium">Fast doorstep delivery across Katol • UPI &amp; COD</p>
+                            <p class="text-[11px] sm:text-xs md:text-sm text-teal-50 mt-1 font-medium">Fast doorstep delivery within 10 km of Katol • UPI &amp; COD</p>
                             <button type="button" onclick="pickCategoryFromGrid('All')" class="mt-2.5 sm:mt-3 bg-[#FFFDF9] text-teal-950 hover:bg-amber-50 px-3.5 py-1.5 rounded-xl text-[11px] font-black transition">Shop All</button>
                         </div>
                         <div class="w-14 h-14 sm:w-16 sm:h-16 md:w-24 md:h-24 rounded-2xl sm:rounded-3xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0">
@@ -627,7 +626,7 @@
         <footer class="mt-10 bg-[#FFFDF9] border border-stone-200/90 rounded-3xl px-4 py-3.5 flex flex-wrap justify-between items-center gap-3 text-[11px] text-slate-600">
             <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2 h-2 rounded-full bg-teal-600 shrink-0"></span>
-                <span class="font-extrabold text-slate-900 truncate">Swaraj Grocery • Katol</span>
+                <span class="font-extrabold text-slate-900 truncate">Swaraj Grocery • Katol (10 km Zone)</span>
                 <span class="hidden sm:inline text-stone-300">•</span>
                 <span class="hidden sm:inline text-slate-500 truncate">Daily Essentials &amp; Doorstep Delivery</span>
             </div>
@@ -690,7 +689,7 @@
                         <span id="detail-mrp-display" class="text-sm text-slate-400 line-through font-semibold">₹0</span>
                         <span id="detail-discount-badge" class="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">0% OFF</span>
                     </div>
-                    <p id="detail-stock-note" class="text-xs font-bold text-teal-800 mt-1">In stock • Fast doorstep delivery in Katol</p>
+                    <p id="detail-stock-note" class="text-xs font-bold text-teal-800 mt-1">In stock • Fast doorstep delivery within 10 km of Katol</p>
                 </div>
 
                 <div class="pt-3 border-t border-stone-200/80 space-y-2.5">
@@ -733,6 +732,7 @@
             </button>
         </div>
     </div>
+
     <div id="drawer-backdrop" onclick="setCartDrawerOpen(false)" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
     <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FFFDF9] shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col justify-between p-6 border-l border-stone-200 overflow-y-auto">
         <div>
@@ -778,6 +778,10 @@
             </div>
             <form action="/online_checkout" method="POST" onsubmit="return handleCheckoutSubmit(event)" class="space-y-2.5 mt-3">
                 <input type="hidden" name="cart_data" id="cart_data_input">
+                <input type="hidden" name="customer_lat" id="customer_lat_input">
+                <input type="hidden" name="customer_lon" id="customer_lon_input">
+                <input type="hidden" name="distance_km" id="distance_km_input">
+
                 <div>
                     <label class="block text-[10px] font-bold text-slate-700 mb-1">Your Full Name:</label>
                     <input type="text" id="customer_name_input" name="customer_name" placeholder="Enter name" required class="w-full p-2.5 border border-stone-200 rounded-2xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
@@ -789,7 +793,7 @@
 
                 <div class="pt-2 border-t border-stone-200 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-extrabold text-slate-800">Delivery Location</span>
+                        <span class="text-xs font-extrabold text-slate-800">Delivery Location (Max 10 km)</span>
                         <span class="text-[10px] text-teal-800 font-bold">Doorstep Delivery</span>
                     </div>
 
@@ -817,6 +821,20 @@
                         <option value="Cash">Cash on Delivery (COD)</option>
                     </select>
                 </div>
+
+                <div id="delivery-radius-warning" class="hidden bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl p-3 text-xs space-y-1">
+                    <div class="font-black">Outside 10 km Delivery Range</div>
+                    <p id="delivery-radius-warning-text" class="text-[11px] font-semibold leading-snug">
+                        Orders can only be placed within 10 km of our Katol shop.
+                    </p>
+                </div>
+
+                <div id="delivery-radius-status" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-3 py-2 text-[11px] font-bold"></div>
+
+                <button type="button" onclick="detectCustomerDistance10Km(true)" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 py-2 rounded-xl text-[11px] font-black transition">
+                    Check 10 km Range via GPS Location
+                </button>
+
                 <button type="submit" class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white py-3.5 rounded-2xl font-black text-xs tracking-wide">
                     Place Order &amp; Generate Tax Invoice
                 </button>
@@ -917,6 +935,10 @@
         const PENDING_CART_ITEM_KEY = 'swaraj_pending_cart_item_v1';
         const FREE_DELIVERY_THRESHOLD = 499;
 
+        const SHOP_LAT = 21.270234;
+        const SHOP_LON = 78.583369;
+        const MAX_DELIVERY_KM = 10.0;
+
         function parseJsonScript(id, fallback) {
             try {
                 const raw = document.getElementById(id)?.textContent || '';
@@ -933,7 +955,6 @@
         const ICON_HEART_EMPTY = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-none stroke-slate-500 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>';
         const ICON_HEART_FILLED = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-rose-600 stroke-rose-600 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>';
         const ICON_SORT_CHECK = '<svg viewBox="0 0 24 24" class="w-2.5 h-2.5 fill-none stroke-white stroke-[3]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
-
         let cart = {};
         let wishlist = [];
         let currentCategory = 'All';
@@ -1536,7 +1557,7 @@
                     stockNoteEl.innerText = 'Hurry! Only ' + stock + ' left in stock';
                     stockNoteEl.className = 'text-xs font-extrabold text-amber-800 mt-1';
                 } else {
-                    stockNoteEl.innerText = 'In stock • Fast doorstep delivery in Katol';
+                    stockNoteEl.innerText = 'In stock • Fast doorstep delivery within 10 km of Katol';
                     stockNoteEl.className = 'text-xs font-bold text-teal-800 mt-1';
                 }
             }
@@ -1608,7 +1629,7 @@
                 const customDesc = (v.description || group.description || '').trim();
                 descEl.innerText = customDesc || (
                     name + ' (' + packLabel + ') in ' + category +
-                    ' is carefully sourced and stocked for everyday household needs in Katol. Available with transparent pricing and doorstep delivery from Swaraj Grocery.'
+                    ' is carefully sourced and stocked for everyday household needs within 10 km of Katol. Available with transparent pricing and doorstep delivery from Swaraj Grocery.'
                 );
             }
 
@@ -2123,6 +2144,81 @@
             } catch (e) {}
         }
 
+        function haversineKm(lat1, lon1, lat2, lon2) {
+            const toRad = function (deg) { return (deg * Math.PI) / 180; };
+            const R = 6371.0;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function setRadiusUiState(distKm, errorMsg) {
+            const warnBox = document.getElementById('delivery-radius-warning');
+            const warnText = document.getElementById('delivery-radius-warning-text');
+            const statusBox = document.getElementById('delivery-radius-status');
+            const distInput = document.getElementById('distance_km_input');
+
+            if (distInput && typeof distKm === 'number' && !Number.isNaN(distKm)) {
+                distInput.value = distKm.toFixed(2);
+            }
+
+            if (errorMsg) {
+                if (warnText) warnText.innerText = errorMsg;
+                if (warnBox) warnBox.classList.remove('hidden');
+                if (statusBox) statusBox.classList.add('hidden');
+                showAddedToast('⚠️ ' + errorMsg);
+                return;
+            }
+
+            if (typeof distKm === 'number' && !Number.isNaN(distKm)) {
+                if (distKm > MAX_DELIVERY_KM) {
+                    const msg = 'Your location is ' + distKm.toFixed(1) + ' km away from our Katol shop (max allowed: ' + MAX_DELIVERY_KM + ' km).';
+                    if (warnText) warnText.innerText = msg;
+                    if (warnBox) warnBox.classList.remove('hidden');
+                    if (statusBox) statusBox.classList.add('hidden');
+                    showAddedToast('⚠️ Outside 10 km delivery range (' + distKm.toFixed(1) + ' km)');
+                } else {
+                    if (warnBox) warnBox.classList.add('hidden');
+                    if (statusBox) {
+                        statusBox.innerText = 'Within delivery range: ' + distKm.toFixed(1) + ' km from shop (limit 10 km)';
+                        statusBox.classList.remove('hidden');
+                    }
+                }
+            }
+        }
+
+        function detectCustomerDistance10Km(showFeedbackToast) {
+            if (!navigator.geolocation) {
+                setRadiusUiState(null, 'GPS is not supported on this device. Please ensure your address is within 10 km of Katol shop.');
+                return;
+            }
+            if (showFeedbackToast) {
+                showAddedToast('Checking distance from shop...');
+            }
+            navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+                    const latEl = document.getElementById('customer_lat_input');
+                    const lonEl = document.getElementById('customer_lon_input');
+                    if (latEl) latEl.value = String(lat);
+                    if (lonEl) lonEl.value = String(lon);
+
+                    const dist = haversineKm(SHOP_LAT, SHOP_LON, lat, lon);
+                    setRadiusUiState(dist, null);
+                },
+                function () {
+                    setRadiusUiState(null, 'Location permission denied or unavailable. Enable GPS to confirm you are within 10 km.');
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        }
+
         function handleCheckoutSubmit(event) {
             const payload = buildCheckoutCartPayload();
             for (let key in payload) {
@@ -2139,6 +2235,17 @@
             }
 
             document.getElementById('cart_data_input').value = JSON.stringify(payload);
+
+            const latVal = parseFloat(document.getElementById('customer_lat_input')?.value || '');
+            const lonVal = parseFloat(document.getElementById('customer_lon_input')?.value || '');
+            if (!Number.isNaN(latVal) && !Number.isNaN(lonVal)) {
+                const distKm = haversineKm(SHOP_LAT, SHOP_LON, latVal, lonVal);
+                setRadiusUiState(distKm, null);
+                if (distKm > MAX_DELIVERY_KM) {
+                    if (event) event.preventDefault();
+                    return false;
+                }
+            }
 
             const name = (document.getElementById('customer_name_input')?.value || '').trim();
             const phone = (document.getElementById('customer_phone_input')?.value || '').trim();
