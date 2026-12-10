@@ -299,6 +299,14 @@
                 <span id="header-delivery-area" class="text-[11px] text-teal-100/90 font-medium whitespace-nowrap">Ambedkar Chowk</span>
             </div>
             <div class="flex items-center gap-1.5 md:hidden shrink-0">
+                <select id="lang-switcher-mobile"
+                        onchange="setAppLanguage(this.value)"
+                        aria-label="Select Language"
+                        class="bg-[#FFFDF9] text-slate-900 border border-amber-200/80 rounded-xl px-1.5 py-1 text-[10px] font-black outline-none">
+                    <option value="en">EN</option>
+                    <option value="mr">मराठी</option>
+                    <option value="hi">हिंदी</option>
+                </select>
                 <button type="button" onclick="pickCategoryFromGrid('Deals')" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-[#FFFDF9] hover:bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">
                     <svg viewBox="0 0 24 24" class="w-3 h-3 fill-amber-500"><path d="M13 2.05v2.02c4.39.54 7.5 4.53 6.96 8.92-.46 3.64-3.32 6.5-6.96 6.96v2.02c5.5-.55 9.5-5.43 8.95-10.93-.45-4.45-4.05-8.05-8.95-8.95z"/></svg>
                     <span>Deals</span>
@@ -322,6 +330,14 @@
             </div>
         </div>
         <div class="hidden md:flex items-center gap-2 shrink-0">
+            <select id="lang-switcher"
+                    onchange="setAppLanguage(this.value)"
+                    aria-label="Select Language"
+                    class="bg-[#FFFDF9] text-slate-900 border border-amber-200/80 rounded-2xl px-2.5 py-2 text-xs font-black outline-none cursor-pointer">
+                <option value="en">EN</option>
+                <option value="mr">मराठी</option>
+                <option value="hi">हिंदी</option>
+            </select>
             <a href="/customer_login" id="customer-login-btn-desktop" class="px-3 py-2 rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs font-black transition whitespace-nowrap">Sign Up / Login</a>
             <button type="button" onclick="pickCategoryFromGrid('Deals')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-extrabold transition whitespace-nowrap">
                 <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-amber-500"><path d="M13 2.05v2.02c4.39.54 7.5 4.53 6.96 8.92-.46 3.64-3.32 6.5-6.96 6.96v2.02c5.5-.55 9.5-5.43 8.95-10.93-.45-4.45-4.05-8.05-8.95-8.95z"/></svg>
@@ -698,15 +714,15 @@
                 </div>
 
                 <div class="pt-3 border-t border-stone-200/80 space-y-2">
-                    <h3 class="text-xs font-black text-slate-900">Variants:</h3>
+                    <h3 id="detail-variants-heading" class="text-xs font-black text-slate-900">Variants:</h3>
                     <div id="detail-variant-thumbs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
                 </div>
 
                 <div class="pt-3 border-t border-stone-200/80">
                     <button type="button" onclick="toggleDetailAbout()" class="w-full flex items-center justify-between text-left py-1">
                         <div>
-                            <div class="text-sm font-black text-slate-950">Product details</div>
-                            <div class="text-xs font-bold text-slate-700 mt-0.5">About the Product</div>
+                            <div id="detail-details-heading" class="text-sm font-black text-slate-950">Product details</div>
+                            <div id="detail-about-heading" class="text-xs font-bold text-slate-700 mt-0.5">About the Product</div>
                         </div>
                         <svg id="detail-about-chevron" viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-slate-600 stroke-[2.2] transition-transform"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
                     </button>
@@ -724,22 +740,21 @@
         <div class="bg-[#FFFDF9] border-t border-stone-200 px-4 py-3 flex items-center gap-3">
             <button type="button" onclick="setCartDrawerOpen(true)" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-3 rounded-2xl border border-emerald-700/30 bg-emerald-50/60 text-emerald-900 text-xs font-black">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                <span>Basket</span>
+                <span id="detail-basket-label">Basket</span>
                 <span id="detail-basket-count" class="w-5 h-5 rounded-full bg-emerald-700 text-white text-[10px] font-black flex items-center justify-center tabular-nums">0</span>
             </button>
-            <button type="button" onclick="addDetailVariantToBasket()" class="flex-[1.35] py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-600 hover:opacity-95 text-white text-xs font-black tracking-wide shadow-sm">
+            <button type="button" id="detail-add-basket-btn" onclick="addDetailVariantToBasket()" class="flex-[1.35] py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-600 hover:opacity-95 text-white text-xs font-black tracking-wide shadow-sm">
                 Add to Basket
             </button>
         </div>
     </div>
-
     <div id="drawer-backdrop" onclick="setCartDrawerOpen(false)" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
     <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FFFDF9] shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col justify-between p-6 border-l border-stone-200 overflow-y-auto">
         <div>
             <div class="flex justify-between items-center border-b border-stone-100 pb-4 mb-4">
                 <div class="flex items-center gap-2">
-                    <h2 class="text-lg font-black text-slate-900">My Basket</h2>
-                    <button type="button" onclick="clearCart()" class="text-[10px] font-extrabold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-xl">Clear</button>
+                    <h2 id="cart-drawer-title" class="text-lg font-black text-slate-900">My Basket</h2>
+                    <button type="button" id="cart-clear-btn" onclick="clearCart()" class="text-[10px] font-extrabold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-xl">Clear</button>
                 </div>
                 <button type="button" onclick="setCartDrawerOpen(false)" class="text-slate-500 hover:text-slate-800 font-bold text-base bg-stone-100 hover:bg-stone-200 w-8 h-8 rounded-full flex items-center justify-center">
                     <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.5]"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -756,24 +771,24 @@
             </div>
 
             <div id="cart-savings-banner" class="hidden mb-3 bg-amber-50 border border-amber-200/90 text-amber-950 rounded-2xl px-3.5 py-2 text-xs font-extrabold flex justify-between items-center">
-                <span>Total MRP Savings in Basket</span>
+                <span id="cart-savings-label">Total MRP Savings in Basket</span>
                 <span id="basket-savings-amount" class="tabular-nums">₹0.00</span>
             </div>
             <div id="cart-items" class="overflow-y-auto max-h-[28vh] space-y-2 pr-1">
-                <p class="text-slate-400 text-center text-xs py-6 font-medium">Your basket is empty.</p>
+                <p id="cart-empty-msg" class="text-slate-400 text-center text-xs py-6 font-medium">Your basket is empty.</p>
             </div>
         </div>
         <div class="border-t border-stone-100 pt-4 space-y-2.5 mt-4 bg-[#FFFDF9]">
             <div class="flex justify-between text-slate-600 text-xs font-medium">
-                <span>Subtotal:</span>
+                <span id="subtotal-label">Subtotal:</span>
                 <span id="subtotal-display" class="font-bold text-slate-800 tabular-nums">₹0.00</span>
             </div>
             <div class="flex justify-between text-slate-600 text-xs font-medium">
-                <span>GST Included (in prices):</span>
+                <span id="gst-label">GST Included (in prices):</span>
                 <span id="gst-display" class="font-bold text-slate-800 tabular-nums">₹0.00</span>
             </div>
             <div class="flex justify-between text-sm font-black text-slate-900 border-t border-stone-100 pt-2.5">
-                <span>Grand Total:</span>
+                <span id="grand-total-label">Grand Total:</span>
                 <span id="grand-total-display" class="text-teal-900 font-extrabold text-base tabular-nums">₹0.00</span>
             </div>
             <form action="/online_checkout" method="POST" onsubmit="return handleCheckoutSubmit(event)" class="space-y-2.5 mt-3">
@@ -783,39 +798,39 @@
                 <input type="hidden" name="distance_km" id="distance_km_input">
 
                 <div>
-                    <label class="block text-[10px] font-bold text-slate-700 mb-1">Your Full Name:</label>
+                    <label id="customer-name-label" class="block text-[10px] font-bold text-slate-700 mb-1">Your Full Name:</label>
                     <input type="text" id="customer_name_input" name="customer_name" placeholder="Enter name" required class="w-full p-2.5 border border-stone-200 rounded-2xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-slate-700 mb-1">WhatsApp / Phone Number:</label>
+                    <label id="customer-phone-label" class="block text-[10px] font-bold text-slate-700 mb-1">WhatsApp / Phone Number:</label>
                     <input type="tel" id="customer_phone_input" name="customer_phone" placeholder="10-digit number" required class="w-full p-2.5 border border-stone-200 rounded-2xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                 </div>
 
                 <div class="pt-2 border-t border-stone-200 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-extrabold text-slate-800">Delivery Location (Compulsory • Max 10 km)</span>
-                        <span class="text-[10px] text-teal-800 font-bold">Doorstep Delivery</span>
+                        <span id="delivery-loc-heading" class="text-xs font-extrabold text-slate-800">Delivery Location (Compulsory • Max 10 km)</span>
+                        <span id="doorstep-badge-label" class="text-[10px] text-teal-800 font-bold">Doorstep Delivery</span>
                     </div>
 
                     <div>
-                        <label for="area_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">Area*</label>
+                        <label id="area-label" for="area_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">Area*</label>
                         <input type="text" id="area_input" name="area" required oninput="syncHeaderLocation()" placeholder="e.g., Ambedkar Chowk" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                     </div>
 
                     <div>
-                        <label for="house_no_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">House Number / Tower / Block*</label>
+                        <label id="house-no-label" for="house_no_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">House Number / Tower / Block*</label>
                         <input type="text" id="house_no_input" name="house_no" required placeholder="e.g., Jaising Lay Out" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
-                        <p class="text-[10px] text-amber-800 font-semibold mt-0.5">*House Number will allow a doorstep delivery</p>
+                        <p id="house-no-hint" class="text-[10px] text-amber-800 font-semibold mt-0.5">*House Number will allow a doorstep delivery</p>
                     </div>
 
                     <div>
-                        <label for="locality_town_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">Locality / Town*</label>
+                        <label id="locality-town-label" for="locality_town_input" class="block text-[10px] font-bold text-slate-700 mb-0.5">Locality / Town*</label>
                         <input type="text" id="locality_town_input" name="locality_town" value="Katol" required oninput="syncHeaderLocation()" class="w-full p-2 border border-stone-200 rounded-xl text-xs bg-[#F7F5EE] focus:bg-white focus:border-teal-600 outline-none">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold text-slate-700 mb-1">Payment Method:</label>
+                    <label id="payment-mode-label" class="block text-[10px] font-bold text-slate-700 mb-1">Payment Method:</label>
                     <select id="payment_mode_input" name="payment_mode" required class="w-full p-2.5 border border-stone-200 rounded-2xl text-xs bg-[#F7F5EE] font-semibold focus:bg-white focus:border-teal-600 outline-none">
                         <option value="Online UPI">Online UPI / QR</option>
                         <option value="Cash">Cash on Delivery (COD)</option>
@@ -823,7 +838,7 @@
                 </div>
 
                 <div id="delivery-radius-warning" class="hidden bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl p-3 text-xs space-y-1">
-                    <div class="font-black">Location Required / Outside 10 km Range</div>
+                    <div id="delivery-radius-warning-title" class="font-black">Location Required / Outside 10 km Range</div>
                     <p id="delivery-radius-warning-text" class="text-[11px] font-semibold leading-snug">
                         GPS location check is compulsory and must be within 10 km of our Katol shop before placing an order.
                     </p>
@@ -831,11 +846,11 @@
 
                 <div id="delivery-radius-status" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-3 py-2 text-[11px] font-bold"></div>
 
-                <button type="button" onclick="detectCustomerDistance10Km(true)" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 py-2 rounded-xl text-[11px] font-black transition">
+                <button type="button" id="gps-check-btn" onclick="detectCustomerDistance10Km(true)" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 py-2 rounded-xl text-[11px] font-black transition">
                     Autofetch / Verify 10 km GPS Location (Required)
                 </button>
 
-                <button type="submit" class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white py-3.5 rounded-2xl font-black text-xs tracking-wide">
+                <button type="submit" id="place-order-btn" class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white py-3.5 rounded-2xl font-black text-xs tracking-wide">
                     Place Order &amp; Generate Tax Invoice
                 </button>
             </form>
@@ -852,7 +867,7 @@
                 <span id="floating-total-amt" class="text-sm font-black tracking-tight tabular-nums text-white block mt-0.5">₹0.00</span>
             </div>
         </div>
-        <button type="button" onclick="toggleCartDrawer()" class="shrink-0 bg-amber-300 hover:bg-amber-200 text-slate-950 px-4 py-2 rounded-xl font-black text-xs tracking-wide">
+        <button type="button" id="floating-view-cart-btn" onclick="toggleCartDrawer()" class="shrink-0 bg-amber-300 hover:bg-amber-200 text-slate-950 px-4 py-2 rounded-xl font-black text-xs tracking-wide">
             View Cart
         </button>
     </div>
@@ -861,30 +876,30 @@
     <div id="sort-sheet" class="hidden fixed inset-x-0 bottom-0 md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-sm bg-[#FFFDF9] z-50 rounded-t-3xl md:rounded-3xl border border-stone-200 shadow-2xl p-5 space-y-3">
         <div class="flex items-center justify-between border-b border-stone-100 pb-3">
             <div>
-                <h3 class="text-sm font-black text-slate-900">Sort Products</h3>
-                <p class="text-[11px] text-slate-500">Arrange items by price or savings</p>
+                <h3 id="sort-sheet-title" class="text-sm font-black text-slate-900">Sort Products</h3>
+                <p id="sort-sheet-subtitle" class="text-[11px] text-slate-500">Arrange items by price or savings</p>
             </div>
             <button type="button" onclick="closeSortSheet()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-slate-600 font-bold text-xs flex items-center justify-center">
                 <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-none stroke-current stroke-[2.5]"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
         <div class="space-y-2">
-            <button type="button" data-sort-mode="default" onclick="applySortChoice('default', 'Sort: Featured')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-teal-700 bg-teal-50/90 text-teal-950 text-xs font-extrabold">
-                <span>Featured</span>
+            <button type="button" data-sort-mode="default" onclick="applySortChoice('default', tStr('sortFeatured'))" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-teal-700 bg-teal-50/90 text-teal-950 text-xs font-extrabold">
+                <span class="sort-opt-label">Featured</span>
                 <span class="sort-check w-4 h-4 rounded-full bg-gradient-to-br from-teal-700 to-emerald-600 text-white text-[10px] flex items-center justify-center">
                     <svg viewBox="0 0 24 24" class="w-2.5 h-2.5 fill-none stroke-current stroke-[3]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                 </span>
             </button>
-            <button type="button" data-sort-mode="price_asc" onclick="applySortChoice('price_asc', 'Price: Low to High')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400">
-                <span>Price: Low to High</span>
+            <button type="button" data-sort-mode="price_asc" onclick="applySortChoice('price_asc', tStr('sortPriceAsc'))" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400">
+                <span class="sort-opt-label">Price: Low to High</span>
                 <span class="sort-check w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center"></span>
             </button>
-            <button type="button" data-sort-mode="price_desc" onclick="applySortChoice('price_desc', 'Price: High to Low')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400">
-                <span>Price: High to Low</span>
+            <button type="button" data-sort-mode="price_desc" onclick="applySortChoice('price_desc', tStr('sortPriceDesc'))" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400">
+                <span class="sort-opt-label">Price: High to Low</span>
                 <span class="sort-check w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center"></span>
             </button>
-            <button type="button" data-sort-mode="savings_desc" onclick="applySortChoice('savings_desc', 'Biggest Savings')" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400">
-                <span>Biggest Savings</span>
+            <button type="button" data-sort-mode="savings_desc" onclick="applySortChoice('savings_desc', tStr('sortSavingsDesc'))" class="sort-option-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-700 text-xs font-bold hover:border-teal-400">
+                <span class="sort-opt-label">Biggest Savings</span>
                 <span class="sort-check w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center"></span>
             </button>
         </div>
@@ -901,26 +916,26 @@
             <span class="nav-icon-pill w-9 h-8 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center leading-none">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
             </span>
-            <span class="nav-label text-[9px] font-black mt-0.5 tracking-wide">Shop</span>
+            <span id="nav-shop-label" class="nav-label text-[9px] font-black mt-0.5 tracking-wide">Shop</span>
         </button>
         <button type="button" data-tab="categories" onclick="switchAppTab('categories')" class="app-nav-btn relative z-10 flex flex-col items-center justify-center py-0.5 px-2 text-slate-500">
             <span class="nav-icon-pill w-9 h-8 rounded-2xl flex items-center justify-center leading-none">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
             </span>
-            <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Categories</span>
+            <span id="nav-categories-label" class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Categories</span>
         </button>
         <button type="button" data-tab="orders" onclick="switchAppTab('orders')" class="app-nav-btn relative z-10 flex flex-col items-center justify-center py-0.5 px-2 text-slate-500">
             <span class="nav-icon-pill w-9 h-8 rounded-2xl flex items-center justify-center leading-none">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
             </span>
-            <span class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Orders</span>
+            <span id="nav-orders-label" class="nav-label text-[9px] font-semibold mt-0.5 tracking-wide">Orders</span>
         </button>
         <button type="button" onclick="toggleCartDrawer()" class="relative z-10 flex flex-col items-center justify-center py-0.5 px-2 text-slate-600 hover:text-teal-900">
             <span class="w-9 h-8 rounded-2xl bg-amber-50 border border-amber-200/70 text-amber-900 flex items-center justify-center leading-none">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
             </span>
             <span id="nav-basket-badge" class="hidden absolute -top-0.5 right-0.5 bg-gradient-to-r from-teal-700 to-emerald-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none tabular-nums">0</span>
-            <span class="text-[9px] font-bold mt-0.5 tracking-wide">Basket</span>
+            <span id="nav-basket-label" class="text-[9px] font-bold mt-0.5 tracking-wide">Basket</span>
         </button>
     </nav>
 
@@ -933,29 +948,291 @@
         const VERIFIED_EMAIL_KEY = 'swaraj_customer_verified_email_v1';
         const SIGNED_UP_FLAG_KEY = 'swaraj_customer_signed_up_v1';
         const PENDING_CART_ITEM_KEY = 'swaraj_pending_cart_item_v1';
+        const LANG_STORAGE_KEY = 'swaraj_grocery_lang_v1';
         const FREE_DELIVERY_THRESHOLD = 499;
 
         const SHOP_LAT = 21.270234;
         const SHOP_LON = 78.583369;
         const MAX_DELIVERY_KM = 10.0;
         let locationCheckInFlight = false;
+        let currentLang = 'en';
 
-        function parseJsonScript(id, fallback) {
-            try {
-                const raw = document.getElementById(id)?.textContent || '';
-                const parsed = raw ? JSON.parse(raw) : fallback;
-                return parsed ?? fallback;
-            } catch (e) {
-                return fallback;
+        const I18N_UI = {
+            en: {
+                searchPlaceholder: "Search 'atta', 'sugar', 'oil', 'dal'...",
+                exploreProducts: "Explore Products",
+                latestDeals: "Latest Deals",
+                wishlist: "Wishlist",
+                myBasket: "My Basket",
+                clear: "Clear",
+                subtotal: "Subtotal:",
+                gstIncluded: "GST Included (in prices):",
+                grandTotal: "Grand Total:",
+                fullName: "Your Full Name:",
+                phone: "WhatsApp / Phone Number:",
+                deliveryLoc: "Delivery Location (Compulsory • Max 10 km)",
+                doorstep: "Doorstep Delivery",
+                area: "Area*",
+                houseNo: "House Number / Tower / Block*",
+                houseHint: "*House Number will allow a doorstep delivery",
+                localityTown: "Locality / Town*",
+                paymentMethod: "Payment Method:",
+                gpsBtn: "Autofetch / Verify 10 km GPS Location (Required)",
+                placeOrder: "Place Order & Generate Tax Invoice",
+                outOfRangeTitle: "Location Required / Outside 10 km Range",
+                outOfRangeDefault: "GPS location check is compulsory and must be within 10 km of our Katol shop before placing an order.",
+                inStockKatol: "In stock • Fast doorstep delivery within 10 km of Katol",
+                addToBasket: "Add to Basket",
+                packSizes: "Pack sizes",
+                variantsLabel: "Variants:",
+                productDetails: "Product details",
+                aboutProduct: "About the Product",
+                viewCart: "View Cart",
+                navShop: "Shop",
+                navCategories: "Categories",
+                navOrders: "Orders",
+                navBasket: "Basket",
+                sortFeatured: "Sort: Featured",
+                sortPriceAsc: "Price: Low to High",
+                sortPriceDesc: "Price: High to Low",
+                sortSavingsDesc: "Biggest Savings"
+            },
+            mr: {
+                searchPlaceholder: "'पीठ', 'साखर', 'तेल', 'डाळ' शोधा...",
+                exploreProducts: "उत्पादने पहा",
+                latestDeals: "आजच्या ऑफर्स",
+                wishlist: "आवडते",
+                myBasket: "माझे बास्केट",
+                clear: "रिकामे करा",
+                subtotal: "एकूण रक्कम:",
+                gstIncluded: "GST समाविष्ट:",
+                grandTotal: "अंतिम एकूण:",
+                fullName: "पूर्ण नाव:",
+                phone: "WhatsApp / मोबाईल नंबर:",
+                deliveryLoc: "डिलिव्हरी पत्ता (अनिवार्य • कमाल १० किमी)",
+                doorstep: "घरपोच डिलिव्हरी",
+                area: "परिसर / चौक*",
+                houseNo: "घर क्रमांक / बिल्डिंग / ब्लॉक*",
+                houseHint: "*घर क्रमांकामुळे घरपोच डिलिव्हरी सोपी होते",
+                localityTown: "गाव / शहर*",
+                paymentMethod: "पेमेंट पद्धत:",
+                gpsBtn: "१० किमी GPS लोकेशन तपासा / घ्या (अनिवार्य)",
+                placeOrder: "ऑर्डर द्या व टॅक्स इनव्हॉइस तयार करा",
+                outOfRangeTitle: "लोकेशन आवश्यक / १० किमी मर्यादेबाहेर",
+                outOfRangeDefault: "ऑर्डर देण्यापूर्वी GPS लोकेशन अनिवार्य आहे आणि ते काटोल दुकानापासून १० किमीच्या आत असणे आवश्यक आहे.",
+                inStockKatol: "स्टॉकमध्ये उपलब्ध • काटोलपासून १० किमीच्या आत जलद घरपोच डिलिव्हरी",
+                addToBasket: "बास्केटमध्ये टाका",
+                packSizes: "पॅक साइज",
+                variantsLabel: "पर्याय:",
+                productDetails: "उत्पादनाची माहिती",
+                aboutProduct: "उत्पादनाबद्दल",
+                viewCart: "कार्ट पहा",
+                navShop: "दुकान",
+                navCategories: "विभाग",
+                navOrders: "ऑर्डर्स",
+                navBasket: "बास्केट",
+                sortFeatured: "क्रम: खास",
+                sortPriceAsc: "किंमत: कमी ते जास्त",
+                sortPriceDesc: "किंमत: जास्त ते कमी",
+                sortSavingsDesc: "सर्वाधिक बचत"
+            },
+            hi: {
+                searchPlaceholder: "'आटा', 'चीनी', 'तेल', 'दाल' खोजें...",
+                exploreProducts: "उत्पाद देखें",
+                latestDeals: "ताज़ा ऑफ़र",
+                wishlist: "पसंदीदा",
+                myBasket: "मेरी बास्केट",
+                clear: "हटाएं",
+                subtotal: "उप-योग:",
+                gstIncluded: "GST शामिल:",
+                grandTotal: "कुल राशि:",
+                fullName: "पूरा नाम:",
+                phone: "WhatsApp / फ़ोन नंबर:",
+                deliveryLoc: "डिलीवरी लोकेशन (अनिवार्य • अधिकतम 10 किमी)",
+                doorstep: "घर तक डिलीवरी",
+                area: "एरिया / चौक*",
+                houseNo: "मकान नंबर / टावर / ब्लॉक*",
+                houseHint: "*मकान नंबर से घर तक डिलीवरी आसान होती है",
+                localityTown: "इलाका / शहर*",
+                paymentMethod: "भुगतान का तरीका:",
+                gpsBtn: "10 किमी GPS लोकेशन जांचें / लें (अनिवार्य)",
+                placeOrder: "ऑर्डर दें और टैक्स इनवॉइस बनाएं",
+                outOfRangeTitle: "लोकेशन ज़रूरी / 10 किमी सीमा से बाहर",
+                outOfRangeDefault: "ऑर्डर देने से पहले GPS लोकेशन अनिवार्य है और यह काटोल दुकान से 10 किमी के भीतर होना चाहिए।",
+                inStockKatol: "स्टॉक में उपलब्ध • काटोल से 10 किमी के भीतर तेज़ डिलीवरी",
+                addToBasket: "बास्केट में डालें",
+                packSizes: "पैक साइज़",
+                variantsLabel: "विकल्प:",
+                productDetails: "उत्पाद विवरण",
+                aboutProduct: "उत्पाद के बारे में",
+                viewCart: "कार्ट देखें",
+                navShop: "दुकान",
+                navCategories: "श्रेणियाँ",
+                navOrders: "ऑर्डर",
+                navBasket: "बास्केट",
+                sortFeatured: "क्रम: विशेष",
+                sortPriceAsc: "कीमत: कम से ज़्यादा",
+                sortPriceDesc: "कीमत: ज़्यादा से कम",
+                sortSavingsDesc: "सबसे ज़्यादा बचत"
+            }
+        };
+
+        const COMPACT_GROCERY_WORDS = {
+            "atta": { mr: "पीठ", hi: "आटा" },
+            "rice": { mr: "तांदूळ", hi: "चावल" },
+            "dal": { mr: "डाळ", hi: "दाल" },
+            "sugar": { mr: "साखर", hi: "चीनी" },
+            "salt": { mr: "मीठ", hi: "नमक" },
+            "oil": { mr: "तेल", hi: "तेल" },
+            "ghee": { mr: "तूप", hi: "घी" },
+            "tea": { mr: "चहा", hi: "चाय" },
+            "milk": { mr: "दूध", hi: "दूध" },
+            "poha": { mr: "पोहे", hi: "पोहा" },
+            "besan": { mr: "बेसन", hi: "बेसन" },
+            "haldi": { mr: "हळद", hi: "हल्दी" },
+            "mirchi": { mr: "मिरची", hi: "मिर्च" },
+            "soap": { mr: "साबण", hi: "साबुन" },
+            "pack": { mr: "पॅक", hi: "पैक" },
+            "combo": { mr: "कॉम्बो", hi: "कॉम्बो" },
+            "essentials": { mr: "दैनंदिन गरजा", hi: "दैनिक ज़रूरतें" },
+            "grains": { mr: "धान्य", hi: "अनाज" },
+            "flour": { mr: "पीठ", hi: "आटा" },
+            "oils": { mr: "तेल", hi: "तेल" }
+        };
+
+        function tStr(key) {
+            const pack = I18N_UI[currentLang] || I18N_UI.en;
+            return pack[key] || I18N_UI.en[key] || '';
+        }
+
+        function getLocalizedProductName(groupOrName, fallbackName) {
+            const isObj = groupOrName && typeof groupOrName === 'object';
+            const baseName = isObj ? (groupOrName.name || '') : (groupOrName || fallbackName || '');
+            if (currentLang === 'en') return baseName;
+
+            if (isObj) {
+                const explicit = currentLang === 'mr' ? groupOrName.name_mr : groupOrName.name_hi;
+                if (explicit && String(explicit).trim()) return String(explicit).trim();
+            }
+
+            const langKey = currentLang === 'mr' ? 'mr' : 'hi';
+            let out = baseName;
+            for (const word in COMPACT_GROCERY_WORDS) {
+                const rep = COMPACT_GROCERY_WORDS[word][langKey];
+                if (!rep) continue;
+                out = out.replace(new RegExp('\\b' + word + '\\b', 'gi'), rep);
+            }
+            if (currentLang === 'mr') {
+                return out
+                    .replace(/\b(\d+(?:\.\d+)?)\s*kg\b/gi, '$1 किलो')
+                    .replace(/\b(\d+(?:\.\d+)?)\s*g\b/gi, '$1 ग्रॅम')
+                    .replace(/\b(\d+(?:\.\d+)?)\s*ml\b/gi, '$1 मिमी')
+                    .replace(/\b(\d+(?:\.\d+)?)\s*l\b/gi, '$1 लिटर');
+            }
+            return out
+                .replace(/\b(\d+(?:\.\d+)?)\s*kg\b/gi, '$1 किलो')
+                .replace(/\b(\d+(?:\.\d+)?)\s*g\b/gi, '$1 ग्राम')
+                .replace(/\b(\d+(?:\.\d+)?)\s*ml\b/gi, '$1 मिली')
+                .replace(/\b(\d+(?:\.\d+)?)\s*l\b/gi, '$1 लीटर');
+        }
+
+        function applyLanguage() {
+            const setText = function (id, val) {
+                const el = document.getElementById(id);
+                if (el && val) el.innerText = val;
+            };
+
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) searchInput.placeholder = tStr('searchPlaceholder');
+
+            setText('products-heading', currentCategory === 'All' ? tStr('exploreProducts') : (currentCategory === 'Deals' ? tStr('latestDeals') : (currentCategory === 'Saved' ? tStr('wishlist') : getLocalizedProductName(currentCategory))));
+            setText('cart-drawer-title', tStr('myBasket'));
+            setText('cart-clear-btn', tStr('clear'));
+            setText('subtotal-label', tStr('subtotal'));
+            setText('gst-label', tStr('gstIncluded'));
+            setText('grand-total-label', tStr('grandTotal'));
+            setText('customer-name-label', tStr('fullName'));
+            setText('customer-phone-label', tStr('phone'));
+            setText('delivery-loc-heading', tStr('deliveryLoc'));
+            setText('doorstep-badge-label', tStr('doorstep'));
+            setText('area-label', tStr('area'));
+            setText('house-no-label', tStr('houseNo'));
+            setText('house-no-hint', tStr('houseHint'));
+            setText('locality-town-label', tStr('localityTown'));
+            setText('payment-mode-label', tStr('paymentMethod'));
+            setText('delivery-radius-warning-title', tStr('outOfRangeTitle'));
+            setText('delivery-radius-warning-text', tStr('outOfRangeDefault'));
+            setText('gps-check-btn', tStr('gpsBtn'));
+            setText('place-order-btn', tStr('placeOrder'));
+            setText('floating-view-cart-btn', tStr('viewCart'));
+            setText('nav-shop-label', tStr('navShop'));
+            setText('nav-categories-label', tStr('navCategories'));
+            setText('nav-orders-label', tStr('navOrders'));
+            setText('nav-basket-label', tStr('navBasket'));
+            setText('detail-variants-heading', tStr('variantsLabel'));
+            setText('detail-details-heading', tStr('productDetails'));
+            setText('detail-about-heading', tStr('aboutProduct'));
+            setText('detail-basket-label', tStr('navBasket'));
+            setText('detail-add-basket-btn', tStr('addToBasket'));
+
+            document.querySelectorAll('.product-card').forEach(function (card) {
+                const idx = parseInt(card.getAttribute('data-index') || '-1', 10);
+                const groupObj = (!Number.isNaN(idx) && GROUPED_PRODUCTS_DATA[idx]) ? GROUPED_PRODUCTS_DATA[idx] : null;
+                const titleEl = card.querySelector('h3');
+                if (titleEl) {
+                    if (!titleEl.getAttribute('data-orig-text')) {
+                        titleEl.setAttribute('data-orig-text', titleEl.innerText);
+                    }
+                    titleEl.innerText = groupObj
+                        ? getLocalizedProductName(groupObj)
+                        : getLocalizedProductName(titleEl.getAttribute('data-orig-text'));
+                }
+                const catSpan = card.querySelector('span.uppercase');
+                if (catSpan) {
+                    if (!catSpan.getAttribute('data-orig-cat')) {
+                        catSpan.setAttribute('data-orig-cat', catSpan.innerText);
+                    }
+                    catSpan.innerText = getLocalizedProductName(catSpan.getAttribute('data-orig-cat'));
+                }
+            });
+
+            if (activeDetailGroupIndex !== null && typeof renderProductDetailSheet === 'function') {
+                renderProductDetailSheet();
             }
         }
 
-        const ACTIVE_OFFERS = parseJsonScript('active-offers-json', []);
-        const GROUPED_PRODUCTS_DATA = parseJsonScript('grouped-products-json', []);
+        function setAppLanguage(lang) {
+            currentLang = ['en', 'mr', 'hi'].includes(lang) ? lang : 'en';
+            try {
+                localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+            } catch (e) {}
+            ['lang-switcher', 'lang-switcher-mobile'].forEach(function (id) {
+                const sel = document.getElementById(id);
+                if (sel) sel.value = currentLang;
+            });
+            document.documentElement.lang = currentLang;
+            applyLanguage();
+            showAddedToast(
+                currentLang === 'mr' ? 'भाषा मराठी झाली' :
+                currentLang === 'hi' ? 'भाषा हिंदी में बदली गई' :
+                'Language set to English'
+            );
+        }
 
-        const ICON_HEART_EMPTY = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-none stroke-slate-500 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>';
-        const ICON_HEART_FILLED = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-rose-600 stroke-rose-600 stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>';
-        const ICON_SORT_CHECK = '<svg viewBox="0 0 24 24" class="w-2.5 h-2.5 fill-none stroke-white stroke-[3]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+        function initLanguageSupport() {
+            try {
+                const saved = localStorage.getItem(LANG_STORAGE_KEY);
+                if (saved && ['en', 'mr', 'hi'].includes(saved)) {
+                    currentLang = saved;
+                }
+            } catch (e) {}
+            ['lang-switcher', 'lang-switcher-mobile'].forEach(function (id) {
+                const sel = document.getElementById(id);
+                if (sel) sel.value = currentLang;
+            });
+            document.documentElement.lang = currentLang;
+            applyLanguage();
+        }
         let cart = {};
         let wishlist = [];
         let currentCategory = 'All';
@@ -1188,7 +1465,7 @@
             const toast = document.getElementById('added-toast');
             const label = document.getElementById('added-toast-text');
             if (!toast || !label) return;
-            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.startsWith('⚠️') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline')
+            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.startsWith('⚠️') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline') || itemName.includes('भाषा') || itemName.includes('Language')
                 ? itemName
                 : 'Added ' + itemName;
             toast.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
@@ -1503,6 +1780,9 @@
             const packLabel = v.pack_size || group.pack_size || 'Standard Pack';
             const category = group.category || 'Essentials';
             const name = group.name || 'Item';
+            const localizedName = getLocalizedProductName(group);
+            const localizedCategory = getLocalizedProductName(category);
+            const localizedPack = getLocalizedProductName(packLabel);
             const initials = ((name.trim().split(/\s+/)[0] || 'SG').slice(0, 2)).toUpperCase();
             const rawStock = (v.stock !== undefined && v.stock !== null && v.stock !== '') ? Number(v.stock) : null;
             const stock = (rawStock !== null && !Number.isNaN(rawStock)) ? rawStock : null;
@@ -1515,7 +1795,7 @@
             const monoInitialsEl = document.getElementById('detail-monogram-initials');
             const monoCatEl = document.getElementById('detail-monogram-cat');
             if (monoInitialsEl) monoInitialsEl.innerText = initials;
-            if (monoCatEl) monoCatEl.innerText = category;
+            if (monoCatEl) monoCatEl.innerText = localizedCategory;
 
             const catEl = document.getElementById('detail-category-badge');
             const titleEl = document.getElementById('detail-product-title');
@@ -1525,8 +1805,8 @@
             const packHeadingEl = document.getElementById('detail-pack-heading');
             const stockNoteEl = document.getElementById('detail-stock-note');
 
-            if (catEl) catEl.innerText = category;
-            if (titleEl) titleEl.innerText = name;
+            if (catEl) catEl.innerText = localizedCategory;
+            if (titleEl) titleEl.innerText = localizedName;
             if (priceEl) priceEl.innerText = '₹' + price.toFixed(0);
             if (mrpEl) {
                 if (mrp > price) {
@@ -1548,7 +1828,7 @@
                 }
             }
             if (packHeadingEl) {
-                packHeadingEl.innerText = 'Pack sizes - ' + packLabel;
+                packHeadingEl.innerText = tStr('packSizes') + ' - ' + localizedPack;
             }
             if (stockNoteEl) {
                 if (stock !== null && stock <= 0) {
@@ -1558,7 +1838,7 @@
                     stockNoteEl.innerText = 'Hurry! Only ' + stock + ' left in stock';
                     stockNoteEl.className = 'text-xs font-extrabold text-amber-800 mt-1';
                 } else {
-                    stockNoteEl.innerText = 'In stock • Fast doorstep delivery within 10 km of Katol';
+                    stockNoteEl.innerText = tStr('inStockKatol');
                     stockNoteEl.className = 'text-xs font-bold text-teal-800 mt-1';
                 }
             }
@@ -1582,6 +1862,7 @@
                     const vSave = vMrp > vPrice ? (vMrp - vPrice) : (parseFloat(vr.savings ?? 0) || 0);
                     const vPct = (vSave > 0 && vMrp > 0) ? Math.round((vSave / vMrp) * 100) : 0;
                     const vPack = vr.pack_size || 'Standard';
+                    const vPackLocalized = getLocalizedProductName(vPack);
                     const vUnit = computeUnitRateText(vPack, vPrice);
                     const selected = idx === activeDetailVariantIndex;
 
@@ -1591,7 +1872,7 @@
                             ? 'border-emerald-700 bg-emerald-50/60 ring-1 ring-emerald-700'
                             : 'border-stone-200 bg-white hover:border-teal-400') + '">' +
                         '<div class="flex items-center justify-between gap-1.5 text-[11px] font-black text-slate-900">' +
-                        '<span class="truncate">' + vPack + '</span>' +
+                        '<span class="truncate">' + vPackLocalized + '</span>' +
                         (vPct > 0 ? '<span class="text-[10px] font-black text-emerald-700 shrink-0">' + vPct + '% OFF</span>' : '') +
                         '</div>' +
                         '<div class="flex items-baseline gap-1.5 mt-1.5 tabular-nums">' +
@@ -1609,7 +1890,7 @@
                 variantThumbsEl.innerHTML = variants.map(function (vr, idx) {
                     const selected = idx === activeDetailVariantIndex;
                     const vImg = (Array.isArray(vr.images) && vr.images[0]) || vr.image_url || activeGalleryImages[0] || '';
-                    const vPack = vr.pack_size || name;
+                    const vPack = getLocalizedProductName(vr.pack_size || name);
                     return (
                         '<button type="button" onclick="selectDetailVariant(' + idx + ')" class="shrink-0 w-16 h-16 rounded-2xl border overflow-hidden flex flex-col items-center justify-center p-1 transition ' +
                         (selected
@@ -1629,7 +1910,7 @@
             if (descEl) {
                 const customDesc = (v.description || group.description || '').trim();
                 descEl.innerText = customDesc || (
-                    name + ' (' + packLabel + ') in ' + category +
+                    localizedName + ' (' + localizedPack + ') in ' + localizedCategory +
                     ' is carefully sourced and stocked for everyday household needs within 10 km of Katol. Available with transparent pricing and doorstep delivery from Swaraj Grocery.'
                 );
             }
@@ -1783,7 +2064,7 @@
             saveCartToStorage();
             updateUI();
             if (showToastFlag !== false) {
-                showAddedToast(name);
+                showAddedToast(getLocalizedProductName(name));
             }
         }
 
@@ -2552,7 +2833,7 @@
                 infoDiv.className = 'pr-2';
                 const titleSpan = document.createElement('span');
                 titleSpan.className = 'font-bold text-slate-900 block';
-                titleSpan.innerText = item.name;
+                titleSpan.innerText = getLocalizedProductName(item.name);
                 const subSpan = document.createElement('span');
                 subSpan.className = 'text-[10px] text-slate-500 font-medium tabular-nums';
                 subSpan.innerText = '₹' + unitPrice.toFixed(2) + ' × ' + qtyNum + ' • ₹' + itemTotal.toFixed(2) + (maxStock !== null ? (' • Stock: ' + maxStock) : '');
@@ -2595,7 +2876,7 @@
                 fInfo.className = 'pr-2';
                 const fTitle = document.createElement('span');
                 fTitle.className = 'font-extrabold text-emerald-950 block';
-                fTitle.innerText = fl.name;
+                fTitle.innerText = getLocalizedProductName(fl.name);
                 const fSub = document.createElement('span');
                 fSub.className = 'text-[10px] text-emerald-800 font-bold tabular-nums';
                 fSub.innerText = 'Qty ×' + fl.qty + ' • Promotional Offer';
@@ -2677,10 +2958,10 @@
 
             const heading = document.getElementById('products-heading');
             if (heading) {
-                if (cat === 'All') heading.innerText = 'Explore Products';
-                else if (cat === 'Deals') heading.innerText = 'Latest Deals';
-                else if (cat === 'Saved') heading.innerText = 'Wishlist';
-                else heading.innerText = cat;
+                if (cat === 'All') heading.innerText = tStr('exploreProducts');
+                else if (cat === 'Deals') heading.innerText = tStr('latestDeals');
+                else if (cat === 'Saved') heading.innerText = tStr('wishlist');
+                else heading.innerText = getLocalizedProductName(cat);
             }
             applyAllFilters();
         }
@@ -2702,7 +2983,7 @@
             const input = document.getElementById('search-input');
             if (input) input.value = '';
             currentSort = 'default';
-            syncSortSheetUI('default', 'Sort: Featured');
+            syncSortSheetUI('default', tStr('sortFeatured'));
             sortProducts('default');
             filterCategory('All', null);
         }
@@ -2753,13 +3034,14 @@
             let visibleCount = 0;
 
             for (let card of cards) {
-                const name = (card.getAttribute('data-name') || '').toLowerCase();
+                const origName = (card.getAttribute('data-name') || '').toLowerCase();
+                const shownName = (card.querySelector('h3')?.innerText || '').toLowerCase();
                 const cat = card.getAttribute('data-category') || '';
                 const wishKey = card.getAttribute('data-wish-key') || '';
                 const savings = parseFloat(card.getAttribute('data-savings') || '0');
                 const isDeal = card.getAttribute('data-best-deal') === '1' || savings > 0;
 
-                const matchesSearch = !query || name.includes(query) || cat.toLowerCase().includes(query);
+                const matchesSearch = !query || origName.includes(query) || shownName.includes(query) || cat.toLowerCase().includes(query);
                 const matchesCat =
                     currentCategory === 'All' ||
                     (currentCategory === 'Deals' && isDeal) ||
@@ -2786,7 +3068,7 @@
                 activeFilterBar.classList.toggle('hidden', !hasActiveFilter);
                 const parts = [];
                 if (currentCategory !== 'All') {
-                    parts.push(currentCategory === 'Deals' ? 'Latest Deals' : (currentCategory === 'Saved' ? 'Wishlist' : currentCategory));
+                    parts.push(currentCategory === 'Deals' ? tStr('latestDeals') : (currentCategory === 'Saved' ? tStr('wishlist') : getLocalizedProductName(currentCategory)));
                 }
                 if (query) {
                     parts.push('"' + rawQuery.trim() + '"');
@@ -2863,6 +3145,7 @@
             syncWishlistButtons();
             syncSortSheetUI('default', 'Sort: Featured');
             updateUI();
+            initLanguageSupport();
             applyAllFilters();
 
             const urlParams = new URLSearchParams(window.location.search);
