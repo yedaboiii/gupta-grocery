@@ -2330,19 +2330,23 @@
             const backdrop = document.getElementById('drawer-backdrop');
             if (!drawer || !backdrop) return;
             if (open) {
-                if (typeof closeProductDetail === 'function') closeProductDetail();
-                if (!cart || Object.keys(cart).length === 0) {
-                    cart = loadCartFromStorage();
-                }
-                if (typeof loadSavedCustomerProfile === 'function') loadSavedCustomerProfile();
-                if (typeof updateUI === 'function') updateUI();
+                try {
+                    if (typeof closeProductDetail === 'function') closeProductDetail();
+                } catch (e) {}
                 drawer.classList.remove('translate-x-full');
                 backdrop.classList.remove('hidden');
-                if (typeof hasValidCustomerCoords === 'function' && typeof detectCustomerDistance10Km === 'function') {
-                    if (!hasValidCustomerCoords()) {
-                        detectCustomerDistance10Km(false);
+                try {
+                    if (!cart || Object.keys(cart).length === 0) {
+                        cart = loadCartFromStorage();
                     }
-                }
+                    if (typeof loadSavedCustomerProfile === 'function') loadSavedCustomerProfile();
+                    if (typeof updateUI === 'function') updateUI();
+                    if (typeof hasValidCustomerCoords === 'function' && typeof detectCustomerDistance10Km === 'function') {
+                        if (!hasValidCustomerCoords()) {
+                            detectCustomerDistance10Km(false);
+                        }
+                    }
+                } catch (e) {}
             } else {
                 drawer.classList.add('translate-x-full');
                 backdrop.classList.add('hidden');
