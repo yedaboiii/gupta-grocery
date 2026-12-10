@@ -277,6 +277,16 @@
         </div>
     </div>
 
+    <script>
+        setTimeout(function () {
+            var curtain = document.getElementById('apk-transition-curtain');
+            if (curtain) {
+                curtain.classList.add('curtain-hide');
+                curtain.style.display = 'none';
+            }
+        }, 1500);
+    </script>
+
     <div id="offline-status-banner" class="hidden bg-amber-600 text-white text-[11px] font-extrabold px-4 py-2 text-center items-center justify-center gap-2">
         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2] shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
         <span>You are offline — showing saved catalog. Cart &amp; checkout resume once reconnected.</span>
