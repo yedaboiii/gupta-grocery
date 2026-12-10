@@ -530,7 +530,16 @@
             return '';
         }
 
-        function openProductDetail(groupIndex) {
+                function openProductDetailFromCard(el) {
+            const card = el && el.closest ? el.closest('.product-card') : null;
+            const rawIdx = card ? card.getAttribute('data-index') : null;
+            const idx = rawIdx !== null ? parseInt(rawIdx, 10) : NaN;
+            if (!Number.isNaN(idx)) {
+                openProductDetail(idx);
+            }
+        }
+
+function openProductDetail(groupIndex) {
             if (!Array.isArray(GROUPED_PRODUCTS_DATA) || !GROUPED_PRODUCTS_DATA[groupIndex]) return;
             activeDetailGroupIndex = groupIndex;
             const cardEl = document.querySelector('.product-card[data-index="' + String(groupIndex) + '"]');
@@ -2174,7 +2183,7 @@
                          data-savings="{{ '%.2f'|format(v0.savings) }}"
                          data-best-deal="{{ '1' if has_deal0 else '0' }}">
                         <div>
-                            <div onclick="openProductDetail({{ loop.index0 }})" class="cursor-pointer product-img-well h-28 sm:h-32 md:h-36 rounded-xl sm:rounded-2xl mb-2.5 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 relative">
+                            <div onclick="openProductDetailFromCard(this)" class="cursor-pointer product-img-well h-28 sm:h-32 md:h-36 rounded-xl sm:rounded-2xl mb-2.5 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 relative">
                                 <span class="card-save-badge {% if not has_deal0 %}hidden{% endif %} whitespace-nowrap z-10 absolute top-2 left-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/70 text-[9px] font-black px-2 py-0.5 rounded-full"
                                       title="{{ badge0_text }}{% if v0.savings > 0 %} • Save ₹{{ '%.0f'|format(v0.savings) }}{% endif %}">
                                     {{ badge0_text }}
@@ -2201,7 +2210,7 @@
                                 </div>
                             </div>
                             <span class="text-[9px] bg-[#E6F7F1] text-[#0F766E] border border-[#B7EAD9] px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wider inline-block max-w-full truncate">{{ group.category }}</span>
-                            <h3 onclick="openProductDetail({{ loop.index0 }})" class="cursor-pointer hover:text-teal-800 font-bold text-xs sm:text-sm text-slate-900 mt-1.5 line-clamp-2 leading-snug">{{ group.name }}</h3>
+                            <h3 onclick="openProductDetailFromCard(this)" class="cursor-pointer hover:text-teal-800 font-bold text-xs sm:text-sm text-slate-900 mt-1.5 line-clamp-2 leading-snug">{{ group.name }}</h3>
 
                             {% if group.variants|length > 1 %}
                             <div class="flex flex-wrap gap-1 mt-2">
@@ -2223,7 +2232,7 @@
                                 {% endfor %}
                             </div>
                             {% elif v0.has_pack %}
-                            <span onclick="openProductDetail({{ loop.index0 }})" class="cursor-pointer inline-block mt-1.5 text-[10px] font-bold text-slate-700 bg-stone-100 border border-stone-200/70 px-2 py-0.5 rounded-md">
+                            <span onclick="openProductDetailFromCard(this)" class="cursor-pointer inline-block mt-1.5 text-[10px] font-bold text-slate-700 bg-stone-100 border border-stone-200/70 px-2 py-0.5 rounded-md">
                                 {{ v0.pack_size }}
                             </span>
                             {% endif %}
@@ -2238,7 +2247,7 @@
                         </div>
 
                         <div class="mt-3 pt-2.5 border-t border-stone-100 flex items-end justify-between gap-2">
-                            <div onclick="openProductDetail({{ loop.index0 }})" class="cursor-pointer min-w-0">
+                            <div onclick="openProductDetailFromCard(this)" class="cursor-pointer min-w-0">
                                 <span class="card-mrp text-[10px] text-slate-400 {% if v0.mrp > v0.price %}line-through{% endif %} block leading-none font-medium truncate">
                                     {% if v0.mrp > v0.price %}MRP ₹{{ "%.2f"|format(v0.mrp) }}{% else %}Best Price{% endif %}
                                 </span>
