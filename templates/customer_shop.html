@@ -793,7 +793,7 @@
 
                 <div class="pt-2 border-t border-stone-200 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-extrabold text-slate-800">Delivery Location (Max 10 km)</span>
+                        <span class="text-xs font-extrabold text-slate-800">Delivery Location (Compulsory • Max 10 km)</span>
                         <span class="text-[10px] text-teal-800 font-bold">Doorstep Delivery</span>
                     </div>
 
@@ -823,16 +823,16 @@
                 </div>
 
                 <div id="delivery-radius-warning" class="hidden bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl p-3 text-xs space-y-1">
-                    <div class="font-black">Outside 10 km Delivery Range</div>
+                    <div class="font-black">Location Required / Outside 10 km Range</div>
                     <p id="delivery-radius-warning-text" class="text-[11px] font-semibold leading-snug">
-                        Orders can only be placed within 10 km of our Katol shop.
+                        GPS location check is compulsory and must be within 10 km of our Katol shop before placing an order.
                     </p>
                 </div>
 
                 <div id="delivery-radius-status" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-3 py-2 text-[11px] font-bold"></div>
 
                 <button type="button" onclick="detectCustomerDistance10Km(true)" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 py-2 rounded-xl text-[11px] font-black transition">
-                    Check 10 km Range via GPS Location
+                    Autofetch / Verify 10 km GPS Location (Required)
                 </button>
 
                 <button type="submit" class="w-full bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white py-3.5 rounded-2xl font-black text-xs tracking-wide">
@@ -938,6 +938,7 @@
         const SHOP_LAT = 21.270234;
         const SHOP_LON = 78.583369;
         const MAX_DELIVERY_KM = 10.0;
+        let locationCheckInFlight = false;
 
         function parseJsonScript(id, fallback) {
             try {
@@ -2046,6 +2047,9 @@
                 loadSavedCustomerProfile();
                 updateUI();
                 drawer.classList.remove('translate-x-full');
+                if (!hasValidCustomerCoords()) {
+                    detectCustomerDistance10Km(false);
+                }
                 backdrop.classList.remove('hidden');
             } else {
                 drawer.classList.add('translate-x-full');
@@ -2144,6 +2148,12 @@
             } catch (e) {}
         }
 
+        function hasValidCustomerCoords() {
+            const latVal = parseFloat(document.getElementById('customer_lat_input')?.value || '');
+            const lonVal = parseFloat(document.getElementById('customer_lon_input')?.value || '');
+            return !Number.isNaN(latVal) && !Number.isNaN(lonVal) && Math.abs(latVal) <= 90 && Math.abs(lonVal) <= 180;
+        }
+
         function haversineKm(lat1, lon1, lat2, lon2) {
             const toRad = function (deg) { return (deg * Math.PI) / 180; };
             const R = 6371.0;
@@ -2177,7 +2187,7 @@
 
             if (typeof distKm === 'number' && !Number.isNaN(distKm)) {
                 if (distKm > MAX_DELIVERY_KM) {
-                    const msg = 'Your location is ' + distKm.toFixed(1) + ' km away from our Katol shop (max allowed: ' + MAX_DELIVERY_KM + ' km).';
+                    const msg = 'Order blocked: you are ' + distKm.toFixed(1) + ' km away from our Katol shop (max allowed: ' + MAX_DELIVERY_KM + ' km).';
                     if (warnText) warnText.innerText = msg;
                     if (warnBox) warnBox.classList.remove('hidden');
                     if (statusBox) statusBox.classList.add('hidden');
@@ -2185,7 +2195,7 @@
                 } else {
                     if (warnBox) warnBox.classList.add('hidden');
                     if (statusBox) {
-                        statusBox.innerText = 'Within delivery range: ' + distKm.toFixed(1) + ' km from shop (limit 10 km)';
+                        statusBox.innerText = 'GPS verified: ' + distKm.toFixed(1) + ' km from shop (within 10 km limit)';
                         statusBox.classList.remove('hidden');
                     }
                 }
@@ -2194,14 +2204,18 @@
 
         function detectCustomerDistance10Km(showFeedbackToast) {
             if (!navigator.geolocation) {
-                setRadiusUiState(null, 'GPS is not supported on this device. Please ensure your address is within 10 km of Katol shop.');
+                setRadiusUiState(null, 'GPS is unavailable on this device. Location is required to place an order.');
                 return;
             }
+            if (locationCheckInFlight) return;
+            locationCheckInFlight = true;
+
             if (showFeedbackToast) {
-                showAddedToast('Checking distance from shop...');
+                showAddedToast('Fetching your GPS location...');
             }
             navigator.geolocation.getCurrentPosition(
                 function (pos) {
+                    locationCheckInFlight = false;
                     const lat = pos.coords.latitude;
                     const lon = pos.coords.longitude;
                     const latEl = document.getElementById('customer_lat_input');
@@ -2213,9 +2227,10 @@
                     setRadiusUiState(dist, null);
                 },
                 function () {
-                    setRadiusUiState(null, 'Location permission denied or unavailable. Enable GPS to confirm you are within 10 km.');
+                    locationCheckInFlight = false;
+                    setRadiusUiState(null, 'Location permission is required. Please allow GPS location to place your order.');
                 },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
             );
         }
 
@@ -2236,15 +2251,20 @@
 
             document.getElementById('cart_data_input').value = JSON.stringify(payload);
 
+            if (!hasValidCustomerCoords()) {
+                if (event) event.preventDefault();
+                setRadiusUiState(null, 'Location is compulsory before placing an order. Fetching your GPS location now...');
+                detectCustomerDistance10Km(true);
+                return false;
+            }
+
             const latVal = parseFloat(document.getElementById('customer_lat_input')?.value || '');
             const lonVal = parseFloat(document.getElementById('customer_lon_input')?.value || '');
-            if (!Number.isNaN(latVal) && !Number.isNaN(lonVal)) {
-                const distKm = haversineKm(SHOP_LAT, SHOP_LON, latVal, lonVal);
-                setRadiusUiState(distKm, null);
-                if (distKm > MAX_DELIVERY_KM) {
-                    if (event) event.preventDefault();
-                    return false;
-                }
+            const distKm = haversineKm(SHOP_LAT, SHOP_LON, latVal, lonVal);
+            setRadiusUiState(distKm, null);
+            if (distKm > MAX_DELIVERY_KM) {
+                if (event) event.preventDefault();
+                return false;
             }
 
             const name = (document.getElementById('customer_name_input')?.value || '').trim();
