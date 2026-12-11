@@ -299,29 +299,29 @@
         <span id="added-toast-text" class="truncate max-w-[280px]">Added to basket</span>
     </div>
 
-    <header style="background: linear-gradient(135deg, #0F172A 0%, #115E59 60%, #0F766E 100%); border-color: rgba(255, 255, 255, 0.14);" class="text-white shadow-md sticky top-0 z-40 px-3.5 sm:px-4 md:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2">
-        <div class="flex justify-between items-center w-full md:w-auto gap-2 min-w-0">
-            <div class="flex items-center gap-2 min-w-0">
-                <a href="/" onclick="pickCategoryFromGrid('All'); return false;" id="brand-shine-title" class="brand-shine-text text-lg sm:text-xl lg:text-2xl font-black italic tracking-tight truncate">Swaraj Grocery's</a>
+    <header style="background: linear-gradient(135deg, #0F172A 0%, #115E59 60%, #0F766E 100%); border-color: rgba(255, 255, 255, 0.14);" class="text-white shadow-md sticky top-0 z-40 px-3 sm:px-4 md:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2">
+        <div class="flex justify-between items-center w-full md:w-auto gap-1.5 min-w-0">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <a href="/" onclick="pickCategoryFromGrid('All'); return false;" id="brand-shine-title" class="brand-shine-text text-base sm:text-xl lg:text-2xl font-black italic tracking-tight whitespace-nowrap">Swaraj Grocery</a>
             </div>
             <div onclick="toggleCartDrawer()" class="hidden lg:flex flex-col border-l pl-3.5 ml-3.5 border-white/20 cursor-pointer shrink-0">
                 <span id="header-delivery-city" class="text-[11px] font-black text-amber-200 uppercase tracking-wide whitespace-nowrap">Home Delivery in Katol</span>
                 <span id="header-delivery-area" class="text-[11px] text-teal-100/90 font-medium whitespace-nowrap">Ambedkar Chowk</span>
             </div>
-            <div class="flex items-center gap-1.5 md:hidden shrink-0">
+            <div class="flex items-center gap-1 md:hidden shrink-0">
                 <select id="lang-switcher-mobile"
                         onchange="setAppLanguage(this.value)"
                         aria-label="Select Language"
-                        class="bg-[#FFFDF9] text-slate-900 border border-amber-200/80 rounded-xl px-1.5 py-1 text-[10px] font-black outline-none">
+                        class="bg-[#FFFDF9] text-slate-900 border border-amber-200/80 rounded-lg px-1 py-1 text-[10px] font-black outline-none">
                     <option value="en">EN</option>
                     <option value="mr">मराठी</option>
                     <option value="hi">हिंदी</option>
                 </select>
-                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-[#FFFDF9] hover:bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">
+                <button type="button" onclick="pickCategoryFromGrid('Deals')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#FFFDF9] hover:bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">
                     <svg viewBox="0 0 24 24" class="w-3 h-3 fill-amber-500"><path d="M13 2.05v2.02c4.39.54 7.5 4.53 6.96 8.92-.46 3.64-3.32 6.5-6.96 6.96v2.02c5.5-.55 9.5-5.43 8.95-10.93-.45-4.45-4.05-8.05-8.95-8.95z"/></svg>
                     <span>Deals</span>
                 </button>
-                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-[#FFFDF9] hover:bg-rose-50 text-rose-800 border border-rose-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">
+                <button type="button" onclick="pickCategoryFromGrid('Saved')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#FFFDF9] hover:bg-rose-50 text-rose-800 border border-rose-200/80 text-[10px] font-extrabold active:scale-95 transition whitespace-nowrap">
                     <svg viewBox="0 0 24 24" class="w-3 h-3 fill-rose-600"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                     <span><span id="saved-count-pill-mobile">0</span></span>
                 </button>
@@ -370,7 +370,7 @@
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-3.5 sm:px-4 md:px-8 py-3.5 sm:py-4 md:py-6 overflow-x-hidden">
+    <main class="max-w-7xl mx-auto px-3.5 sm:px-4 md:px-8 py-3.5 sm:py-4 md:py-6 pb-20 overflow-x-hidden">
         <section id="tab-view-shop">
             <div id="hero-slider-wrapper" class="relative w-full rounded-3xl overflow-hidden shadow-sm mb-4 border border-stone-200/90">
                 <div id="hero-slider-track" class="flex w-full transition-transform duration-300 ease-out" style="will-change: transform;">
@@ -430,7 +430,6 @@
                     <button type="button" onclick="goToHeroSlide(3); startHeroAutoSlide();" aria-label="Slide 4" class="hero-dot h-2 w-2 rounded-full bg-white/45 transition-all duration-200"></button>
                 </div>
             </div>
-
             {% if active_offers %}
             <div class="mb-4 bg-gradient-to-r from-amber-50 via-[#FFFDF9] to-emerald-50 border border-amber-300/90 rounded-2xl p-3">
                 <div class="flex items-center justify-between gap-2 mb-2 px-1">
@@ -571,7 +570,7 @@
                         <div class="mt-3 pt-2.5 border-t border-stone-100 flex items-end justify-between gap-2">
                             <div onclick="openProductDetailFromCard(this)" class="cursor-pointer min-w-0">
                                 <span class="card-mrp text-[10px] text-slate-400 {% if v0.mrp > v0.price %}line-through{% endif %} block leading-none font-medium truncate">
-                                    {% if v0.mrp > v0.price %}MRP ₹{{ "%.2f"|format(v0.mrp) }}{% else %}Best Price{% endif %}
+                                    {% if v0.mrp > v0.price %}MRP ₹{{ "%.0f"|format(v0.mrp) if (v0.mrp % 1 == 0) else "%.2f"|format(v0.mrp) }}{% else %}Best Price{% endif %}
                                 </span>
                                 <span class="card-price text-[#0F766E] font-black text-sm whitespace-nowrap tabular-nums block mt-0.5">₹{{ "%.2f"|format(v0.price) }}</span>
                             </div>
@@ -875,7 +874,6 @@
             </form>
         </div>
     </div>
-
     <div id="floating-cart-bar" style="background: linear-gradient(135deg, #0F172A 0%, #115E59 65%, #0F766E 100%); border-color: rgba(251, 191, 36, 0.55); bottom: calc(80px + env(safe-area-inset-bottom, 0px));" class="md:!bottom-6 translate-y-36 opacity-0 pointer-events-none fixed left-3.5 right-3.5 md:left-auto md:right-8 md:w-96 text-white px-4 py-3 z-40 flex justify-between items-center rounded-2xl border shadow-xl transition-transform duration-200 ease-out">
         <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 bg-amber-300/20 border border-amber-200/35 text-amber-300 rounded-xl flex items-center justify-center shrink-0">
@@ -1537,7 +1535,7 @@
             }
             if (grams >= 100) {
                 const per100 = (priceVal / grams) * 100;
-                return '(₹' + per100.toFixed(2) + '/100)';
+                return '(₹' + per100.toFixed(0) + '/100)';
             }
             return '';
         }
@@ -1588,13 +1586,20 @@
 
             if (primaryImg) {
                 slides.push({ type: 'image', src: primaryImg, tag: 'Main View', thumbSrc: primaryImg });
-                for (let i = 1; i < Math.min(unique.length, 5); i++) {
-                    slides.push({ type: 'image', src: unique[i], tag: 'View ' + (i + 1), thumbSrc: unique[i] });
+                for (let i = 1; i < Math.min(unique.length, 3); i++) {
+                    slides.push({ type: 'image', src: unique[i], tag: 'Angle ' + (i + 1), thumbSrc: unique[i] });
                 }
             }
 
-            if (slides.length < 4 && primaryImg) {
-                slides.push({ type: 'zoom', src: primaryImg, tag: 'Pack Close-up', thumbSrc: primaryImg });
+            if (slides.length < 3) {
+                slides.push({
+                    type: 'card',
+                    tag: 'Pack & Size',
+                    title: packText,
+                    subtitle: prodName,
+                    badge: priceNum > 0 ? ('₹' + priceNum.toFixed(0)) : 'Pack',
+                    thumbSrc: ''
+                });
             }
             if (slides.length < 4) {
                 slides.push({
@@ -1603,7 +1608,7 @@
                     title: '10 km Katol Delivery',
                     subtitle: 'Swaraj Grocery • UPI & COD',
                     badge: packText,
-                    thumbSrc: primaryImg
+                    thumbSrc: ''
                 });
             }
             if (slides.length < 5) {
@@ -1613,17 +1618,7 @@
                     title: '₹' + priceNum.toFixed(0) + (saveNum > 0 ? (' • Save ₹' + Math.round(saveNum)) : ''),
                     subtitle: catText + ' • GST Included',
                     badge: 'Best Price',
-                    thumbSrc: primaryImg
-                });
-            }
-            if (slides.length < 5) {
-                slides.push({
-                    type: 'card',
-                    tag: 'Quality Check',
-                    title: prodName,
-                    subtitle: 'Packed fresh for your basket',
-                    badge: packText,
-                    thumbSrc: primaryImg
+                    thumbSrc: ''
                 });
             }
 
@@ -1998,7 +1993,7 @@
                     const selected = idx === activeDetailVariantIndex;
 
                     return (
-                        '<button type="button" onclick="selectDetailVariant(' + idx + ')" class="shrink-0 text-left rounded-2xl border p-3 min-w-[128px] max-w-[160px] transition ' +
+                        '<button type="button" onclick="selectDetailVariant(' + idx + ')" class="shrink-0 text-left rounded-2xl border p-3 min-w-[136px] max-w-[172px] transition ' +
                         (selected
                             ? 'border-emerald-700 bg-emerald-50/60 ring-1 ring-emerald-700'
                             : 'border-stone-200 bg-white hover:border-teal-400') + '">' +
@@ -2009,7 +2004,7 @@
                         '<div class="flex items-baseline gap-1.5 mt-1.5 tabular-nums">' +
                         '<span class="text-sm font-black text-slate-950">₹' + vPrice.toFixed(0) + '</span>' +
                         (vMrp > vPrice ? '<span class="text-[11px] text-slate-400 line-through">₹' + vMrp.toFixed(0) + '</span>' : '') +
-                        (vUnit ? '<span class="text-[10px] text-slate-500 truncate">' + vUnit + '</span>' : '') +
+                        (vUnit ? '<span class="text-[10px] text-slate-500 whitespace-nowrap">' + vUnit + '</span>' : '') +
                         '</div>' +
                         '</button>'
                     );
@@ -2400,7 +2395,7 @@
             const mrpEl = card.querySelector('.card-mrp');
             if (mrpEl) {
                 if (mrp > price) {
-                    mrpEl.innerText = 'MRP ₹' + mrp.toFixed(2);
+                    mrpEl.innerText = 'MRP ₹' + (mrp % 1 === 0 ? mrp.toFixed(0) : mrp.toFixed(2));
                     mrpEl.classList.add('line-through');
                 } else {
                     mrpEl.innerText = 'Best Price';
