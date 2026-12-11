@@ -1590,55 +1590,14 @@
                 }
             });
 
-            const prodName = (v && v.display_name) || (group && group.name) || 'Grocery Item';
-            const packText = (v && v.pack_size) || (group && group.pack_size) || 'Standard Pack';
-            const catText = (group && group.category) || 'Essentials';
-            const priceNum = parseFloat((v && v.price) ?? (group && group.price) ?? 0) || 0;
-            const mrpNum = parseFloat((v && v.mrp) ?? (group && group.mrp) ?? priceNum) || priceNum;
-            const saveNum = mrpNum > priceNum ? (mrpNum - priceNum) : (parseFloat((v && v.savings) ?? 0) || 0);
-            const primaryImg = unique[0] || '';
-
-            const slides = [];
-
-            if (primaryImg) {
-                slides.push({ type: 'image', src: primaryImg, tag: 'Main View', thumbSrc: primaryImg });
-                for (let i = 1; i < Math.min(unique.length, 3); i++) {
-                    slides.push({ type: 'image', src: unique[i], tag: 'Angle ' + (i + 1), thumbSrc: unique[i] });
-                }
-            }
-
-            if (slides.length < 3) {
-                slides.push({
-                    type: 'card',
-                    tag: 'Pack & Size',
-                    title: packText,
-                    subtitle: prodName,
-                    badge: priceNum > 0 ? ('₹' + priceNum.toFixed(0)) : 'Pack',
-                    thumbSrc: ''
-                });
-            }
-            if (slides.length < 4) {
-                slides.push({
-                    type: 'card',
-                    tag: 'Katol Zone',
-                    title: '10 km Katol Delivery',
-                    subtitle: 'Swaraj Grocery • UPI & COD',
-                    badge: packText,
-                    thumbSrc: ''
-                });
-            }
-            if (slides.length < 5) {
-                slides.push({
-                    type: 'card',
-                    tag: 'Price & GST',
-                    title: '₹' + priceNum.toFixed(0) + (saveNum > 0 ? (' • Save ₹' + Math.round(saveNum)) : ''),
-                    subtitle: catText + ' • GST Included',
-                    badge: 'Best Price',
-                    thumbSrc: ''
-                });
-            }
-
-            return slides.slice(0, 5);
+            return unique.slice(0, 5).map(function (src, idx) {
+                return {
+                    type: 'image',
+                    src: src,
+                    tag: idx === 0 ? 'Product Image' : ('Photo ' + (idx + 1)),
+                    thumbSrc: src
+                };
+            });
         }
 
         function goToGallerySlide(idx) {
@@ -1704,10 +1663,9 @@
             track.innerHTML = activeGalleryImages.map(function (slide, idx) {
                 if (slide.type === 'image') {
                     return (
-                        '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 flex items-center justify-center p-5 pt-14">' +
-                        '<div class="relative w-full h-full rounded-2xl bg-white/90 border border-stone-200/80 p-3 flex items-center justify-center shadow-2xs">' +
-                        '<span class="absolute bottom-2.5 left-2.5 bg-slate-900/75 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">' + slide.tag + '</span>' +
-                        '<img src="' + slide.src + '" alt="' + title + ' photo ' + (idx + 1) + '" onerror="this.closest(\'.shrink-0\').style.display=\'none\';" class="max-h-full max-w-full object-contain rounded-xl">' +
+                        '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 flex items-center justify-center px-4 pt-12 pb-2">' +
+                        '<div class="relative w-full h-full rounded-2xl bg-white border border-stone-200/80 p-3 flex items-center justify-center overflow-hidden">' +
+                        '<img src="' + slide.src + '" alt="' + title + ' ' + (idx + 1) + '" onerror="this.closest(\'.shrink-0\').remove(); if (!document.querySelector(\'#detail-gallery-track > div\')) { renderGalleryTrack(); }" class="max-h-full max-w-full object-contain">' +
                         '</div>' +
                         '</div>'
                     );
