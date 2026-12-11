@@ -137,9 +137,12 @@
                 <video id="prod-camera-video" autoplay playsinline class="hidden w-full h-full object-cover"></video>
                 <canvas id="prod-camera-canvas" class="hidden"></canvas>
                 <img id="prod-camera-preview" alt="Captured product preview" class="hidden w-full h-full object-contain bg-slate-950">
-                <div id="prod-camera-placeholder" class="flex flex-col items-center justify-center gap-2 text-slate-400">
+                <div id="prod-camera-placeholder" class="flex flex-col items-center justify-center gap-2.5 text-slate-400">
                     <span class="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center text-xl">📷</span>
-                    <span class="text-[11px] font-bold text-slate-300">Use "Pick / Mobile Camera" to select or snap a photo</span>
+                    <span class="text-[11px] font-bold text-slate-300">Live camera blocked or unavailable on this browser</span>
+                    <button type="button" onclick="triggerProdFilePicker()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer">
+                        📸 Open Phone Camera
+                    </button>
                 </div>
             </div>
 
@@ -173,6 +176,14 @@
         let targetSlotIndex = 0;
         let targetItemName = 'product';
         let targetItemBarcode = '';
+
+        function triggerProdFilePicker() {
+            const fileEl = document.getElementById('prod-camera-file');
+            if (fileEl) {
+                fileEl.value = '';
+                fileEl.click();
+            }
+        }
 
         function syncSlotPreviewFromInput(inputEl) {
             const row = inputEl.closest('.flex');
@@ -211,6 +222,28 @@
             return true;
         }
 
+        async function startCameraStreamWithFallback(video, statusEl, placeholder, snapBtn) {
+            const attempts = [
+                { video: { facingMode: { ideal: 'environment' } }, audio: false },
+                { video: true, audio: false }
+            ];
+            for (let i = 0; i < attempts.length; i++) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia(attempts[i]);
+                    prodCameraStream = stream;
+                    video.srcObject = stream;
+                    video.onloadedmetadata = function () {
+                        video.classList.remove('hidden');
+                        if (placeholder) placeholder.classList.add('hidden');
+                        snapBtn.classList.remove('hidden');
+                    };
+                    statusEl.innerText = 'Camera live for Slot ' + (targetSlotIndex + 1) + '. Tap Capture or Open Phone Camera.';
+                    return true;
+                } catch (e) {}
+            }
+            return false;
+        }
+
         async function openProductCameraModal(btn) {
             const card = btn.closest('.product-image-card');
             targetSlotIndex = parseInt(btn.getAttribute('data-slot-index') || '0', 10) || 0;
@@ -242,30 +275,15 @@
             useBtn.classList.add('hidden');
             modal.classList.remove('hidden');
 
-            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                try {
-                    prodCameraStream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: { ideal: 'environment' } },
-                        audio: false
-                    });
-                    video.srcObject = prodCameraStream;
-                    video.onloadedmetadata = function () {
-                        video.classList.remove('hidden');
-                        if (placeholder) placeholder.classList.add('hidden');
-                        snapBtn.classList.remove('hidden');
-                    };
-                    statusEl.innerText = 'Camera live for Slot ' + (targetSlotIndex + 1) + '. Tap Capture or Pick / Mobile Camera.';
-                } catch (err) {
-                    video.classList.add('hidden');
-                    if (placeholder) placeholder.classList.remove('hidden');
-                    snapBtn.classList.add('hidden');
-                    statusEl.innerText = 'Live camera unavailable; tap "Pick / Mobile Camera".';
-                }
-            } else {
+            const started = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+                ? await startCameraStreamWithFallback(video, statusEl, placeholder, snapBtn)
+                : false;
+
+            if (!started) {
                 video.classList.add('hidden');
                 if (placeholder) placeholder.classList.remove('hidden');
                 snapBtn.classList.add('hidden');
-                statusEl.innerText = 'Live camera unavailable; tap "Pick / Mobile Camera".';
+                statusEl.innerText = 'Tap "Open Phone Camera" or "Pick / Mobile Camera" to capture.';
             }
         }
 
@@ -368,18 +386,22 @@
                         sku_code: targetItemBarcode
                     })
                 });
-                const data = await res.json();
-                if (data.ok && data.image_url) {
+                const rawText = await res.text();
+                let data = {};
+                try { data = JSON.parse(rawText); } catch (e) {}
+
+                if (res.ok && data.ok && data.image_url) {
                     if (targetImageInputEl) {
                         targetImageInputEl.value = data.image_url;
                         syncSlotPreviewFromInput(targetImageInputEl);
                     }
                     closeProductCameraModal();
                 } else {
-                    if (statusEl) statusEl.innerText = data.error || 'Failed to upload photo.';
+                    const detail = data.error || data.message || rawText.slice(0, 120) || ('HTTP ' + res.status);
+                    if (statusEl) statusEl.innerText = 'Upload failed (' + res.status + '): ' + detail;
                 }
             } catch (err) {
-                if (statusEl) statusEl.innerText = 'Network error uploading photo.';
+                if (statusEl) statusEl.innerText = 'Network error uploading photo: ' + (err && err.message ? err.message : 'check connection');
             } finally {
                 if (useBtn) useBtn.disabled = false;
             }
