@@ -90,7 +90,7 @@
                             <div class="flex items-center gap-1.5">
                                 <span class="w-5 text-[10px] font-mono font-black text-emerald-400 text-center shrink-0">{{ slot_idx + 1 }}</span>
                                 <div class="w-8 h-8 rounded-lg bg-slate-950 border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
-                                    <img src="{{ slot_val }}" alt="Slot {{ slot_idx + 1 }}" oninput="syncSlotPreview(this)" class="slot-thumb w-full h-full object-cover {% if not slot_val %}hidden{% endif %}" onerror="this.classList.add('hidden')">
+                                    <img src="{{ slot_val }}" alt="Slot {{ slot_idx + 1 }}" class="slot-thumb w-full h-full object-cover {% if not slot_val %}hidden{% endif %}" onerror="this.classList.add('hidden')">
                                     <span class="slot-empty text-[10px] font-bold text-slate-500 {% if slot_val %}hidden{% endif %}">{{ slot_idx + 1 }}</span>
                                 </div>
                                 <input type="text"
@@ -133,10 +133,14 @@
                 <button type="button" onclick="closeProductCameraModal()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold cursor-pointer">✕</button>
             </div>
 
-            <div class="bg-slate-950 rounded-2xl overflow-hidden aspect-video flex items-center justify-center relative border border-slate-800">
-                <video id="prod-camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
+            <div id="prod-camera-stage" class="bg-slate-950 rounded-2xl overflow-hidden aspect-video flex flex-col items-center justify-center relative border border-slate-800 p-4 text-center">
+                <video id="prod-camera-video" autoplay playsinline class="hidden w-full h-full object-cover"></video>
                 <canvas id="prod-camera-canvas" class="hidden"></canvas>
                 <img id="prod-camera-preview" alt="Captured product preview" class="hidden w-full h-full object-contain bg-slate-950">
+                <div id="prod-camera-placeholder" class="flex flex-col items-center justify-center gap-2 text-slate-400">
+                    <span class="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center text-xl">📷</span>
+                    <span class="text-[11px] font-bold text-slate-300">Use "Pick / Mobile Camera" to select or snap a photo</span>
+                </div>
             </div>
 
             <p id="prod-camera-status" class="text-[11px] text-slate-400 font-semibold">Allow camera access or pick a photo file below.</p>
@@ -148,7 +152,7 @@
                 </label>
 
                 <div class="flex items-center gap-2">
-                    <button type="button" id="prod-snap-btn" onclick="snapProdPhoto()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer">
+                    <button type="button" id="prod-snap-btn" onclick="snapProdPhoto()" class="hidden px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer">
                         📸 Capture
                     </button>
                     <button type="button" id="prod-retake-btn" onclick="retakeProdPhoto()" class="hidden px-3 py-2 rounded-xl bg-amber-900/60 hover:bg-amber-800 text-amber-200 font-bold cursor-pointer">
@@ -224,14 +228,16 @@
             const modal = document.getElementById('prod-camera-modal');
             const video = document.getElementById('prod-camera-video');
             const preview = document.getElementById('prod-camera-preview');
+            const placeholder = document.getElementById('prod-camera-placeholder');
             const snapBtn = document.getElementById('prod-snap-btn');
             const retakeBtn = document.getElementById('prod-retake-btn');
             const useBtn = document.getElementById('prod-use-btn');
             const statusEl = document.getElementById('prod-camera-status');
 
             preview.classList.add('hidden');
-            video.classList.remove('hidden');
-            snapBtn.classList.remove('hidden');
+            video.classList.add('hidden');
+            if (placeholder) placeholder.classList.remove('hidden');
+            snapBtn.classList.add('hidden');
             retakeBtn.classList.add('hidden');
             useBtn.classList.add('hidden');
             modal.classList.remove('hidden');
@@ -243,12 +249,23 @@
                         audio: false
                     });
                     video.srcObject = prodCameraStream;
-                    statusEl.innerText = 'Camera live for Slot ' + (targetSlotIndex + 1) + '. Point at product and click Capture.';
+                    video.onloadedmetadata = function () {
+                        video.classList.remove('hidden');
+                        if (placeholder) placeholder.classList.add('hidden');
+                        snapBtn.classList.remove('hidden');
+                    };
+                    statusEl.innerText = 'Camera live for Slot ' + (targetSlotIndex + 1) + '. Tap Capture or Pick / Mobile Camera.';
                 } catch (err) {
-                    statusEl.innerText = 'Live camera unavailable; use "Pick / Mobile Camera".';
+                    video.classList.add('hidden');
+                    if (placeholder) placeholder.classList.remove('hidden');
+                    snapBtn.classList.add('hidden');
+                    statusEl.innerText = 'Live camera unavailable; tap "Pick / Mobile Camera".';
                 }
             } else {
-                statusEl.innerText = 'Browser camera API unavailable; use "Pick / Mobile Camera".';
+                video.classList.add('hidden');
+                if (placeholder) placeholder.classList.remove('hidden');
+                snapBtn.classList.add('hidden');
+                statusEl.innerText = 'Live camera unavailable; tap "Pick / Mobile Camera".';
             }
         }
 
@@ -271,6 +288,7 @@
             prodCapturedDataUrl = dataUrl;
             const video = document.getElementById('prod-camera-video');
             const preview = document.getElementById('prod-camera-preview');
+            const placeholder = document.getElementById('prod-camera-placeholder');
             const snapBtn = document.getElementById('prod-snap-btn');
             const retakeBtn = document.getElementById('prod-retake-btn');
             const useBtn = document.getElementById('prod-use-btn');
@@ -279,10 +297,11 @@
             preview.src = dataUrl;
             preview.classList.remove('hidden');
             video.classList.add('hidden');
+            if (placeholder) placeholder.classList.add('hidden');
             snapBtn.classList.add('hidden');
             retakeBtn.classList.remove('hidden');
             useBtn.classList.remove('hidden');
-            statusEl.innerText = 'Photo captured for Slot ' + (targetSlotIndex + 1) + '. Click "Use Photo" to fill the slot.';
+            statusEl.innerText = 'Photo ready for Slot ' + (targetSlotIndex + 1) + '. Tap "Use Photo".';
         }
 
         function snapProdPhoto() {
@@ -312,14 +331,22 @@
             prodCapturedDataUrl = '';
             const preview = document.getElementById('prod-camera-preview');
             const video = document.getElementById('prod-camera-video');
+            const placeholder = document.getElementById('prod-camera-placeholder');
             const snapBtn = document.getElementById('prod-snap-btn');
             const retakeBtn = document.getElementById('prod-retake-btn');
             const useBtn = document.getElementById('prod-use-btn');
             const fileEl = document.getElementById('prod-camera-file');
             if (fileEl) fileEl.value = '';
             preview.classList.add('hidden');
-            video.classList.remove('hidden');
-            snapBtn.classList.remove('hidden');
+            if (prodCameraStream) {
+                video.classList.remove('hidden');
+                if (placeholder) placeholder.classList.add('hidden');
+                snapBtn.classList.remove('hidden');
+            } else {
+                video.classList.add('hidden');
+                if (placeholder) placeholder.classList.remove('hidden');
+                snapBtn.classList.add('hidden');
+            }
             retakeBtn.classList.add('hidden');
             useBtn.classList.add('hidden');
         }
