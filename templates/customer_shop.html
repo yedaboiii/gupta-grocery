@@ -672,7 +672,7 @@
                         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.4]"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                     </button>
                     <div class="flex items-center gap-2">
-                        <span id="detail-photo-counter" class="hidden px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[10px] font-black tabular-nums">1 / 1</span>
+                        <span id="detail-photo-counter" class="hidden px-2.5 py-1 rounded-full bg-slate-900/80 text-white text-[10px] font-black tabular-nums">1 / 5</span>
                         <button type="button" onclick="closeProductDetail(); document.getElementById('search-input')?.focus();" aria-label="Search" class="w-9 h-9 rounded-full bg-white/95 border border-stone-200 text-slate-800 flex items-center justify-center shadow-xs">
                             <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 106.05 6.05a7.5 7.5 0 0010.6 10.6z"/></svg>
                         </button>
@@ -681,6 +681,13 @@
                         </button>
                     </div>
                 </div>
+
+                <button type="button" id="detail-prev-slide-btn" onclick="goToGallerySlide(activeGalleryIndex - 1)" aria-label="Previous image" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-stone-200 text-slate-800 items-center justify-center shadow-xs">
+                    <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.4]"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <button type="button" id="detail-next-slide-btn" onclick="goToGallerySlide(activeGalleryIndex + 1)" aria-label="Next image" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-stone-200 text-slate-800 items-center justify-center shadow-xs">
+                    <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.4]"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
 
                 <div id="detail-gallery-track" class="flex w-full transition-transform duration-250 ease-out" style="will-change: transform;"></div>
 
@@ -1568,7 +1575,59 @@
                     unique.push(url);
                 }
             });
-            return unique.slice(0, 5);
+
+            const prodName = (v && v.display_name) || (group && group.name) || 'Grocery Item';
+            const packText = (v && v.pack_size) || (group && group.pack_size) || 'Standard Pack';
+            const catText = (group && group.category) || 'Essentials';
+            const priceNum = parseFloat((v && v.price) ?? (group && group.price) ?? 0) || 0;
+            const mrpNum = parseFloat((v && v.mrp) ?? (group && group.mrp) ?? priceNum) || priceNum;
+            const saveNum = mrpNum > priceNum ? (mrpNum - priceNum) : (parseFloat((v && v.savings) ?? 0) || 0);
+            const primaryImg = unique[0] || '';
+
+            const slides = [];
+
+            if (primaryImg) {
+                slides.push({ type: 'image', src: primaryImg, tag: 'Main View', thumbSrc: primaryImg });
+                for (let i = 1; i < Math.min(unique.length, 5); i++) {
+                    slides.push({ type: 'image', src: unique[i], tag: 'View ' + (i + 1), thumbSrc: unique[i] });
+                }
+            }
+
+            if (slides.length < 4 && primaryImg) {
+                slides.push({ type: 'zoom', src: primaryImg, tag: 'Pack Close-up', thumbSrc: primaryImg });
+            }
+            if (slides.length < 4) {
+                slides.push({
+                    type: 'card',
+                    tag: 'Katol Zone',
+                    title: '10 km Katol Delivery',
+                    subtitle: 'Swaraj Grocery • UPI & COD',
+                    badge: packText,
+                    thumbSrc: primaryImg
+                });
+            }
+            if (slides.length < 5) {
+                slides.push({
+                    type: 'card',
+                    tag: 'Price & GST',
+                    title: '₹' + priceNum.toFixed(0) + (saveNum > 0 ? (' • Save ₹' + Math.round(saveNum)) : ''),
+                    subtitle: catText + ' • GST Included',
+                    badge: 'Best Price',
+                    thumbSrc: primaryImg
+                });
+            }
+            if (slides.length < 5) {
+                slides.push({
+                    type: 'card',
+                    tag: 'Quality Check',
+                    title: prodName,
+                    subtitle: 'Packed fresh for your basket',
+                    badge: packText,
+                    thumbSrc: primaryImg
+                });
+            }
+
+            return slides.slice(0, 5);
         }
 
         function goToGallerySlide(idx) {
@@ -1605,6 +1664,8 @@
             const thumbsEl = safeEl('detail-gallery-thumbs');
             const monoEl = safeEl('detail-product-monogram');
             const counterEl = safeEl('detail-photo-counter');
+            const prevBtn = safeEl('detail-prev-slide-btn');
+            const nextBtn = safeEl('detail-next-slide-btn');
             if (!track) return;
 
             if (!activeGalleryImages.length) {
@@ -1612,6 +1673,8 @@
                 if (dotsEl) dotsEl.innerHTML = '';
                 if (thumbsEl) thumbsEl.innerHTML = '';
                 if (counterEl) counterEl.classList.add('hidden');
+                if (prevBtn) prevBtn.classList.add('hidden');
+                if (nextBtn) nextBtn.classList.add('hidden');
                 if (monoEl) {
                     monoEl.classList.remove('hidden');
                     monoEl.classList.add('flex');
@@ -1625,34 +1688,73 @@
             }
 
             const title = safeEl('detail-product-title')?.innerText || 'Product';
-            track.innerHTML = activeGalleryImages.map(function (url, idx) {
+            const initials = ((title.trim().split(/\s+/)[0] || 'SG').slice(0, 2)).toUpperCase();
+
+            track.innerHTML = activeGalleryImages.map(function (slide, idx) {
+                if (slide.type === 'image') {
+                    return (
+                        '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 flex items-center justify-center p-5 pt-14">' +
+                        '<div class="relative w-full h-full rounded-2xl bg-white/90 border border-stone-200/80 p-3 flex items-center justify-center shadow-2xs">' +
+                        '<span class="absolute bottom-2.5 left-2.5 bg-slate-900/75 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">' + slide.tag + '</span>' +
+                        '<img src="' + slide.src + '" alt="' + title + ' photo ' + (idx + 1) + '" onerror="this.closest(\'.shrink-0\').style.display=\'none\';" class="max-h-full max-w-full object-contain rounded-xl">' +
+                        '</div>' +
+                        '</div>'
+                    );
+                }
+                if (slide.type === 'zoom') {
+                    return (
+                        '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 flex items-center justify-center p-5 pt-14">' +
+                        '<div class="relative w-full h-full rounded-2xl bg-white/90 border border-emerald-200/80 p-3 flex items-center justify-center overflow-hidden shadow-2xs">' +
+                        '<span class="absolute bottom-2.5 left-2.5 bg-emerald-800 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">' + slide.tag + '</span>' +
+                        '<img src="' + slide.src + '" alt="' + title + ' close-up" onerror="this.closest(\'.shrink-0\').style.display=\'none\';" class="w-44 h-44 object-contain scale-125 rounded-xl">' +
+                        '</div>' +
+                        '</div>'
+                    );
+                }
                 return (
                     '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 flex items-center justify-center p-5 pt-14">' +
-                    '<div class="w-full h-full rounded-2xl bg-white/85 border border-stone-200/70 p-3 flex items-center justify-center shadow-2xs">' +
-                    '<img src="' + url + '" alt="' + title + ' photo ' + (idx + 1) + '" onerror="this.closest(\'.shrink-0\').style.display=\'none\';" class="max-h-full max-w-full object-contain rounded-xl">' +
+                    '<div class="w-full h-full rounded-2xl bg-gradient-to-br from-teal-900 via-teal-800 to-emerald-700 text-white p-5 flex flex-col justify-between shadow-2xs">' +
+                    '<div class="flex items-center justify-between gap-2">' +
+                    '<span class="text-[10px] font-black uppercase tracking-wider bg-amber-300/20 text-amber-200 border border-amber-200/30 px-2.5 py-0.5 rounded-full">' + slide.tag + '</span>' +
+                    '<span class="text-[10px] font-extrabold bg-white/15 px-2.5 py-0.5 rounded-full">' + (slide.badge || initials) + '</span>' +
+                    '</div>' +
+                    '<div class="my-auto">' +
+                    '<div class="text-lg sm:text-xl font-black leading-snug line-clamp-2">' + (slide.title || title) + '</div>' +
+                    '<div class="text-xs text-teal-100 mt-1 font-medium">' + (slide.subtitle || 'Swaraj Grocery • Katol') + '</div>' +
+                    '</div>' +
+                    '<div class="text-[10px] font-bold text-amber-200">Slide ' + (idx + 1) + ' of ' + activeGalleryImages.length + ' • Swipe for more</div>' +
                     '</div>' +
                     '</div>'
                 );
             }).join('');
 
-            if (counterEl) {
-                counterEl.classList.toggle('hidden', activeGalleryImages.length <= 1);
+            const hasMultiple = activeGalleryImages.length > 1;
+            if (counterEl) counterEl.classList.toggle('hidden', !hasMultiple);
+            if (prevBtn) {
+                prevBtn.classList.toggle('hidden', !hasMultiple);
+                prevBtn.classList.toggle('flex', hasMultiple);
+            }
+            if (nextBtn) {
+                nextBtn.classList.toggle('hidden', !hasMultiple);
+                nextBtn.classList.toggle('flex', hasMultiple);
             }
 
             if (dotsEl) {
-                dotsEl.innerHTML = activeGalleryImages.length > 1
+                dotsEl.innerHTML = hasMultiple
                     ? activeGalleryImages.map(function (_, idx) {
-                        return '<button type="button" onclick="goToGallerySlide(' + idx + ')" aria-label="Photo ' + (idx + 1) + '" class="detail-gallery-dot h-2 w-2 rounded-full bg-stone-300 transition-all duration-200"></button>';
+                        return '<button type="button" onclick="goToGallerySlide(' + idx + ')" aria-label="Slide ' + (idx + 1) + '" class="detail-gallery-dot h-2 w-2 rounded-full bg-stone-300 transition-all duration-200"></button>';
                     }).join('')
                     : '';
             }
 
             if (thumbsEl) {
-                thumbsEl.innerHTML = activeGalleryImages.length > 1
-                    ? activeGalleryImages.map(function (url, idx) {
+                thumbsEl.innerHTML = hasMultiple
+                    ? activeGalleryImages.map(function (slide, idx) {
                         return (
-                            '<button type="button" onclick="goToGallerySlide(' + idx + ')" class="detail-gallery-thumb shrink-0 w-11 h-11 rounded-xl border border-stone-200 bg-white overflow-hidden p-0.5 transition">' +
-                            '<img src="' + url + '" alt="Thumb ' + (idx + 1) + '" class="w-full h-full object-cover rounded-lg">' +
+                            '<button type="button" onclick="goToGallerySlide(' + idx + ')" class="detail-gallery-thumb shrink-0 w-11 h-11 rounded-xl border border-stone-200 bg-white overflow-hidden p-0.5 flex items-center justify-center transition">' +
+                            (slide.thumbSrc
+                                ? '<img src="' + slide.thumbSrc + '" alt="Slide ' + (idx + 1) + '" class="w-full h-full object-cover rounded-lg">'
+                                : '<span class="text-[9px] font-black text-teal-900">' + (idx + 1) + '</span>') +
                             '</button>'
                         );
                     }).join('')
@@ -1922,7 +2024,7 @@
             if (variantThumbsEl && variants.length > 1) {
                 variantThumbsEl.innerHTML = variants.map(function (vr, idx) {
                     const selected = idx === activeDetailVariantIndex;
-                    const vImg = (Array.isArray(vr.images) && vr.images[0]) || vr.image_url || activeGalleryImages[0] || '';
+                    const vImg = (Array.isArray(vr.images) && vr.images[0]) || vr.image_url || (activeGalleryImages[0] && activeGalleryImages[0].thumbSrc) || '';
                     const vPack = getLocalizedProductName(vr.pack_size || name);
                     return (
                         '<button type="button" onclick="selectDetailVariant(' + idx + ')" class="shrink-0 w-16 h-16 rounded-2xl border overflow-hidden flex flex-col items-center justify-center p-1 transition ' +
