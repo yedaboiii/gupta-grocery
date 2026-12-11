@@ -695,7 +695,19 @@
                     <span id="detail-monogram-cat" class="text-xs font-extrabold text-teal-900/75 mt-2">Essentials</span>
                 </div>
 
-                <div class="pb-3.5 px-4 flex flex-col items-center gap-2">
+                <div class="pb-3 px-4 flex items-center justify-between gap-2">
+                    <span class="w-4 h-4 rounded-xs border-2 border-emerald-700 bg-white flex items-center justify-center shrink-0" title="Pure Grocery">
+                        <span class="w-2 h-2 rounded-full bg-emerald-700"></span>
+                    </span>
+                    <div id="detail-gallery-dots" class="flex items-center justify-center gap-1.5"></div>
+                    <span id="detail-rating-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-stone-200 text-[10px] font-black text-slate-800 shadow-2xs shrink-0 tabular-nums">
+                        <span class="text-amber-500">★</span>
+                        <span>4.6</span>
+                        <span class="text-stone-300">|</span>
+                        <span class="text-slate-500 font-bold">Katol</span>
+                    </span>
+                </div>
+                <div class="pb-3 px-4 flex flex-col items-center gap-2 hidden">
                     <div id="detail-gallery-dots" class="flex items-center justify-center gap-1.5"></div>
                     <div id="detail-gallery-thumbs" class="flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar max-w-full"></div>
                 </div>
@@ -715,6 +727,10 @@
                 </div>
 
                 <div>
+                    <button type="button" id="detail-brand-pill" onclick="closeProductDetail()" class="inline-flex items-center gap-1 px-2.5 py-0.5 mb-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 text-[11px] font-extrabold text-emerald-900 transition">
+                        <span id="detail-brand-text">Swaraj Select</span>
+                        <span class="text-emerald-700">&rsaquo;</span>
+                    </button>
                     <h2 id="detail-product-title" class="text-lg sm:text-xl font-black text-slate-950 leading-snug">Product Name</h2>
                     <div class="flex items-baseline flex-wrap gap-2 mt-1.5 tabular-nums">
                         <span id="detail-price-display" class="text-xl font-black text-slate-950">₹0</span>
@@ -1535,7 +1551,7 @@
             }
             if (grams >= 100) {
                 const per100 = (priceVal / grams) * 100;
-                return '(₹' + per100.toFixed(0) + '/100)';
+                return '(₹' + per100.toFixed(2) + '/100)';
             }
             return '';
         }
@@ -1932,11 +1948,19 @@
             const stockNoteEl = safeEl('detail-stock-note');
 
             if (catEl) catEl.innerText = localizedCategory;
+            const brandTextEl = safeEl('detail-brand-text');
+            if (brandTextEl) {
+                const bName = (v.brand || group.brand || 'Swaraj Select').trim();
+                brandTextEl.innerText = bName;
+            }
             if (titleEl) titleEl.innerText = localizedName;
-            if (priceEl) priceEl.innerText = '₹' + price.toFixed(0);
+            const fmtRs = function (num) {
+                return Number.isInteger(num) ? ('₹' + num.toFixed(0)) : ('₹' + num.toFixed(2));
+            };
+            if (priceEl) priceEl.innerText = fmtRs(price);
             if (mrpEl) {
                 if (mrp > price) {
-                    mrpEl.innerText = '₹' + mrp.toFixed(0);
+                    mrpEl.innerText = fmtRs(mrp);
                     mrpEl.classList.remove('hidden');
                 } else {
                     mrpEl.classList.add('hidden');
