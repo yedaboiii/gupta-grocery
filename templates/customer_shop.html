@@ -684,7 +684,7 @@
 
                 <div id="detail-gallery-track" class="flex w-full transition-transform duration-250 ease-out" style="will-change: transform;"></div>
 
-                <div id="detail-product-monogram" class="hidden h-64 sm:h-72 w-full flex-col items-center justify-center text-center p-6 pt-14">
+                <div id="detail-product-monogram" class="hidden h-56 sm:h-72 w-full flex-col items-center justify-center text-center p-6 pt-12">
                     <span id="detail-monogram-initials" class="w-20 h-20 rounded-3xl bg-white border border-teal-800/15 text-teal-900 font-black text-2xl flex items-center justify-center shadow-xs">SG</span>
                     <span id="detail-monogram-cat" class="text-xs font-extrabold text-teal-900/75 mt-2">Essentials</span>
                 </div>
@@ -695,7 +695,7 @@
                 </div>
             </div>
 
-            <div class="p-4 sm:p-5 space-y-4">
+            <div class="p-4 sm:p-5 space-y-3.5">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span class="w-4 h-4 rounded-xs border border-emerald-700 flex items-center justify-center">
@@ -710,20 +710,20 @@
 
                 <div>
                     <h2 id="detail-product-title" class="text-lg sm:text-xl font-black text-slate-950 leading-snug">Product Name</h2>
-                    <div class="flex items-baseline gap-2 mt-1.5 tabular-nums">
+                    <div class="flex items-baseline flex-wrap gap-2 mt-1.5 tabular-nums">
                         <span id="detail-price-display" class="text-xl font-black text-slate-950">₹0</span>
                         <span id="detail-mrp-display" class="text-sm text-slate-400 line-through font-semibold">₹0</span>
                         <span id="detail-discount-badge" class="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">0% OFF</span>
                     </div>
-                    <p id="detail-stock-note" class="text-xs font-bold text-teal-800 mt-1">In stock • Fast doorstep delivery within 10 km of Katol</p>
+                    <p id="detail-stock-note" class="text-xs font-bold text-teal-800 mt-1.5 leading-snug">In stock • Fast Katol delivery</p>
                 </div>
 
-                <div class="pt-3 border-t border-stone-200/80 space-y-2.5">
+                <div class="pt-3 border-t border-stone-200/80 space-y-2">
                     <h3 id="detail-pack-heading" class="text-xs font-black text-slate-900">Pack sizes</h3>
                     <div id="detail-pack-cards" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
                 </div>
 
-                <div class="pt-3 border-t border-stone-200/80 space-y-2">
+                <div id="detail-variants-section" class="pt-3 border-t border-stone-200/80 space-y-2">
                     <h3 id="detail-variants-heading" class="text-xs font-black text-slate-900">Variants:</h3>
                     <div id="detail-variant-thumbs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
                 </div>
@@ -739,7 +739,7 @@
                     <div id="detail-about-body" class="mt-2 space-y-2.5">
                         <p id="detail-about-text" class="text-xs text-slate-600 leading-relaxed"></p>
                         <div class="bg-emerald-50/75 border border-emerald-200/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
-                            <span id="detail-delivery-promo" class="text-[11px] font-extrabold text-emerald-950">Shop for ₹499 more for ₹499 super-saver basket</span>
+                            <span id="detail-delivery-promo" class="text-[11px] font-extrabold text-emerald-950 leading-snug">Shop for ₹499 more for ₹499 super-saver basket</span>
                             <span class="text-[10px] font-black text-emerald-800 bg-white px-2 py-0.5 rounded-lg border border-emerald-200 shrink-0">Katol</span>
                         </div>
                     </div>
@@ -758,6 +758,7 @@
             </button>
         </div>
     </div>
+
     <div id="drawer-backdrop" onclick="setCartDrawerOpen(false)" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
     <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FFFDF9] shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col justify-between p-6 border-l border-stone-200 overflow-y-auto">
         <div>
@@ -991,7 +992,7 @@
                 localityTown: "Locality / Town*",
                 paymentMethod: "Payment Method:",
                 placeOrder: "Place Order & Generate Tax Invoice",
-                inStockKatol: "In stock • Fast doorstep delivery within 10 km of Katol",
+                inStockKatol: "In stock • Fast Katol delivery",
                 addToBasket: "Add to Basket",
                 packSizes: "Pack sizes",
                 variantsLabel: "Variants:",
@@ -1027,7 +1028,7 @@
                 localityTown: "गाव / शहर*",
                 paymentMethod: "पेमेंट पद्धत:",
                 placeOrder: "ऑर्डर द्या व टॅक्स इनव्हॉइस तयार करा",
-                inStockKatol: "स्टॉकमध्ये उपलब्ध • काटोलपासून १० किमीच्या आत जलद घरपोच डिलिव्हरी",
+                inStockKatol: "स्टॉकमध्ये उपलब्ध • काटोल घरपोच डिलिव्हरी",
                 addToBasket: "बास्केटमध्ये टाका",
                 packSizes: "पॅक साइज",
                 variantsLabel: "पर्याय:",
@@ -1063,7 +1064,7 @@
                 localityTown: "इलाका / शहर*",
                 paymentMethod: "भुगतान का तरीका:",
                 placeOrder: "ऑर्डर दें और टैक्स इनवॉइस बनाएं",
-                inStockKatol: "स्टॉक में उपलब्ध • काटोल से 10 किमी के भीतर तेज़ डिलीवरी",
+                inStockKatol: "स्टॉक में उपलब्ध • काटोल तेज़ डिलीवरी",
                 addToBasket: "बास्केट में डालें",
                 packSizes: "पैक साइज़",
                 variantsLabel: "विकल्प:",
@@ -1234,6 +1235,7 @@
             document.documentElement.lang = currentLang;
             applyLanguage();
         }
+
         const ACTIVE_OFFERS = (function () {
             try {
                 const el = document.getElementById('active-offers-json');
@@ -1627,7 +1629,7 @@
             const title = safeEl('detail-product-title')?.innerText || 'Product';
             track.innerHTML = activeGalleryImages.map(function (url, idx) {
                 return (
-                    '<div class="w-full min-w-full shrink-0 h-64 sm:h-72 flex items-center justify-center p-6 pt-14">' +
+                    '<div class="w-full min-w-full shrink-0 h-56 sm:h-72 flex items-center justify-center p-5 pt-12">' +
                     '<img src="' + url + '" alt="' + title + ' photo ' + (idx + 1) + '" onerror="this.closest(\'.shrink-0\').style.display=\'none\';" class="max-h-full max-w-full object-contain rounded-2xl">' +
                     '</div>'
                 );
@@ -1860,13 +1862,13 @@
             if (stockNoteEl) {
                 if (stock !== null && stock <= 0) {
                     stockNoteEl.innerText = 'Currently out of stock';
-                    stockNoteEl.className = 'text-xs font-extrabold text-rose-700 mt-1';
+                    stockNoteEl.className = 'text-xs font-extrabold text-rose-700 mt-1.5 leading-snug';
                 } else if (stock !== null && stock < 10) {
                     stockNoteEl.innerText = 'Hurry! Only ' + stock + ' left in stock';
-                    stockNoteEl.className = 'text-xs font-extrabold text-amber-800 mt-1';
+                    stockNoteEl.className = 'text-xs font-extrabold text-amber-800 mt-1.5 leading-snug';
                 } else {
                     stockNoteEl.innerText = tStr('inStockKatol');
-                    stockNoteEl.className = 'text-xs font-bold text-teal-800 mt-1';
+                    stockNoteEl.className = 'text-xs font-bold text-teal-800 mt-1.5 leading-snug';
                 }
             }
 
@@ -1894,7 +1896,7 @@
                     const selected = idx === activeDetailVariantIndex;
 
                     return (
-                        '<button type="button" onclick="selectDetailVariant(' + idx + ')" class="shrink-0 text-left rounded-2xl border p-3 min-w-[132px] max-w-[165px] transition ' +
+                        '<button type="button" onclick="selectDetailVariant(' + idx + ')" class="shrink-0 text-left rounded-2xl border p-3 min-w-[128px] max-w-[160px] transition ' +
                         (selected
                             ? 'border-emerald-700 bg-emerald-50/60 ring-1 ring-emerald-700'
                             : 'border-stone-200 bg-white hover:border-teal-400') + '">' +
@@ -1912,8 +1914,12 @@
                 }).join('');
             }
 
+            const variantsSectionEl = safeEl('detail-variants-section');
             const variantThumbsEl = safeEl('detail-variant-thumbs');
-            if (variantThumbsEl) {
+            if (variantsSectionEl) {
+                variantsSectionEl.classList.toggle('hidden', variants.length <= 1);
+            }
+            if (variantThumbsEl && variants.length > 1) {
                 variantThumbsEl.innerHTML = variants.map(function (vr, idx) {
                     const selected = idx === activeDetailVariantIndex;
                     const vImg = (Array.isArray(vr.images) && vr.images[0]) || vr.image_url || activeGalleryImages[0] || '';
@@ -1937,8 +1943,7 @@
             if (descEl) {
                 const customDesc = (v.description || group.description || '').trim();
                 descEl.innerText = customDesc || (
-                    localizedName + ' (' + localizedPack + ') in ' + localizedCategory +
-                    ' is carefully sourced and stocked for everyday household needs within 10 km of Katol. Available with transparent pricing and doorstep delivery from Swaraj Grocery.'
+                    localizedName + ' (' + localizedPack + ') stocked for daily Katol home delivery by Swaraj Grocery.'
                 );
             }
 
