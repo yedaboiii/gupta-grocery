@@ -1492,7 +1492,7 @@
             const toast = safeEl('added-toast');
             const label = safeEl('added-toast-text');
             if (!toast || !label) return;
-            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.startsWith('⚠️') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline') || itemName.includes('भाषा') || itemName.includes('Language') || itemName.includes('Area') || itemName.includes('GPS') || itemName.includes('Location')
+            label.innerText = itemName.startsWith('Added ') || itemName.startsWith('Please ') || itemName.startsWith('⚠️') || itemName.includes(':') || itemName.includes('refreshed') || itemName.includes('Offline') || itemName.includes('भाषा') || itemName.includes('Language') || itemName.includes('Area') || itemName.includes('GPS') || itemName.includes('Location') || itemName.includes('Katol')
                 ? itemName
                 : 'Added ' + itemName;
             toast.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
@@ -2551,47 +2551,54 @@
                 if (btnLabel) btnLabel.innerText = prevLabel;
             };
 
+            const cleanLocalArea = function (rawVal) {
+                const val = String(rawVal || '').trim();
+                if (!val) return '';
+                const lower = val.toLowerCase();
+                if (
+                    lower === 'katol' ||
+                    lower === 'katol taluka' ||
+                    lower === 'nagpur' ||
+                    lower === 'nagpur district' ||
+                    lower === 'maharashtra' ||
+                    lower === 'india'
+                ) {
+                    return '';
+                }
+                return val;
+            };
+
             const areaInput = safeEl('area_input');
             const houseInput = safeEl('house_no_input');
 
             const applyReverseData = function (data, lat, lon) {
                 const addr = (data && data.address) || {};
-                const displayParts = String((data && data.display_name) || '')
-                    .split(',')
-                    .map(function (s) { return s.trim(); })
-                    .filter(Boolean);
 
                 const areaCandidate =
-                    addr.neighbourhood ||
-                    addr.suburb ||
-                    addr.residential ||
-                    addr.quarter ||
-                    addr.hamlet ||
-                    addr.road ||
-                    addr.village ||
-                    addr.town ||
-                    addr.county ||
-                    displayParts[1] ||
-                    displayParts[0] ||
+                    cleanLocalArea(addr.neighbourhood) ||
+                    cleanLocalArea(addr.suburb) ||
+                    cleanLocalArea(addr.residential) ||
+                    cleanLocalArea(addr.quarter) ||
+                    cleanLocalArea(addr.hamlet) ||
+                    cleanLocalArea(addr.road) ||
                     '';
 
                 const houseCandidate = [
-                    addr.house_number,
-                    addr.building,
-                    (!addr.neighbourhood && addr.road) ? addr.road : ''
+                    cleanLocalArea(addr.house_number),
+                    cleanLocalArea(addr.building),
+                    (!addr.neighbourhood && addr.road) ? cleanLocalArea(addr.road) : ''
                 ].filter(Boolean).join(', ');
 
-                let updatedAny = false;
+                let updatedArea = false;
+                let updatedHouse = false;
+
                 if (areaInput && areaCandidate) {
                     areaInput.value = areaCandidate;
-                    updatedAny = true;
+                    updatedArea = true;
                 }
                 if (houseInput && houseCandidate) {
                     houseInput.value = houseCandidate;
-                    updatedAny = true;
-                } else if (houseInput && !houseInput.value.trim()) {
-                    houseInput.value = 'Near GPS (' + lat.toFixed(4) + ', ' + lon.toFixed(4) + ')';
-                    updatedAny = true;
+                    updatedHouse = true;
                 }
 
                 lockKatolDefault();
@@ -2600,10 +2607,10 @@
                 const dist = haversineKm(SHOP_LAT, SHOP_LON, lat, lon);
                 setRadiusUiState(dist, null);
 
-                if (updatedAny) {
-                    showAddedToast('Location autofetched');
+                if (updatedArea || updatedHouse) {
+                    showAddedToast('Local area updated');
                 } else {
-                    showAddedToast('GPS captured; please type Area & House No');
+                    showAddedToast('Katol locked; type your area (e.g., Dhantoli)');
                 }
             };
 
@@ -2622,7 +2629,7 @@
                     }
 
                     const nominatimUrl =
-                        'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=' +
+                        'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=' +
                         encodeURIComponent(lat) +
                         '&lon=' +
                         encodeURIComponent(lon);
@@ -2632,7 +2639,7 @@
                     })
                         .then(function (resp) { return resp.ok ? resp.json() : null; })
                         .then(function (json) {
-                            if (json && (json.address || json.display_name)) {
+                            if (json && json.address) {
                                 reverseGeocodeCache[cacheKey] = json;
                                 applyReverseData(json, lat, lon);
                                 restoreBtn();
@@ -2647,33 +2654,25 @@
                             return fetch(bdcUrl)
                                 .then(function (r) { return r.ok ? r.json() : null; })
                                 .then(function (bdc) {
-                                    if (bdc) {
-                                        const mapped = {
-                                            address: {
-                                                suburb: bdc.locality || '',
-                                                road: (bdc.localityInfo && bdc.localityInfo.administrative && bdc.localityInfo.administrative[3] && bdc.localityInfo.administrative[3].name) || ''
-                                            },
-                                            display_name: [bdc.locality, bdc.city, bdc.principalSubdivision].filter(Boolean).join(', ')
-                                        };
-                                        reverseGeocodeCache[cacheKey] = mapped;
-                                        applyReverseData(mapped, lat, lon);
-                                    } else {
-                                        lockKatolDefault();
-                                        const dist = haversineKm(SHOP_LAT, SHOP_LON, lat, lon);
-                                        setRadiusUiState(dist, null);
-                                        showAddedToast('GPS captured; type Area & House No');
-                                    }
+                                    const infoList = (bdc && bdc.localityInfo && bdc.localityInfo.informative) || [];
+                                    const localHit = infoList.find(function (item) {
+                                        return item && item.name && cleanLocalArea(item.name);
+                                    });
+                                    const mapped = {
+                                        address: {
+                                            suburb: cleanLocalArea(bdc && bdc.locality) || (localHit ? cleanLocalArea(localHit.name) : '')
+                                        }
+                                    };
+                                    reverseGeocodeCache[cacheKey] = mapped;
+                                    applyReverseData(mapped, lat, lon);
                                     restoreBtn();
                                 });
                         })
                         .catch(function () {
                             lockKatolDefault();
-                            if (houseInput && !houseInput.value.trim()) {
-                                houseInput.value = 'GPS ' + lat.toFixed(4) + ', ' + lon.toFixed(4);
-                            }
                             const dist = haversineKm(SHOP_LAT, SHOP_LON, lat, lon);
                             setRadiusUiState(dist, null);
-                            showAddedToast('GPS saved; enter Area & House No');
+                            showAddedToast('GPS saved; type your area (e.g., Dhantoli)');
                             restoreBtn();
                         });
                 },
