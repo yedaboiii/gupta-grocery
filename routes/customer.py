@@ -1328,3 +1328,42 @@ def customer_receipt(bill_id):
       delivery_address=delivery_address,
       order_placed=order_placed,
   )
+
+@customer_bp.route("/api/customer_wallet")
+def api_customer_wallet():
+    phone = "".join(ch for ch in str(request.args.get("phone") or "") if ch.isdigit())
+    if len(phone) > 10 and phone.startswith("91"):
+        phone = phone[-10:]
+    email = str(request.args.get("email") or "").strip().lower()
+    subtotal = float(request.args.get("subtotal") or 0.0)
+    min_order = 500.0
+
+    conn = sqlite3.connect("store_pos.db", timeout=30)
+    cur = conn.cursor()
+    balance = 0.0
+    try:
+        if phone:
+            cur.execute("SELECT COALESCE(loyalty_points, 0.0) FROM customers WHERE phone = ? ORDER BY id DESC LIMIT 1", (phone,))
+            r = cur.fetchone()
+            if r:
+                balance = round(float(r[0] or 0.0), 2)
+        if balance <= 0 and email:
+            cur.execute("SELECT COALESCE(loyalty_points, 0.0) FROM customers WHERE LOWER(TRIM(email)) = ? ORDER BY id DESC LIMIT 1", (email,))
+            r = cur.fetchone()
+            if r:
+                balance = round(float(r[0] or 0.0), 2)
+    except sqlite3.OperationalError:
+        balance = 0.0
+    finally:
+        conn.close()
+
+    eligible = balance > 0 and subtotal >= min_order
+    applicable = min(balance, max(0.0, subtotal)) if eligible else 0.0
+    return {
+        "ok": True,
+        "balance": balance,
+        "min_order": min_order,
+        "eligible": eligible,
+        "applicable": round(applicable, 2),
+        "remaining_for_min": round(max(0.0, min_order - subtotal), 2),
+    }

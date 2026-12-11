@@ -817,6 +817,10 @@
                 <span id="gst-label">GST Included (in prices):</span>
                 <span id="gst-display" class="font-bold text-slate-800 tabular-nums">₹0.00</span>
             </div>
+                        <div id="wallet-credit-row" class="hidden flex justify-between text-emerald-800 text-xs font-extrabold bg-emerald-50 border border-emerald-200/80 px-2.5 py-1.5 rounded-xl">
+                <span id="wallet-credit-label">Account Credit Applied:</span>
+                <span id="wallet-credit-display" class="tabular-nums">-₹0.00</span>
+            </div>
             <div class="flex justify-between text-sm font-black text-slate-900 border-t border-stone-100 pt-2.5">
                 <span id="grand-total-label">Grand Total:</span>
                 <span id="grand-total-display" class="text-teal-900 font-extrabold text-base tabular-nums">₹0.00</span>
@@ -3016,6 +3020,64 @@
             }
         }
 
+        
+        let customerWalletState = { balance: 0, min_order: 500, eligible: false, applicable: 0, remaining_for_min: 500 };
+        let walletFetchTimer = null;
+
+        function refreshCustomerWallet(subtotalVal) {
+            const sub = typeof subtotalVal === 'number' ? subtotalVal : 0;
+            const phoneDigits = (safeEl('customer_phone_input')?.value || localStorage.getItem(VERIFIED_PHONE_KEY) || '').replace(/\D/g, '').slice(-10);
+            const emailVal = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim().toLowerCase();
+            if (!phoneDigits && !emailVal) {
+                customerWalletState = { balance: 0, min_order: 500, eligible: false, applicable: 0, remaining_for_min: Math.max(0, 500 - sub) };
+                renderWalletCreditRow(sub);
+                return;
+            }
+            if (walletFetchTimer) clearTimeout(walletFetchTimer);
+            walletFetchTimer = setTimeout(function () {
+                const qs = 'phone=' + encodeURIComponent(phoneDigits) + '&email=' + encodeURIComponent(emailVal) + '&subtotal=' + encodeURIComponent(sub.toFixed(2));
+                fetch('/api/customer_wallet?' + qs)
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) {
+                        if (data && data.ok) {
+                            customerWalletState = data;
+                            renderWalletCreditRow(sub);
+                        }
+                    })
+                    .catch(function () {});
+            }, 150);
+        }
+
+        function renderWalletCreditRow(subtotal) {
+            const row = safeEl('wallet-credit-row');
+            const lbl = safeEl('wallet-credit-label');
+            const disp = safeEl('wallet-credit-display');
+            const grandEl = safeEl('grand-total-display');
+            const floatAmtEl = safeEl('floating-total-amt');
+            if (!row || !lbl || !disp) return;
+
+            const bal = parseFloat(customerWalletState.balance || 0) || 0;
+            const appAmt = parseFloat(customerWalletState.applicable || 0) || 0;
+            const remMin = parseFloat(customerWalletState.remaining_for_min || 0) || 0;
+
+            if (subtotal > 0 && bal > 0) {
+                row.classList.remove('hidden');
+                if (appAmt > 0) {
+                    lbl.innerText = 'Account Credit Applied:';
+                    disp.innerText = '-₹' + appAmt.toFixed(2);
+                } else {
+                    lbl.innerText = '₹' + bal.toFixed(0) + ' credit (add ₹' + remMin.toFixed(0) + ' more for ₹500 min):';
+                    disp.innerText = '₹0.00';
+                }
+            } else {
+                row.classList.add('hidden');
+            }
+
+            const netTotal = Math.max(0, subtotal - appAmt);
+            if (grandEl) grandEl.innerText = '₹' + netTotal.toFixed(2);
+            if (floatAmtEl && subtotal > 0) floatAmtEl.innerText = '₹' + netTotal.toFixed(2);
+        }
+
         function updateUI() {
             let subtotal = 0;
             let gstTotal = 0;
@@ -3165,6 +3227,7 @@
             if (safeEl('subtotal-display')) safeEl('subtotal-display').innerText = '₹' + subtotal.toFixed(2);
             if (safeEl('gst-display')) safeEl('gst-display').innerText = '₹' + gstTotal.toFixed(2);
             if (safeEl('grand-total-display')) safeEl('grand-total-display').innerText = '₹' + grandTotal.toFixed(2);
+            refreshCustomerWallet(subtotal);
             if (safeEl('basket-count')) safeEl('basket-count').innerText = totalCount + ' Items';
             if (safeEl('cart_data_input')) safeEl('cart_data_input').value = JSON.stringify(buildCheckoutCartPayload());
 
