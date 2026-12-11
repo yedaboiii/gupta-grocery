@@ -3351,7 +3351,7 @@ def api_upload_item_photo():
         return {"ok": True, "image_url": img_url}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}, 400
-    @admin_bp.route("/item_master/add_all_fmcg", methods=["POST"])
+@admin_bp.route("/item_master/add_all_fmcg", methods=["POST"])
 @admin_required
 @item_master_lock_required
 def add_all_fmcg_products():
@@ -4088,7 +4088,7 @@ def product_images():
 
     except Exception as e:
         return f"<h3 style='color:red;'>Error: {str(e)}</h3><p><a href='/inventory'>Return</a></p>", 500
-    @admin_bp.route("/khata_limits", methods=["GET", "POST"])
+@admin_bp.route("/khata_limits", methods=["GET", "POST"])
 @admin_required
 def khata_limits():
     conn = _connect_db(row_factory=True)
