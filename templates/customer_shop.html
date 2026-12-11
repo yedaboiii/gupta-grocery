@@ -666,7 +666,7 @@
     <div id="detail-backdrop" onclick="closeProductDetail()" class="hidden fixed inset-0 bg-slate-950/55 z-50"></div>
     <div id="product-detail-sheet" class="hidden fixed inset-0 md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-lg md:max-h-[88dvh] md:rounded-3xl bg-[#FFFDF9] z-50 flex flex-col justify-between overflow-hidden translate-y-full transition-transform duration-200 ease-out shadow-2xl">
         <div class="overflow-y-auto flex-1 pb-24">
-            <div id="detail-gallery-stage" class="relative bg-[#F7F5EE] border-b border-stone-200/80 overflow-hidden">
+            <div id="detail-gallery-stage" class="relative w-full bg-gradient-to-b from-[#F3EFE4] to-[#F7F5EE] border-b border-stone-200/80 overflow-hidden">
                 <div class="absolute top-3 inset-x-3 z-20 flex items-center justify-between">
                     <button type="button" onclick="closeProductDetail()" aria-label="Back" class="w-9 h-9 rounded-full bg-white/95 border border-stone-200 text-slate-800 flex items-center justify-center shadow-xs">
                         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.4]"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
@@ -684,12 +684,12 @@
 
                 <div id="detail-gallery-track" class="flex w-full transition-transform duration-250 ease-out" style="will-change: transform;"></div>
 
-                <div id="detail-product-monogram" class="hidden h-56 sm:h-72 w-full flex-col items-center justify-center text-center p-6 pt-12">
+                <div id="detail-product-monogram" class="hidden h-72 sm:h-80 w-full flex-col items-center justify-center text-center p-6 pt-14">
                     <span id="detail-monogram-initials" class="w-20 h-20 rounded-3xl bg-white border border-teal-800/15 text-teal-900 font-black text-2xl flex items-center justify-center shadow-xs">SG</span>
                     <span id="detail-monogram-cat" class="text-xs font-extrabold text-teal-900/75 mt-2">Essentials</span>
                 </div>
 
-                <div class="pb-3 px-4 flex flex-col items-center gap-2">
+                <div class="pb-3.5 px-4 flex flex-col items-center gap-2">
                     <div id="detail-gallery-dots" class="flex items-center justify-center gap-1.5"></div>
                     <div id="detail-gallery-thumbs" class="flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar max-w-full"></div>
                 </div>
@@ -758,7 +758,6 @@
             </button>
         </div>
     </div>
-
     <div id="drawer-backdrop" onclick="setCartDrawerOpen(false)" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
     <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FFFDF9] shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col justify-between p-6 border-l border-stone-200 overflow-y-auto">
         <div>
@@ -1235,7 +1234,6 @@
             document.documentElement.lang = currentLang;
             applyLanguage();
         }
-
         const ACTIVE_OFFERS = (function () {
             try {
                 const el = document.getElementById('active-offers-json');
@@ -1629,8 +1627,10 @@
             const title = safeEl('detail-product-title')?.innerText || 'Product';
             track.innerHTML = activeGalleryImages.map(function (url, idx) {
                 return (
-                    '<div class="w-full min-w-full shrink-0 h-56 sm:h-72 flex items-center justify-center p-5 pt-12">' +
-                    '<img src="' + url + '" alt="' + title + ' photo ' + (idx + 1) + '" onerror="this.closest(\'.shrink-0\').style.display=\'none\';" class="max-h-full max-w-full object-contain rounded-2xl">' +
+                    '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 flex items-center justify-center p-5 pt-14">' +
+                    '<div class="w-full h-full rounded-2xl bg-white/85 border border-stone-200/70 p-3 flex items-center justify-center shadow-2xs">' +
+                    '<img src="' + url + '" alt="' + title + ' photo ' + (idx + 1) + '" onerror="this.closest(\'.shrink-0\').style.display=\'none\';" class="max-h-full max-w-full object-contain rounded-xl">' +
+                    '</div>' +
                     '</div>'
                 );
             }).join('');
