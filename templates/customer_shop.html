@@ -665,7 +665,7 @@
     <div id="detail-backdrop" onclick="closeProductDetail()" class="hidden fixed inset-0 bg-slate-950/55 z-50"></div>
     <div id="product-detail-sheet" class="hidden fixed inset-0 md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-lg md:max-h-[88dvh] md:rounded-3xl bg-[#FFFDF9] z-50 flex flex-col justify-between overflow-hidden translate-y-full transition-transform duration-200 ease-out shadow-2xl">
         <div class="overflow-y-auto flex-1 pb-24">
-            <div id="detail-gallery-stage" class="relative w-full bg-gradient-to-b from-[#F3EFE4] to-[#F7F5EE] border-b border-stone-200/80 overflow-hidden">
+            <div id="detail-gallery-stage" class="relative w-full bg-[#F4F1E8] border-b border-stone-200/80 overflow-hidden">
                 <div class="absolute top-3 inset-x-3 z-20 flex items-center justify-between">
                     <button type="button" onclick="closeProductDetail()" aria-label="Back" class="w-9 h-9 rounded-full bg-white/95 border border-stone-200 text-slate-800 flex items-center justify-center shadow-xs">
                         <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.4]"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
@@ -1594,7 +1594,7 @@
                 return {
                     type: 'image',
                     src: src,
-                    tag: idx === 0 ? 'Product Image' : ('Photo ' + (idx + 1)),
+                    tag: idx === 0 ? 'Main View' : ('Photo ' + (idx + 1)),
                     thumbSrc: src
                 };
             });
@@ -1658,41 +1658,11 @@
             }
 
             const title = safeEl('detail-product-title')?.innerText || 'Product';
-            const initials = ((title.trim().split(/\s+/)[0] || 'SG').slice(0, 2)).toUpperCase();
 
             track.innerHTML = activeGalleryImages.map(function (slide, idx) {
-                if (slide.type === 'image') {
-                    return (
-                        '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 flex items-center justify-center px-4 pt-12 pb-2">' +
-                        '<div class="relative w-full h-full rounded-2xl bg-white border border-stone-200/80 p-3 flex items-center justify-center overflow-hidden">' +
-                        '<img src="' + slide.src + '" alt="' + title + ' ' + (idx + 1) + '" onerror="this.closest(\'.shrink-0\').remove(); if (!document.querySelector(\'#detail-gallery-track > div\')) { renderGalleryTrack(); }" class="max-h-full max-w-full object-contain">' +
-                        '</div>' +
-                        '</div>'
-                    );
-                }
-                if (slide.type === 'zoom') {
-                    return (
-                        '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 flex items-center justify-center p-5 pt-14">' +
-                        '<div class="relative w-full h-full rounded-2xl bg-white/90 border border-emerald-200/80 p-3 flex items-center justify-center overflow-hidden shadow-2xs">' +
-                        '<span class="absolute bottom-2.5 left-2.5 bg-emerald-800 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">' + slide.tag + '</span>' +
-                        '<img src="' + slide.src + '" alt="' + title + ' close-up" onerror="this.closest(\'.shrink-0\').style.display=\'none\';" class="w-44 h-44 object-contain scale-125 rounded-xl">' +
-                        '</div>' +
-                        '</div>'
-                    );
-                }
                 return (
-                    '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 flex items-center justify-center p-5 pt-14">' +
-                    '<div class="w-full h-full rounded-2xl bg-gradient-to-br from-teal-900 via-teal-800 to-emerald-700 text-white p-5 flex flex-col justify-between shadow-2xs">' +
-                    '<div class="flex items-center justify-between gap-2">' +
-                    '<span class="text-[10px] font-black uppercase tracking-wider bg-amber-300/20 text-amber-200 border border-amber-200/30 px-2.5 py-0.5 rounded-full">' + slide.tag + '</span>' +
-                    '<span class="text-[10px] font-extrabold bg-white/15 px-2.5 py-0.5 rounded-full">' + (slide.badge || initials) + '</span>' +
-                    '</div>' +
-                    '<div class="my-auto">' +
-                    '<div class="text-lg sm:text-xl font-black leading-snug line-clamp-2">' + (slide.title || title) + '</div>' +
-                    '<div class="text-xs text-teal-100 mt-1 font-medium">' + (slide.subtitle || 'Swaraj Grocery • Katol') + '</div>' +
-                    '</div>' +
-                    '<div class="text-[10px] font-bold text-amber-200">Slide ' + (idx + 1) + ' of ' + activeGalleryImages.length + ' • Swipe for more</div>' +
-                    '</div>' +
+                    '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 bg-white flex items-center justify-center overflow-hidden">' +
+                    '<img src="' + slide.src + '" alt="' + title + ' ' + (idx + 1) + '" onerror="this.closest(\'.shrink-0\').remove(); if (!document.querySelector(\'#detail-gallery-track > div\')) { activeGalleryImages = []; renderGalleryTrack(); }" class="w-full h-full object-cover">' +
                     '</div>'
                 );
             }).join('');
@@ -1721,9 +1691,7 @@
                     ? activeGalleryImages.map(function (slide, idx) {
                         return (
                             '<button type="button" onclick="goToGallerySlide(' + idx + ')" class="detail-gallery-thumb shrink-0 w-11 h-11 rounded-xl border border-stone-200 bg-white overflow-hidden p-0.5 flex items-center justify-center transition">' +
-                            (slide.thumbSrc
-                                ? '<img src="' + slide.thumbSrc + '" alt="Slide ' + (idx + 1) + '" class="w-full h-full object-cover rounded-lg">'
-                                : '<span class="text-[9px] font-black text-teal-900">' + (idx + 1) + '</span>') +
+                            '<img src="' + slide.thumbSrc + '" alt="Slide ' + (idx + 1) + '" class="w-full h-full object-cover rounded-lg">' +
                             '</button>'
                         );
                     }).join('')
