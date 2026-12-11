@@ -13,7 +13,8 @@
     </style>
     <script>
         function filterImages() {
-            const query = document.getElementById('image-search-input').value.toLowerCase();
+            const searchBox = document.getElementById('image-search-input');
+            const query = (searchBox ? searchBox.value : '').toLowerCase();
             const cards = document.getElementsByClassName('product-image-card');
             for (let card of cards) {
                 const name = (card.getAttribute('data-name') || '').toLowerCase();
@@ -25,10 +26,6 @@
                 }
             }
         }
-        window.onload = function() {
-            const searchBox = document.getElementById('image-search-input');
-            if (searchBox) searchBox.focus();
-        };
     </script>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans min-h-screen p-4 md:p-6">
@@ -44,7 +41,7 @@
             <div class="w-full md:w-96">
                 <div class="relative">
                     <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">🔍</span>
-                    <input type="text" id="image-search-input" onkeyup="filterImages()" placeholder="Scan barcode or type name..." autofocus class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white outline-none focus:border-emerald-500 font-mono">
+                    <input type="text" id="image-search-input" onkeyup="filterImages()" placeholder="Scan barcode or type name..." class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white outline-none focus:border-emerald-500 font-mono">
                 </div>
             </div>
         </div>
@@ -130,7 +127,7 @@
                     <h3 class="text-base font-black text-emerald-400">📷 Take Product Photo</h3>
                     <p id="prod-camera-item-label" class="text-[11px] text-slate-400 font-semibold"></p>
                 </div>
-                <button type="button" onclick="closeProductCameraModal()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold cursor-pointer">✕</button>
+                <button type="button" id="prod-close-btn" onclick="closeProductCameraModal()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold cursor-pointer">✕</button>
             </div>
 
             <div id="prod-camera-stage" class="bg-slate-950 rounded-2xl overflow-hidden aspect-video flex flex-col items-center justify-center relative border border-slate-800 p-4 text-center">
@@ -140,7 +137,7 @@
                 <div id="prod-camera-placeholder" class="flex flex-col items-center justify-center gap-2.5 text-slate-400">
                     <span class="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center text-xl">📷</span>
                     <span class="text-[11px] font-bold text-slate-300">Live camera blocked or unavailable on this browser</span>
-                    <button type="button" onclick="triggerProdFilePicker()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer">
+                    <button type="button" id="prod-open-phone-cam-btn" onclick="triggerProdFilePicker()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer">
                         📸 Open Phone Camera
                     </button>
                 </div>
@@ -178,51 +175,64 @@
         let targetItemBarcode = '';
 
         function triggerProdFilePicker() {
-            const fileEl = document.getElementById('prod-camera-file');
-            if (fileEl) {
-                fileEl.value = '';
-                fileEl.click();
-            }
+            try {
+                const fileEl = document.getElementById('prod-camera-file');
+                if (fileEl) {
+                    fileEl.value = '';
+                    fileEl.click();
+                }
+            } catch (e) {}
         }
 
         function syncSlotPreviewFromInput(inputEl) {
-            const row = inputEl.closest('.flex');
-            if (!row) return;
-            const thumb = row.querySelector('.slot-thumb');
-            const empty = row.querySelector('.slot-empty');
-            const val = (inputEl.value || '').trim();
-            if (thumb && empty) {
-                if (val) {
-                    thumb.src = val;
-                    thumb.classList.remove('hidden');
-                    empty.classList.add('hidden');
-                } else {
-                    thumb.src = '';
-                    thumb.classList.add('hidden');
-                    empty.classList.remove('hidden');
+            try {
+                if (!inputEl) return;
+                const row = inputEl.closest('.flex');
+                if (row) {
+                    const thumb = row.querySelector('.slot-thumb');
+                    const empty = row.querySelector('.slot-empty');
+                    const val = (inputEl.value || '').trim();
+                    if (thumb && empty) {
+                        if (val) {
+                            thumb.src = val;
+                            thumb.classList.remove('hidden');
+                            empty.classList.add('hidden');
+                        } else {
+                            thumb.src = '';
+                            thumb.classList.add('hidden');
+                            empty.classList.remove('hidden');
+                        }
+                    }
                 }
-            }
-            const card = inputEl.closest('.product-image-card');
-            if (card && inputEl.getAttribute('data-slot-index') === '0') {
-                const mainImg = card.querySelector('.card-main-preview');
-                if (mainImg && val) mainImg.src = val;
-            }
+                const card = inputEl.closest('.product-image-card');
+                if (card && inputEl.getAttribute('data-slot-index') === '0') {
+                    const mainImg = card.querySelector('.card-main-preview');
+                    const val = (inputEl.value || '').trim();
+                    if (mainImg && val) mainImg.src = val;
+                }
+            } catch (e) {}
         }
 
         function packMultiImageForm(formEl) {
-            const inputs = Array.from(formEl.querySelectorAll('.slot-url-input'));
-            const urls = inputs
-                .map(function (inp) { return (inp.value || '').trim(); })
-                .filter(Boolean)
-                .slice(0, 5);
-            const hiddenField = formEl.querySelector('.packed-image-url');
-            if (hiddenField) {
-                hiddenField.value = urls.join('|');
-            }
+            try {
+                if (!formEl) return true;
+                const inputs = Array.from(formEl.querySelectorAll('.slot-url-input'));
+                const urls = inputs
+                    .map(function (inp) { return (inp.value || '').trim(); })
+                    .filter(Boolean)
+                    .slice(0, 5);
+                const hiddenField = formEl.querySelector('.packed-image-url');
+                if (hiddenField) {
+                    hiddenField.value = urls.join('|');
+                }
+            } catch (e) {}
             return true;
         }
 
         async function startCameraStreamWithFallback(video, statusEl, placeholder, snapBtn) {
+            if (!video || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                return false;
+            }
             const attempts = [
                 { video: { facingMode: { ideal: 'environment' } }, audio: false },
                 { video: true, audio: false }
@@ -233,11 +243,15 @@
                     prodCameraStream = stream;
                     video.srcObject = stream;
                     video.onloadedmetadata = function () {
-                        video.classList.remove('hidden');
-                        if (placeholder) placeholder.classList.add('hidden');
-                        snapBtn.classList.remove('hidden');
+                        try {
+                            video.classList.remove('hidden');
+                            if (placeholder) placeholder.classList.add('hidden');
+                            if (snapBtn) snapBtn.classList.remove('hidden');
+                        } catch (e) {}
                     };
-                    statusEl.innerText = 'Camera live for Slot ' + (targetSlotIndex + 1) + '. Tap Capture or Open Phone Camera.';
+                    if (statusEl) {
+                        statusEl.innerText = 'Camera live for Slot ' + (targetSlotIndex + 1) + '. Tap Capture or Open Phone Camera.';
+                    }
                     return true;
                 } catch (e) {}
             }
@@ -245,55 +259,56 @@
         }
 
         async function openProductCameraModal(btn) {
-            const card = btn.closest('.product-image-card');
-            targetSlotIndex = parseInt(btn.getAttribute('data-slot-index') || '0', 10) || 0;
-            const slotInputs = card ? card.querySelectorAll('.slot-url-input') : [];
-            targetImageInputEl = slotInputs[targetSlotIndex] || (card ? card.querySelector('.slot-url-input') : null);
-            targetItemName = btn.getAttribute('data-prod-name') || 'product';
-            targetItemBarcode = btn.getAttribute('data-prod-barcode') || '';
-            prodCapturedDataUrl = '';
+            try {
+                const card = btn ? btn.closest('.product-image-card') : null;
+                targetSlotIndex = btn ? (parseInt(btn.getAttribute('data-slot-index') || '0', 10) || 0) : 0;
+                const slotInputs = card ? card.querySelectorAll('.slot-url-input') : [];
+                targetImageInputEl = slotInputs[targetSlotIndex] || (card ? card.querySelector('.slot-url-input') : null);
+                targetItemName = btn ? (btn.getAttribute('data-prod-name') || 'product') : 'product';
+                targetItemBarcode = btn ? (btn.getAttribute('data-prod-barcode') || '') : '';
+                prodCapturedDataUrl = '';
 
-            const labelEl = document.getElementById('prod-camera-item-label');
-            if (labelEl) {
-                labelEl.innerText = targetItemName + ' • Slot ' + (targetSlotIndex + 1) + (targetItemBarcode ? ' (' + targetItemBarcode + ')' : '');
-            }
+                const labelEl = document.getElementById('prod-camera-item-label');
+                if (labelEl) {
+                    labelEl.innerText = targetItemName + ' • Slot ' + (targetSlotIndex + 1) + (targetItemBarcode ? ' (' + targetItemBarcode + ')' : '');
+                }
 
-            const modal = document.getElementById('prod-camera-modal');
-            const video = document.getElementById('prod-camera-video');
-            const preview = document.getElementById('prod-camera-preview');
-            const placeholder = document.getElementById('prod-camera-placeholder');
-            const snapBtn = document.getElementById('prod-snap-btn');
-            const retakeBtn = document.getElementById('prod-retake-btn');
-            const useBtn = document.getElementById('prod-use-btn');
-            const statusEl = document.getElementById('prod-camera-status');
+                const modal = document.getElementById('prod-camera-modal');
+                const video = document.getElementById('prod-camera-video');
+                const preview = document.getElementById('prod-camera-preview');
+                const placeholder = document.getElementById('prod-camera-placeholder');
+                const snapBtn = document.getElementById('prod-snap-btn');
+                const retakeBtn = document.getElementById('prod-retake-btn');
+                const useBtn = document.getElementById('prod-use-btn');
+                const statusEl = document.getElementById('prod-camera-status');
 
-            preview.classList.add('hidden');
-            video.classList.add('hidden');
-            if (placeholder) placeholder.classList.remove('hidden');
-            snapBtn.classList.add('hidden');
-            retakeBtn.classList.add('hidden');
-            useBtn.classList.add('hidden');
-            modal.classList.remove('hidden');
-
-            const started = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
-                ? await startCameraStreamWithFallback(video, statusEl, placeholder, snapBtn)
-                : false;
-
-            if (!started) {
-                video.classList.add('hidden');
+                if (preview) preview.classList.add('hidden');
+                if (video) video.classList.add('hidden');
                 if (placeholder) placeholder.classList.remove('hidden');
-                snapBtn.classList.add('hidden');
-                statusEl.innerText = 'Tap "Open Phone Camera" or "Pick / Mobile Camera" to capture.';
-            }
+                if (snapBtn) snapBtn.classList.add('hidden');
+                if (retakeBtn) retakeBtn.classList.add('hidden');
+                if (useBtn) useBtn.classList.add('hidden');
+                if (modal) modal.classList.remove('hidden');
+
+                const started = await startCameraStreamWithFallback(video, statusEl, placeholder, snapBtn);
+                if (!started) {
+                    if (video) video.classList.add('hidden');
+                    if (placeholder) placeholder.classList.remove('hidden');
+                    if (snapBtn) snapBtn.classList.add('hidden');
+                    if (statusEl) statusEl.innerText = 'Tap "Open Phone Camera" or "Pick / Mobile Camera" to capture.';
+                }
+            } catch (e) {}
         }
 
         function stopProdCameraStream() {
-            if (prodCameraStream) {
-                prodCameraStream.getTracks().forEach(function (t) { t.stop(); });
-                prodCameraStream = null;
-            }
-            const video = document.getElementById('prod-camera-video');
-            if (video) video.srcObject = null;
+            try {
+                if (prodCameraStream) {
+                    prodCameraStream.getTracks().forEach(function (t) { t.stop(); });
+                    prodCameraStream = null;
+                }
+                const video = document.getElementById('prod-camera-video');
+                if (video) video.srcObject = null;
+            } catch (e) {}
         }
 
         function closeProductCameraModal() {
@@ -303,70 +318,80 @@
         }
 
         function showProdPreview(dataUrl) {
-            prodCapturedDataUrl = dataUrl;
-            const video = document.getElementById('prod-camera-video');
-            const preview = document.getElementById('prod-camera-preview');
-            const placeholder = document.getElementById('prod-camera-placeholder');
-            const snapBtn = document.getElementById('prod-snap-btn');
-            const retakeBtn = document.getElementById('prod-retake-btn');
-            const useBtn = document.getElementById('prod-use-btn');
-            const statusEl = document.getElementById('prod-camera-status');
+            try {
+                prodCapturedDataUrl = dataUrl;
+                const video = document.getElementById('prod-camera-video');
+                const preview = document.getElementById('prod-camera-preview');
+                const placeholder = document.getElementById('prod-camera-placeholder');
+                const snapBtn = document.getElementById('prod-snap-btn');
+                const retakeBtn = document.getElementById('prod-retake-btn');
+                const useBtn = document.getElementById('prod-use-btn');
+                const statusEl = document.getElementById('prod-camera-status');
 
-            preview.src = dataUrl;
-            preview.classList.remove('hidden');
-            video.classList.add('hidden');
-            if (placeholder) placeholder.classList.add('hidden');
-            snapBtn.classList.add('hidden');
-            retakeBtn.classList.remove('hidden');
-            useBtn.classList.remove('hidden');
-            statusEl.innerText = 'Photo ready for Slot ' + (targetSlotIndex + 1) + '. Tap "Use Photo".';
+                if (preview) {
+                    preview.src = dataUrl;
+                    preview.classList.remove('hidden');
+                }
+                if (video) video.classList.add('hidden');
+                if (placeholder) placeholder.classList.add('hidden');
+                if (snapBtn) snapBtn.classList.add('hidden');
+                if (retakeBtn) retakeBtn.classList.remove('hidden');
+                if (useBtn) useBtn.classList.remove('hidden');
+                if (statusEl) statusEl.innerText = 'Photo ready for Slot ' + (targetSlotIndex + 1) + '. Tap "Use Photo".';
+            } catch (e) {}
         }
 
         function snapProdPhoto() {
-            const video = document.getElementById('prod-camera-video');
-            const canvas = document.getElementById('prod-camera-canvas');
-            if (!video || !video.videoWidth) return;
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            showProdPreview(canvas.toDataURL('image/jpeg', 0.85));
+            try {
+                const video = document.getElementById('prod-camera-video');
+                const canvas = document.getElementById('prod-camera-canvas');
+                if (!video || !video.videoWidth || !canvas) return;
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                showProdPreview(canvas.toDataURL('image/jpeg', 0.85));
+            } catch (e) {}
         }
 
         function onProdCameraFile(ev) {
-            const file = ev.target?.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                if (e.target && e.target.result) {
-                    showProdPreview(String(e.target.result));
-                }
-            };
-            reader.readAsDataURL(file);
+            try {
+                const file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    if (e && e.target && e.target.result) {
+                        showProdPreview(String(e.target.result));
+                    }
+                };
+                reader.readAsDataURL(file);
+            } catch (e) {}
         }
 
         function retakeProdPhoto() {
-            prodCapturedDataUrl = '';
-            const preview = document.getElementById('prod-camera-preview');
-            const video = document.getElementById('prod-camera-video');
-            const placeholder = document.getElementById('prod-camera-placeholder');
-            const snapBtn = document.getElementById('prod-snap-btn');
-            const retakeBtn = document.getElementById('prod-retake-btn');
-            const useBtn = document.getElementById('prod-use-btn');
-            const fileEl = document.getElementById('prod-camera-file');
-            if (fileEl) fileEl.value = '';
-            preview.classList.add('hidden');
-            if (prodCameraStream) {
-                video.classList.remove('hidden');
-                if (placeholder) placeholder.classList.add('hidden');
-                snapBtn.classList.remove('hidden');
-            } else {
-                video.classList.add('hidden');
-                if (placeholder) placeholder.classList.remove('hidden');
-                snapBtn.classList.add('hidden');
-            }
-            retakeBtn.classList.add('hidden');
-            useBtn.classList.add('hidden');
+            try {
+                prodCapturedDataUrl = '';
+                const preview = document.getElementById('prod-camera-preview');
+                const video = document.getElementById('prod-camera-video');
+                const placeholder = document.getElementById('prod-camera-placeholder');
+                const snapBtn = document.getElementById('prod-snap-btn');
+                const retakeBtn = document.getElementById('prod-retake-btn');
+                const useBtn = document.getElementById('prod-use-btn');
+                const fileEl = document.getElementById('prod-camera-file');
+                if (fileEl) fileEl.value = '';
+                if (preview) preview.classList.add('hidden');
+                if (prodCameraStream) {
+                    if (video) video.classList.remove('hidden');
+                    if (placeholder) placeholder.classList.add('hidden');
+                    if (snapBtn) snapBtn.classList.remove('hidden');
+                } else {
+                    if (video) video.classList.add('hidden');
+                    if (placeholder) placeholder.classList.remove('hidden');
+                    if (snapBtn) snapBtn.classList.add('hidden');
+                }
+                if (retakeBtn) retakeBtn.classList.add('hidden');
+                if (useBtn) useBtn.classList.add('hidden');
+            } catch (e) {}
         }
 
         async function applyProdPhoto() {
@@ -418,41 +443,30 @@
             } finally {
                 if (useBtn) useBtn.disabled = false;
             }
-        },
-                    body: JSON.stringify({
-                        image_data: prodCapturedDataUrl,
-                        name: targetItemName + '_slot_' + (targetSlotIndex + 1),
-                        sku_code: targetItemBarcode
-                    })
-                });
-                const rawText = await res.text();
-                let data = {};
-                const trimmed = (rawText || '').trim();
-                if (!trimmed.startsWith('<!DOCTYPE') && !trimmed.startsWith('<html')) {
-                    try { data = JSON.parse(trimmed); } catch (e) {}
-                }
-
-                if (res.ok && data.ok && data.image_url) {
-                    if (targetImageInputEl) {
-                        targetImageInputEl.value = data.image_url;
-                        syncSlotPreviewFromInput(targetImageInputEl);
-                    }
-                    closeProductCameraModal();
-                } else {
-                    const isHtml = trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html');
-                    const detail = data.error || data.message || (
-                        isHtml
-                            ? 'Server returned HTML (check admin login & Item Master unlock in this session)'
-                            : (trimmed.slice(0, 120) || ('HTTP ' + res.status))
-                    );
-                    if (statusEl) statusEl.innerText = 'Upload failed (' + res.status + '): ' + detail;
-                }
-            } catch (err) {
-                if (statusEl) statusEl.innerText = 'Network error uploading photo: ' + (err && err.message ? err.message : 'check connection');
-            } finally {
-                if (useBtn) useBtn.disabled = false;
-            }
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            try {
+                const searchBox = document.getElementById('image-search-input');
+                if (searchBox) searchBox.focus();
+
+                document.querySelectorAll('button[onclick^="openProductCameraModal"]').forEach(function (btn) {
+                    btn.addEventListener('click', function () { openProductCameraModal(btn); });
+                });
+                const phoneCamBtn = document.getElementById('prod-open-phone-cam-btn');
+                if (phoneCamBtn) phoneCamBtn.addEventListener('click', triggerProdFilePicker);
+                const snapBtn = document.getElementById('prod-snap-btn');
+                if (snapBtn) snapBtn.addEventListener('click', snapProdPhoto);
+                const retakeBtn = document.getElementById('prod-retake-btn');
+                if (retakeBtn) retakeBtn.addEventListener('click', retakeProdPhoto);
+                const useBtn = document.getElementById('prod-use-btn');
+                if (useBtn) useBtn.addEventListener('click', applyProdPhoto);
+                const closeBtn = document.getElementById('prod-close-btn');
+                if (closeBtn) closeBtn.addEventListener('click', closeProductCameraModal);
+                const fileEl = document.getElementById('prod-camera-file');
+                if (fileEl) fileEl.addEventListener('change', onProdCameraFile);
+            } catch (e) {}
+        });
     </script>
 </body>
 </html>
