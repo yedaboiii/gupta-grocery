@@ -1780,6 +1780,12 @@
 
             const backdrop = safeEl('detail-backdrop');
             const sheet = safeEl('product-detail-sheet');
+            if (!window.__sgDetailHistoryPushed && window.history && window.history.pushState) {
+                try {
+                    window.history.pushState({ sgDetailOpen: true }, '', '#product');
+                    window.__sgDetailHistoryPushed = true;
+                } catch (e) {}
+            }
             if (backdrop) backdrop.classList.remove('hidden');
             if (sheet) {
                 sheet.classList.remove('hidden');
@@ -1789,7 +1795,14 @@
             }
         }
 
-        function closeProductDetail() {
+        function closeProductDetail(fromPopstate) {
+            if (!fromPopstate && window.__sgDetailHistoryPushed && window.history && window.history.back) {
+                window.__sgDetailHistoryPushed = false;
+                try {
+                    window.history.back();
+                } catch (e) {}
+            }
+            window.__sgDetailHistoryPushed = false;
             const backdrop = safeEl('detail-backdrop');
             const sheet = safeEl('product-detail-sheet');
             if (backdrop) backdrop.classList.add('hidden');
@@ -3391,6 +3404,17 @@
 
         window.addEventListener('online', updateNetworkStatusBanner);
         window.addEventListener('offline', updateNetworkStatusBanner);
+        window.addEventListener('popstate', function () {
+            const detailSheet = document.getElementById('product-detail-sheet');
+            if (detailSheet && !detailSheet.classList.contains('hidden')) {
+                window.__sgDetailHistoryPushed = false;
+                closeProductDetail(true);
+                return;
+            }
+            if (typeof syncActiveAdminTab === 'function') {
+                syncActiveAdminTab();
+            }
+        });
         window.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 setCartDrawerOpen(false);
