@@ -1314,11 +1314,22 @@ except ImportError:
 admin_bp = Blueprint("admin", __name__)
 
 
+def _wants_json_response():
+    if request.path.startswith("/api/"):
+        return True
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return True
+    accept = (request.headers.get("Accept") or "").lower()
+    return "application/json" in accept and "text/html" not in accept
+
+
 def admin_required(f):
     from functools import wraps
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not session.get("is_admin"):
+            if _wants_json_response():
+                return {"ok": False, "error": "Admin session expired or not logged in. Please log in to Admin again."}, 401
             next_target = request.path
             if request.query_string:
                 next_target = f"{request.path}?{request.query_string.decode('utf-8', errors='ignore')}"
@@ -1336,11 +1347,11 @@ def item_master_lock_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not _item_master_unlocked():
+            if _wants_json_response():
+                return {"ok": False, "error": "Item Master is locked in this session."}, 403
             return redirect(url_for("admin.unlock_item_master"))
         return f(*args, **kwargs)
     return decorated_function
-
-
 def _ensure_order_columns(cursor, conn):
     for col_sql in [
         "ALTER TABLE bills ADD COLUMN order_status TEXT DEFAULT 'Unpacked'",
@@ -3328,8 +3339,8 @@ def lock_item_master():
 
 
 @admin_bp.route("/api/item_master/upload_photo", methods=["POST"])
+@admin_bp.route("/api/product_images/upload_photo", methods=["POST"])
 @admin_required
-@item_master_lock_required
 def api_upload_item_photo():
     data = request.get_json(silent=True) or request.form or {}
     try:
@@ -3340,9 +3351,7 @@ def api_upload_item_photo():
         return {"ok": True, "image_url": img_url}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}, 400
-
-
-@admin_bp.route("/item_master/add_all_fmcg", methods=["POST"])
+    @admin_bp.route("/item_master/add_all_fmcg", methods=["POST"])
 @admin_required
 @item_master_lock_required
 def add_all_fmcg_products():
@@ -3400,6 +3409,8 @@ def add_all_fmcg_products():
         conn.close()
 
     return redirect(url_for("admin.item_master"))
+
+
 @admin_bp.route("/item_master/auto_fetch_images", methods=["POST"])
 @admin_required
 @item_master_lock_required
@@ -4077,9 +4088,7 @@ def product_images():
 
     except Exception as e:
         return f"<h3 style='color:red;'>Error: {str(e)}</h3><p><a href='/inventory'>Return</a></p>", 500
-
-
-@admin_bp.route("/khata_limits", methods=["GET", "POST"])
+    @admin_bp.route("/khata_limits", methods=["GET", "POST"])
 @admin_required
 def khata_limits():
     conn = _connect_db(row_factory=True)
@@ -4558,6 +4567,8 @@ def purchase_entry():
         except Exception:
             pass
         return f"<h3 style='color:red; padding: 20px;'>Purchase / GRN Error: {str(e)}</h3><p style='padding: 0 20px;'><a href='/pos'>&larr; Return to POS</a></p>", 500
+
+
 @admin_bp.route("/api/bill_items/<int:bill_id>")
 @admin_required
 def api_get_bill_items(bill_id):
