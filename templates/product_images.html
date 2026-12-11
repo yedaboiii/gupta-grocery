@@ -379,7 +379,12 @@
             try {
                 const res = await fetch('/api/item_master/upload_photo', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
                     body: JSON.stringify({
                         image_data: prodCapturedDataUrl,
                         name: targetItemName + '_slot_' + (targetSlotIndex + 1),
@@ -388,7 +393,10 @@
                 });
                 const rawText = await res.text();
                 let data = {};
-                try { data = JSON.parse(rawText); } catch (e) {}
+                const trimmed = (rawText || '').trim();
+                if (!trimmed.startsWith('<!DOCTYPE') && !trimmed.startsWith('<html')) {
+                    try { data = JSON.parse(trimmed); } catch (e) {}
+                }
 
                 if (res.ok && data.ok && data.image_url) {
                     if (targetImageInputEl) {
@@ -397,7 +405,46 @@
                     }
                     closeProductCameraModal();
                 } else {
-                    const detail = data.error || data.message || rawText.slice(0, 120) || ('HTTP ' + res.status);
+                    const isHtml = trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html');
+                    const detail = data.error || data.message || (
+                        isHtml
+                            ? 'Server returned HTML (check admin login & Item Master unlock in this session)'
+                            : (trimmed.slice(0, 120) || ('HTTP ' + res.status))
+                    );
+                    if (statusEl) statusEl.innerText = 'Upload failed (' + res.status + '): ' + detail;
+                }
+            } catch (err) {
+                if (statusEl) statusEl.innerText = 'Network error uploading photo: ' + (err && err.message ? err.message : 'check connection');
+            } finally {
+                if (useBtn) useBtn.disabled = false;
+            }
+        },
+                    body: JSON.stringify({
+                        image_data: prodCapturedDataUrl,
+                        name: targetItemName + '_slot_' + (targetSlotIndex + 1),
+                        sku_code: targetItemBarcode
+                    })
+                });
+                const rawText = await res.text();
+                let data = {};
+                const trimmed = (rawText || '').trim();
+                if (!trimmed.startsWith('<!DOCTYPE') && !trimmed.startsWith('<html')) {
+                    try { data = JSON.parse(trimmed); } catch (e) {}
+                }
+
+                if (res.ok && data.ok && data.image_url) {
+                    if (targetImageInputEl) {
+                        targetImageInputEl.value = data.image_url;
+                        syncSlotPreviewFromInput(targetImageInputEl);
+                    }
+                    closeProductCameraModal();
+                } else {
+                    const isHtml = trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html');
+                    const detail = data.error || data.message || (
+                        isHtml
+                            ? 'Server returned HTML (check admin login & Item Master unlock in this session)'
+                            : (trimmed.slice(0, 120) || ('HTTP ' + res.status))
+                    );
                     if (statusEl) statusEl.innerText = 'Upload failed (' + res.status + '): ' + detail;
                 }
             } catch (err) {
