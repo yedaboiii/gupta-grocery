@@ -6054,8 +6054,23 @@ def api_promo_banners():
 
 @admin_bp.route("/banners", methods=["GET"])
 def admin_banners_page():
-    from flask import render_template
-    for tpl_name in ["pos.html", "purchase.html", "inventory.html", "item_master.html"]:
-        if (Path("templates") / tpl_name).exists():
-            return render_template(tpl_name, open_banners_full_page=True)
-    return "Banners editor template not found", 404
+    from flask import render_template_string
+    return render_template_string("""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>APK Banners - Shree Super Mart</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900">
+  {% include 'banner/apk_banners_editor.html' %}
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      const link = document.getElementById('settings-apk-banners-link');
+      if (link) link.click();
+    });
+  </script>
+</body>
+</html>
+""")
