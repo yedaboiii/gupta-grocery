@@ -82,9 +82,8 @@ class _StorefrontWebViewState extends State<StorefrontWebView> {
         ),
       );
 
-    await enableAndroidCameraFilePicker(controller);
-    await controller.clearCache();
-    await controller.loadRequest(Uri.parse('https://swaraj-grocery.onrender.com'));
+    controller.loadRequest(Uri.parse('https://swaraj-grocery.onrender.com'));
+    enableAndroidCameraFilePicker(controller);
 
     if (!mounted) return;
     setState(() {

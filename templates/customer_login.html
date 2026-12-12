@@ -1508,5 +1508,28 @@
 })();
 </script>
 
+
+<script>
+(function() {
+  function ensureAuthOrProfileVisible() {
+    var prof = document.getElementById('account-profile-view');
+    var auth = document.getElementById('account-auth-view');
+    if (!prof || !auth) return;
+    var profHidden = prof.classList.contains('hidden');
+    var authHidden = auth.classList.contains('hidden');
+    if (profHidden && authHidden) {
+      auth.classList.remove('hidden');
+    }
+  }
+  window.addEventListener('error', function() {
+    setTimeout(ensureAuthOrProfileVisible, 200);
+  });
+  window.addEventListener('unhandledrejection', function() {
+    setTimeout(ensureAuthOrProfileVisible, 200);
+  });
+  setTimeout(ensureAuthOrProfileVisible, 1500);
+})();
+</script>
+
 </body>
 </html>
