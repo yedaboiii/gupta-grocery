@@ -1516,10 +1516,22 @@
     }
 
     window.recordScannedItemOneByOne = function (name, skuOrCode, qty, rate) {
-        const cleanName = String(name || 'Item').trim();
-        const cleanCode = String(skuOrCode || '').trim();
+        let cleanName = String(name || '').trim();
+        let cleanCode = String(skuOrCode || '').trim();
         const qNum = Number(qty || 1) || 1;
         const rNum = Number(rate || 0) || 0;
+
+        if (!cleanName || /^SG-\d+$/i.test(cleanName)) {
+            const billText = (document.getElementById('cart-items') || document.getElementById('bill-items') || document.body).innerText || '';
+            const lines = billText.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+            for (let i = 0; i < lines.length; i++) {
+                if (/^₹\d/.test(lines[i]) && i > 0) {
+                    cleanName = lines[i - 1];
+                    break;
+                }
+            }
+        }
+        if (!cleanName) cleanName = 'Item';
 
         scannedSequence.push({
             seq: scannedSequence.length + 1,
@@ -1537,14 +1549,14 @@
 
         if (listEl) {
             const row = document.createElement('div');
-            row.className = 'flex items-center justify-between gap-2 bg-white border border-emerald-200/80 rounded-xl px-3 py-2';
+            row.className = 'flex items-center justify-between gap-3 bg-white border border-emerald-200/90 rounded-xl px-3.5 py-2.5 shadow-2xs';
             row.innerHTML =
                 '<div class="min-w-0">' +
-                '<span class="font-black text-emerald-800 mr-2">#' + scannedSequence.length + '</span>' +
-                '<span class="font-bold text-slate-900">' + cleanName + '</span>' +
-                (cleanCode ? '<span class="ml-2 text-[11px] text-slate-400">' + cleanCode + '</span>' : '') +
+                '<span class="text-xs sm:text-sm font-black text-emerald-800 mr-2">#' + scannedSequence.length + '</span>' +
+                '<span class="text-sm sm:text-base font-black text-slate-900">' + cleanName + '</span>' +
+                (cleanCode ? '<span class="ml-2.5 text-xs sm:text-sm font-extrabold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">' + cleanCode + '</span>' : '') +
                 '</div>' +
-                '<div class="shrink-0 font-extrabold text-slate-800 tabular-nums">Qty ' + qNum + (rNum > 0 ? ' • ₹' + (qNum * rNum).toFixed(2) : '') + '</div>';
+                '<div class="shrink-0 text-sm sm:text-base font-black text-emerald-950 tabular-nums">Qty ' + qNum + (rNum > 0 ? ' <span class="text-xs font-extrabold text-slate-600">• ₹' + (qNum * rNum).toFixed(2) + '</span>' : '') + '</div>';
             listEl.appendChild(row);
         }
 
