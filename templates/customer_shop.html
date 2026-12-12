@@ -407,6 +407,23 @@
 }
 </style>
 
+<style id="nabira-logo-blue-theme">
+  :root {
+    --nabira-blue: #1452C8;
+    --nabira-blue-bright: #2563EB;
+    --nabira-sky: #60A5FA;
+    --nabira-bg-white: #FFFFFF;
+  }
+  .nabira-brand-header, header, .top-header {
+    background: linear-gradient(135deg, #1452C8 0%, #2563EB 65%, #3B82F6 100%) !important;
+    color: #FFFFFF !important;
+  }
+  #nabira-clean-gps-btn {
+    border-color: #1452C8 !important;
+    background: #EFF6FF !important;
+    color: #1452C8 !important;
+  }
+</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
     <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="ic_launcher_background">#1452C8</color>
+    <color name="nabira_brand_primary">#1452C8</color>
+    <color name="nabira_brand_accent">#3B82F6</color>
+    <color name="nabira_surface_white">#FFFFFF</color>
 </resources>
