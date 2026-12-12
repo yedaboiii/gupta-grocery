@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login - Shree Super Mart</title>
+    <title>Admin Login - Nabira's Shree Super Market</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root {
-            --emerald-glow: rgba(16, 185, 129, 0.36);
+            --emerald-glow: rgba(59, 130, 246, 0.36);
             --lime-glow: rgba(132, 204, 22, 0.24);
             --amber-glow: rgba(245, 158, 11, 0.28);
             --slate-deep: #020617;
@@ -20,7 +20,7 @@
         body {
             background-color: var(--slate-deep);
             background-image:
-                radial-gradient(circle at 14% 18%, rgba(16, 185, 129, 0.19), transparent 38%),
+                radial-gradient(circle at 14% 18%, rgba(59, 130, 246, 0.19), transparent 38%),
                 radial-gradient(circle at 86% 82%, rgba(245, 158, 11, 0.17), transparent 40%),
                 radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.94), #020617 100%);
             overflow-x: hidden;
@@ -77,12 +77,12 @@
             0%, 100% {
                 box-shadow:
                     0 28px 65px -16px rgba(0, 0, 0, 0.82),
-                    0 0 0 1px rgba(16, 185, 129, 0.34),
+                    0 0 0 1px rgba(59, 130, 246, 0.34),
                     inset 0 1px 0 rgba(255, 255, 255, 0.09);
             }
             50% {
                 box-shadow:
-                    0 34px 80px -16px rgba(16, 185, 129, 0.28),
+                    0 34px 80px -16px rgba(59, 130, 246, 0.28),
                     0 0 0 1px rgba(245, 158, 11, 0.44),
                     inset 0 1px 0 rgba(255, 255, 255, 0.16);
             }
@@ -213,7 +213,7 @@
 
     <div id="cursor-aura"
          class="fixed w-[440px] h-[440px] rounded-full pointer-events-none z-0 opacity-75 blur-3xl transition-transform duration-150"
-         style="background: radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(20,184,166,0.09) 45%, transparent 72%); transform: translate(-999px, -999px);">
+         style="background: radial-gradient(circle, rgba(59, 130, 246,0.22) 0%, rgba(20,184,166,0.09) 45%, transparent 72%); transform: translate(-999px, -999px);">
     </div>
 
     <div class="relative z-10 w-full max-w-md space-y-4">
@@ -271,7 +271,7 @@
                 <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-[10px] font-black uppercase tracking-widest mb-1.5">
                     <span>🏪 Grocery POS &amp; Stock Vault</span>
                 </div>
-                <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">Shree Super Mart Admin</h1>
+                <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">Nabira's Shree Super Market Admin</h1>
                 <p class="text-xs text-slate-400 mt-1">Enter your administrator passcode to unlock billing &amp; inventory</p>
             </div>
 
@@ -396,7 +396,7 @@
             const submitLabel = document.getElementById('submit-btn-label');
 
             const VAULT_CONFIG = Object.freeze({
-                storeName: 'Shree Super Mart',
+                storeName: 'Nabira's Shree Super Market',
                 branchCode: 'KATOL-01',
                 maxBarChars: 8,
                 tiltSensitivity: 3.2,
@@ -741,7 +741,7 @@
                                 ctx.beginPath();
                                 ctx.moveTo(p.x, p.y);
                                 ctx.lineTo(q.x, q.y);
-                                ctx.strokeStyle = 'rgba(16, 185, 129, ' + lineAlpha + ')';
+                                ctx.strokeStyle = 'rgba(59, 130, 246, ' + lineAlpha + ')';
                                 ctx.lineWidth = 1;
                                 ctx.stroke();
                             }
