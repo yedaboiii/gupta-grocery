@@ -1,3 +1,4 @@
+import 'nabiras_theme.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -42,9 +43,9 @@ class SwarajGroceryApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Swaraj Grocery',
+      title: "Nabira's Shree Super Market",
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(useMaterial3: true),
+      theme: NabirasTheme.lightTheme,
       home: const StorefrontWebView(),
     );
   }

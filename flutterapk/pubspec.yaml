@@ -27,11 +27,12 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/icon/
+      - assets/images/nabiras_logo.png
+      - assets/icon/
 
 flutter_launcher_icons:
-  android: true
+  android: "ic_launcher"
   ios: false
-  image_path: "assets/icon/app_icon.png"
-  adaptive_icon_background: "#121212"
-  adaptive_icon_foreground: "assets/icon/app_icon.png"
+  image_path: "assets/images/nabiras_logo.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/images/nabiras_logo.png"

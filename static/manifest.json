@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Shree Super Mart's Store",
-  "short_name": "Shree Super Mart",
+  "name": "Nabira's Shree Super Market",
+  "short_name": "Nabira's Super Mart",
   "description": "Fresh quality daily essentials delivered instantly in Katol.",
   "start_url": "/",
   "scope": "/",
@@ -9,25 +9,21 @@
   "orientation": "portrait",
   "background_color": "#FBF8F3",
   "theme_color": "#0F766E",
-  "categories": ["shopping", "food", "groceries"],
+  "categories": [
+    "shopping",
+    "food",
+    "groceries"
+  ],
   "icons": [
     {
       "src": "/static/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/static/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/static/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "type": "image/png"
     }
   ]
 }

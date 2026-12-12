@@ -814,7 +814,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   onPressed: widget.onOpenBasket,
                   style: OutlinedButton.styleFrom(
                     backgroundColor: const Color(0xFFF1F8F2),
-                    side: BorderSide(color: Colors.green.shade200),
+                    side: BorderSide(color: Colors.blue.shade200),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),

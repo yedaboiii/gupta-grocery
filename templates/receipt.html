@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tax Invoice Receipt - Shree Super Mart</title>
+    <title>Tax Invoice Receipt - Nabira's Shree Super Market | Mob: 7350983323 | Mob: 7350983323</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @media print {
@@ -33,7 +33,7 @@
                 </span>
                 <h2 class="text-xl font-black tracking-tight">Your Order Has Been Placed!</h2>
                 <p class="text-xs text-emerald-50 mt-1">
-                    {{ settings.get('store_name', 'Shree Super Mart') if settings is mapping else 'Shree Super Mart' }} has received your order summary (#{{ resolved_bill_no }}).
+                    {{ settings.get('store_name', 'Nabira's Shree Super Market | Mob: 7350983323') if settings is mapping else 'Nabira's Shree Super Market | Mob: 7350983323' }} has received your order summary (#{{ resolved_bill_no }}).
                 </p>
             </div>
 
@@ -84,7 +84,7 @@
 
     <!-- Receipt & Order Summary Card -->
     <div id="receipt-card"
-         data-store-name="{{ settings.get('store_name', 'Shree Super Mart') if settings is mapping else 'Shree Super Mart' }}"
+         data-store-name="{{ settings.get('store_name', 'Nabira's Shree Super Market | Mob: 7350983323') if settings is mapping else 'Nabira's Shree Super Market | Mob: 7350983323' }}"
          data-store-addr="{{ settings.get('store_address', 'Main Road, Katol, Nagpur, Maharashtra') if settings is mapping else 'Main Road, Katol, Nagpur, Maharashtra' }}"
          data-invoice-id="{{ resolved_bill_no }}"
          data-timestamp="{{ bill[12] if bill|length > 12 else '' }}"
@@ -104,7 +104,7 @@
                 ⚡ Order Summary • Confirmed
             </span>
             {% endif %}
-            <h1 class="text-lg font-black uppercase tracking-wider text-slate-900">{{ settings.get('store_name', 'Shree Super Mart') if settings is mapping else 'Shree Super Mart' }}</h1>
+            <h1 class="text-lg font-black uppercase tracking-wider text-slate-900">{{ settings.get('store_name', 'Nabira's Shree Super Market | Mob: 7350983323') if settings is mapping else 'Nabira's Shree Super Market | Mob: 7350983323' }}</h1>
             <p class="text-[10px] text-slate-500">{{ settings.get('store_address', 'Main Road, Katol, Nagpur, Maharashtra') if settings is mapping else 'Main Road, Katol, Nagpur, Maharashtra' }}</p>
             <p class="text-[10px] text-slate-500">GSTIN: {{ settings.get('gstin', '27AAAAA0000A1Z5') if settings is mapping else '27AAAAA0000A1Z5' }} | Ph: {{ settings.get('phone', '9876543210') if settings is mapping else '9876543210' }}</p>
             <p class="text-[10px] text-slate-400 mt-1">{{ bill[12] if bill|length > 12 else '' }} • Invoice #{{ resolved_bill_no }}</p>
@@ -239,7 +239,7 @@
 
         <!-- Custom Footer Notes -->
         <div class="text-center text-[10px] text-slate-500 space-y-1 mb-6 whitespace-pre-line font-sans">
-            <p class="font-bold text-slate-700">{{ settings.get('receipt_header', 'Thank you for shopping at Shree Super Mart!') }}</p>
+            <p class="font-bold text-slate-700">{{ settings.get('receipt_header', 'Thank you for shopping at Nabira's Shree Super Market | Mob: 7350983323!') }}</p>
             <p class="text-slate-500 font-bold">{{ settings.get('receipt_footer', 'Goods once sold will be replaced within 3 days.') }}</p>
         </div>
 
@@ -271,7 +271,7 @@
             const card = document.getElementById('receipt-card');
             if (!card) return;
 
-            const storeName = card.getAttribute('data-store-name') || 'Shree Super Mart';
+            const storeName = card.getAttribute('data-store-name') || 'Nabira's Shree Super Market | Mob: 7350983323';
             const storeAddr = card.getAttribute('data-store-addr') || '';
             const invoiceId = card.getAttribute('data-invoice-id') || '1';
             const timestamp = card.getAttribute('data-timestamp') || '';
