@@ -1809,5 +1809,73 @@
 })();
 </script>
 
+
+<script id="nabira-account-session-guard">
+(function() {
+  var STORAGE_KEY = 'nabira_verified_customer_email';
+
+  function revealProfileView(email) {
+    var prof = document.getElementById('account-profile-view');
+    var auth = document.getElementById('account-auth-view');
+    if (prof) {
+      prof.classList.remove('hidden');
+      prof.style.display = '';
+    }
+    if (auth) {
+      auth.classList.add('hidden');
+    }
+    if (email) {
+      document.querySelectorAll('[id*="profile-email" i], [id*="account-email" i], [data-customer-email]').forEach(function(el) {
+        if (!el.textContent || !el.textContent.trim()) {
+          el.textContent = email;
+        }
+      });
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    var origFetch = window.fetch;
+    if (typeof origFetch === 'function' && !origFetch._nabiraAuthWrapped) {
+      var wrapped = function(url, opts) {
+        return origFetch.apply(this, arguments).then(function(resp) {
+          if (typeof url === 'string' && url.indexOf('/api/verify_otp') !== -1 && resp.ok) {
+            resp.clone().json().then(function(data) {
+              if (data && data.ok !== false) {
+                var emailVal = '';
+                try {
+                  if (opts && opts.body) {
+                    var parsed = JSON.parse(opts.body);
+                    emailVal = (parsed && parsed.email) || '';
+                  }
+                } catch (e) {}
+                var chosenEmail = (data.email || emailVal || '').trim();
+                if (chosenEmail) {
+                  try { localStorage.setItem(STORAGE_KEY, chosenEmail); } catch (e) {}
+                }
+              }
+            }).catch(function() {});
+          }
+          return resp;
+        });
+      };
+      wrapped._nabiraAuthWrapped = true;
+      window.fetch = wrapped;
+    }
+
+    // If user just verified email OTP in this browser/APK and navigated to Account/Login,
+    // keep profile view visible if auth view was mistakenly shown without a logout click
+    var savedEmail = '';
+    try { savedEmail = (localStorage.getItem(STORAGE_KEY) || '').trim(); } catch (e) {}
+    if (savedEmail) {
+      var prof = document.getElementById('account-profile-view');
+      var auth = document.getElementById('account-auth-view');
+      if (prof && auth && !auth.classList.contains('hidden') && prof.classList.contains('hidden')) {
+        revealProfileView(savedEmail);
+      }
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
