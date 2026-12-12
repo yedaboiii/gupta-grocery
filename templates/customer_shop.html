@@ -479,7 +479,7 @@
                 </button>
             </div>
         </div>
-        <div class="hidden md:flex items-center gap-2 shrink-0">
+        <div class="hidden md:flex items-center gap-1.5 lg:gap-2 shrink-0">
             <select id="lang-switcher"
                     onchange="setAppLanguage(this.value)"
                     aria-label="Select Language"
@@ -708,12 +708,10 @@
 
                         <div class="mt-3 pt-2.5 border-t border-stone-100 flex items-end justify-between gap-2">
                             <div onclick="openProductDetailFromCard(this)" class="cursor-pointer min-w-0">
-                                <span class="card-mrp text-[10px] text-slate-400 {% if v0.mrp > v0.price %}line-through{% endif %} block leading-none font-medium truncate">
-                                    {% if v0.mrp > v0.price %}MRP ₹{{ "%.0f"|format(v0.mrp) if (v0.mrp % 1 == 0) else "%.2f"|format(v0.mrp) }}{% else %}Best Price{% endif %}
-                                </span>
-                                <span class="card-price text-[#0F766E] font-black text-sm whitespace-nowrap tabular-nums block mt-0.5">₹{{ "%.2f"|format(v0.price) }}</span>
+                                <span class="card-mrp text-[10px] text-slate-400 {% if v0.mrp > v0.price %}line-through{% endif %} block leading-none font-medium whitespace-nowrap">{% if v0.mrp > v0.price %}MRP ₹{{ "%.0f"|format(v0.mrp) if (v0.mrp % 1 == 0) else "%.2f"|format(v0.mrp) }}{% else %}Best Price{% endif %}</span>
+                                <span class="card-price text-[#0F766E] font-black text-xs sm:text-sm whitespace-nowrap tabular-nums block mt-0.5">{% set p0 = v0.price|float %}₹{{ "%.0f"|format(p0) if (p0 % 1 == 0) else "%.2f"|format(p0) }}</span>
                             </div>
-                            <div class="w-20 sm:w-22 md:w-24 shrink-0 product-action-container"
+                            <div class="w-16 sm:w-22 md:w-24 shrink-0 product-action-container"
                                  data-id="{{ v0.id }}"
                                  data-name="{{ v0.display_name | e }}"
                                  data-price="{{ '%.2f'|format(v0.price) }}"
@@ -2522,12 +2520,12 @@
             }
 
             const priceEl = card.querySelector('.card-price');
-            if (priceEl) priceEl.innerText = '₹' + price.toFixed(2);
+            if (priceEl) priceEl.innerText = '₹' + (Number.isInteger(price) ? price.toFixed(0) : price.toFixed(2));
 
             const mrpEl = card.querySelector('.card-mrp');
             if (mrpEl) {
                 if (mrp > price) {
-                    mrpEl.innerText = 'MRP ₹' + (mrp % 1 === 0 ? mrp.toFixed(0) : mrp.toFixed(2));
+                    mrpEl.innerText = 'MRP ₹' + (Number.isInteger(mrp) ? mrp.toFixed(0) : mrp.toFixed(2));
                     mrpEl.classList.add('line-through');
                 } else {
                     mrpEl.innerText = 'Best Price';
