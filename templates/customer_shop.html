@@ -262,23 +262,86 @@
             from { opacity: 0; transform: scale(0.98); }
             to { opacity: 1; transform: scale(1); }
         }
-        .order-splash-ring {
+        .order-splash-stage {
             position: relative;
-            width: 108px;
-            height: 108px;
-            border-radius: 9999px;
-            background: #FFFFFF;
-            display: grid;
-            place-items: center;
-            box-shadow: 0 18px 36px rgba(3, 34, 24, 0.35), 0 0 0 8px rgba(254, 240, 138, 0.22);
+            width: 240px;
+            height: 124px;
+            border-radius: 28px;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 18px 38px rgba(3, 34, 24, 0.36), 0 0 0 6px rgba(254, 240, 138, 0.24);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             margin-bottom: 22px;
         }
-        .order-splash-ping {
-            position: absolute;
-            inset: -8px;
-            border-radius: 9999px;
-            border: 2px solid rgba(254, 240, 138, 0.75);
-            animation: curtainRing 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        .order-road-line {
+            stroke-dasharray: 12 10;
+            animation: orderRoadScroll 0.55s linear infinite;
+            animation-delay: 1.1s;
+            opacity: 0.35;
+        }
+        #order-processing-splash.is-moving .order-road-line {
+            opacity: 0.95;
+        }
+        @keyframes orderRoadScroll {
+            to { stroke-dashoffset: -44; }
+        }
+        .order-parcel-box {
+            transform-origin: center;
+            animation: orderPackDrop 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes orderPackDrop {
+            0% { transform: translate(-22px, -34px) rotate(-12deg) scale(0.85); opacity: 0; }
+            45% { transform: translate(-4px, -10px) rotate(4deg) scale(1.04); opacity: 1; }
+            80% { transform: translate(0px, 6px) rotate(0deg) scale(0.96); opacity: 1; }
+            100% { transform: translate(0px, 10px) scale(0.75); opacity: 0; }
+        }
+        .order-shopkeeper-arm {
+            transform-origin: 42px 66px;
+            animation: orderHandLoad 1.05s ease-in-out forwards;
+        }
+        @keyframes orderHandLoad {
+            0% { transform: rotate(-18deg); opacity: 1; }
+            55% { transform: rotate(10deg); opacity: 1; }
+            85% { transform: rotate(0deg); opacity: 0.4; }
+            100% { transform: rotate(0deg); opacity: 0; }
+        }
+        .order-truck-group {
+            transform: translateX(0px);
+            transition: transform 1.25s cubic-bezier(0.32, 0, 0.2, 1);
+        }
+        #order-processing-splash.is-moving .order-truck-group {
+            animation: orderTruckBounce 0.32s ease-in-out infinite alternate, orderTruckDriveOut 1.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        @keyframes orderTruckBounce {
+            0% { transform: translate(0px, 0px); }
+            100% { transform: translate(0px, -2px); }
+        }
+        @keyframes orderTruckDriveOut {
+            0% { transform: translateX(0px); }
+            25% { transform: translateX(-6px); }
+            100% { transform: translateX(175px); }
+        }
+        .order-wheel-spin {
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        #order-processing-splash.is-moving .order-wheel-spin {
+            animation: orderWheelRotate 0.35s linear infinite;
+        }
+        @keyframes orderWheelRotate {
+            to { transform: rotate(360deg); }
+        }
+        .order-exhaust-puff {
+            opacity: 0;
+        }
+        #order-processing-splash.is-moving .order-exhaust-puff {
+            animation: orderExhaustPuff 0.65s ease-out infinite;
+        }
+        @keyframes orderExhaustPuff {
+            0% { opacity: 0.85; transform: translate(0px, 0px) scale(0.6); }
+            100% { opacity: 0; transform: translate(-22px, -8px) scale(1.45); }
         }
         .order-splash-bar-track {
             width: 210px;
@@ -2920,11 +2983,14 @@
                     splashEl.classList.add('is-active');
                 }
                 setTimeout(function () {
-                    if (subEl) subEl.innerText = 'Generating your receipt now...';
-                }, 1150);
+                    const titleEl = safeEl('order-splash-title');
+                    if (splashEl) splashEl.classList.add('is-moving');
+                    if (titleEl) titleEl.innerText = 'Dispatched! Generating receipt...';
+                    if (subEl) subEl.innerText = 'Your Katol delivery van is on the way';
+                }, 1100);
                 setTimeout(function () {
                     formEl.submit();
-                }, 2500);
+                }, 2550);
                 return false;
             }
             return true;
@@ -3579,21 +3645,70 @@
     </script>
 
     <div id="order-processing-splash" role="status" aria-live="polite">
-        <div class="order-splash-ring">
-            <span class="order-splash-ping"></span>
-            <svg viewBox="0 0 64 64" class="w-12 h-12 fill-none">
-                <path d="M9 14h5.5l6.4 26.5a3.8 3.8 0 0 0 3.7 2.9h21.4a3.8 3.8 0 0 0 3.7-2.9L56 22H19.5" stroke="#0B6E4F" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="25.5" cy="51.5" r="4" fill="#0B6E4F"/>
-                <circle cx="46.5" cy="51.5" r="4" fill="#0B6E4F"/>
-                <path d="M35 20c0-7.5 6.5-12.5 13.5-12.5 0 7.5-5.5 13.5-13.5 12.5Z" fill="#16A34A"/>
+        <div class="order-splash-stage">
+            <svg viewBox="0 0 240 120" class="w-full h-full">
+                <!-- Road -->
+                <line x1="12" y1="98" x2="228" y2="98" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+                <line x1="18" y1="104" x2="222" y2="104" stroke="#0B6E4F" stroke-width="2.5" stroke-linecap="round" class="order-road-line"/>
+
+                <!-- Shopkeeper handing / loading grocery crate -->
+                <g class="order-shopkeeper-arm">
+                    <circle cx="34" cy="48" r="7" fill="#0F172A"/>
+                    <path d="M24 88 v-22 a8 8 0 0 1 8 -8 h6 a8 8 0 0 1 8 8 v22" fill="#0B6E4F"/>
+                    <path d="M42 63 L64 56" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+                </g>
+
+                <!-- Grocery Parcel dropping into truck -->
+                <g class="order-parcel-box">
+                    <rect x="76" y="42" width="26" height="22" rx="4" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
+                    <line x1="76" y1="51" x2="102" y2="51" stroke="#FEF3C7" stroke-width="2"/>
+                    <line x1="89" y1="42" x2="89" y2="64" stroke="#FEF3C7" stroke-width="2"/>
+                </g>
+
+                <!-- Swaraj Grocery Delivery Truck -->
+                <g class="order-truck-group">
+                    <!-- Exhaust puffs when moving -->
+                    <circle cx="52" cy="84" r="4" fill="#94A3B8" class="order-exhaust-puff"/>
+                    <circle cx="44" cy="80" r="3" fill="#CBD5E1" class="order-exhaust-puff" style="animation-delay:0.2s"/>
+
+                    <!-- Cargo Box -->
+                    <rect x="58" y="46" width="76" height="40" rx="6" fill="#0B6E4F"/>
+                    <rect x="64" y="52" width="64" height="16" rx="3" fill="#10B981" opacity="0.35"/>
+                    <text x="96" y="69" text-anchor="middle" fill="#FEF08A" font-size="9.5" font-weight="900" font-family="sans-serif">SWARAJ</text>
+                    <text x="96" y="79" text-anchor="middle" fill="#FFFFFF" font-size="7" font-weight="700" font-family="sans-serif">FAST KATOL</text>
+
+                    <!-- Cabin -->
+                    <path d="M134 56 h22 a8 8 0 0 1 7 4 l9 13 a6 6 0 0 1 1 3 v10 h-39 z" fill="#F59E0B"/>
+                    <path d="M139 60 h15 l7 10 h-22 z" fill="#E0F2FE"/>
+                    <!-- Headlight -->
+                    <rect x="170" y="76" width="4" height="5" rx="1.5" fill="#FEF08A"/>
+
+                    <!-- Chassis bar -->
+                    <rect x="56" y="84" width="118" height="5" rx="2.5" fill="#0F172A"/>
+
+                    <!-- Rear Wheel -->
+                    <g class="order-wheel-spin">
+                        <circle cx="80" cy="90" r="10" fill="#0F172A"/>
+                        <circle cx="80" cy="90" r="4.5" fill="#E2E8F0"/>
+                        <line x1="80" y1="81" x2="80" y2="99" stroke="#64748B" stroke-width="1.5"/>
+                    </g>
+
+                    <!-- Front Wheel -->
+                    <g class="order-wheel-spin">
+                        <circle cx="152" cy="90" r="10" fill="#0F172A"/>
+                        <circle cx="152" cy="90" r="4.5" fill="#E2E8F0"/>
+                        <line x1="152" y1="81" x2="152" y2="99" stroke="#64748B" stroke-width="1.5"/>
+                    </g>
+                </g>
             </svg>
         </div>
         <div class="text-xs font-extrabold uppercase tracking-widest text-amber-200 mb-1.5">Swaraj Grocery • Katol</div>
-        <h2 id="order-splash-title" class="text-2xl font-black tracking-tight text-white">Your order is being processed...</h2>
-        <p id="order-splash-sub" class="text-xs font-semibold text-teal-100 mt-2 max-w-xs">Confirming your items &amp; preparing your tax receipt</p>
+        <h2 id="order-splash-title" class="text-2xl font-black tracking-tight text-white">Packing your order...</h2>
+        <p id="order-splash-sub" class="text-xs font-semibold text-teal-100 mt-2 max-w-xs">Shopkeeper is packing your items into the delivery van</p>
         <div class="order-splash-bar-track">
             <div class="order-splash-bar-fill"></div>
         </div>
+    </div>
     </div>
 
 </body>
