@@ -2085,5 +2085,147 @@
 
 
 
+
+<script id="nabira-step3-autofetch-address">
+(function() {
+  function findStep3Fields() {
+    var step = document.getElementById('step-signup');
+    if (!step) return {};
+    return {
+      step: step,
+      area: document.getElementById('signup-area') || step.querySelector('input[id*="area" i], input[name*="area" i], input[placeholder*="area" i], input[placeholder*="chowk" i]'),
+      house: document.getElementById('signup-house') || step.querySelector('input[id*="house" i], input[name*="house" i], input[placeholder*="house" i], input[placeholder*="landmark" i]'),
+      town: document.getElementById('signup-town') || step.querySelector('input[id*="town" i], input[id*="city" i], input[name*="town" i]')
+    };
+  }
+
+  function fillGpsValues(data) {
+    var f = findStep3Fields();
+    if (f.area && data.area) {
+      f.area.value = data.area;
+      f.area.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (f.house && data.house_no && !f.house.value.trim()) {
+      f.house.value = data.house_no;
+      f.house.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (f.town && data.locality_town) {
+      f.town.value = data.locality_town;
+      f.town.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  async function resolveLatLon(lat, lon) {
+    try {
+      var resp = await fetch('/api/reverse_geocode?lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon));
+      if (resp.ok) {
+        var json = await resp.json();
+        if (json && json.ok) return json;
+      }
+    } catch (e) {}
+
+    var directUrl = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+      encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon) + '&addressdetails=1&zoom=18';
+    var r2 = await fetch(directUrl, { headers: { 'Accept': 'application/json' } });
+    var d2 = await r2.json();
+    var addr = (d2 && d2.address) || {};
+    var parts = [addr.road, addr.neighbourhood, addr.suburb, addr.quarter].filter(Boolean);
+    return {
+      ok: true,
+      house_no: addr.house_number || addr.building || '',
+      area: parts.join(', ') || (d2 && d2.name) || '',
+      locality_town: addr.town || addr.city || addr.village || 'Katol',
+      display_name: (d2 && d2.display_name) || ''
+    };
+  }
+
+  function runGpsFetch(btn, statusEl) {
+    if (!navigator.geolocation) {
+      statusEl.textContent = 'GPS is not available on this device.';
+      statusEl.classList.remove('hidden');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Fetching GPS location...';
+    statusEl.textContent = 'Getting your live GPS coordinates...';
+    statusEl.classList.remove('hidden');
+
+    navigator.geolocation.getCurrentPosition(
+      async function(pos) {
+        try {
+          var lat = pos.coords.latitude;
+          var lon = pos.coords.longitude;
+          var resolved = await resolveLatLon(lat, lon);
+          fillGpsValues(resolved);
+          var distTxt = (typeof resolved.distance_km === 'number')
+            ? (' • ' + resolved.distance_km + ' km from store')
+            : '';
+          if (resolved.deliverable === false) {
+            statusEl.style.color = '#b91c1c';
+            statusEl.textContent = '⚠️ Outside 10 km delivery limit (' + resolved.distance_km + ' km from Katol store).';
+          } else {
+            statusEl.style.color = '#065f46';
+            statusEl.textContent = '📍 Address filled: ' + (resolved.area || resolved.display_name || 'Location detected') + distTxt;
+          }
+        } catch (err) {
+          statusEl.style.color = '#b91c1c';
+          statusEl.textContent = 'Could not fetch street name. Please enter your area manually.';
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = '📍 Use Current Location (GPS)';
+        }
+      },
+      function(err) {
+        btn.disabled = false;
+        btn.innerHTML = '📍 Use Current Location (GPS)';
+        statusEl.style.color = '#b91c1c';
+        if (err && err.code === 1) {
+          statusEl.textContent = 'Location permission denied. Allow Location in Android App Settings and tap again.';
+        } else if (err && err.code === 2) {
+          statusEl.textContent = 'Turn ON phone GPS / Location toggle and tap again.';
+        } else {
+          statusEl.textContent = 'GPS timed out. Move near an open area/window and tap again.';
+        }
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  function mountCleanGpsButton() {
+    var f = findStep3Fields();
+    if (!f.step || document.getElementById('nabira-clean-gps-wrap')) return;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'nabira-clean-gps-wrap';
+    wrap.style.cssText = 'margin:0 0 12px 0;';
+    wrap.innerHTML =
+      '<button type="button" id="nabira-clean-gps-btn" style="width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid #0f766e;background:#ecfdf5;color:#065f46;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">' +
+        '📍 Use Current Location (GPS)' +
+      '</button>' +
+      '<div id="nabira-clean-gps-status" class="hidden" style="margin-top:6px;font-size:11px;font-weight:600;color:#065f46;"></div>';
+
+    if (f.area && f.area.parentElement) {
+      f.area.parentElement.insertBefore(wrap, f.area);
+    } else {
+      f.step.insertBefore(wrap, f.step.firstChild);
+    }
+
+    var btn = document.getElementById('nabira-clean-gps-btn');
+    var statusEl = document.getElementById('nabira-clean-gps-status');
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      runGpsFetch(btn, statusEl);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    mountCleanGpsButton();
+    setTimeout(mountCleanGpsButton, 250);
+  });
+  window.addEventListener('load', mountCleanGpsButton);
+})();
+</script>
+
 </body>
 </html>
