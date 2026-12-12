@@ -1,3 +1,4 @@
+import 'notification_service.dart';
 import 'nabiras_theme.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -34,6 +35,7 @@ Future<void> enableAndroidCameraFilePicker(WebViewController controller) async {
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  await NabiraNotificationService.startPolling();
   runApp(const SwarajGroceryApp());
 }
 
@@ -84,6 +86,7 @@ class _StorefrontWebViewState extends State<StorefrontWebView> {
 
     controller.loadRequest(Uri.parse('https://swaraj-grocery.onrender.com'));
     enableAndroidCameraFilePicker(controller);
+    enableAndroidGeolocation(controller);
 
     if (!mounted) return;
     setState(() {
@@ -112,6 +115,20 @@ class _StorefrontWebViewState extends State<StorefrontWebView> {
           ),
         ),
       ),
+    );
+  }
+}
+
+Future<void> enableAndroidGeolocation(WebViewController controller) async {
+  final platformController = controller.platform;
+  if (platformController is AndroidWebViewController) {
+    await platformController.setGeolocationPermissionsPromptCallbacks(
+      onShowPrompt: (GeolocationPermissionsRequestParams request) async {
+        return const GeolocationPermissionsResponse(
+          allow: true,
+          retain: true,
+        );
+      },
     );
   }
 }

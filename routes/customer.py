@@ -1463,3 +1463,54 @@ def api_reverse_geocode():
         return jsonify({"ok": False, "error": "Provide lat/lon or q"}), 400
     except Exception as exc:
         return jsonify({"ok": False, "error": f"Location lookup failed: {exc}"}), 502
+
+def _ensure_notifications_table(cursor, conn):
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS apk_notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            tag TEXT DEFAULT 'OFFER',
+            created_at TEXT NOT NULL
+        )
+    """)
+    conn.commit()
+
+
+@customer_bp.route("/api/notifications/latest", methods=["GET"])
+def api_notifications_latest():
+    since_id = int(request.args.get("since_id") or 0)
+    conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    _ensure_notifications_table(cursor, conn)
+    cursor.execute(
+        "SELECT id, title, body, tag, created_at FROM apk_notifications WHERE id > ? ORDER BY id ASC LIMIT 10",
+        (since_id,),
+    )
+    rows = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+    return jsonify({"ok": True, "notifications": rows})
+
+
+@customer_bp.route("/api/notifications/send", methods=["POST"])
+def api_notifications_send():
+    data = request.get_json(silent=True) or {}
+    title = (data.get("title") or "").strip()
+    body = (data.get("body") or "").strip()
+    tag = (data.get("tag") or "OFFER").strip().upper()
+    if not title or not body:
+        return jsonify({"ok": False, "error": "Title and message are required."}), 400
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    conn = sqlite3.connect("store_pos.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    _ensure_notifications_table(cursor, conn)
+    cursor.execute(
+        "INSERT INTO apk_notifications (title, body, tag, created_at) VALUES (?, ?, ?, ?)",
+        (title, body, tag, now_str),
+    )
+    new_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": new_id, "message": "Offer notification published to APK users."})
