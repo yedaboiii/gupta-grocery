@@ -1495,5 +1495,58 @@
 })();
 </script>
 
+
+<script id="nabira-otp-timer-fix">
+(function() {
+  var otpCountdownInterval = null;
+
+  function runFiveMinuteTimer() {
+    if (otpCountdownInterval) {
+      clearInterval(otpCountdownInterval);
+      otpCountdownInterval = null;
+    }
+    var secondsLeft = 300;
+    var el = document.getElementById('otp-timer');
+
+    function paint() {
+      if (!el) el = document.getElementById('otp-timer');
+      if (!el) return;
+      var m = Math.floor(secondsLeft / 60);
+      var s = secondsLeft % 60;
+      el.textContent = (m < 10 ? '0' + m : '' + m) + ':' + (s < 10 ? '0' + s : '' + s);
+    }
+
+    paint();
+    otpCountdownInterval = setInterval(function() {
+      secondsLeft -= 1;
+      if (secondsLeft <= 0) {
+        secondsLeft = 0;
+        paint();
+        clearInterval(otpCountdownInterval);
+        otpCountdownInterval = null;
+        return;
+      }
+      paint();
+    }, 1000);
+  }
+
+  window.startExpiryTimer = runFiveMinuteTimer;
+  window.nabiraStartOtpTimer = runFiveMinuteTimer;
+
+  window.addEventListener('DOMContentLoaded', function() {
+    var sendBtn = document.getElementById('send-otp-btn');
+    var resendBtn = document.getElementById('resend-otp-btn');
+    [sendBtn, resendBtn].forEach(function(b) {
+      if (b && !b.dataset.timerHooked) {
+        b.dataset.timerHooked = '1';
+        b.addEventListener('click', function() {
+          setTimeout(runFiveMinuteTimer, 150);
+        });
+      }
+    });
+  });
+})();
+</script>
+
 </body>
 </html>
