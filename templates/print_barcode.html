@@ -182,7 +182,7 @@
     <script id="barcode-label-payload" type="application/json">{{ {
         "barcode": item.barcode or "890000",
         "copies": copies | int,
-        "store_name": item.store_name or "Swaraj Grocery",
+        "store_name": item.store_name or "Shree Super Mart",
         "name": item.name or "Product",
         "nwt": item.nwt or "pcs",
         "mrp": "%.2f"|format(item.mrp or 0.0),
@@ -197,7 +197,7 @@
                 return {
                     barcode: '890000',
                     copies: 1,
-                    store_name: 'Swaraj Grocery',
+                    store_name: 'Shree Super Mart',
                     name: 'Product',
                     nwt: 'pcs',
                     mrp: '0.00',
@@ -211,7 +211,7 @@
                 return {
                     barcode: '890000',
                     copies: 1,
-                    store_name: 'Swaraj Grocery',
+                    store_name: 'Shree Super Mart',
                     name: 'Product',
                     nwt: 'pcs',
                     mrp: '0.00',

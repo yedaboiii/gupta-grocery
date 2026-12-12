@@ -56,7 +56,7 @@ def sync_inventory_to_cloud():
 
 if __name__ == "__main__":
   print("==================================================")
-  print("🚀 Swaraj Grocery Hybrid Sync Bridge Active")
+  print("🚀 Shree Super Mart Hybrid Sync Bridge Active")
   print("Bridging Local SQLite POS ⇄ Cloud Firebase Firestore")
   print("==================================================")
 

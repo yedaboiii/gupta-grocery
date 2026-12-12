@@ -1751,21 +1751,21 @@ def _format_customer_offer_message(
     if offer_type == "WALLET_CREDIT":
         amt_str = clean_val if clean_val.startswith("₹") else f"₹{clean_val}"
         headline = f"{amt_str}/- added to account"
-        detail = f"{amt_str}/- has been credited to your Swaraj Grocery Katol account."
+        detail = f"{amt_str}/- has been credited to your Shree Super Mart Katol account."
     elif offer_type == "FLAT_DISCOUNT":
         amt_str = clean_val if clean_val.startswith("₹") else f"₹{clean_val}"
         headline = f"{amt_str} OFF on your next order"
-        detail = f"Use special offer {offer_title or 'Swaraj Saver'} to save {amt_str} at Swaraj Grocery, Katol."
+        detail = f"Use special offer {offer_title or 'Swaraj Saver'} to save {amt_str} at Shree Super Mart, Katol."
     elif offer_type == "PERCENT_DISCOUNT":
         pct_str = clean_val if clean_val.endswith("%") else f"{clean_val}%"
         headline = f"{pct_str} OFF special reward"
-        detail = f"Enjoy {pct_str} discount under {offer_title or 'Katol Customer Offer'} at Swaraj Grocery."
+        detail = f"Enjoy {pct_str} discount under {offer_title or 'Katol Customer Offer'} at Shree Super Mart."
     elif offer_type == "FREE_ITEM":
         headline = f"FREE {clean_val} reward unlocked"
-        detail = f"Get {clean_val} free under {offer_title or 'Swaraj Grocery Offer'}."
+        detail = f"Get {clean_val} free under {offer_title or 'Shree Super Mart Offer'}."
     else:
-        headline = offer_title or "Special Offer from Swaraj Grocery"
-        detail = custom_note or f"Special reward {clean_val} from Swaraj Grocery, Katol."
+        headline = offer_title or "Special Offer from Shree Super Mart"
+        detail = custom_note or f"Special reward {clean_val} from Shree Super Mart, Katol."
 
     cond_parts = []
     if float(min_order_amt or 0.0) > 0:
@@ -1786,7 +1786,7 @@ def _format_customer_offer_message(
         f"{headline}\n"
         f"Hi {first_name},\n\n"
         f"{detail}{cond_line}{extra_line}\n\n"
-        f"Shop at Swaraj Grocery (Katol): https://swaraj-grocery.onrender.com/\n"
+        f"Shop at Shree Super Mart (Katol): https://swaraj-grocery.onrender.com/\n"
         f"Reply STOP if you don't want to receive such messages."
     )
     email_html = (
@@ -1807,7 +1807,7 @@ def _dispatch_offer_email(recipient_email: str, subject: str, body_text: str, bo
     if "@" not in clean_email or "." not in clean_email.split("@")[-1]:
         return False, "Invalid email"
 
-    sender_name = (os.environ.get("SENDER_NAME") or "Swaraj Grocery").strip()
+    sender_name = (os.environ.get("SENDER_NAME") or "Shree Super Mart").strip()
     sender_email = (os.environ.get("SMTP_EMAIL") or os.environ.get("SENDER_EMAIL") or "").strip()
 
     apps_script_url = (os.environ.get("APPS_SCRIPT_EMAIL_URL") or "").strip()
@@ -1909,7 +1909,7 @@ def api_send_customer_offer():
     recipients = data.get("recipients") or []
     offer_type = str(data.get("offer_type") or "WALLET_CREDIT").strip()
     offer_value = str(data.get("offer_value") or "₹30").strip()
-    offer_title = str(data.get("offer_title") or "Swaraj Grocery Offer").strip()
+    offer_title = str(data.get("offer_title") or "Shree Super Mart Offer").strip()
     min_order_amt = float(data.get("min_order_amt") or 0.0)
     valid_days = int(float(data.get("valid_days") or 7))
     custom_note = str(data.get("custom_note") or "").strip()
@@ -2013,7 +2013,7 @@ def api_send_customer_offer():
 
         email_status = "Skipped"
         if channel in ("EMAIL", "BOTH") and c_email and c_email != "—":
-            ok_em, st_em = _dispatch_offer_email(c_email, f"{headline} — Swaraj Grocery", email_msg, email_html)
+            ok_em, st_em = _dispatch_offer_email(c_email, f"{headline} — Shree Super Mart", email_msg, email_html)
             email_status = "Sent" if ok_em else st_em
             if ok_em:
                 email_sent_count += 1
@@ -3836,7 +3836,7 @@ def print_item_barcode(prod_id):
         cursor.execute("UPDATE products SET barcode = ? WHERE id = ?", (barcode_val, prod_id))
         conn.commit()
 
-    store_title = "Swaraj Grocery"
+    store_title = "Shree Super Mart"
     try:
         cursor.execute("SELECT value FROM store_settings WHERE key = 'store_name'")
         s_row = cursor.fetchone()
@@ -4700,7 +4700,7 @@ def export_gst_excel():
     ws.title = "GST Tax Report"
 
     ws.merge_cells("A1:I1")
-    ws["A1"] = "SWARAJ GROCERY (KATOL STORE) — GST TAX SUMMARY & FILING REPORT"
+    ws["A1"] = "Shree Super Mart (KATOL STORE) — GST TAX SUMMARY & FILING REPORT"
     ws["A1"].font = Font(name="Calibri", size=13, bold=True, color="FFFFFF")
     ws["A1"].fill = PatternFill("solid", fgColor="0F766E")
     ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
@@ -5380,11 +5380,11 @@ def store_settings():
     cursor = conn.cursor()
     cursor.execute("CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT)")
     if request.method == "POST":
-        store_name = request.form.get("store_name", "SWARAJ GROCERY")
+        store_name = request.form.get("store_name", "Shree Super Mart")
         store_address = request.form.get("store_address", "Main Road, Katol, Nagpur, Maharashtra")
         gstin = request.form.get("gstin", "27AAAAA0000A1Z5")
         phone = request.form.get("phone", "9876543210")
-        receipt_header = request.form.get("receipt_header", "Thank you for shopping at Swaraj Grocery!")
+        receipt_header = request.form.get("receipt_header", "Thank you for shopping at Shree Super Mart!")
         receipt_footer = request.form.get("receipt_footer", "Goods once sold will be replaced within 3 days.\nNo exchange without bill.\nVisit Again! 🙏")
 
         for key, val in [
@@ -5421,7 +5421,7 @@ def gstr_export():
 
     gstr_data = {
         "gstin": "27AAAAA0000A1Z5",
-        "store_name": "Swaraj Grocery, Katol",
+        "store_name": "Shree Super Mart, Katol",
         "return_period": _nagpur_now().strftime("%m%Y"),
         "b2cs": []
     }
@@ -5485,7 +5485,7 @@ ADMIN_NAVBAR_SNIPPET = """
 <div id="swaraj-admin-navbar" class="bg-slate-900 text-white p-4 shadow-xl mt-3 mb-6 rounded-2xl border border-slate-800">
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-3 mb-3 border-b border-slate-800 gap-3">
         <div class="flex flex-wrap items-center gap-2.5 min-w-0">
-            <span class="text-lg sm:text-xl font-extrabold tracking-wide text-emerald-400 whitespace-nowrap">🛡️ SWARAJ GROCERY ADMIN ERP</span>
+            <span class="text-lg sm:text-xl font-extrabold tracking-wide text-emerald-400 whitespace-nowrap">🛡️ Shree Super Mart ADMIN ERP</span>
             <span class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold shadow-sm whitespace-nowrap shrink-0">Katol Store</span>
         </div>
         <div class="flex items-center gap-3 text-xs font-mono shrink-0">

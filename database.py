@@ -291,11 +291,11 @@ def init_db():
         INSERT INTO store_settings (store_name, address, gstin, phone, footer_note, return_policy)
         VALUES (?, ?, ?, ?, ?, ?)
     """, (
-        "SWARAJ GROCERY",
+        "Shree Super Mart",
         "Main Road, Katol, Nagpur, Maharashtra",
         "27AAAAA0000A1Z5",
         "9876543210",
-        "Thank you for shopping at Swaraj Grocery!",
+        "Thank you for shopping at Shree Super Mart!",
         "Goods once sold will be replaced within 3 days."
     ))
 

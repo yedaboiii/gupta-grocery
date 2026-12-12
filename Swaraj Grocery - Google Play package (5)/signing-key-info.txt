@@ -4,7 +4,7 @@ Key store file: signing.keystore
 Key store password: dshPI1xQcinT
 Key alias: my-key-alias
 Key password: dshPI1xQcinT
-Signer's full name: Swaraj Grocery Admin
-Signer's organization: Swaraj Grocery's Store
+Signer's full name: Shree Super Mart Admin
+Signer's organization: Shree Super Mart's Store
 Signer's organizational unit: Engineering
 Signer's country code: US

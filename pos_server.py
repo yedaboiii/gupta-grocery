@@ -5,12 +5,12 @@ from flask import Flask, render_template, redirect, url_for
 def get_base_dir():
     if getattr(sys, "frozen", False):
         # When running as an .exe, look in the folder containing the .exe first,
-        # falling back to E:\Swaraj Grocery if present.
+        # falling back to E:\Shree Super Mart if present.
         exe_dir = os.path.dirname(sys.executable)
         if os.path.exists(os.path.join(exe_dir, "templates")):
             return exe_dir
-        if os.path.exists(r"E:\Swaraj Grocery\templates"):
-            return r"E:\Swaraj Grocery"
+        if os.path.exists(r"E:\Shree Super Mart\templates"):
+            return r"E:\Shree Super Mart"
         return exe_dir
     return os.path.dirname(os.path.abspath(__file__))
 

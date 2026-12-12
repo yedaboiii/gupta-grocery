@@ -1289,11 +1289,11 @@ def view_receipt(bill_ref=None):
     s_row = cursor.fetchone()
 
     settings = {
-        "store_name": "SWARAJ GROCERY",
+        "store_name": "Shree Super Mart",
         "store_address": "Main Road, Katol, Nagpur, Maharashtra",
         "gstin": "27AAAAA0000A1Z5",
         "phone": "9876543210",
-        "receipt_header": "Thank you for shopping at Swaraj Grocery!",
+        "receipt_header": "Thank you for shopping at Shree Super Mart!",
         "receipt_footer": "Goods once sold will be replaced within 3 days.",
     }
     if s_row:

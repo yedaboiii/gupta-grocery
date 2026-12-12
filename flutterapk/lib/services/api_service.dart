@@ -1,6 +1,37 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+
+Future<void> enableAndroidCameraFilePicker(WebViewController controller) async {
+  if (controller.platform is! AndroidWebViewController) return;
+
+  final androidController = controller.platform as AndroidWebViewController;
+  await androidController.setOnShowFileSelector((FileSelectorParams params) async {
+    final camStatus = await Permission.camera.request();
+    final picker = ImagePicker();
+    XFile? picked;
+
+    if (camStatus.isGranted) {
+      picked = await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85,
+      );
+    }
+
+    picked ??= await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+
+    if (picked == null) return <String>[];
+    return <String>[Uri.file(File(picked.path).path).toString()];
+  });
+}
 
 class ApiService {
   static const String defaultBaseUrl = 'https://swaraj-grocery.onrender.com';
@@ -20,7 +51,7 @@ class ApiService {
     await prefs.setString(_prefsBaseUrlKey, url.trim().replaceAll(RegExp(r'/+$'), ''));
   }
 
-  static Future<Map<String, dynamic>> fetchStorefront() async {
+  static Future> fetchStorefront() async {
     final String baseUrl = await getBaseUrl();
     final response = await http
         .get(Uri.parse(baseUrl + '/api/mobile/catalog'))
@@ -37,14 +68,14 @@ class ApiService {
     return decoded;
   }
 
-  static Future<Map<String, dynamic>> placeOrder({
+  static Future> placeOrder({
     required String customerName,
     required String customerPhone,
     required String area,
     required String houseNo,
     required String localityTown,
     required String paymentMode,
-    required List<Map<String, dynamic>> items,
+    required List> items,
   }) async {
     final String baseUrl = await getBaseUrl();
     final response = await http
@@ -66,7 +97,7 @@ class ApiService {
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
-  static Future<Map<String, dynamic>> sendOtp(String email) async {
+  static Future> sendOtp(String email) async {
     final String baseUrl = await getBaseUrl();
     final response = await http
         .post(
@@ -78,7 +109,7 @@ class ApiService {
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
-  static Future<Map<String, dynamic>> verifyOtp(String email, String otp) async {
+  static Future> verifyOtp(String email, String otp) async {
     final String baseUrl = await getBaseUrl();
     final response = await http
         .post(

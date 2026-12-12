@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bill Header &amp; Footer Customization - Swaraj Grocery</title>
+    <title>Bill Header &amp; Footer Customization - Shree Super Mart</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body > div.bg-slate-900.text-white.p-4.shadow-xl.mb-6.rounded-2xl {
@@ -21,7 +21,7 @@
     <div id="settings-admin-navbar" class="w-full bg-slate-900 text-white p-4 shadow-xl mb-6 rounded-2xl border border-slate-800 relative z-30">
         <div class="flex flex-col md:flex-row justify-between items-center pb-3 mb-3 border-b border-slate-800 gap-2">
             <div class="flex items-center space-x-3">
-                <span class="text-xl font-extrabold tracking-wide text-emerald-400">🛡️ SWARAJ GROCERY ADMIN ERP</span>
+                <span class="text-xl font-extrabold tracking-wide text-emerald-400">🛡️ Shree Super Mart ADMIN ERP</span>
                 <span class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-full font-extrabold shadow-sm">Katol Store</span>
             </div>
             <div class="flex items-center space-x-4 text-xs font-mono">
@@ -186,7 +186,7 @@
                             <span id="cnt-store-name" class="text-[10px] font-mono text-slate-500 font-bold">0/40</span>
                         </div>
                         <input id="inp-store-name" type="text" name="store_name" maxlength="40"
-                               value="{{ s.get('store_name', 'SWARAJ GROCERY') }}"
+                               value="{{ s.get('store_name', 'Shree Super Mart') }}"
                                oninput="syncPreview()" required
                                class="w-full p-3 border border-slate-300 rounded-xl bg-white font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none transition">
                     </div>
@@ -235,7 +235,7 @@
                 <div>
                     <label for="inp-header" class="block font-extrabold text-slate-800 mb-1">Footer Note (Thank you message) *</label>
                     <input id="inp-header" type="text" name="receipt_header"
-                           value="{{ s.get('receipt_header', 'Thank you for shopping at Swaraj Grocery!') }}"
+                           value="{{ s.get('receipt_header', 'Thank you for shopping at Shree Super Mart!') }}"
                            oninput="syncPreview()" required
                            class="w-full p-3 border border-slate-300 rounded-xl bg-white font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none transition">
                 </div>
@@ -268,7 +268,7 @@
                     <div id="preview-sheet" class="mx-auto max-w-[340px] font-mono text-[11px] leading-relaxed space-y-2.5 transition-all duration-200">
                         <!-- Store Header -->
                         <div class="text-center border-b border-dashed border-slate-400 pb-2.5">
-                            <div id="pv-store-name" class="text-sm font-black tracking-wide text-slate-950 uppercase">SWARAJ GROCERY</div>
+                            <div id="pv-store-name" class="text-sm font-black tracking-wide text-slate-950 uppercase">Shree Super Mart</div>
                             <div id="pv-store-address" class="text-[10px] text-slate-700 font-bold mt-0.5">Main Road, Katol, Nagpur, Maharashtra</div>
                             <div class="text-[10px] text-slate-700 font-bold mt-0.5">
                                 Ph: <span id="pv-phone" class="font-black">9876543210</span> • GSTIN: <span id="pv-gstin" class="font-black text-teal-800">27AAAAA0000A1Z5</span>
@@ -299,7 +299,7 @@
 
                         <!-- Thank You Note -->
                         <div id="pv-header-note" class="text-center font-extrabold text-slate-900 text-[11px] pt-0.5">
-                            Thank you for shopping at Swaraj Grocery!
+                            Thank you for shopping at Shree Super Mart!
                         </div>
 
                         <!-- Return / Replacement Policy Lines -->
@@ -347,7 +347,7 @@
                 footerEl.value = [
                     'Perishable & loose items checked at counter.',
                     'Sealed packs exchangeable within 48 hrs with bill.',
-                    'Thank you for choosing Swaraj Grocery!'
+                    'Thank you for choosing Shree Super Mart!'
                 ].join('\n');
             } else {
                 footerEl.value = [
@@ -357,7 +357,7 @@
                 ].join('\n');
             }
             if (headerEl && !headerEl.value.trim()) {
-                headerEl.value = 'Thank you for shopping at Swaraj Grocery!';
+                headerEl.value = 'Thank you for shopping at Shree Super Mart!';
             }
             syncPreview();
         }
@@ -386,18 +386,18 @@
         }
 
         function syncPreview() {
-            const nameVal = document.getElementById('inp-store-name')?.value || 'SWARAJ GROCERY';
+            const nameVal = document.getElementById('inp-store-name')?.value || 'Shree Super Mart';
             const gstinVal = (document.getElementById('inp-gstin')?.value || '27AAAAA0000A1Z5').toUpperCase();
             const addrVal = document.getElementById('inp-store-address')?.value || 'Main Road, Katol, Nagpur, Maharashtra';
             const phoneVal = document.getElementById('inp-phone')?.value || '9876543210';
             const footerRaw = document.getElementById('inp-footer')?.value || '';
-            const headerVal = document.getElementById('inp-header')?.value || 'Thank you for shopping at Swaraj Grocery!';
+            const headerVal = document.getElementById('inp-header')?.value || 'Thank you for shopping at Shree Super Mart!';
 
-            document.getElementById('pv-store-name').innerText = nameVal || 'SWARAJ GROCERY';
+            document.getElementById('pv-store-name').innerText = nameVal || 'Shree Super Mart';
             document.getElementById('pv-store-address').innerText = addrVal || 'Main Road, Katol, Nagpur, Maharashtra';
             document.getElementById('pv-phone').innerText = phoneVal || '9876543210';
             document.getElementById('pv-gstin').innerText = gstinVal || '27AAAAA0000A1Z5';
-            document.getElementById('pv-header-note').innerText = headerVal || 'Thank you for shopping at Swaraj Grocery!';
+            document.getElementById('pv-header-note').innerText = headerVal || 'Thank you for shopping at Shree Super Mart!';
 
             const cntName = document.getElementById('cnt-store-name');
             if (cntName) cntName.innerText = `${nameVal.length}/40`;

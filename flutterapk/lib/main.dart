@@ -1,5 +1,35 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+
+Future<void> enableAndroidCameraFilePicker(WebViewController controller) async {
+  if (controller.platform is! AndroidWebViewController) return;
+
+  final androidController = controller.platform as AndroidWebViewController;
+  await androidController.setOnShowFileSelector((FileSelectorParams params) async {
+    final camStatus = await Permission.camera.request();
+    final picker = ImagePicker();
+    XFile? picked;
+
+    if (camStatus.isGranted) {
+      picked = await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85,
+      );
+    }
+
+    picked ??= await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+
+    if (picked == null) return <String>[];
+    return <String>[Uri.file(File(picked.path).path).toString()];
+  });
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +64,11 @@ class _StorefrontWebViewState extends State<StorefrontWebView> {
   @override
   void initState() {
     super.initState();
-    _controller = WebViewController()
+    _initWebView();
+  }
+
+  Future<void> _initWebView() async {
+    final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
@@ -45,8 +79,15 @@ class _StorefrontWebViewState extends State<StorefrontWebView> {
             if (mounted) setState(() => _isLoading = false);
           },
         ),
-      )
-      ..loadRequest(Uri.parse('https://swaraj-grocery.onrender.com'));
+      );
+
+    await enableAndroidCameraFilePicker(controller);
+    await controller.loadRequest(Uri.parse('https://swaraj-grocery.onrender.com'));
+
+    if (!mounted) return;
+    setState(() {
+      _controller = controller;
+    });
   }
 
   @override

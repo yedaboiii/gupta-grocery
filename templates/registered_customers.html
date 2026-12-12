@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Registered APK Users — Swaraj Grocery Admin</title>
+  <title>Registered APK Users — Shree Super Mart Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     html {
@@ -565,7 +565,7 @@
       const firstName = ((firstRec.name || 'Customer').trim().split(/\s+/)[0]) || 'Customer';
       const oType = document.getElementById('offer-type-select').value;
       const rawVal = (document.getElementById('offer-value-input').value || '₹30').trim();
-      const title = (document.getElementById('offer-title-input').value || 'Swaraj Grocery Offer').trim();
+      const title = (document.getElementById('offer-title-input').value || 'Shree Super Mart Offer').trim();
       const minOrder = parseFloat(document.getElementById('offer-min-order-input').value || '0') || 0;
       const validDays = parseInt(document.getElementById('offer-valid-days-input').value || '7', 10) || 0;
       const note = (document.getElementById('offer-custom-note-input').value || '').trim();
@@ -575,21 +575,21 @@
       if (oType === 'WALLET_CREDIT') {
         const amt = rawVal.startsWith('₹') ? rawVal : ('₹' + rawVal);
         headline = `${amt}/- added to account`;
-        detail = `${amt}/- has been credited to your Swaraj Grocery Katol account.`;
+        detail = `${amt}/- has been credited to your Shree Super Mart Katol account.`;
       } else if (oType === 'FLAT_DISCOUNT') {
         const amt = rawVal.startsWith('₹') ? rawVal : ('₹' + rawVal);
         headline = `${amt} OFF on your next order`;
-        detail = `Use offer "${title}" to get ${amt} off at Swaraj Grocery, Katol.`;
+        detail = `Use offer "${title}" to get ${amt} off at Shree Super Mart, Katol.`;
       } else if (oType === 'PERCENT_DISCOUNT') {
         const pct = rawVal.endsWith('%') ? rawVal : (rawVal + '%');
         headline = `${pct} OFF special reward`;
-        detail = `Enjoy ${pct} off under "${title}" at Swaraj Grocery, Katol.`;
+        detail = `Enjoy ${pct} off under "${title}" at Shree Super Mart, Katol.`;
       } else if (oType === 'FREE_ITEM') {
         headline = `FREE ${rawVal} reward unlocked`;
-        detail = `Get ${rawVal} free under "${title}" at Swaraj Grocery, Katol.`;
+        detail = `Get ${rawVal} free under "${title}" at Shree Super Mart, Katol.`;
       } else {
         headline = title;
-        detail = note || `Special offer ${rawVal} from Swaraj Grocery, Katol.`;
+        detail = note || `Special offer ${rawVal} from Shree Super Mart, Katol.`;
       }
 
       const conds = [];

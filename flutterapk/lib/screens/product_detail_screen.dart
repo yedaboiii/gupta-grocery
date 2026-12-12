@@ -1,9 +1,43 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+
+/// Call `await enableAndroidCameraFilePicker(controller);` right after creating
+/// a `WebViewController` so `<input type="file" accept="image/*">` inside the
+/// WebView opens the Android camera or gallery and returns the selected file URI.
+Future<void> enableAndroidCameraFilePicker(WebViewController controller) async {
+  if (controller.platform is! AndroidWebViewController) return;
+
+  final androidController = controller.platform as AndroidWebViewController;
+  await androidController.setOnShowFileSelector((FileSelectorParams params) async {
+    final camStatus = await Permission.camera.request();
+    final picker = ImagePicker();
+    XFile? picked;
+
+    if (camStatus.isGranted) {
+      picked = await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85,
+      );
+    }
+
+    picked ??= await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+
+    if (picked == null) return <String>[];
+    return <String>[Uri.file(File(picked.path).path).toString()];
+  });
+}
 
 class ProductDetailScreen extends StatefulWidget {
   final Map<String, dynamic> product;
-  final List<Map<String, dynamic>> siblingVariants;
+  final List> siblingVariants;
   final Map<String, int> cartQuantities;
   final double currentCartTotal;
   final double freeDeliveryThreshold;
@@ -62,11 +96,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return fallback;
   }
 
-  List<Map<String, dynamic>> get _packSizes {
+  List> get _packSizes {
     final raw = _activeProduct['pack_variants'];
     if (raw is List<dynamic> && raw.isNotEmpty) {
       return raw
-          .whereType<Map<dynamic, dynamic>>()
+          .whereType>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
     }

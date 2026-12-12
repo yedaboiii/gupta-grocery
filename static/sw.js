@@ -37,7 +37,7 @@ function offlineFallbackResponse() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Swaraj Grocery - Offline</title>
+  <title>Shree Super Mart - Offline</title>
   <style>
     body {
       margin: 0;
@@ -116,9 +116,9 @@ function offlineFallbackResponse() {
 <body>
   <div class="card">
     <div class="icon-wrap">
-      <img src="/static/icon-192.png" alt="Swaraj Grocery">
+      <img src="/static/icon-192.png" alt="Shree Super Mart">
     </div>
-    <div class="badge">SWARAJ GROCERY • KATOL</div>
+    <div class="badge">Shree Super Mart • KATOL</div>
     <h1>No Internet Connection</h1>
     <p>Check your mobile data or Wi-Fi connection to browse fresh groceries, pack variants, and place your order.</p>
     <button type="button" onclick="window.location.reload()">🔄 Try Again</button>

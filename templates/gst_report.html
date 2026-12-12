@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GST Tax Summary - Swaraj Grocery</title>
+    <title>GST Tax Summary - Shree Super Mart</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body > div.no-print > div {
@@ -32,7 +32,7 @@
             <div>
                 <h1 class="text-xl md:text-2xl font-extrabold text-teal-800 tracking-tight">📑 GST Tax Summary &amp; Filing Report</h1>
                 <p class="text-xs text-slate-500 mt-0.5 font-medium">
-                    Swaraj Grocery (Katol Store) • GSTIN: 27AAAAA0000A1Z5
+                    Shree Super Mart (Katol Store) • GSTIN: 27AAAAA0000A1Z5
                     {% if active_filters.fy and active_filters.fy != 'ALL' %} • Filtered: {{ active_filters.fy }}{% endif %}
                     {% if active_filters.start_date %} • From: {{ active_filters.start_date }}{% endif %}
                     {% if active_filters.end_date %} • To: {{ active_filters.end_date }}{% endif %}
