@@ -3918,5 +3918,79 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 </script>
+
+<script>
+(function() {
+  function showOrdersTab() {
+    var ordersSec = document.getElementById('tab-view-orders');
+    if (ordersSec) {
+      ordersSec.classList.remove('hidden');
+      ordersSec.style.display = 'block';
+      ordersSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  function openBasketDrawer(forceOpen) {
+    var drawer = document.getElementById('cart-drawer');
+    var backdrop = document.getElementById('drawer-backdrop');
+    if (!drawer) return;
+    var isHidden = drawer.classList.contains('translate-x-full') || drawer.classList.contains('hidden');
+    var shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : isHidden;
+    if (shouldOpen) {
+      drawer.classList.remove('hidden', 'translate-x-full');
+      drawer.style.display = 'flex';
+      drawer.style.transform = 'translateX(0)';
+      if (backdrop) {
+        backdrop.classList.remove('hidden');
+        backdrop.style.display = 'block';
+      }
+    } else {
+      drawer.classList.add('translate-x-full');
+      drawer.style.transform = 'translateX(100%)';
+      if (backdrop) {
+        backdrop.classList.add('hidden');
+        backdrop.style.display = 'none';
+      }
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    var origSwitch = window.switchAppTab;
+    window.switchAppTab = function(tabName) {
+      try {
+        if (typeof origSwitch === 'function') origSwitch(tabName);
+      } catch (e) {}
+      if (tabName === 'orders') showOrdersTab();
+      if (tabName === 'basket' || tabName === 'cart') openBasketDrawer(true);
+    };
+
+    var origToggleCart = window.toggleCartDrawer;
+    window.toggleCartDrawer = function() {
+      try {
+        if (typeof origToggleCart === 'function') {
+          origToggleCart();
+          var d = document.getElementById('cart-drawer');
+          if (d && (d.classList.contains('translate-x-full') || d.classList.contains('hidden'))) {
+            openBasketDrawer(true);
+          }
+          return;
+        }
+      } catch (e) {}
+      openBasketDrawer();
+    };
+
+    var origSetCart = window.setCartDrawerOpen;
+    window.setCartDrawerOpen = function(openFlag) {
+      try {
+        if (typeof origSetCart === 'function') {
+          origSetCart(openFlag);
+          return;
+        }
+      } catch (e) {}
+      openBasketDrawer(Boolean(openFlag));
+    };
+  });
+})();
+</script>
+
 </body>
 </html>
