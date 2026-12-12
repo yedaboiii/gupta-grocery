@@ -1380,5 +1380,63 @@
 })();
 </script>
 
+
+<script id="nabira-otp-bridge">
+(function() {
+  function showOtpFillStep(emailText) {
+    var otpStep = document.getElementById('step-otp');
+    var emailStep = document.getElementById('step-email');
+    var signupStep = document.getElementById('step-signup');
+    if (otpStep) {
+      otpStep.classList.remove('hidden');
+      otpStep.style.display = '';
+    }
+    if (emailStep) emailStep.classList.add('hidden');
+    if (signupStep) signupStep.classList.add('hidden');
+    if (emailText) {
+      var disp = document.getElementById('otp-email-display');
+      if (disp) disp.textContent = emailText;
+    }
+    var inp = document.getElementById('otp-input');
+    if (inp) {
+      inp.disabled = false;
+      inp.readOnly = false;
+      inp.value = '';
+      setTimeout(function() { inp.focus(); }, 100);
+    }
+    if (typeof window.startExpiryTimer === 'function') {
+      try { window.startExpiryTimer(); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    var origFetch = window.fetch;
+    if (typeof origFetch === 'function' && !origFetch._nabiraWrapped) {
+      var wrappedFetch = function(url, opts) {
+        return origFetch.apply(this, arguments).then(function(resp) {
+          if (typeof url === 'string' && url.indexOf('/api/send_otp') !== -1 && resp.ok) {
+            resp.clone().json().then(function(data) {
+              if (data && data.ok !== false) {
+                var emailVal = '';
+                try {
+                  if (opts && opts.body) {
+                    var parsed = JSON.parse(opts.body);
+                    emailVal = (parsed && parsed.email) || '';
+                  }
+                } catch (e) {}
+                showOtpFillStep(emailVal);
+              }
+            }).catch(function() {});
+          }
+          return resp;
+        });
+      };
+      wrappedFetch._nabiraWrapped = true;
+      window.fetch = wrappedFetch;
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
