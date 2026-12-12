@@ -6050,3 +6050,12 @@ def api_promo_banners():
         return jsonify({"ok": True, "banners": banners[:4]})
     finally:
         conn.close()
+
+
+@admin_bp.route("/banners", methods=["GET"])
+def admin_banners_page():
+    from flask import render_template
+    for tpl_name in ["pos.html", "purchase.html", "inventory.html", "item_master.html"]:
+        if (Path("templates") / tpl_name).exists():
+            return render_template(tpl_name, open_banners_full_page=True)
+    return "Banners editor template not found", 404

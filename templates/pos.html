@@ -1609,65 +1609,89 @@
         return (banners || DEFAULT_4_BANNERS).slice(0, 4).map(function (b, idx) {
             const s = idx + 1;
             return (
-                '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5" data-banner-slot="' + s + '">' +
-                '<div class="flex items-center justify-between">' +
+                '<div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs" data-banner-slot="' + s + '">' +
+                '<div class="flex items-center justify-between border-b border-slate-100 pb-2">' +
                 '<span class="text-xs font-black uppercase tracking-wider text-emerald-900">APK Banner #' + s + '</span>' +
                 '<span class="text-[11px] font-bold text-slate-500">Slot ' + s + ' of 4</span>' +
                 '</div>' +
-                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-                '<input type="text" class="bn-badge rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" placeholder="Badge (e.g. SUPER SAVER)" value="' + String(b.badge || '').replace(/"/g, '&quot;') + '" />' +
-                '<input type="text" class="bn-cta rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" placeholder="Button Text" value="' + String(b.cta_text || '').replace(/"/g, '&quot;') + '" />' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+                '<div><label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Badge</label>' +
+                '<input type="text" class="bn-badge w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold" placeholder="Badge (e.g. SUPER SAVER)" value="' + String(b.badge || '').replace(/"/g, '&quot;') + '" /></div>' +
+                '<div><label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Button Text</label>' +
+                '<input type="text" class="bn-cta w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold" placeholder="Button Text" value="' + String(b.cta_text || '').replace(/"/g, '&quot;') + '" /></div>' +
                 '</div>' +
-                '<input type="text" class="bn-title w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-slate-900" placeholder="Banner Heading *" value="' + String(b.title || '').replace(/"/g, '&quot;') + '" />' +
-                '<input type="text" class="bn-sub w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700" placeholder="Subtitle / Offer Line" value="' + String(b.subtitle || '').replace(/"/g, '&quot;') + '" />' +
-                '<input type="text" class="bn-img w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700" placeholder="Image URL or /static/... path (optional)" value="' + String(b.image_url || '').replace(/"/g, '&quot;') + '" />' +
+                '<div><label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Banner Heading *</label>' +
+                '<input type="text" class="bn-title w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-900" placeholder="Banner Heading *" value="' + String(b.title || '').replace(/"/g, '&quot;') + '" /></div>' +
+                '<div><label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Subtitle / Offer Line</label>' +
+                '<input type="text" class="bn-sub w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700" placeholder="Subtitle / Offer Line" value="' + String(b.subtitle || '').replace(/"/g, '&quot;') + '" /></div>' +
+                '<div><label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Image URL or /static/... Path</label>' +
+                '<input type="text" class="bn-img w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700" placeholder="Image URL or /static/... path (optional)" value="' + String(b.image_url || '').replace(/"/g, '&quot;') + '" /></div>' +
                 '</div>'
             );
         }).join('');
     }
 
-    function ensureAdminBannersTab() {
-        if (document.getElementById('admin-banners-tab-btn')) return;
-
-        const navRow = Array.from(document.querySelectorAll('nav, header, div')).find(function (el) {
-            const txt = el.textContent || '';
-            return txt.indexOf('POS & Orders') !== -1 && txt.indexOf('Settings') !== -1 && el.querySelectorAll('button, a').length >= 4;
+    function findSettingsDropdownMenu() {
+        const settingsTrigger = Array.from(document.querySelectorAll('button, a')).find(function (el) {
+            return (el.textContent || '').trim().toLowerCase().indexOf('settings') !== -1;
         });
+        if (!settingsTrigger) return null;
+        const parent = settingsTrigger.closest('.relative, .dropdown, div') || settingsTrigger.parentElement;
+        if (!parent) return null;
+        return Array.from(parent.querySelectorAll('div, ul, menu')).find(function (m) {
+            return m !== settingsTrigger && m.querySelectorAll('a, button').length >= 1;
+        }) || null;
+    }
 
-        const tabBtn = document.createElement('button');
-        tabBtn.type = 'button';
-        tabBtn.id = 'admin-banners-tab-btn';
-        tabBtn.className = 'rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3 py-1.5 shadow-xs';
-        tabBtn.textContent = 'Banners (4)';
+    function ensureSettingsBannerLinkAndFullPage() {
+        const oldTopBtn = document.getElementById('admin-banners-tab-btn');
+        if (oldTopBtn) oldTopBtn.remove();
 
-        if (navRow) {
-            navRow.appendChild(tabBtn);
-        } else {
-            document.body.insertBefore(tabBtn, document.body.firstChild);
+        const menu = findSettingsDropdownMenu();
+        if (menu && !document.getElementById('settings-apk-banners-link')) {
+            const link = document.createElement('a');
+            link.id = 'settings-apk-banners-link';
+            link.href = '/banners';
+            link.className = 'block w-full text-left px-4 py-2 text-xs font-extrabold text-slate-800 hover:bg-emerald-50 hover:text-emerald-900 rounded-lg';
+            link.textContent = 'APK Banners (4)';
+            menu.appendChild(link);
         }
 
-        const drawer = document.createElement('div');
-        drawer.id = 'admin-banners-panel';
-        drawer.className = 'hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4';
-        drawer.innerHTML =
-            '<div class="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 p-5 shadow-2xl space-y-4">' +
-            '<div class="flex items-center justify-between border-b border-slate-100 pb-3">' +
-            '<div>' +
-            '<h3 class="text-base font-black text-slate-900">Manage 4 APK &amp; Store Banners</h3>' +
-            '<p class="text-xs font-semibold text-slate-500">Edit any of the 4 banners and save — updates appear directly on the APK &amp; storefront.</p>' +
-            '</div>' +
-            '<button type="button" id="close-admin-banners-btn" class="rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold px-3 py-1.5">Close</button>' +
-            '</div>' +
-            '<div id="admin-banners-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">' + buildBannerCardsHtml(DEFAULT_4_BANNERS) + '</div>' +
-            '<div class="flex items-center justify-between pt-2 border-t border-slate-100">' +
-            '<span id="admin-banners-status" class="text-xs font-bold text-emerald-700"></span>' +
-            '<button type="button" id="save-admin-banners-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black px-5 py-2.5">Save All 4 Banners</button>' +
-            '</div>' +
-            '</div>';
+        let fullPage = document.getElementById('admin-banners-fullpage');
+        if (!fullPage) {
+            fullPage = document.createElement('section');
+            fullPage.id = 'admin-banners-fullpage';
+            fullPage.className = 'hidden min-h-screen w-full bg-slate-100 px-4 sm:px-8 py-6';
+            fullPage.innerHTML =
+                '<div class="max-w-7xl mx-auto space-y-5">' +
+                '<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-2xs">' +
+                '<div>' +
+                '<h1 class="text-lg sm:text-xl font-black text-slate-900">APK Banners Manager (4 Banners)</h1>' +
+                '<p class="text-xs font-semibold text-slate-500">Edit all 4 banners on this full page — saved changes update directly on the APK &amp; storefront.</p>' +
+                '</div>' +
+                '<div class="flex items-center gap-2.5">' +
+                '<button type="button" id="back-from-banners-page-btn" class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-extrabold px-4 py-2">Back to ERP</button>' +
+                '<button type="button" id="save-admin-banners-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black px-5 py-2.5">Save All 4 Banners</button>' +
+                '</div>' +
+                '</div>' +
+                '<div id="admin-banners-status" class="text-xs font-extrabold text-emerald-700 px-1"></div>' +
+                '<div id="admin-banners-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">' + buildBannerCardsHtml(DEFAULT_4_BANNERS) + '</div>' +
+                '</div>';
 
-        document.body.appendChild(drawer);
+            const mainArea = document.querySelector('main') || document.body;
+            mainArea.insertBefore(fullPage, mainArea.firstChild);
+        }
 
-        function refreshBannersFromServer() {
+        function showFullPageBanners() {
+            Array.from(document.body.children).forEach(function (child) {
+                if (child === fullPage || child.contains(fullPage)) {
+                    child.classList.remove('hidden');
+                } else if (!child.classList.contains('fixed')) {
+                    child.dataset.prevHidden = child.classList.contains('hidden') ? '1' : '0';
+                    child.classList.add('hidden');
+                }
+            });
+            fullPage.classList.remove('hidden');
             fetch('/api/promo_banners', { credentials: 'same-origin' })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (data) {
@@ -1679,53 +1703,76 @@
                 .catch(function () {});
         }
 
-        tabBtn.addEventListener('click', function () {
-            drawer.classList.remove('hidden');
-            refreshBannersFromServer();
-        });
-
-        document.getElementById('close-admin-banners-btn').addEventListener('click', function () {
-            drawer.classList.add('hidden');
-        });
-
-        document.getElementById('save-admin-banners-btn').addEventListener('click', function () {
-            const cards = Array.from(document.querySelectorAll('#admin-banners-grid [data-banner-slot]'));
-            const banners = cards.map(function (c, i) {
-                return {
-                    slot: i + 1,
-                    badge: (c.querySelector('.bn-badge') ? c.querySelector('.bn-badge').value : '').trim(),
-                    cta_text: (c.querySelector('.bn-cta') ? c.querySelector('.bn-cta').value : '').trim() || 'Shop Now',
-                    title: (c.querySelector('.bn-title') ? c.querySelector('.bn-title').value : '').trim(),
-                    subtitle: (c.querySelector('.bn-sub') ? c.querySelector('.bn-sub').value : '').trim(),
-                    image_url: (c.querySelector('.bn-img') ? c.querySelector('.bn-img').value : '').trim()
-                };
+        function hideFullPageBanners() {
+            fullPage.classList.add('hidden');
+            Array.from(document.body.children).forEach(function (child) {
+                if (child.dataset.prevHidden === '0') {
+                    child.classList.remove('hidden');
+                }
             });
-            const statusEl = document.getElementById('admin-banners-status');
-            if (statusEl) statusEl.textContent = 'Saving 4 banners...';
+        }
 
-            fetch('/api/promo_banners', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ banners: banners })
-            })
-                .then(function (r) { return r.json(); })
-                .then(function (res) {
-                    if (res && res.ok) {
-                        if (statusEl) statusEl.textContent = 'Saved! Changes are live on APK & storefront.';
-                    } else if (statusEl) {
-                        statusEl.textContent = 'Could not save banners.';
-                    }
-                })
-                .catch(function () {
-                    if (statusEl) statusEl.textContent = 'Network error saving banners.';
+        const settingsLink = document.getElementById('settings-apk-banners-link');
+        if (settingsLink) {
+            settingsLink.addEventListener('click', function (ev) {
+                ev.preventDefault();
+                window.history.pushState({}, '', '/banners');
+                showFullPageBanners();
+            });
+        }
+
+        const backBtn = document.getElementById('back-from-banners-page-btn');
+        if (backBtn) {
+            backBtn.addEventListener('click', function () {
+                window.history.pushState({}, '', '/pos');
+                hideFullPageBanners();
+            });
+        }
+
+        const saveBtn = document.getElementById('save-admin-banners-btn');
+        if (saveBtn) {
+            saveBtn.addEventListener('click', function () {
+                const cards = Array.from(document.querySelectorAll('#admin-banners-grid [data-banner-slot]'));
+                const banners = cards.map(function (c, i) {
+                    return {
+                        slot: i + 1,
+                        badge: (c.querySelector('.bn-badge') ? c.querySelector('.bn-badge').value : '').trim(),
+                        cta_text: (c.querySelector('.bn-cta') ? c.querySelector('.bn-cta').value : '').trim() || 'Shop Now',
+                        title: (c.querySelector('.bn-title') ? c.querySelector('.bn-title').value : '').trim(),
+                        subtitle: (c.querySelector('.bn-sub') ? c.querySelector('.bn-sub').value : '').trim(),
+                        image_url: (c.querySelector('.bn-img') ? c.querySelector('.bn-img').value : '').trim()
+                    };
                 });
-        });
+                const statusEl = document.getElementById('admin-banners-status');
+                if (statusEl) statusEl.textContent = 'Saving all 4 banners...';
+
+                fetch('/api/promo_banners', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ banners: banners })
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (statusEl) {
+                            statusEl.textContent = (res && res.ok)
+                                ? 'Saved! All 4 banners are live on the APK & storefront.'
+                                : 'Could not save banners.';
+                        }
+                    })
+                    .catch(function () {
+                        if (statusEl) statusEl.textContent = 'Network error saving banners.';
+                    });
+            });
+        }
+
+        if (window.location.pathname.indexOf('/banners') !== -1 || document.body.innerHTML.indexOf('open_banners_full_page') !== -1) {
+            showFullPageBanners();
+        }
     }
 
-    document.addEventListener('DOMContentLoaded', ensureAdminBannersTab);
+    document.addEventListener('DOMContentLoaded', ensureSettingsBannerLinkAndFullPage);
 })();
 </script>
-
 </body>
 </html>
