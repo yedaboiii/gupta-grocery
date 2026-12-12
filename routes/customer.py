@@ -1514,3 +1514,38 @@ def api_notifications_send():
     conn.commit()
     conn.close()
     return jsonify({"ok": True, "id": new_id, "message": "Offer notification published to APK users."})
+
+NABIRA_STORE_LAT = 21.270171
+NABIRA_STORE_LON = 78.583342
+
+
+def haversine_km(lat1, lon1, lat2, lon2):
+    import math
+    r = 6371.0
+    p1 = math.radians(float(lat1))
+    p2 = math.radians(float(lat2))
+    dp = math.radians(float(lat2) - float(lat1))
+    dl = math.radians(float(lon2) - float(lon1))
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 2)
+
+
+@customer_bp.route("/api/store_location", methods=["GET"])
+def api_store_location():
+    lat = request.args.get("lat")
+    lon = request.args.get("lon")
+    distance_km = None
+    if lat and lon:
+        try:
+            distance_km = haversine_km(NABIRA_STORE_LAT, NABIRA_STORE_LON, lat, lon)
+        except Exception:
+            distance_km = None
+    return jsonify({
+        "ok": True,
+        "store_name": "Nabira's Shree Super Market",
+        "town": "Katol",
+        "lat": NABIRA_STORE_LAT,
+        "lon": NABIRA_STORE_LON,
+        "maps_url": f"https://www.google.com/maps?q={NABIRA_STORE_LAT},{NABIRA_STORE_LON}",
+        "distance_km": distance_km,
+    })
