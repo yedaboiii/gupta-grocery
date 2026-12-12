@@ -240,6 +240,65 @@
         .product-img-well {
             background-color: #F4F1E8;
         }
+    
+        #order-processing-splash {
+            position: fixed;
+            inset: 0;
+            z-index: 99998;
+            background: radial-gradient(circle at 50% 35%, #119A6E 0%, #0B6E4F 55%, #063F2D 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            color: #FFFFFF;
+            text-align: center;
+        }
+        #order-processing-splash.is-active {
+            display: flex;
+            animation: orderSplashFadeIn 0.25s ease-out forwards;
+        }
+        @keyframes orderSplashFadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .order-splash-ring {
+            position: relative;
+            width: 108px;
+            height: 108px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            display: grid;
+            place-items: center;
+            box-shadow: 0 18px 36px rgba(3, 34, 24, 0.35), 0 0 0 8px rgba(254, 240, 138, 0.22);
+            margin-bottom: 22px;
+        }
+        .order-splash-ping {
+            position: absolute;
+            inset: -8px;
+            border-radius: 9999px;
+            border: 2px solid rgba(254, 240, 138, 0.75);
+            animation: curtainRing 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        }
+        .order-splash-bar-track {
+            width: 210px;
+            height: 6px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+            margin-top: 20px;
+        }
+        .order-splash-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #FBBF24 0%, #FEF08A 60%, #10B981 100%);
+            transition: width 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #order-processing-splash.is-active .order-splash-bar-fill {
+            width: 100%;
+        }
+
     </style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
@@ -2850,6 +2909,24 @@
                 localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(existingOrders.slice(0, 15)));
                 localStorage.removeItem(CART_STORAGE_KEY);
             } catch (e) {}
+
+            if (event && event.target && !window.__sgOrderSplashSubmitting) {
+                event.preventDefault();
+                window.__sgOrderSplashSubmitting = true;
+                const formEl = event.target;
+                const splashEl = safeEl('order-processing-splash');
+                const subEl = safeEl('order-splash-sub');
+                if (splashEl) {
+                    splashEl.classList.add('is-active');
+                }
+                setTimeout(function () {
+                    if (subEl) subEl.innerText = 'Generating your receipt now...';
+                }, 1150);
+                setTimeout(function () {
+                    formEl.submit();
+                }, 2500);
+                return false;
+            }
             return true;
         }
 
@@ -3500,5 +3577,24 @@
             }
         });
     </script>
+
+    <div id="order-processing-splash" role="status" aria-live="polite">
+        <div class="order-splash-ring">
+            <span class="order-splash-ping"></span>
+            <svg viewBox="0 0 64 64" class="w-12 h-12 fill-none">
+                <path d="M9 14h5.5l6.4 26.5a3.8 3.8 0 0 0 3.7 2.9h21.4a3.8 3.8 0 0 0 3.7-2.9L56 22H19.5" stroke="#0B6E4F" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="25.5" cy="51.5" r="4" fill="#0B6E4F"/>
+                <circle cx="46.5" cy="51.5" r="4" fill="#0B6E4F"/>
+                <path d="M35 20c0-7.5 6.5-12.5 13.5-12.5 0 7.5-5.5 13.5-13.5 12.5Z" fill="#16A34A"/>
+            </svg>
+        </div>
+        <div class="text-xs font-extrabold uppercase tracking-widest text-amber-200 mb-1.5">Swaraj Grocery • Katol</div>
+        <h2 id="order-splash-title" class="text-2xl font-black tracking-tight text-white">Your order is being processed...</h2>
+        <p id="order-splash-sub" class="text-xs font-semibold text-teal-100 mt-2 max-w-xs">Confirming your items &amp; preparing your tax receipt</p>
+        <div class="order-splash-bar-track">
+            <div class="order-splash-bar-fill"></div>
+        </div>
+    </div>
+
 </body>
 </html>
