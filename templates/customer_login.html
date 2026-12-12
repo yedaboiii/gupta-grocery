@@ -448,7 +448,7 @@
         </div>
       </div>
 
-      <h1 class="splash-brand-heading">Swaraj<br>Grocery</h1>
+      <h1 class="splash-brand-heading">NABIRA\'S<br>SHREE SUPER MART</h1>
       <p class="splash-brand-tagline">Fresh Groceries, Best Prices — Delivered Fast!</p>
     </div>
 
@@ -456,7 +456,7 @@
       <div class="splash-meter-track">
         <div class="splash-meter-fill"></div>
       </div>
-      <span class="splash-meter-caption">NABIRA'S SHREE SUPER MART • KATOL</span>
+      <span class="splash-meter-caption">NABIRA\'S SHREE SUPER MART • KATOL</span>
     </div>
   </div>
 
@@ -1476,6 +1476,24 @@
   }
   setTimeout(hideSplashNow, 1800);
   window.addEventListener('load', function() { setTimeout(hideSplashNow, 600); });
+})();
+</script>
+
+
+<script>
+(function() {
+  function dismissCurtain() {
+    var curtain = document.getElementById('apk-transition-curtain');
+    if (curtain) {
+      curtain.style.opacity = '0';
+      curtain.style.visibility = 'hidden';
+      curtain.style.pointerEvents = 'none';
+      curtain.style.display = 'none';
+    }
+  }
+  document.addEventListener('DOMContentLoaded', function() { setTimeout(dismissCurtain, 1000); });
+  window.addEventListener('load', function() { setTimeout(dismissCurtain, 500); });
+  setTimeout(dismissCurtain, 1600);
 })();
 </script>
 
