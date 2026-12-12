@@ -38,7 +38,7 @@
     }
     .source-pill.active,
     .segment-pill.active {
-      background: linear-gradient(135deg, #0B6E4F 0%, #059669 100%) !important;
+      background: linear-gradient(135deg, #0B6E4F 0%, #2563EB 100%) !important;
       color: #FFFFFF !important;
       border-color: #0B6E4F !important;
     }
@@ -80,7 +80,7 @@
         <button type="button" onclick="selectAllFilteredAndOpenOffer()" class="px-3.5 py-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs font-black transition cursor-pointer">
           One-Click Offer to Filtered (<span id="filtered-badge-count">0</span>)
         </button>
-        <button type="button" onclick="openOfferModalForSelected()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0B6E4F] to-[#059669] hover:opacity-95 text-white text-xs font-black transition cursor-pointer shadow-sm">
+        <button type="button" onclick="openOfferModalForSelected()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0B6E4F] to-[#2563EB] hover:opacity-95 text-white text-xs font-black transition cursor-pointer shadow-sm">
           Send to Selected (<span id="selected-offer-count">0</span>)
         </button>
         <button type="button" id="refresh-sync-btn" onclick="refreshCustomersFromApi()" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-950 border border-teal-200 text-xs font-extrabold transition cursor-pointer">
@@ -305,7 +305,7 @@
 
     <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-stone-200">
       <button type="button" onclick="closeOfferModal()" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-800 text-xs font-extrabold cursor-pointer">Close</button>
-      <button type="button" id="submit-offer-btn" onclick="submitOfferDispatch()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0B6E4F] to-[#059669] hover:opacity-95 text-white text-xs font-black cursor-pointer shadow-sm">
+      <button type="button" id="submit-offer-btn" onclick="submitOfferDispatch()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0B6E4F] to-[#2563EB] hover:opacity-95 text-white text-xs font-black cursor-pointer shadow-sm">
         Send Offer Now
       </button>
     </div>

@@ -2012,10 +2012,10 @@
         function shareCurrentProduct() {
             if (activeDetailGroupIndex === null) return;
             const group = GROUPED_PRODUCTS_DATA[activeDetailGroupIndex];
-            const shareText = (group.name || 'Nabira's Shree Super Market') + ' — available at Nabira's Shree Super Market, Katol (' + window.location.origin + ')';
+            const shareText = (group.name || "Nabira's Shree Super Market") + ' — available at Nabira's Shree Super Market, Katol (' + window.location.origin + ')';
             if (navigator.share) {
                 navigator.share({
-                    title: group.name || 'Nabira's Shree Super Market',
+                    title: group.name || "Nabira's Shree Super Market",
                     text: shareText,
                     url: window.location.href
                 }).catch(function () {});
@@ -2024,7 +2024,7 @@
                     showAddedToast('Product link copied');
                 }).catch(function () {});
             } else {
-                showAddedToast(group.name || 'Nabira's Shree Super Market');
+                showAddedToast(group.name || "Nabira's Shree Super Market");
             }
         }
 
@@ -3876,7 +3876,7 @@
 
         // Prevent brand title / delivery tag overlap in top navbar
         const brandEl = Array.from(document.querySelectorAll('a, span, div')).find(function (el) {
-            return (el.textContent || '').indexOf('Nabira's Shree Super Market') !== -1 && (el.textContent || '').indexOf('HOME DELIVERY') !== -1;
+            return (el.textContent || '').indexOf("Nabira's Shree Super Market") !== -1 && (el.textContent || '').indexOf('HOME DELIVERY') !== -1;
         });
         if (brandEl) {
             brandEl.style.gap = '10px';

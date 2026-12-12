@@ -448,7 +448,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   onTap: () async {
                     await SharePlus.instance.share(
                       ShareParams(
-                        text: 'Check out $name ($brand) at Rs. ${price.toStringAsFixed(0)} on Swaraj Grocery Katol!',
+                        text: 'Check out $name ($brand) at Rs. ${price.toStringAsFixed(0)} on Nabira's Shree Super Market Katol!',
                       ),
                     );
                   },

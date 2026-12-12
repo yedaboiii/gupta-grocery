@@ -59,7 +59,7 @@ class StorefrontWebView extends StatefulWidget {
 }
 
 class _StorefrontWebViewState extends State<StorefrontWebView> {
-  late final WebViewController _controller;
+  late final WebViewController _controller = WebViewController();
   bool _isLoading = true;
 
   @override

@@ -55,7 +55,7 @@ class ApiService {
     final String baseUrl = await getBaseUrl();
     final response = await http
         .get(Uri.parse(baseUrl + '/api/mobile/catalog'))
-        .timeout(const Duration(seconds: 20));
+        .timeout(const Duration(seconds: 3));
 
     if (response.statusCode != 200) {
       throw Exception('Catalog request failed');
@@ -92,7 +92,7 @@ class ApiService {
             'items': items,
           }),
         )
-        .timeout(const Duration(seconds: 20));
+        .timeout(const Duration(seconds: 3));
 
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
@@ -105,7 +105,7 @@ class ApiService {
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode({'email': email}),
         )
-        .timeout(const Duration(seconds: 20));
+        .timeout(const Duration(seconds: 3));
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
@@ -117,7 +117,7 @@ class ApiService {
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode({'email': email, 'otp': otp}),
         )
-        .timeout(const Duration(seconds: 20));
+        .timeout(const Duration(seconds: 3));
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 }
