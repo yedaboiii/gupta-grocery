@@ -1818,53 +1818,84 @@
 
 
 
+
+
 <script id="nabira-auth-persistence-final">
 (function() {
   var VERIFIED_EMAIL_KEY = 'nabira_verified_customer_email';
+  var PROFILE_DATA_KEY = 'nabira_customer_profile_json';
   var EXPLICIT_LOGOUT_KEY = 'nabira_user_clicked_logout';
 
-  function getStoredVerifiedEmail() {
+  function readProfileObj() {
     try {
-      if (localStorage.getItem(EXPLICIT_LOGOUT_KEY) === '1') return '';
-      var direct = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim();
-      if (direct && direct.indexOf('@') !== -1) return direct;
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i) || '';
-        var v = localStorage.getItem(k) || '';
-        if (/swaraj|nabira|customer|account|profile|user/i.test(k) && v.indexOf('@') !== -1) {
-          var m = v.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-          if (m && m[0]) return m[0].trim();
+      if (localStorage.getItem(EXPLICIT_LOGOUT_KEY) === '1') return null;
+      var raw = localStorage.getItem(PROFILE_DATA_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.signedUp && parsed.name && parsed.phone) return parsed;
+      }
+      if (typeof window.readSavedAccount === 'function') {
+        var nativeAcct = window.readSavedAccount();
+        if (nativeAcct && nativeAcct.signedUp && nativeAcct.name && nativeAcct.name !== 'Customer' && nativeAcct.phone) {
+          return nativeAcct;
         }
       }
     } catch (e) {}
-    return '';
+    return null;
   }
 
-  function syncSignedInState() {
-    var email = getStoredVerifiedEmail();
-    if (!email) return;
+  function getPendingVerifiedEmail() {
+    try {
+      if (localStorage.getItem(EXPLICIT_LOGOUT_KEY) === '1') return '';
+      return (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
 
-    try { localStorage.setItem(VERIFIED_EMAIL_KEY, email); } catch (e) {}
-
-    // Patch readSavedAccount if defined on window so native renderAccountScreen() sees signedUp: true
-    if (typeof window.readSavedAccount === 'function' && !window.readSavedAccount._nabiraPatched) {
-      var origRead = window.readSavedAccount;
-      var patchedRead = function() {
-        var acct = {};
-        try { acct = origRead() || {}; } catch (e) {}
-        var latestEmail = getStoredVerifiedEmail();
-        if (latestEmail && !acct.signedUp) {
-          acct.signedUp = true;
-          acct.email = acct.email || latestEmail;
-          acct.name = acct.name || 'Customer';
-          acct.locality_town = acct.locality_town || 'Katol';
-        }
-        return acct;
-      };
-      patchedRead._nabiraPatched = true;
-      window.readSavedAccount = patchedRead;
+  function openStepThreeProfileForm(emailVal) {
+    var prof = document.getElementById('account-profile-view');
+    var auth = document.getElementById('account-auth-view');
+    if (prof) {
+      prof.classList.add('hidden');
+      prof.style.display = 'none';
+    }
+    if (auth) {
+      auth.classList.remove('hidden');
+      auth.style.display = '';
     }
 
+    if (typeof window.setAuthStep === 'function') {
+      try { window.setAuthStep('signup'); } catch (e) {}
+    }
+
+    var emailStep = document.getElementById('step-email');
+    var otpStep = document.getElementById('step-otp');
+    var signupStep = document.getElementById('step-signup');
+    if (emailStep) emailStep.classList.add('hidden');
+    if (otpStep) otpStep.classList.add('hidden');
+    if (signupStep) {
+      signupStep.classList.remove('hidden');
+      signupStep.style.display = '';
+    }
+
+    var pill = document.getElementById('auth-step-pill');
+    var title = document.getElementById('auth-title');
+    var sub = document.getElementById('auth-subtitle');
+    if (pill) pill.textContent = '3 / 3';
+    if (title) title.textContent = 'Complete Profile';
+    if (sub) sub.textContent = 'Add your name, mobile & Katol delivery address';
+
+    if (emailVal) {
+      var signupEmailInp = document.getElementById('signup-email');
+      if (signupEmailInp && !signupEmailInp.value) signupEmailInp.value = emailVal;
+    }
+    var nameInp = document.getElementById('signup-name');
+    if (nameInp) setTimeout(function() { nameInp.focus(); }, 80);
+  }
+
+  function renderCompletedProfile(acct) {
+    if (!acct) return;
     var prof = document.getElementById('account-profile-view');
     var auth = document.getElementById('account-auth-view');
     if (prof) {
@@ -1875,46 +1906,103 @@
       auth.classList.add('hidden');
       auth.style.display = 'none';
     }
+    var nameEl = document.getElementById('prof-display-name');
+    var phoneEl = document.getElementById('prof-display-phone');
     var emailEl = document.getElementById('prof-display-email');
-    if (emailEl && (!emailEl.textContent || emailEl.textContent.trim() === '—' || emailEl.textContent.trim() === '-')) {
-      emailEl.textContent = email;
+    var addrEl = document.getElementById('prof-address-sub');
+    if (nameEl && acct.name) nameEl.textContent = acct.name;
+    if (phoneEl && acct.phone) phoneEl.textContent = '+91 ' + acct.phone;
+    if (emailEl && acct.email) emailEl.textContent = acct.email;
+    if (addrEl) {
+      var parts = [acct.house_no, acct.area, acct.locality_town || 'Katol'].filter(Boolean);
+      if (parts.length) addrEl.textContent = parts.join(', ');
     }
   }
 
-  // Record verified email on /api/verify_otp or /api/customer_signup success
+  function syncThreeStepState() {
+    var completed = readProfileObj();
+    if (completed) {
+      renderCompletedProfile(completed);
+      return;
+    }
+    var pendingEmail = getPendingVerifiedEmail();
+    if (pendingEmail) {
+      openStepThreeProfileForm(pendingEmail);
+    }
+  }
+
+  // Intercept /api/verify_otp and /api/customer_signup responses
   var origFetch = window.fetch;
-  if (typeof origFetch === 'function' && !origFetch._nabiraPersistWrapped) {
+  if (typeof origFetch === 'function' && !origFetch._nabiraThreeStepWrapped) {
     var wrappedFetch = function(url, opts) {
       return origFetch.apply(this, arguments).then(function(resp) {
-        if (typeof url === 'string' && (url.indexOf('/api/verify_otp') !== -1 || url.indexOf('/api/customer_signup') !== -1) && resp.ok) {
-          resp.clone().json().then(function(data) {
-            if (data && data.ok !== false) {
-              var bodyEmail = '';
-              try {
-                if (opts && opts.body) {
-                  var b = JSON.parse(opts.body);
-                  bodyEmail = (b && b.email) || '';
-                }
-              } catch (e) {}
-              var finalEmail = (data.email || (data.customer && data.customer.email) || bodyEmail || '').trim();
-              if (finalEmail) {
+        if (typeof url === 'string' && resp.ok) {
+          if (url.indexOf('/api/verify_otp') !== -1) {
+            resp.clone().json().then(function(data) {
+              if (data && data.ok !== false) {
+                var bodyEmail = '';
+                try {
+                  if (opts && opts.body) bodyEmail = (JSON.parse(opts.body).email || '').trim();
+                } catch (e) {}
+                var finalEmail = (data.email || bodyEmail || '').trim();
                 try {
                   localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
-                  localStorage.setItem(VERIFIED_EMAIL_KEY, finalEmail);
+                  if (finalEmail) localStorage.setItem(VERIFIED_EMAIL_KEY, finalEmail);
                 } catch (e) {}
-                setTimeout(syncSignedInState, 50);
+
+                var cust = data.customer || null;
+                if (cust && cust.name && cust.phone) {
+                  var fullAcct = {
+                    signedUp: true,
+                    name: cust.name,
+                    phone: cust.phone,
+                    email: cust.email || finalEmail,
+                    area: cust.area || '',
+                    house_no: cust.house_no || '',
+                    locality_town: cust.locality_town || 'Katol'
+                  };
+                  try { localStorage.setItem(PROFILE_DATA_KEY, JSON.stringify(fullAcct)); } catch (e) {}
+                  setTimeout(function() { renderCompletedProfile(fullAcct); }, 60);
+                } else {
+                  setTimeout(function() { openStepThreeProfileForm(finalEmail); }, 60);
+                }
               }
-            }
-          }).catch(function() {});
+            }).catch(function() {});
+          } else if (url.indexOf('/api/customer_signup') !== -1) {
+            resp.clone().json().then(function(data) {
+              if (data && data.ok !== false) {
+                var payload = {};
+                try {
+                  if (opts && opts.body) payload = JSON.parse(opts.body) || {};
+                } catch (e) {}
+                var c = data.customer || payload;
+                var savedProfile = {
+                  signedUp: true,
+                  name: (c.name || '').trim() || 'Customer',
+                  phone: (c.phone || '').trim(),
+                  email: (c.email || getPendingVerifiedEmail() || '').trim(),
+                  area: (c.area || '').trim(),
+                  house_no: (c.house_no || '').trim(),
+                  locality_town: (c.locality_town || 'Katol').trim()
+                };
+                try {
+                  localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
+                  localStorage.setItem(PROFILE_DATA_KEY, JSON.stringify(savedProfile));
+                  if (savedProfile.email) localStorage.setItem(VERIFIED_EMAIL_KEY, savedProfile.email);
+                } catch (e) {}
+                setTimeout(function() { renderCompletedProfile(savedProfile); }, 60);
+              }
+            }).catch(function() {});
+          }
         }
         return resp;
       });
     };
-    wrappedFetch._nabiraPersistWrapped = true;
+    wrappedFetch._nabiraThreeStepWrapped = true;
     window.fetch = wrappedFetch;
   }
 
-  // ONLY log out when the user explicitly clicks the Logout button inside #account-profile-view
+  // Only log out when the user clicks Logout inside #account-profile-view
   document.addEventListener('click', function(e) {
     var prof = document.getElementById('account-profile-view');
     if (!prof || !prof.contains(e.target)) return;
@@ -1927,6 +2015,7 @@
       try {
         localStorage.setItem(EXPLICIT_LOGOUT_KEY, '1');
         localStorage.removeItem(VERIFIED_EMAIL_KEY);
+        localStorage.removeItem(PROFILE_DATA_KEY);
         for (var i = localStorage.length - 1; i >= 0; i--) {
           var k = localStorage.key(i) || '';
           if (/swaraj|nabira|customer|account|profile|user/i.test(k) && k !== EXPLICIT_LOGOUT_KEY) {
@@ -1948,13 +2037,12 @@
   }, true);
 
   document.addEventListener('DOMContentLoaded', function() {
-    syncSignedInState();
-    setTimeout(syncSignedInState, 100);
-    setTimeout(syncSignedInState, 600);
-    setTimeout(syncSignedInState, 1600);
+    syncThreeStepState();
+    setTimeout(syncThreeStepState, 120);
+    setTimeout(syncThreeStepState, 700);
   });
-  window.addEventListener('load', syncSignedInState);
-  window.addEventListener('pageshow', syncSignedInState);
+  window.addEventListener('load', syncThreeStepState);
+  window.addEventListener('pageshow', syncThreeStepState);
 })();
 </script>
 
