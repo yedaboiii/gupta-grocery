@@ -2109,5 +2109,207 @@
 })();
 </script>
 
+
+<script id="nabira-step3-autofetch-address">
+(function() {
+  var KATOL_LANDMARKS = [
+    'Dhantoli, Katol',
+    'Tar Bazar, Katol',
+    'Main Road, Katol',
+    'Station Road, Katol',
+    'Narkhed Road, Katol',
+    'Kondhali Road, Katol',
+    'Saoner Road, Katol',
+    'Bazar Chowk, Katol',
+    'Jawahar Nagar, Katol',
+    'Civil Lines, Katol',
+    'Peth Budhwar, Katol',
+    'Kachipura, Katol'
+  ];
+
+  function findStep3Inputs() {
+    var step = document.getElementById('step-signup');
+    if (!step) return {};
+    return {
+      step: step,
+      area: document.getElementById('signup-area') || step.querySelector('input[id*="area" i], input[name*="area" i], input[placeholder*="area" i], input[placeholder*="street" i]'),
+      house: document.getElementById('signup-house') || step.querySelector('input[id*="house" i], input[name*="house" i], input[placeholder*="house" i], input[placeholder*="flat" i]'),
+      town: document.getElementById('signup-town') || step.querySelector('input[id*="town" i], input[id*="city" i], input[name*="town" i]')
+    };
+  }
+
+  function applyDetectedAddress(payload) {
+    var els = findStep3Inputs();
+    if (els.area && payload.area) {
+      els.area.value = payload.area;
+      els.area.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (els.house && payload.house_no && !els.house.value.trim()) {
+      els.house.value = payload.house_no;
+      els.house.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (els.town && payload.locality_town) {
+      els.town.value = payload.locality_town;
+      els.town.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  async function detectGpsAddress(btnEl, statusEl) {
+    if (!navigator.geolocation) {
+      if (statusEl) statusEl.textContent = 'GPS not supported on this device. Type your street/area below.';
+      return;
+    }
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.dataset.origHtml = btnEl.innerHTML;
+      btnEl.innerHTML = '<span>⏳ Detecting street &amp; area...</span>';
+    }
+    if (statusEl) {
+      statusEl.textContent = 'Fetching high-accuracy GPS coordinates...';
+      statusEl.classList.remove('hidden');
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async function(pos) {
+        var lat = pos.coords.latitude;
+        var lon = pos.coords.longitude;
+        try {
+          var resp = await fetch('/api/reverse_geocode?lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon));
+          var data = await resp.json();
+          if (resp.ok && data.ok) {
+            applyDetectedAddress(data);
+            if (statusEl) {
+              statusEl.textContent = '📍 Detected: ' + (data.area || data.display_name || 'Katol');
+            }
+          } else {
+            if (statusEl) statusEl.textContent = (data && data.error) || 'Could not resolve street name. Please select below.';
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = 'Network error resolving GPS address. Pick your area below.';
+        } finally {
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerHTML = btnEl.dataset.origHtml || '📍 Use Current Location';
+          }
+        }
+      },
+      function(err) {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = btnEl.dataset.origHtml || '📍 Use Current Location';
+        }
+        var msg = 'Location permission denied. Enable GPS or tap a Katol area chip below.';
+        if (err && err.code === 2) msg = 'GPS signal unavailable. Turn on Location/GPS or pick your area below.';
+        if (err && err.code === 3) msg = 'GPS timed out. Move near a window or pick your area below.';
+        if (statusEl) {
+          statusEl.textContent = msg;
+          statusEl.classList.remove('hidden');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+    );
+  }
+
+  function injectBlinkitLocationCard() {
+    var els = findStep3Inputs();
+    if (!els.step || document.getElementById('nabira-blinkit-loc-card')) return;
+
+    var card = document.createElement('div');
+    card.id = 'nabira-blinkit-loc-card';
+    card.style.cssText = 'margin:0 0 14px 0;padding:12px;border-radius:14px;background:linear-gradient(135deg,#ecfdf5 0%,#eff6ff 100%);border:1.5px solid #93c5fd;';
+
+    card.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+        '<div>' +
+          '<div style="font-size:12px;font-weight:800;color:#0f172a;letter-spacing:0.01em;">FAST DELIVERY LOCATION</div>' +
+          '<div style="font-size:11px;color:#475569;margin-top:2px;">Auto-detect your street, colony &amp; Katol area</div>' +
+        '</div>' +
+        '<button type="button" id="nabira-use-gps-btn" style="flex-shrink:0;padding:8px 12px;border-radius:10px;border:none;background:#0f766e;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(15,118,110,0.28);">' +
+          '📍 Use Current Location' +
+        '</button>' +
+      '</div>' +
+      '<div id="nabira-gps-status" class="hidden" style="margin-top:8px;font-size:11px;font-weight:600;color:#0369a1;background:#ffffff;padding:6px 9px;border-radius:8px;border:1px solid #bae6fd;"></div>' +
+      '<div id="nabira-area-suggestions" class="hidden" style="margin-top:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;box-shadow:0 4px 12px rgba(15,23,42,0.08);"></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' +
+        KATOL_LANDMARKS.slice(0, 6).map(function(place) {
+          return '<button type="button" class="nabira-quick-area-chip" data-place="' + place + '" style="padding:4px 9px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:11px;font-weight:600;cursor:pointer;">' + place.replace(', Katol', '') + '</button>';
+        }).join('') +
+      '</div>';
+
+    els.step.insertBefore(card, els.step.firstChild);
+
+    var gpsBtn = document.getElementById('nabira-use-gps-btn');
+    var statusEl = document.getElementById('nabira-gps-status');
+    var suggBox = document.getElementById('nabira-area-suggestions');
+
+    if (gpsBtn) {
+      gpsBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        detectGpsAddress(gpsBtn, statusEl);
+      });
+    }
+
+    card.querySelectorAll('.nabira-quick-area-chip').forEach(function(chip) {
+      chip.addEventListener('click', function(e) {
+        e.preventDefault();
+        var place = chip.getAttribute('data-place') || '';
+        applyDetectedAddress({ area: place, locality_town: 'Katol' });
+        if (statusEl) {
+          statusEl.textContent = 'Selected area: ' + place;
+          statusEl.classList.remove('hidden');
+        }
+      });
+    });
+
+    // Live street/colony autocomplete as user types in Area field
+    if (els.area && suggBox) {
+      var debounceTimer = null;
+      els.area.addEventListener('input', function() {
+        var val = (els.area.value || '').trim();
+        clearTimeout(debounceTimer);
+        if (val.length < 2) {
+          suggBox.classList.add('hidden');
+          suggBox.innerHTML = '';
+          return;
+        }
+        debounceTimer = setTimeout(async function() {
+          try {
+            var resp = await fetch('/api/reverse_geocode?q=' + encodeURIComponent(val));
+            var data = await resp.json();
+            var items = (data && data.ok && Array.isArray(data.results)) ? data.results : [];
+            if (!items.length) {
+              suggBox.classList.add('hidden');
+              return;
+            }
+            suggBox.innerHTML = items.map(function(item) {
+              return '<div class="nabira-sugg-row" data-area="' + (item.area || '').replace(/"/g, '&quot;') + '" data-town="' + (item.town || 'Katol').replace(/"/g, '&quot;') + '" style="padding:8px 10px;font-size:12px;color:#0f172a;border-bottom:1px solid #f1f5f9;cursor:pointer;">' +
+                '<div style="font-weight:700;">📍 ' + (item.area || '') + '</div>' +
+                '<div style="font-size:10px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (item.display_name || '') + '</div>' +
+              '</div>';
+            }).join('');
+            suggBox.classList.remove('hidden');
+            suggBox.querySelectorAll('.nabira-sugg-row').forEach(function(row) {
+              row.addEventListener('click', function() {
+                applyDetectedAddress({
+                  area: row.getAttribute('data-area') || '',
+                  locality_town: row.getAttribute('data-town') || 'Katol'
+                });
+                suggBox.classList.add('hidden');
+              });
+            });
+          } catch (e) {}
+        }, 350);
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    injectBlinkitLocationCard();
+    setTimeout(injectBlinkitLocationCard, 300);
+  });
+  window.addEventListener('load', injectBlinkitLocationCard);
+})();
+</script>
+
 </body>
 </html>

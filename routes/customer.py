@@ -1367,3 +1367,99 @@ def api_customer_wallet():
         "applicable": round(applicable, 2),
         "remaining_for_min": round(max(0.0, min_order - subtotal), 2),
     }
+
+@customer_bp.route("/api/reverse_geocode", methods=["GET"])
+def api_reverse_geocode():
+    import urllib.request
+    import urllib.parse
+    import json
+
+    lat = (request.args.get("lat") or "").strip()
+    lon = (request.args.get("lon") or "").strip()
+    q = (request.args.get("q") or "").strip()
+    headers = {"User-Agent": "NabirasShreeSuperMarket-Katol/1.0 (oamindustriesho.in)"}
+
+    try:
+        if lat and lon:
+            url = (
+                "https://nominatim.openstreetmap.org/reverse?"
+                + urllib.parse.urlencode({
+                    "format": "jsonv2",
+                    "lat": lat,
+                    "lon": lon,
+                    "addressdetails": 1,
+                    "zoom": 18,
+                })
+            )
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            addr = data.get("address") or {}
+            house = addr.get("house_number") or addr.get("building") or addr.get("amenity") or ""
+            street_parts = [
+                addr.get("road"),
+                addr.get("neighbourhood"),
+                addr.get("suburb"),
+                addr.get("quarter"),
+                addr.get("residential"),
+            ]
+            seen = []
+            for part in street_parts:
+                if part and part not in seen:
+                    seen.append(part)
+            area_str = ", ".join(seen) or data.get("name") or ""
+            town = (
+                addr.get("town")
+                or addr.get("city")
+                or addr.get("village")
+                or addr.get("county")
+                or "Katol"
+            )
+            postcode = addr.get("postcode") or ""
+            return jsonify({
+                "ok": True,
+                "house_no": house,
+                "area": area_str,
+                "locality_town": town,
+                "postcode": postcode,
+                "display_name": data.get("display_name") or area_str,
+            })
+
+        if q:
+            search_q = q if "katol" in q.lower() else f"{q}, Katol, Maharashtra"
+            url = (
+                "https://nominatim.openstreetmap.org/search?"
+                + urllib.parse.urlencode({
+                    "format": "jsonv2",
+                    "q": search_q,
+                    "addressdetails": 1,
+                    "limit": 6,
+                    "countrycodes": "in",
+                })
+            )
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                items = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            results = []
+            for item in items:
+                addr = item.get("address") or {}
+                parts = [
+                    item.get("name"),
+                    addr.get("road"),
+                    addr.get("neighbourhood"),
+                    addr.get("suburb"),
+                ]
+                dedup = []
+                for p in parts:
+                    if p and p not in dedup:
+                        dedup.append(p)
+                results.append({
+                    "area": ", ".join(dedup) or item.get("display_name", "").split(",")[0],
+                    "town": addr.get("town") or addr.get("city") or addr.get("village") or "Katol",
+                    "display_name": item.get("display_name") or "",
+                })
+            return jsonify({"ok": True, "results": results})
+
+        return jsonify({"ok": False, "error": "Provide lat/lon or q"}), 400
+    except Exception as exc:
+        return jsonify({"ok": False, "error": f"Location lookup failed: {exc}"}), 502
