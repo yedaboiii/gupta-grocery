@@ -700,7 +700,7 @@ button[onclick*="Resend" i],
                      placeholder="• • • • • •"
                      oninput="this.value=this.value.replace(/\D+/g,'').slice(0,6)"
                      onkeydown="if(event.key==='Enter'){event.preventDefault();verifyEmailOtp();}"
-                     class="w-full px-4 py-3 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-blue-700 text-center text-xl font-mono font-black tracking-[0.35em] text-slate-900 outline-none transition-all duration-300" />
+                     class="w-full px-4 py-3 rounded-2xl border border-stone-300 bg-[#F7F5EE] focus:bg-white focus:border-blue-700 text-center text-xl font-mono font-black tracking-[0.35em] text-slate-900 outline-none transition-all duration-300" / style="color:#0f172a;background:#ffffff;font-weight:700;letter-spacing:0.35em;text-align:center;">
             </div>
 
             <div class="flex items-center justify-between text-xs sm:text-sm">
@@ -1252,263 +1252,27 @@ button[onclick*="Resend" i],
     }
 
     function startExpiryTimer() {
-      if (expiryTimer) clearInterval(expiryTimer);
-      let left = 300;
-      const el = document.getElementById('otp-timer');
-      expiryTimer = setInterval(() => {
-        left -= 1;
-        if (left <= 0) {
-          clearInterval(expiryTimer);
-          el.textContent = 'Expired';
-          return;
-        }
-        const m = String(Math.floor(left / 60)).padStart(2, '0');
-        const s = String(left % 60).padStart(2, '0');
-        el.textContent = m + ':' + s;
-      }, 1000);
-    }
-
-    async function requestEmailOtp() {
-      showAlert('');
-      if (!checkRequiredConsents()) return;
-
-      const email = (document.getElementById('email-input').value || '').trim().toLowerCase();
-      if (!email || !email.includes('@') || !email.split('@')[1]?.includes('.')) {
-        showAlert('Please enter a valid email address.', 'err');
-        return;
-      }
-
-      const btn = document.getElementById('send-otp-btn');
-      btn.disabled = true;
-      btn.textContent = 'Sending OTP...';
-
-      try {
-        const res = await fetch('/api/send_otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          showAlert(data.error || 'Could not send email OTP.', 'err');
-          return;
-        }
-
-        activeEmail = email;
-        document.getElementById('otp-email-display').textContent = activeEmail;
-        setAuthStep('otp');
-        showAlert(data.message || ('6-digit OTP sent to ' + activeEmail + '.'), 'ok');
-        startResendCooldown(45);
-        startExpiryTimer();
-      } catch (e) {
-        showAlert('Network error while sending email OTP. Please try again.', 'err');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Send Email OTP';
-      }
-    }
-
-    async function verifyEmailOtp() {
-      showAlert('');
-      if (!checkRequiredConsents()) return;
-
-      const otp = (document.getElementById('otp-input').value || '').replace(/\D+/g, '');
-      if (!activeEmail || otp.length !== 6) {
-        showAlert('Please enter the 6-digit OTP from your email.', 'err');
-        return;
-      }
-
-      const btn = document.getElementById('verify-otp-btn');
-      btn.disabled = true;
-      btn.textContent = 'Verifying...';
-
-      try {
-        const res = await fetch('/api/verify_otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: activeEmail, otp })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          showAlert(data.error || 'OTP verification failed.', 'err');
-          return;
-        }
-
-        if (data.exists && data.customer) {
-          finishSignupAndRedirect(data.customer);
-          return;
-        }
-
-        setAuthStep('signup');
-        showAlert('Email ' + activeEmail + ' verified! Complete your profile below.', 'ok');
-      } catch (e) {
-        showAlert('Network error while verifying OTP. Please try again.', 'err');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Verify Email OTP';
-      }
-    }
-
-    function completeCustomerSignup() {
-      showAlert('');
-      if (!checkRequiredConsents()) return;
-
-      const name = (document.getElementById('signup-name').value || '').trim();
-      const phone = (document.getElementById('signup-phone').value || '').replace(/\D+/g, '').slice(0, 10);
-      const area = (document.getElementById('signup-area').value || '').trim();
-      const house_no = (document.getElementById('signup-house').value || '').trim();
-      const locality_town = (document.getElementById('signup-city').value || 'Katol').trim() || 'Katol';
-
-      if (!name || phone.length !== 10 || !area || !house_no) {
-        showAlert('Please fill your Full Name, 10-digit Mobile Number, Area, and House No.', 'err');
-        return;
-      }
-
-      const btn = document.getElementById('complete-signup-btn');
-      btn.disabled = true;
-      btn.textContent = 'Saving Profile...';
-
-      finishSignupAndRedirect({
-        name,
-        phone,
-        email: activeEmail,
-        area,
-        house_no,
-        locality_town
-      });
-    }
-
-    function finishSignupAndRedirect(cust) {
-      const cleanPhone = (cust.phone || '').replace(/\D+/g, '').slice(0, 10);
-      const emailVal = (cust.email || activeEmail || '').trim().toLowerCase();
-      const consent = getConsentPayload();
-
-      try {
-        if (emailVal) localStorage.setItem(VERIFIED_EMAIL_KEY, emailVal);
-        if (cleanPhone) localStorage.setItem(VERIFIED_PHONE_KEY, cleanPhone);
-        localStorage.setItem(SIGNED_UP_FLAG_KEY, '1');
-        localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consent));
-        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
-          name: cust.name || '',
-          phone: cleanPhone,
-          email: emailVal,
-          area: cust.area || '',
-          house_no: cust.house_no || '',
-          locality_town: cust.locality_town || 'Katol'
-        }));
-      } catch (e) {}
-
-      const curtain = document.getElementById('apk-transition-curtain');
-      if (curtain) curtain.classList.remove('curtain-hide');
-
-      fetch('/api/customer_signup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: cleanPhone,
-          email: emailVal,
-          name: cust.name || '',
-          area: cust.area || '',
-          house_no: cust.house_no || '',
-          locality_town: cust.locality_town || 'Katol',
-          privacy_accepted: consent.privacy_accepted,
-          age_18_plus: consent.age_18_plus,
-          marketing_opt_in: consent.marketing_opt_in
-        })
-      }).catch(() => {}).finally(() => {
-        window.location.replace('/');
-      });
-    }
-
-    function logoutCustomer() {
-      try {
-        localStorage.removeItem(VERIFIED_EMAIL_KEY);
-        localStorage.removeItem(VERIFIED_PHONE_KEY);
-        localStorage.removeItem(SIGNED_UP_FLAG_KEY);
-      } catch (e) {}
-      setAuthStep('email');
-      renderAccountScreen();
-      showAlert('Logged out. Sign in with your email OTP to continue.', 'ok');
-    }
-
-    document.addEventListener('pointerdown', function (e) {
-      const dock = e.target.closest('.smooth-dock');
-      if (!dock) return;
-      const rect = dock.getBoundingClientRect();
-      const size = Math.max(rect.width, rect.height) * 0.45;
-      const wave = document.createElement('span');
-      wave.className = 'glass-ripple';
-      wave.style.width = size + 'px';
-      wave.style.height = size + 'px';
-      wave.style.left = (e.clientX - rect.left) + 'px';
-      wave.style.top = (e.clientY - rect.top) + 'px';
-      dock.appendChild(wave);
-      wave.addEventListener('animationend', function () {
-        wave.remove();
-      }, { once: true });
-    }, { passive: true });
-
-    window.addEventListener('scroll', function () {
-      const hdr = document.querySelector('header.brand-header');
-      if (!hdr) return;
-      if (window.scrollY > 8) {
-        hdr.style.boxShadow = '0 10px 24px rgba(15, 23, 42, 0.24)';
-      } else {
-        hdr.style.boxShadow = 'none';
-      }
-    }, { passive: true });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeAddressModal();
-        closeOrdersModal();
-        closeSupportModal();
-      }
-    });
-
-    document.addEventListener('DOMContentLoaded', () => {
-      renderAccountScreen();
-      const curtain = document.getElementById('apk-transition-curtain');
-      let curtainDismissed = false;
-      const hideCurtain = () => {
-        if (!curtain || curtainDismissed) return;
-        curtainDismissed = true;
-        requestAnimationFrame(() => {
-          curtain.classList.add('curtain-hide');
-          setTimeout(() => {
-            if (curtain && curtain.parentNode) {
-              curtain.parentNode.removeChild(curtain);
-            }
-          }, 820);
-        });
-      };
-
-      if (document.readyState === 'complete') {
-        hideCurtain();
-      } else {
-        window.addEventListener('load', hideCurtain, { once: true });
-        setTimeout(hideCurtain, 8000);
-      }
-    });
-  </script>
-
-<script>
-(function() {
-  function hideSplashNow() {
-    var nodes = document.querySelectorAll('[id*="splash" i], [class*="splash" i]');
-    nodes.forEach(function(el) {
-      if (el.tagName === 'DIV' || el.tagName === 'SECTION') {
-        var h = el.getBoundingClientRect().height;
-        if (h > window.innerHeight * 0.5 || (el.id && /splash/i.test(el.id))) {
-          el.style.opacity = '0';
-          el.style.pointerEvents = 'none';
-          el.style.display = 'none';
-        }
-      }
-    });
+  if (expiryTimer) clearInterval(expiryTimer);
+  let remaining = 300;
+  const el = document.getElementById('otp-timer');
+  function renderTime() {
+    if (!el) return;
+    const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+    const secs = String(remaining % 60).padStart(2, '0');
+    el.textContent = `${mins}:${secs}`;
   }
-  setTimeout(hideSplashNow, 1800);
-  window.addEventListener('load', function() { setTimeout(hideSplashNow, 600); });
+  renderTime();
+  expiryTimer = setInterval(() => {
+    remaining -= 1;
+    if (remaining <= 0) {
+      remaining = 0;
+      renderTime();
+      clearInterval(expiryTimer);
+      expiryTimer = null;
+      return;
+    }
+    renderTime();
+  }, 1000);
 })();
 </script>
 
@@ -1554,113 +1318,190 @@ button[onclick*="Resend" i],
 </script>
 
 
-<script>
+
+
+<script id="nabira-otp-runtime">
 (function() {
-  function unblockButtonsAndOverlays() {
-    var curtain = document.getElementById('apk-transition-curtain');
-    if (curtain) {
-      curtain.style.display = 'none';
-      curtain.style.pointerEvents = 'none';
+  let localCountdown = null;
+
+  function startOtpCountdown(seconds) {
+    if (localCountdown) clearInterval(localCountdown);
+    let rem = typeof seconds === 'number' && seconds > 0 ? seconds : 300;
+    const timerEl = document.getElementById('otp-timer');
+    function tick() {
+      if (timerEl) {
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        timerEl.textContent = m + ':' + s;
+      }
+      if (rem <= 0) {
+        clearInterval(localCountdown);
+        localCountdown = null;
+        return;
+      }
+      rem -= 1;
     }
-    ['address-backdrop', 'orders-backdrop', 'support-backdrop', 'drawer-backdrop'].forEach(function(id) {
-      var el = document.getElementById(id);
-      if (el && el.classList.contains('hidden')) {
-        el.style.pointerEvents = 'none';
-      }
-    });
-    document.querySelectorAll('button, [role="button"], a').forEach(function(btn) {
-      if (btn.disabled && !btn.dataset.otpSending) {
-        btn.disabled = false;
-      }
-      if (getComputedStyle(btn).pointerEvents === 'none') {
-        btn.style.pointerEvents = 'auto';
-      }
-    });
+    tick();
+    localCountdown = setInterval(tick, 1000);
   }
 
-  async function fallbackSendOtp(emailInput, statusEl, btn) {
-    var email = (emailInput && emailInput.value || '').trim();
-    if (!email || !email.includes('@')) {
-      if (statusEl) {
-        statusEl.textContent = 'Please enter a valid Gmail address first.';
-        statusEl.classList.remove('hidden');
+  function revealOtpBox(emailVal) {
+    const stepOtp = document.getElementById('step-otp');
+    if (stepOtp) {
+      stepOtp.classList.remove('hidden');
+      stepOtp.style.display = 'block';
+    }
+    const disp = document.getElementById('otp-email-display');
+    if (disp && emailVal) {
+      disp.textContent = emailVal;
+    }
+    const otpInp = document.getElementById('otp-input');
+    if (otpInp) {
+      otpInp.disabled = false;
+      otpInp.readOnly = false;
+      otpInp.style.pointerEvents = 'auto';
+      otpInp.focus();
+    }
+    startOtpCountdown(300);
+  }
+
+  function findEmailValue() {
+    const candidates = [
+      document.getElementById('email-input'),
+      document.getElementById('customer-email'),
+      document.getElementById('login-email'),
+      document.querySelector('input[type="email"]'),
+      document.querySelector('input[id*="email" i]'),
+      document.querySelector('input[name*="email" i]')
+    ];
+    for (const el of candidates) {
+      if (el && typeof el.value === 'string' && el.value.trim()) {
+        return el.value.trim();
       }
-      if (emailInput) emailInput.focus();
+    }
+    return '';
+  }
+
+  function showOtpMsg(msg, isErr) {
+    const alertBox = document.getElementById('global-alert');
+    if (alertBox) {
+      alertBox.textContent = msg;
+      alertBox.classList.remove('hidden');
+      alertBox.style.display = 'flex';
+    } else if (msg) {
+      alert(msg);
+    }
+  }
+
+  async function handleSendOtpClick(e) {
+    if (e) e.preventDefault();
+    const email = findEmailValue();
+    if (!email || !email.includes('@')) {
+      showOtpMsg('Please enter a valid Gmail address first.', true);
       return;
     }
+    const sendBtn = document.getElementById('send-otp-btn');
+    if (sendBtn) sendBtn.disabled = true;
     try {
-      btn.dataset.otpSending = '1';
-      btn.disabled = true;
-      var resp = await fetch('/api/send_otp', {
+      const resp = await fetch('/api/send_otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email })
       });
-      var data = await resp.json().catch(function() { return {}; });
-      if (resp.ok && (data.ok !== false)) {
-        var otpStep = document.getElementById('step-otp');
-        if (otpStep) otpStep.classList.remove('hidden');
-        if (statusEl) {
-          statusEl.textContent = data.message || ('OTP sent to ' + email);
-          statusEl.classList.remove('hidden');
-        }
-      } else if (statusEl) {
-        statusEl.textContent = data.error || data.message || 'Could not send OTP. Please try again.';
-        statusEl.classList.remove('hidden');
+      const data = await resp.json().catch(function() { return {}; });
+      if (resp.ok && data.ok !== false) {
+        revealOtpBox(email);
+        showOtpMsg(data.message || ('6-digit OTP sent to ' + email), false);
+      } else {
+        showOtpMsg(data.error || data.message || 'Could not send OTP.', true);
       }
     } catch (err) {
-      if (statusEl) {
-        statusEl.textContent = 'Network error while sending OTP. Check connection and retry.';
-        statusEl.classList.remove('hidden');
-      }
+      showOtpMsg('Network error sending OTP. Please try again.', true);
     } finally {
-      delete btn.dataset.otpSending;
-      btn.disabled = false;
+      if (sendBtn) sendBtn.disabled = false;
     }
   }
 
-  function wireAllLoginButtons() {
-    unblockButtonsAndOverlays();
-    var allButtons = Array.from(document.querySelectorAll('button'));
-    allButtons.forEach(function(btn) {
-      var label = (btn.textContent || '').toLowerCase();
-      if (label.includes('send') && label.includes('otp')) {
-        if (btn.dataset.otpWired === '1') return;
-        btn.dataset.otpWired = '1';
-        btn.type = 'button';
-        btn.addEventListener('click', function(ev) {
-          var emailInput = document.querySelector('input[type="email"], input[id*="email" i], input[name*="email" i]');
-          var statusEl = document.getElementById('global-alert') || document.querySelector('[id*="otp-status" i], [id*="alert" i]');
-          if (typeof window.sendEmailOtp === 'function') {
-            try {
-              var res = window.sendEmailOtp();
-              if (res && typeof res.catch === 'function') {
-                res.catch(function() { fallbackSendOtp(emailInput, statusEl, btn); });
-              }
-              return;
-            } catch (e) {}
-          }
-          if (!btn.getAttribute('onclick')) {
-            ev.preventDefault();
-            fallbackSendOtp(emailInput, statusEl, btn);
-          } else {
-            setTimeout(function() {
-              var otpStep = document.getElementById('step-otp');
-              if (otpStep && otpStep.classList.contains('hidden')) {
-                fallbackSendOtp(emailInput, statusEl, btn);
-              }
-            }, 900);
-          }
-        }, true);
+  async function handleVerifyOtpClick(e) {
+    if (e) e.preventDefault();
+    const otpInp = document.getElementById('otp-input');
+    const code = ((otpInp && otpInp.value) || '').replace(/\D+/g, '').trim();
+    const email = (document.getElementById('otp-email-display') && document.getElementById('otp-email-display').textContent.trim()) || findEmailValue();
+    if (!email) {
+      showOtpMsg('Email missing. Please enter your Gmail and send OTP.', true);
+      return;
+    }
+    if (code.length < 6) {
+      showOtpMsg('Please enter the 6-digit OTP sent to your email.', true);
+      if (otpInp) otpInp.focus();
+      return;
+    }
+    const verifyBtn = document.getElementById('verify-otp-btn');
+    if (verifyBtn) verifyBtn.disabled = true;
+    try {
+      const resp = await fetch('/api/verify_otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, otp: code })
+      });
+      const data = await resp.json().catch(function() { return {}; });
+      if (resp.ok && data.ok !== false) {
+        if (localCountdown) clearInterval(localCountdown);
+        showOtpMsg(data.message || 'OTP verified!', false);
+        if (data.redirect) {
+          window.location.href = data.redirect;
+        } else if (typeof window.onOtpVerified === 'function') {
+          window.onOtpVerified(data);
+        } else {
+          window.location.href = '/';
+        }
+      } else {
+        showOtpMsg(data.error || data.message || 'Invalid or expired OTP.', true);
       }
-    });
+    } catch (err) {
+      showOtpMsg('Network error verifying OTP. Please try again.', true);
+    } finally {
+      if (verifyBtn) verifyBtn.disabled = false;
+    }
   }
 
-  document.addEventListener('DOMContentLoaded', function() {
-    wireAllLoginButtons();
-    setTimeout(wireAllLoginButtons, 600);
-  });
-  window.addEventListener('load', wireAllLoginButtons);
+  function bindControls() {
+    const sendBtn = document.getElementById('send-otp-btn');
+    const resendBtn = document.getElementById('resend-otp-btn');
+    const verifyBtn = document.getElementById('verify-otp-btn');
+    const otpInp = document.getElementById('otp-input');
+
+    if (sendBtn && !sendBtn.dataset.nabiraBound) {
+      sendBtn.dataset.nabiraBound = '1';
+      sendBtn.type = 'button';
+      sendBtn.removeAttribute('onclick');
+      sendBtn.addEventListener('click', handleSendOtpClick);
+    }
+    if (resendBtn && !resendBtn.dataset.nabiraBound) {
+      resendBtn.dataset.nabiraBound = '1';
+      resendBtn.type = 'button';
+      resendBtn.removeAttribute('onclick');
+      resendBtn.addEventListener('click', handleSendOtpClick);
+    }
+    if (verifyBtn && !verifyBtn.dataset.nabiraBound) {
+      verifyBtn.dataset.nabiraBound = '1';
+      verifyBtn.type = 'button';
+      verifyBtn.removeAttribute('onclick');
+      verifyBtn.addEventListener('click', handleVerifyOtpClick);
+    }
+    if (otpInp && !otpInp.dataset.nabiraBound) {
+      otpInp.dataset.nabiraBound = '1';
+      otpInp.disabled = false;
+      otpInp.readOnly = false;
+      otpInp.addEventListener('input', function() {
+        this.value = this.value.replace(/\D+/g, '').slice(0, 6);
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', bindControls);
+  window.addEventListener('load', bindControls);
+  setTimeout(bindControls, 500);
 })();
 </script>
 
