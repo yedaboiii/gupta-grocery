@@ -542,6 +542,7 @@
         }
     </script>
 
+</body>
 <script>
 (function () {
     const FALLBACK_VENDORS = [
@@ -660,7 +661,6 @@
         const isoDate = yyyy + '-' + mm + '-' + dd;
         const dmyDate = dd + '-' + mm + '-' + yyyy;
 
-        // 1. Auto-fill starting 3 boxes immediately
         if (top.vendorInp) {
             top.vendorInp.value = v.vendor_name;
             top.vendorInp.dispatchEvent(new Event('input', { bubbles: true }));
@@ -679,7 +679,6 @@
             top.dateInp.dispatchEvent(new Event('change', { bubbles: true }));
         }
 
-        // 2. Open 5-6 product rows for the vendor's items (remaining fields like Qty/Cost stay ready to fill)
         let skus = Array.isArray(v.skus) && v.skus.length ? v.skus.slice(0, 6) : [];
         if (!skus.length && vendorMasterData.items && vendorMasterData.items.length) {
             skus = vendorMasterData.items.slice(0, 6).map(function (it) { return it.sku; });
@@ -711,118 +710,13 @@
         }
     }
 
-    function mountVendorMasterBar() {
-        const top = findTopInputs();
-        if (!top.vendorInp || document.getElementById('vendor-master-bar')) return;
-
-        const bar = document.createElement('div');
-        bar.id = 'vendor-master-bar';
-        bar.className = 'mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 flex flex-wrap items-center justify-between gap-3';
-        bar.innerHTML =
-            '<div class="flex flex-wrap items-center gap-2.5">' +
-            '<span class="text-xs font-black uppercase tracking-wider text-emerald-950">Vendor Master:</span>' +
-            '<select id="vendor-master-select" class="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800">' +
-            '<option value="">-- Select Vendor (Auto-fills top 3 & loads items) --</option>' +
-            '</select>' +
-            '<span id="vendor-master-hint" class="text-[11px] font-semibold text-emerald-800">First 3 boxes auto-fill; fill Qty &amp; remaining fields.</span>' +
-            '</div>' +
-            '<button type="button" id="vendor-master-save-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-3 py-1.5">+ Save Current Vendor &amp; Items</button>';
-
-        const container = top.vendorInp.closest('form') || top.vendorInp.parentElement;
-        if (container) {
-            container.insertBefore(bar, container.firstChild);
-        }
-
-        renderVendorOptions('');
-
-        const sel = document.getElementById('vendor-master-select');
-        if (sel) {
-            sel.addEventListener('change', function () {
-                if (sel.value) {
-                    applyVendorSelection(sel.value);
-                }
-            });
-        }
-
-        if (top.vendorInp) {
-            top.vendorInp.addEventListener('change', function () {
-                if (top.vendorInp.value && (vendorMasterData.vendors || []).some(function (row) {
-                    return row.vendor_name.toLowerCase() === top.vendorInp.value.trim().toLowerCase();
-                })) {
-                    applyVendorSelection(top.vendorInp.value.trim());
-                }
-            });
-        }
-
-        const saveBtn = document.getElementById('vendor-master-save-btn');
-        if (saveBtn) {
-            saveBtn.addEventListener('click', function () {
-                const vName = (top.vendorInp ? top.vendorInp.value : '').trim();
-                if (!vName) return;
-                const chosenSkus = getItemSelects().map(function (s) { return s.value; }).filter(Boolean).slice(0, 6);
-                fetch('/api/vendor_master', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ vendor_name: vName, skus: chosenSkus })
-                }).then(function () {
-                    loadVendorMaster(vName);
-                });
-            });
-        }
-    }
-
-    function loadVendorMaster(selectAfterName) {
-        fetch('/api/vendor_master')
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (data) {
-                if (!data || !data.ok) return;
-                const mergedVendors = [];
-                const seen = {};
-                (data.vendors || []).forEach(function (v) {
-                    const key = (v.vendor_name || '').toLowerCase();
-                    if (key && !seen[key]) {
-                        seen[key] = true;
-                        mergedVendors.push(v);
-                    }
-                });
-                FALLBACK_VENDORS.forEach(function (v) {
-                    const key = v.vendor_name.toLowerCase();
-                    if (!seen[key]) {
-                        seen[key] = true;
-                        mergedVendors.push(v);
-                    }
-                });
-                vendorMasterData = {
-                    vendors: mergedVendors,
-                    items: Array.isArray(data.items) ? data.items : []
-                };
-                renderVendorOptions(selectAfterName || '');
-                if (selectAfterName) {
-                    applyVendorSelection(selectAfterName);
-                }
-            })
-            .catch(function () {
-                renderVendorOptions(selectAfterName || '');
-            });
-    }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        mountVendorMasterBar();
-        loadVendorMaster('');
-    });
-})();
-</script>
-
-
-<script>
-(function () {
     function buildSkuPickerHtml(items) {
         if (!Array.isArray(items) || !items.length) {
             return '<input id="new-vendor-skus-text" type="text" placeholder="e.g. SG-0001, SG-0002, SG-0003 (up to 6 SKUs)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800" />';
         }
         const checks = items.slice(0, 24).map(function (it) {
             const code = String(it.sku || '').trim();
-            const label = (code ? code + ' — ' : '') + String(it.name || code);
+            const label = (code ? code + ' - ' : '') + String(it.name || code);
             return (
                 '<label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 cursor-pointer hover:border-emerald-400">' +
                 '<input type="checkbox" class="new-vendor-sku-chk rounded border-slate-300 text-emerald-700" value="' + code.replace(/"/g, '&quot;') + '" />' +
@@ -838,212 +732,170 @@
         );
     }
 
-    function ensureCreateVendorModal() {
-        const bar = document.getElementById('vendor-master-bar');
-        if (!bar) return;
+    function mountVendorMasterUI() {
+        const top = findTopInputs();
+        if (!top.vendorInp || document.getElementById('vendor-master-bar')) return;
 
-        if (!document.getElementById('open-create-vendor-btn')) {
-            const openBtn = document.createElement('button');
-            openBtn.type = 'button';
-            openBtn.id = 'open-create-vendor-btn';
-            openBtn.className = 'rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-1.5';
-            openBtn.textContent = '+ Create Vendor';
-            bar.appendChild(openBtn);
+        const bar = document.createElement('div');
+        bar.id = 'vendor-master-bar';
+        bar.className = 'mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 flex flex-wrap items-center justify-between gap-3';
+        bar.innerHTML =
+            '<div class="flex flex-wrap items-center gap-2.5">' +
+            '<span class="text-xs font-black uppercase tracking-wider text-emerald-950">Vendor Master:</span>' +
+            '<select id="vendor-master-select" class="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800">' +
+            '<option value="">-- Select Vendor (Auto-fills top 3 & loads items) --</option>' +
+            '</select>' +
+            '<span class="text-[11px] font-semibold text-emerald-800">First 3 boxes auto-fill; fill Qty &amp; remaining fields.</span>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+            '<button type="button" id="vendor-master-save-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-3 py-1.5">+ Save Current</button>' +
+            '<button type="button" id="open-create-vendor-btn" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-1.5">+ Create Vendor</button>' +
+            '<button type="button" id="delete-vendor-btn" class="rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3 py-1.5">Delete Vendor</button>' +
+            '</div>';
 
-            openBtn.addEventListener('click', function () {
-                const panel = document.getElementById('create-vendor-panel');
-                if (panel) {
-                    panel.classList.toggle('hidden');
-                    const nameInp = document.getElementById('new-vendor-name');
-                    if (!panel.classList.contains('hidden') && nameInp) nameInp.focus();
-                }
-            });
+        const container = top.vendorInp.closest('form') || top.vendorInp.parentElement;
+        if (container) {
+            container.insertBefore(bar, container.firstChild);
         }
 
-        if (!document.getElementById('create-vendor-panel')) {
-            const panel = document.createElement('div');
-            panel.id = 'create-vendor-panel';
-            panel.className = 'hidden mb-4 rounded-2xl border border-slate-300 bg-slate-50 p-4 space-y-3 shadow-xs';
-            panel.innerHTML =
-                '<div class="flex items-center justify-between">' +
-                '<div class="text-xs font-black uppercase tracking-wider text-slate-900">Create New Vendor (Up to 6 Items)</div>' +
-                '<button type="button" id="cancel-create-vendor-btn" class="text-xs font-bold text-slate-500 hover:text-slate-800">Close</button>' +
-                '</div>' +
-                '<div class="grid grid-cols-1 md:grid-cols-3 gap-3">' +
-                '<div>' +
-                '<label class="block text-[11px] font-extrabold text-slate-700 mb-1">Vendor / Wholesaler Name *</label>' +
-                '<input id="new-vendor-name" type="text" placeholder="e.g. Laxmi Kirana &amp; Traders" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900" />' +
-                '</div>' +
-                '<div>' +
-                '<label class="block text-[11px] font-extrabold text-slate-700 mb-1">Invoice Prefix</label>' +
-                '<input id="new-vendor-prefix" type="text" value="VND" maxlength="8" placeholder="e.g. VND" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold uppercase text-slate-900" />' +
-                '</div>' +
-                '<div class="flex items-end">' +
-                '<button type="button" id="submit-create-vendor-btn" class="w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black px-4 py-2.5">Save &amp; Load Vendor</button>' +
-                '</div>' +
-                '</div>' +
-                '<div>' +
-                '<label class="block text-[11px] font-extrabold text-slate-700 mb-1">Select or Enter Vendor Items (Max 6)</label>' +
-                '<div id="new-vendor-sku-picker">' + buildSkuPickerHtml([]) + '</div>' +
-                '<div id="create-vendor-status" class="text-[11px] font-bold text-emerald-700 mt-1.5"></div>' +
-                '</div>';
+        const panel = document.createElement('div');
+        panel.id = 'create-vendor-panel';
+        panel.className = 'hidden mb-4 rounded-2xl border border-slate-300 bg-slate-50 p-4 space-y-3';
+        panel.innerHTML =
+            '<div class="flex items-center justify-between">' +
+            '<div class="text-xs font-black uppercase tracking-wider text-slate-900">Create New Vendor (Up to 6 Items)</div>' +
+            '<button type="button" id="cancel-create-vendor-btn" class="text-xs font-bold text-slate-500 hover:text-slate-800">Close</button>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 md:grid-cols-3 gap-3">' +
+            '<div>' +
+            '<label class="block text-[11px] font-extrabold text-slate-700 mb-1">Vendor / Wholesaler Name *</label>' +
+            '<input id="new-vendor-name" type="text" placeholder="e.g. Laxmi Kirana &amp; Traders" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900" />' +
+            '</div>' +
+            '<div>' +
+            '<label class="block text-[11px] font-extrabold text-slate-700 mb-1">Invoice Prefix</label>' +
+            '<input id="new-vendor-prefix" type="text" value="VND" maxlength="8" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold uppercase text-slate-900" />' +
+            '</div>' +
+            '<div class="flex items-end">' +
+            '<button type="button" id="submit-create-vendor-btn" class="w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black px-4 py-2.5">Save &amp; Load Vendor</button>' +
+            '</div>' +
+            '</div>' +
+            '<div>' +
+            '<label class="block text-[11px] font-extrabold text-slate-700 mb-1">Select or Enter Vendor Items (Max 6)</label>' +
+            '<div id="new-vendor-sku-picker">' + buildSkuPickerHtml([]) + '</div>' +
+            '<div id="create-vendor-status" class="text-[11px] font-bold text-emerald-700 mt-1.5"></div>' +
+            '</div>';
 
-            bar.parentNode.insertBefore(panel, bar.nextSibling);
+        bar.parentNode.insertBefore(panel, bar.nextSibling);
 
-            document.getElementById('cancel-create-vendor-btn').addEventListener('click', function () {
-                panel.classList.add('hidden');
-            });
+        renderVendorOptions('');
 
-            document.getElementById('submit-create-vendor-btn').addEventListener('click', function () {
-                const nameEl = document.getElementById('new-vendor-name');
-                const prefEl = document.getElementById('new-vendor-prefix');
-                const txtEl = document.getElementById('new-vendor-skus-text');
-                const statusEl = document.getElementById('create-vendor-status');
-
-                const vendorName = (nameEl ? nameEl.value : '').trim();
-                const refPrefix = ((prefEl ? prefEl.value : '') || 'VND').trim().toUpperCase();
-                if (!vendorName) {
-                    if (statusEl) statusEl.textContent = 'Please enter a vendor name first.';
-                    if (nameEl) nameEl.focus();
-                    return;
-                }
-
-                const checked = Array.from(panel.querySelectorAll('.new-vendor-sku-chk:checked'))
-                    .map(function (c) { return c.value.trim(); })
-                    .filter(Boolean);
-                const typed = (txtEl ? txtEl.value : '')
-                    .split(/[|,\n]+/)
-                    .map(function (s) { return s.trim(); })
-                    .filter(Boolean);
-
-                const combined = [];
-                checked.concat(typed).forEach(function (code) {
-                    if (code && combined.indexOf(code) === -1 && combined.length < 6) {
-                        combined.push(code);
-                    }
-                });
-
-                if (statusEl) statusEl.textContent = 'Saving vendor...';
-                fetch('/api/vendor_master', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        vendor_name: vendorName,
-                        ref_prefix: refPrefix,
-                        skus: combined
-                    })
-                })
-                    .then(function (r) { return r.json(); })
-                    .then(function (res) {
-                        if (res && res.ok) {
-                            if (statusEl) statusEl.textContent = 'Saved "' + vendorName + '"!';
-                            panel.classList.add('hidden');
-                            if (nameEl) nameEl.value = '';
-                            if (txtEl) txtEl.value = '';
-                            panel.querySelectorAll('.new-vendor-sku-chk').forEach(function (c) { c.checked = false; });
-
-                            const sel = document.getElementById('vendor-master-select');
-                            if (sel) {
-                                const exists = Array.from(sel.options).some(function (o) { return o.value === vendorName; });
-                                if (!exists) {
-                                    const opt = document.createElement('option');
-                                    opt.value = vendorName;
-                                    opt.textContent = vendorName + ' (' + (combined.length || 5) + ' items)';
-                                    sel.appendChild(opt);
-                                }
-                                sel.value = vendorName;
-                                sel.dispatchEvent(new Event('change', { bubbles: true }));
-                            }
-                        } else if (statusEl) {
-                            statusEl.textContent = (res && res.error) || 'Could not save vendor.';
-                        }
-                    })
-                    .catch(function () {
-                        if (statusEl) statusEl.textContent = 'Network error while saving vendor.';
-                    });
-            });
-        }
-
-        fetch('/api/vendor_master')
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (data) {
-                if (!data || !data.ok) return;
-                const picker = document.getElementById('new-vendor-sku-picker');
-                if (picker && Array.isArray(data.items) && data.items.length) {
-                    picker.innerHTML = buildSkuPickerHtml(data.items);
-                }
-                const sel = document.getElementById('vendor-master-select');
-                if (sel && Array.isArray(data.vendors)) {
-                    const existingVals = new Set(Array.from(sel.options).map(function (o) { return o.value; }));
-                    data.vendors.forEach(function (v) {
-                        if (v.vendor_name && !existingVals.has(v.vendor_name)) {
-                            const opt = document.createElement('option');
-                            opt.value = v.vendor_name;
-                            opt.textContent = v.vendor_name + ' (' + ((v.skus && v.skus.length) || 5) + ' items)';
-                            sel.appendChild(opt);
-                        }
-                    });
-                }
-            })
-            .catch(function () {});
-    }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        setTimeout(ensureCreateVendorModal, 120);
-    });
-})();
-</script>
-
-
-<script>
-(function () {
-    function wireDeleteVendorButton() {
-        const bar = document.getElementById('vendor-master-bar');
         const sel = document.getElementById('vendor-master-select');
-        if (!bar || !sel || document.getElementById('delete-vendor-btn')) return;
+        sel.addEventListener('change', function () {
+            if (sel.value) applyVendorSelection(sel.value);
+        });
 
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.id = 'delete-vendor-btn';
-        delBtn.className = 'rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3 py-1.5';
-        delBtn.textContent = 'Delete Vendor';
-        bar.appendChild(delBtn);
+        document.getElementById('open-create-vendor-btn').addEventListener('click', function () {
+            panel.classList.toggle('hidden');
+        });
 
-        delBtn.addEventListener('click', function () {
-            const chosen = (sel.value || '').trim();
-            if (!chosen) return;
-            if (!confirm('Delete vendor "' + chosen + '" from Vendor Master?')) return;
+        document.getElementById('cancel-create-vendor-btn').addEventListener('click', function () {
+            panel.classList.add('hidden');
+        });
 
-            fetch('/api/vendor_master?vendor_name=' + encodeURIComponent(chosen), {
-                method: 'DELETE'
+        document.getElementById('submit-create-vendor-btn').addEventListener('click', function () {
+            const nameEl = document.getElementById('new-vendor-name');
+            const prefEl = document.getElementById('new-vendor-prefix');
+            const txtEl = document.getElementById('new-vendor-skus-text');
+            const statusEl = document.getElementById('create-vendor-status');
+            const vendorName = (nameEl.value || '').trim();
+            const refPrefix = ((prefEl.value || '') || 'VND').trim().toUpperCase();
+            if (!vendorName) {
+                statusEl.textContent = 'Please enter a vendor name first.';
+                return;
+            }
+            const checked = Array.from(panel.querySelectorAll('.new-vendor-sku-chk:checked')).map(function (c) { return c.value.trim(); }).filter(Boolean);
+            const typed = (txtEl.value || '').split(/[|,\n]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+            const combined = [];
+            checked.concat(typed).forEach(function (code) {
+                if (code && combined.indexOf(code) === -1 && combined.length < 6) combined.push(code);
+            });
+            fetch('/api/vendor_master', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vendor_name: vendorName, ref_prefix: refPrefix, skus: combined })
             })
                 .then(function (r) { return r.json(); })
                 .then(function (res) {
                     if (res && res.ok) {
-                        const opt = Array.from(sel.options).find(function (o) { return o.value === chosen; });
-                        if (opt) opt.remove();
-                        sel.value = '';
-                        const inputs = Array.from(document.querySelectorAll('input'));
-                        const vendorInp = inputs.find(function (i) {
-                            const ph = (i.placeholder || '').toLowerCase();
-                            const nm = (i.name || '').toLowerCase();
-                            return ph.indexOf('katol agro') !== -1 || nm.indexOf('supplier') !== -1 || nm.indexOf('vendor') !== -1;
-                        });
-                        if (vendorInp && vendorInp.value.trim().toLowerCase() === chosen.toLowerCase()) {
-                            vendorInp.value = '';
-                            vendorInp.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
+                        panel.classList.add('hidden');
+                        nameEl.value = '';
+                        if (txtEl) txtEl.value = '';
+                        panel.querySelectorAll('.new-vendor-sku-chk').forEach(function (c) { c.checked = false; });
+                        loadVendorMaster(vendorName);
+                    } else if (statusEl) {
+                        statusEl.textContent = (res && res.error) || 'Could not save vendor.';
                     }
-                })
-                .catch(function () {});
+                });
+        });
+
+        document.getElementById('vendor-master-save-btn').addEventListener('click', function () {
+            const vName = (top.vendorInp.value || '').trim();
+            if (!vName) return;
+            const chosenSkus = getItemSelects().map(function (s) { return s.value; }).filter(Boolean).slice(0, 6);
+            fetch('/api/vendor_master', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vendor_name: vName, skus: chosenSkus })
+            }).then(function () { loadVendorMaster(vName); });
+        });
+
+        document.getElementById('delete-vendor-btn').addEventListener('click', function () {
+            const chosen = (sel.value || '').trim();
+            if (!chosen) return;
+            if (!confirm('Delete vendor "' + chosen + '" from Vendor Master?')) return;
+            fetch('/api/vendor_master?vendor_name=' + encodeURIComponent(chosen), { method: 'DELETE' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.ok) {
+                        sel.value = '';
+                        if (top.vendorInp && top.vendorInp.value.trim().toLowerCase() === chosen.toLowerCase()) {
+                            top.vendorInp.value = '';
+                        }
+                        loadVendorMaster('');
+                    }
+                });
         });
     }
 
+    function loadVendorMaster(selectAfterName) {
+        fetch('/api/vendor_master')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (!data || !data.ok) return;
+                const merged = [];
+                const seen = {};
+                (data.vendors || []).concat(FALLBACK_VENDORS).forEach(function (v) {
+                    const key = (v.vendor_name || '').toLowerCase();
+                    if (key && !seen[key]) {
+                        seen[key] = true;
+                        merged.push(v);
+                    }
+                });
+                vendorMasterData = { vendors: merged, items: data.items || [] };
+                const picker = document.getElementById('new-vendor-sku-picker');
+                if (picker) picker.innerHTML = buildSkuPickerHtml(vendorMasterData.items);
+                renderVendorOptions(selectAfterName || '');
+                if (selectAfterName) applyVendorSelection(selectAfterName);
+            })
+            .catch(function () {
+                renderVendorOptions(selectAfterName || '');
+            });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
-        setTimeout(wireDeleteVendorButton, 180);
+        mountVendorMasterUI();
+        loadVendorMaster('');
     });
 })();
 </script>
-
-</body>
 </html>
