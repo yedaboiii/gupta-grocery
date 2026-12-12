@@ -3762,5 +3762,51 @@
     </div>
     </div>
 
+
+<script>
+(function () {
+    function applyLiveBanners(banners) {
+        if (!Array.isArray(banners) || !banners.length) return;
+        const b0 = banners[0] || {};
+        const heroHeading = document.querySelector('h1, h2');
+        if (heroHeading && b0.title && heroHeading.textContent.indexOf('Save more') !== -1) {
+            heroHeading.textContent = b0.title;
+        }
+        const badgeEl = Array.from(document.querySelectorAll('span, div')).find(function (el) {
+            return (el.textContent || '').trim() === 'SUPER SAVER OFFERS';
+        });
+        if (badgeEl && b0.badge) badgeEl.textContent = b0.badge;
+
+        const ctaBtn = Array.from(document.querySelectorAll('a, button')).find(function (el) {
+            return (el.textContent || '').trim() === 'View Latest Deals';
+        });
+        if (ctaBtn && b0.cta_text) ctaBtn.textContent = b0.cta_text;
+
+        const slides = Array.from(document.querySelectorAll('[data-banner-slot], .hero-slide, .promo-slide'));
+        banners.slice(0, 4).forEach(function (b, i) {
+            const slotEl = document.querySelector('[data-banner-slot="' + (i + 1) + '"]') || slides[i];
+            if (!slotEl) return;
+            const tEl = slotEl.querySelector('h1, h2, h3, .banner-title');
+            const sEl = slotEl.querySelector('p, .banner-subtitle');
+            const imgEl = slotEl.querySelector('img');
+            if (tEl && b.title) tEl.textContent = b.title;
+            if (sEl && b.subtitle) sEl.textContent = b.subtitle;
+            if (imgEl && b.image_url) imgEl.src = b.image_url;
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        fetch('/api/promo_banners', { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (data && data.ok && Array.isArray(data.banners)) {
+                    applyLiveBanners(data.banners);
+                }
+            })
+            .catch(function () {});
+    });
+})();
+</script>
+
 </body>
 </html>

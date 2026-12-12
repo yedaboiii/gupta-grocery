@@ -5971,3 +5971,82 @@ def api_vendor_master():
         })
     finally:
         conn.close()
+
+
+@admin_bp.route("/api/promo_banners", methods=["GET", "POST"])
+def api_promo_banners():
+    import sqlite3
+    from flask import request, jsonify
+
+    defaults = [
+        (1, "SUPER SAVER OFFERS", "Save more on today's Best Deals.", "Special discounted MRP prices & free combo offers", "View Latest Deals", ""),
+        (2, "FRESH KATOL DELIVERY", "Farm-Fresh Grains, Dal & Atta.", "Quick doorstep delivery across Katol & Dhantoli", "Shop Essentials", ""),
+        (3, "DAILY KITCHEN NEEDS", "Pure Cooking Oils, Salt & Sugar.", "Best everyday rates for your monthly kitchen stock", "Explore Offers", ""),
+        (4, "SHREE SUPER MART", "Value Combos & Saver Packs.", "Extra savings on household & grocery combos", "Browse Catalog", ""),
+    ]
+
+    conn = sqlite3.connect("store_pos.db", timeout=30)
+    conn.row_factory = sqlite3.Row
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS promo_banners (
+                slot INTEGER PRIMARY KEY,
+                badge TEXT DEFAULT '',
+                title TEXT DEFAULT '',
+                subtitle TEXT DEFAULT '',
+                cta_text TEXT DEFAULT 'Shop Now',
+                image_url TEXT DEFAULT ''
+            )
+        """)
+        cur.execute("SELECT COUNT(*) FROM promo_banners")
+        if (cur.fetchone()[0] or 0) == 0:
+            for row in defaults:
+                cur.execute(
+                    "INSERT OR IGNORE INTO promo_banners (slot, badge, title, subtitle, cta_text, image_url) VALUES (?, ?, ?, ?, ?, ?)",
+                    row,
+                )
+            conn.commit()
+
+        if request.method == "POST":
+            payload = request.get_json(silent=True) or {}
+            incoming = payload.get("banners")
+            if isinstance(incoming, list):
+                for b in incoming[:4]:
+                    try:
+                        slot_num = int(b.get("slot") or 0)
+                    except Exception:
+                        slot_num = 0
+                    if slot_num < 1 or slot_num > 4:
+                        continue
+                    cur.execute(
+                        """
+                        INSERT INTO promo_banners (slot, badge, title, subtitle, cta_text, image_url)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(slot) DO UPDATE SET
+                            badge = excluded.badge,
+                            title = excluded.title,
+                            subtitle = excluded.subtitle,
+                            cta_text = excluded.cta_text,
+                            image_url = excluded.image_url
+                        """,
+                        (
+                            slot_num,
+                            str(b.get("badge") or "").strip(),
+                            str(b.get("title") or "").strip(),
+                            str(b.get("subtitle") or "").strip(),
+                            str(b.get("cta_text") or "Shop Now").strip(),
+                            str(b.get("image_url") or "").strip(),
+                        ),
+                    )
+                conn.commit()
+
+        cur.execute("SELECT slot, badge, title, subtitle, cta_text, image_url FROM promo_banners ORDER BY slot ASC")
+        banners = [dict(r) for r in cur.fetchall()]
+        while len(banners) < 4:
+            idx = len(banners) + 1
+            d = defaults[idx - 1]
+            banners.append({"slot": d[0], "badge": d[1], "title": d[2], "subtitle": d[3], "cta_text": d[4], "image_url": d[5]})
+        return jsonify({"ok": True, "banners": banners[:4]})
+    finally:
+        conn.close()
