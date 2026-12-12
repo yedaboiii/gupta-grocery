@@ -1385,6 +1385,33 @@ def _generate_credit_id(customer_name, customer_phone):
     return f"SGCR-{clean_phone[-4:]}-{digest}"
 
 
+
+def _ensure_vendor_master_table(conn):
+    cur = conn.cursor()
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS vendor_master (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            vendor_name TEXT UNIQUE NOT NULL,
+            ref_prefix TEXT DEFAULT 'INV',
+            skus_json TEXT DEFAULT '[]',
+            updated_at TEXT DEFAULT ''
+        )
+    ''')
+    cur.execute("SELECT COUNT(*) FROM vendor_master")
+    cnt = cur.fetchone()[0] or 0
+    if cnt == 0:
+        import json
+        from datetime import datetime
+        now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        cur.execute("SELECT sku FROM items ORDER BY id ASC LIMIT 6")
+        skus = [r[0] for r in cur.fetchall() if r and r[0]]
+        if skus:
+            cur.execute(
+                "INSERT OR IGNORE INTO vendor_master (vendor_name, ref_prefix, skus_json, updated_at) VALUES (?, ?, ?, ?)",
+                ("Katol Agro Traders", "KAT", json.dumps(skus[:6]), now_s),
+            )
+    conn.commit()
+
 def _ensure_customer_registry_table(cursor, conn):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS customers (
@@ -5833,3 +5860,68 @@ ADMIN_NAVBAR_SNIPPET = """
     pollExpiringBatches();
 </script>
 """
+
+
+@admin_bp.route("/api/vendor_master", methods=["GET", "POST"])
+def api_vendor_master():
+    import json, sqlite3
+    from datetime import datetime
+    from flask import request, jsonify
+
+    conn = sqlite3.connect("store_pos.db", timeout=30)
+    conn.row_factory = sqlite3.Row
+    _ensure_vendor_master_table(conn)
+    cur = conn.cursor()
+
+    if request.method == "POST":
+        payload = request.get_json(silent=True) or request.form or {}
+        v_name = str(payload.get("vendor_name") or "").strip()
+        ref_prefix = str(payload.get("ref_prefix") or "INV").strip().upper() or "INV"
+        raw_skus = payload.get("skus")
+        if isinstance(raw_skus, str):
+            sku_list = [s.strip() for s in re.split(r"[|,\n]+", raw_skus) if s.strip()][:8]
+        elif isinstance(raw_skus, list):
+            sku_list = [str(s).strip() for s in raw_skus if str(s).strip()][:8]
+        else:
+            sku_list = []
+
+        if not v_name:
+            conn.close()
+            return jsonify({"ok": False, "error": "Vendor name required"}), 400
+
+        now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        cur.execute(
+            '''
+            INSERT INTO vendor_master (vendor_name, ref_prefix, skus_json, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(vendor_name) DO UPDATE SET
+                ref_prefix = excluded.ref_prefix,
+                skus_json = CASE WHEN excluded.skus_json != '[]' THEN excluded.skus_json ELSE vendor_master.skus_json END,
+                updated_at = excluded.updated_at
+            ''',
+            (v_name, ref_prefix, json.dumps(sku_list), now_s),
+        )
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "vendor_name": v_name, "ref_prefix": ref_prefix, "skus": sku_list})
+
+    cur.execute("SELECT id, vendor_name, ref_prefix, skus_json, updated_at FROM vendor_master ORDER BY vendor_name ASC")
+    rows = cur.fetchall()
+    cur.execute("SELECT sku, name, COALESCE(cost_price, 0) AS cost_price FROM items ORDER BY name ASC")
+    items = [dict(r) for r in cur.fetchall()]
+    conn.close()
+
+    vendors = []
+    for r in rows:
+        try:
+            skus = json.loads(r["skus_json"] or "[]")
+        except Exception:
+            skus = []
+        vendors.append({
+            "id": r["id"],
+            "vendor_name": r["vendor_name"],
+            "ref_prefix": r["ref_prefix"] or "INV",
+            "skus": skus,
+            "updated_at": r["updated_at"] or "",
+        })
+    return jsonify({"ok": True, "vendors": vendors, "items": items})

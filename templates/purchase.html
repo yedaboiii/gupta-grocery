@@ -541,5 +541,173 @@
             });
         }
     </script>
+
+<script>
+(function () {
+    let vendorMasterData = { vendors: [], items: [] };
+
+    function findTopInputs() {
+        const inputs = Array.from(document.querySelectorAll('input'));
+        const vendorInp = inputs.find(function (i) {
+            return (i.placeholder || '').toLowerCase().indexOf('katol agro') !== -1 || (i.name || '').toLowerCase().indexOf('supplier') !== -1 || (i.name || '').toLowerCase().indexOf('vendor') !== -1;
+        }) || inputs[0];
+
+        const refInp = inputs.find(function (i) {
+            return (i.placeholder || '').toLowerCase().indexOf('inv-') !== -1 || (i.name || '').toLowerCase().indexOf('ref') !== -1 || (i.name || '').toLowerCase().indexOf('invoice') !== -1;
+        }) || inputs[1];
+
+        const dateInp = inputs.find(function (i) {
+            return i.type === 'date' || (i.name || '').toLowerCase().indexOf('date') !== -1;
+        }) || inputs[2];
+
+        return { vendorInp: vendorInp, refInp: refInp, dateInp: dateInp };
+    }
+
+    function addLineRowWithSku(skuVal, costVal) {
+        const addBtn = Array.from(document.querySelectorAll('button')).find(function (b) {
+            const t = (b.textContent || '').toLowerCase();
+            return t.indexOf('add') !== -1 && (t.indexOf('item') !== -1 || t.indexOf('row') !== -1 || t.indexOf('sku') !== -1 || t.indexOf('product') !== -1);
+        });
+        const selectsBefore = document.querySelectorAll('select');
+        let targetSelect = selectsBefore[selectsBefore.length - 1];
+        if (targetSelect && targetSelect.value && addBtn) {
+            addBtn.click();
+            const selectsAfter = document.querySelectorAll('select');
+            targetSelect = selectsAfter[selectsAfter.length - 1];
+        }
+        if (targetSelect && skuVal) {
+            targetSelect.value = skuVal;
+            targetSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            const row = targetSelect.closest('div.grid, tr, div.flex') || targetSelect.parentElement;
+            if (row && costVal !== undefined && costVal !== null) {
+                const numInputs = row.querySelectorAll('input[type="number"], input[placeholder*="0"], input[name*="cost"]');
+                if (numInputs.length > 0) {
+                    const lastNum = numInputs[numInputs.length - 1];
+                    if (!lastNum.value || lastNum.value === '0') {
+                        lastNum.value = costVal;
+                        lastNum.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                }
+            }
+        }
+    }
+
+    function applyVendorSelection(vendorName) {
+        const v = (vendorMasterData.vendors || []).find(function (row) {
+            return row.vendor_name.toLowerCase() === String(vendorName || '').trim().toLowerCase();
+        });
+        const top = findTopInputs();
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const isoDate = yyyy + '-' + mm + '-' + dd;
+
+        // Auto-fill starting 3 boxes: Supplier / Wholesaler, Supplier Ref / Invoice No., PO Order Date
+        if (top.vendorInp) {
+            top.vendorInp.value = v ? v.vendor_name : vendorName;
+            top.vendorInp.dispatchEvent(new Event('input', { bubbles: true }));
+            top.vendorInp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (top.refInp) {
+            const prefix = (v && v.ref_prefix) ? v.ref_prefix : 'INV';
+            const stamp = String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0') + String(now.getSeconds()).padStart(2, '0');
+            top.refInp.value = prefix + '-' + yyyy + mm + dd + '-' + stamp;
+            top.refInp.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (top.dateInp && !top.dateInp.value) {
+            top.dateInp.value = isoDate;
+            top.dateInp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        // Open vendor's 5-6 items so user fills remaining fields (Qty / Unit Cost / rest)
+        const skus = (v && Array.isArray(v.skus) && v.skus.length)
+            ? v.skus.slice(0, 6)
+            : (vendorMasterData.items || []).slice(0, 6).map(function (it) { return it.sku; });
+
+        skus.forEach(function (sku) {
+            const itemObj = (vendorMasterData.items || []).find(function (it) { return it.sku === sku; });
+            addLineRowWithSku(sku, itemObj ? itemObj.cost_price : '');
+        });
+    }
+
+    function mountVendorMasterBar() {
+        const top = findTopInputs();
+        if (!top.vendorInp || document.getElementById('vendor-master-bar')) return;
+
+        const bar = document.createElement('div');
+        bar.id = 'vendor-master-bar';
+        bar.className = 'mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 flex flex-wrap items-center justify-between gap-3';
+        bar.innerHTML =
+            '<div class="flex flex-wrap items-center gap-2.5">' +
+            '<span class="text-xs font-black uppercase tracking-wider text-emerald-950">Vendor Master:</span>' +
+            '<select id="vendor-master-select" class="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800">' +
+            '<option value="">-- Select Vendor (Auto-fills top 3 & loads items) --</option>' +
+            '</select>' +
+            '<span id="vendor-master-hint" class="text-[11px] font-semibold text-emerald-800">First 3 boxes auto-fill; fill Qty &amp; remaining fields.</span>' +
+            '</div>' +
+            '<button type="button" id="vendor-master-save-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-3 py-1.5">+ Save Current Vendor &amp; Items</button>';
+
+        const container = top.vendorInp.closest('form') || top.vendorInp.parentElement;
+        if (container) {
+            container.insertBefore(bar, container.firstChild);
+        }
+
+        const sel = document.getElementById('vendor-master-select');
+        if (sel) {
+            sel.addEventListener('change', function () {
+                if (sel.value) {
+                    applyVendorSelection(sel.value);
+                }
+            });
+        }
+
+        const saveBtn = document.getElementById('vendor-master-save-btn');
+        if (saveBtn) {
+            saveBtn.addEventListener('click', function () {
+                const vName = (top.vendorInp ? top.vendorInp.value : '').trim();
+                if (!vName) return;
+                const chosenSkus = Array.from(document.querySelectorAll('select'))
+                    .filter(function (s) { return s.id !== 'vendor-master-select' && s.value; })
+                    .map(function (s) { return s.value; });
+                fetch('/api/vendor_master', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ vendor_name: vName, skus: chosenSkus.slice(0, 6) })
+                }).then(function () {
+                    loadVendorMaster();
+                });
+            });
+        }
+    }
+
+    function loadVendorMaster() {
+        fetch('/api/vendor_master')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (!data || !data.ok) return;
+                vendorMasterData = data;
+                const sel = document.getElementById('vendor-master-select');
+                if (!sel) return;
+                const prevVal = sel.value;
+                sel.innerHTML = '<option value="">-- Select Vendor (Auto-fills top 3 & loads items) --</option>';
+                (data.vendors || []).forEach(function (v) {
+                    const opt = document.createElement('option');
+                    opt.value = v.vendor_name;
+                    opt.textContent = v.vendor_name + ' (' + ((v.skus || []).length) + ' items)';
+                    sel.appendChild(opt);
+                });
+                if (prevVal) sel.value = prevVal;
+            })
+            .catch(function () {});
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        mountVendorMasterBar();
+        loadVendorMaster();
+    });
+})();
+</script>
+
 </body>
 </html>
