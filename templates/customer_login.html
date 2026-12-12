@@ -1877,5 +1877,76 @@
 })();
 </script>
 
+
+<script id="nabira-keep-account-profile">
+(function() {
+  var EMAIL_KEY = 'nabira_verified_customer_email';
+
+  function hasSignedInCustomer() {
+    var savedEmail = '';
+    try { savedEmail = (localStorage.getItem(EMAIL_KEY) || '').trim(); } catch (e) {}
+    if (savedEmail) return savedEmail;
+    try {
+      if (typeof window.readSavedAccount === 'function') {
+        var acct = window.readSavedAccount();
+        if (acct && acct.signedUp) {
+          return (acct.email || acct.phone || 'customer').trim();
+        }
+      }
+    } catch (e) {}
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i) || '';
+      if (/customer|account|auth|user/i.test(k)) {
+        var rawVal = localStorage.getItem(k) || '';
+        if (/@/.test(rawVal) || /"signedUp"\s*:\s*true/i.test(rawVal)) {
+          return rawVal;
+        }
+      }
+    }
+    return '';
+  }
+
+  function enforceSignedInProfileView() {
+    var ident = hasSignedInCustomer();
+    if (!ident) return;
+    var prof = document.getElementById('account-profile-view');
+    var auth = document.getElementById('account-auth-view');
+    if (prof) {
+      prof.classList.remove('hidden');
+      prof.style.display = '';
+    }
+    if (auth) {
+      auth.classList.add('hidden');
+    }
+    if (ident.indexOf('@') !== -1) {
+      var emailEl = document.getElementById('prof-display-email');
+      if (emailEl && (!emailEl.textContent || emailEl.textContent.trim() === '—')) {
+        emailEl.textContent = ident;
+      }
+    }
+  }
+
+  // Clear saved OTP session flag only when user clicks Sign Out / Logout
+  document.addEventListener('click', function(e) {
+    var target = e.target && e.target.closest('button, a');
+    if (!target) return;
+    var txtLabel = (target.textContent || '').trim().toLowerCase();
+    if (/sign\s*out|log\s*out|logout/.test(txtLabel)) {
+      try { localStorage.removeItem(EMAIL_KEY); } catch (err) {}
+    }
+  }, true);
+
+  document.addEventListener('DOMContentLoaded', function() {
+    enforceSignedInProfileView();
+    setTimeout(enforceSignedInProfileView, 250);
+    setTimeout(enforceSignedInProfileView, 1650);
+  });
+  window.addEventListener('load', function() {
+    enforceSignedInProfileView();
+    setTimeout(enforceSignedInProfileView, 1650);
+  });
+})();
+</script>
+
 </body>
 </html>
