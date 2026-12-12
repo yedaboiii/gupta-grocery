@@ -5885,60 +5885,89 @@ def api_vendor_master():
 
     conn = sqlite3.connect("store_pos.db", timeout=30)
     conn.row_factory = sqlite3.Row
-    _ensure_vendor_master_table(conn)
-    cur = conn.cursor()
-
-    if request.method == "POST":
-        payload = request.get_json(silent=True) or request.form or {}
-        v_name = str(payload.get("vendor_name") or "").strip()
-        ref_prefix = str(payload.get("ref_prefix") or "INV").strip().upper() or "INV"
-        raw_skus = payload.get("skus")
-        if isinstance(raw_skus, str):
-            sku_list = [s.strip() for s in re.split(r"[|,\n]+", raw_skus) if s.strip()][:8]
-        elif isinstance(raw_skus, list):
-            sku_list = [str(s).strip() for s in raw_skus if str(s).strip()][:8]
-        else:
-            sku_list = []
-
-        if not v_name:
-            conn.close()
-            return jsonify({"ok": False, "error": "Vendor name required"}), 400
-
-        now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        cur.execute(
-            '''
-            INSERT INTO vendor_master (vendor_name, ref_prefix, skus_json, updated_at)
-            VALUES (?, ?, ?, ?)
-            ON CONFLICT(vendor_name) DO UPDATE SET
-                ref_prefix = excluded.ref_prefix,
-                skus_json = CASE WHEN excluded.skus_json != '[]' THEN excluded.skus_json ELSE vendor_master.skus_json END,
-                updated_at = excluded.updated_at
-            ''',
-            (v_name, ref_prefix, json.dumps(sku_list), now_s),
-        )
+    try:
+        _ensure_vendor_master_table(conn)
+        cur = conn.cursor()
         cur.execute("CREATE TABLE IF NOT EXISTS deleted_default_vendors (vendor_name TEXT PRIMARY KEY)")
-        cur.execute("DELETE FROM deleted_default_vendors WHERE vendor_name = ?", (v_name.lower(),))
-        conn.commit()
-        conn.close()
-        return jsonify({"ok": True, "vendor_name": v_name, "ref_prefix": ref_prefix, "skus": sku_list})
 
-    cur.execute("SELECT id, vendor_name, ref_prefix, skus_json, updated_at FROM vendor_master ORDER BY vendor_name ASC")
-    rows = cur.fetchall()
-    cur.execute("SELECT sku, name, COALESCE(cost_price, 0) AS cost_price FROM items ORDER BY name ASC")
-    items = [dict(r) for r in cur.fetchall()]
-    conn.close()
+        if request.method == "DELETE":
+            payload = request.get_json(silent=True) or request.form or {}
+            v_name = str(payload.get("vendor_name") or request.args.get("vendor_name") or "").strip()
+            if not v_name:
+                return jsonify({"ok": False, "error": "Vendor name required"}), 400
+            cur.execute(
+                "INSERT OR IGNORE INTO deleted_default_vendors (vendor_name) VALUES (?)",
+                (v_name.lower(),),
+            )
+            cur.execute(
+                "DELETE FROM vendor_master WHERE LOWER(TRIM(vendor_name)) = LOWER(TRIM(?))",
+                (v_name,),
+            )
+            deleted_count = cur.rowcount or 0
+            conn.commit()
+            return jsonify({"ok": True, "deleted": deleted_count, "vendor_name": v_name})
 
-    vendors = []
-    for r in rows:
-        try:
-            skus = json.loads(r["skus_json"] or "[]")
-        except Exception:
-            skus = []
-        vendors.append({
-            "id": r["id"],
-            "vendor_name": r["vendor_name"],
-            "ref_prefix": r["ref_prefix"] or "INV",
-            "skus": skus,
-            "updated_at": r["updated_at"] or "",
+        if request.method == "POST":
+            payload = request.get_json(silent=True) or request.form or {}
+            v_name = str(payload.get("vendor_name") or "").strip()
+            ref_prefix = str(payload.get("ref_prefix") or "INV").strip().upper() or "INV"
+            raw_skus = payload.get("skus")
+            if isinstance(raw_skus, str):
+                sku_list = [s.strip() for s in re.split(r"[|,\n]+", raw_skus) if s.strip()][:8]
+            elif isinstance(raw_skus, list):
+                sku_list = [str(s).strip() for s in raw_skus if str(s).strip()][:8]
+            else:
+                sku_list = []
+
+            if not v_name:
+                return jsonify({"ok": False, "error": "Vendor name required"}), 400
+
+            now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute(
+                """
+                INSERT INTO vendor_master (vendor_name, ref_prefix, skus_json, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(vendor_name) DO UPDATE SET
+                    ref_prefix = excluded.ref_prefix,
+                    skus_json = CASE WHEN excluded.skus_json != '[]' THEN excluded.skus_json ELSE vendor_master.skus_json END,
+                    updated_at = excluded.updated_at
+                """,
+                (v_name, ref_prefix, json.dumps(sku_list), now_s),
+            )
+            cur.execute("DELETE FROM deleted_default_vendors WHERE vendor_name = ?", (v_name.lower(),))
+            conn.commit()
+            return jsonify({"ok": True, "vendor_name": v_name, "ref_prefix": ref_prefix, "skus": sku_list})
+
+        cur.execute("SELECT id, vendor_name, ref_prefix, skus_json, updated_at FROM vendor_master ORDER BY vendor_name ASC")
+        rows = cur.fetchall()
+        cur.execute("SELECT sku, name, COALESCE(cost_price, 0) AS cost_price FROM items ORDER BY name ASC")
+        items = [dict(r) for r in cur.fetchall()]
+        cur.execute("SELECT vendor_name FROM deleted_default_vendors")
+        deleted_defaults = sorted({str(r[0] or "").strip().lower() for r in cur.fetchall() if r and r[0]})
+
+        deleted_set = set(deleted_defaults)
+        vendors = []
+        for r in rows:
+            vname = str(r["vendor_name"] or "").strip()
+            if not vname or vname.lower() in deleted_set:
+                continue
+            try:
+                skus = json.loads(r["skus_json"] or "[]")
+            except Exception:
+                skus = []
+            vendors.append({
+                "id": r["id"],
+                "vendor_name": vname,
+                "ref_prefix": r["ref_prefix"] or "INV",
+                "skus": skus,
+                "updated_at": r["updated_at"] or "",
+            })
+
+        return jsonify({
+            "ok": True,
+            "vendors": vendors,
+            "items": items,
+            "deleted_defaults": deleted_defaults,
         })
-    return jsonify({"ok": True, "vendors": vendors, "items": items})
+    finally:
+        conn.close()
