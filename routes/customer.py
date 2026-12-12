@@ -1517,6 +1517,7 @@ def api_notifications_send():
 
 NABIRA_STORE_LAT = 21.270171
 NABIRA_STORE_LON = 78.583342
+NABIRA_MAX_DELIVERY_KM = 10.0
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -1548,4 +1549,80 @@ def api_store_location():
         "lon": NABIRA_STORE_LON,
         "maps_url": f"https://www.google.com/maps?q={NABIRA_STORE_LAT},{NABIRA_STORE_LON}",
         "distance_km": distance_km,
+    })
+
+@customer_bp.route("/api/check_delivery_radius", methods=["POST", "GET"])
+def api_check_delivery_radius():
+    import urllib.request
+    import urllib.parse
+    import json
+
+    data = request.get_json(silent=True) or {}
+    lat = data.get("lat") or request.args.get("lat")
+    lon = data.get("lon") or request.args.get("lon")
+    area = (data.get("area") or request.args.get("area") or "").strip()
+    town = (data.get("locality_town") or request.args.get("town") or "Katol").strip()
+
+    distance_km = None
+    resolved_label = ""
+
+    if lat is not None and lon is not None and str(lat).strip() and str(lon).strip():
+        try:
+            distance_km = haversine_km(NABIRA_STORE_LAT, NABIRA_STORE_LON, float(lat), float(lon))
+        except Exception:
+            distance_km = None
+
+    if distance_km is None and area:
+        try:
+            query_str = area if "katol" in area.lower() else f"{area}, {town}, Maharashtra, India"
+            url = (
+                "https://nominatim.openstreetmap.org/search?"
+                + urllib.parse.urlencode({
+                    "format": "jsonv2",
+                    "q": query_str,
+                    "limit": 1,
+                    "countrycodes": "in",
+                })
+            )
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": "NabirasShreeSuperMarket-Katol/1.0 (oamindustriesho.in)"},
+            )
+            with urllib.request.urlopen(req, timeout=7) as resp:
+                hits = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            if hits:
+                hit_lat = float(hits[0]["lat"])
+                hit_lon = float(hits[0]["lon"])
+                distance_km = haversine_km(NABIRA_STORE_LAT, NABIRA_STORE_LON, hit_lat, hit_lon)
+                resolved_label = hits[0].get("display_name") or ""
+        except Exception:
+            distance_km = None
+
+    if distance_km is None:
+        # Fallback check: allow Katol town addresses when Nominatim doesn't return an exact pin
+        is_katol = ("katol" in town.lower()) or ("katol" in area.lower())
+        return jsonify({
+            "ok": True,
+            "deliverable": is_katol,
+            "distance_km": None,
+            "max_km": NABIRA_MAX_DELIVERY_KM,
+            "message": (
+                f"Deliverable in {town} (within {int(NABIRA_MAX_DELIVERY_KM)} km store zone)."
+                if is_katol
+                else f"Sorry, doorstep delivery is only available within {int(NABIRA_MAX_DELIVERY_KM)} km of Nabira's Shree Super Market, Katol."
+            ),
+        })
+
+    deliverable = distance_km <= NABIRA_MAX_DELIVERY_KM
+    return jsonify({
+        "ok": True,
+        "deliverable": deliverable,
+        "distance_km": distance_km,
+        "max_km": NABIRA_MAX_DELIVERY_KM,
+        "resolved_label": resolved_label,
+        "message": (
+            f"Deliverable ({distance_km} km from store • within {int(NABIRA_MAX_DELIVERY_KM)} km limit)."
+            if deliverable
+            else f"Out of delivery range ({distance_km} km away). We deliver within {int(NABIRA_MAX_DELIVERY_KM)} km of Katol store."
+        ),
     })

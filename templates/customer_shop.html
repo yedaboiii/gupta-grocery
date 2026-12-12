@@ -4015,5 +4015,66 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
+
+<script id="nabira-10km-delivery-guard">
+(function() {
+  var MAX_DELIVERY_KM = 10;
+  var PROFILE_DATA_KEY = 'nabira_customer_profile_json';
+
+  function getCustomerAddress() {
+    try {
+      var raw = localStorage.getItem(PROFILE_DATA_KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && (p.area || p.locality_town)) return p;
+      }
+    } catch (e) {}
+    return { area: '', locality_town: 'Katol' };
+  }
+
+  async function verifyWithinTenKm() {
+    var addr = getCustomerAddress();
+    if (!addr.area && (!addr.locality_town || addr.locality_town.toLowerCase() === 'katol')) {
+      return { deliverable: true };
+    }
+    try {
+      var resp = await fetch('/api/check_delivery_radius', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          area: addr.area || '',
+          locality_town: addr.locality_town || 'Katol'
+        })
+      });
+      if (!resp.ok) return { deliverable: true };
+      return await resp.json();
+    } catch (e) {
+      return { deliverable: true };
+    }
+  }
+
+  // Block order placement API calls if customer's address is beyond 10 km
+  var origFetch = window.fetch;
+  if (typeof origFetch === 'function' && !origFetch._nabiraRadiusWrapped) {
+    var wrapped = async function(url, opts) {
+      if (typeof url === 'string' && /\/api\/(?:place_order|checkout|create_order|customer_order)/i.test(url)) {
+        var check = await verifyWithinTenKm();
+        if (check && check.deliverable === false) {
+          var errMsg = check.message || ('Delivery is only available within ' + MAX_DELIVERY_KM + ' km of Nabira\'s Shree Super Market, Katol.');
+          alert(errMsg);
+          return new Response(JSON.stringify({ ok: false, error: errMsg }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+      }
+      return origFetch.apply(this, arguments);
+    };
+    wrapped._nabiraRadiusWrapped = true;
+    window.fetch = wrapped;
+  }
+})();
+</script>
+
 </body>
 </html>
