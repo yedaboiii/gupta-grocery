@@ -1100,7 +1100,18 @@
             </div>
 
             <!-- Responsive Product Grid -->
-            <div id="pos-catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 overflow-y-auto max-h-[60vh] pr-1">
+            
+<div id="scanned-items-panel" class="mb-4 rounded-2xl border border-emerald-200/90 bg-emerald-50/40 p-3.5">
+    <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="text-xs font-black uppercase tracking-wider text-emerald-950">Scanned / Added Items (One by One)</div>
+        <span id="scanned-items-count" class="text-[11px] font-bold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full">0 scanned</span>
+    </div>
+    <div id="scanned-items-list" class="space-y-1.5 text-xs text-slate-600">
+        <div id="scanned-items-empty" class="text-xs text-slate-500 py-1">Scan a barcode or use + Scan / Add to place items here one by one.</div>
+    </div>
+</div>
+
+<div id="pos-catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 overflow-y-auto max-h-[60vh] pr-1">
                 {% for p in products %}
                 {% set p_id = p.id if p is mapping else p[0] %}
                 {% set p_barcode = (p.barcode if p is mapping else p[1]) or '' %}
@@ -1466,5 +1477,111 @@
         });
     })();
 </script>
+
+<script>
+(function () {
+    const scannedSequence = [];
+
+    function getPosSearchInput() {
+        return (
+            document.getElementById('pos-search-input') ||
+            document.getElementById('scan-search-input') ||
+            document.querySelector('input[placeholder*="Scan barcode"]')
+        );
+    }
+
+    function getProductCards() {
+        return Array.from(document.querySelectorAll('[data-sku], [data-barcode], .pos-product-card, .product-card')).filter(function (el) {
+            return el.closest('#scanned-items-panel') === null && el.closest('#cart-items, #bill-items') === null;
+        });
+    }
+
+    function syncSearchOnlyCatalog() {
+        const inp = getPosSearchInput();
+        const q = (inp ? inp.value : '').trim().toLowerCase();
+        const cards = getProductCards();
+        const grid = cards.length ? cards[0].parentElement : null;
+
+        if (!q) {
+            cards.forEach(function (c) { c.style.display = 'none'; });
+            if (grid) grid.classList.add('hidden');
+            return;
+        }
+
+        if (grid) grid.classList.remove('hidden');
+        cards.forEach(function (c) {
+            const hay = (c.textContent || '').toLowerCase() + ' ' + (c.getAttribute('data-barcode') || '').toLowerCase() + ' ' + (c.getAttribute('data-sku') || '').toLowerCase();
+            c.style.display = hay.indexOf(q) !== -1 ? '' : 'none';
+        });
+    }
+
+    window.recordScannedItemOneByOne = function (name, skuOrCode, qty, rate) {
+        const cleanName = String(name || 'Item').trim();
+        const cleanCode = String(skuOrCode || '').trim();
+        const qNum = Number(qty || 1) || 1;
+        const rNum = Number(rate || 0) || 0;
+
+        scannedSequence.push({
+            seq: scannedSequence.length + 1,
+            name: cleanName,
+            code: cleanCode,
+            qty: qNum,
+            rate: rNum
+        });
+
+        const listEl = document.getElementById('scanned-items-list');
+        const countEl = document.getElementById('scanned-items-count');
+        const emptyEl = document.getElementById('scanned-items-empty');
+        if (emptyEl) emptyEl.remove();
+        if (countEl) countEl.textContent = scannedSequence.length + (scannedSequence.length === 1 ? ' scanned' : ' scanned');
+
+        if (listEl) {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 bg-white border border-emerald-200/80 rounded-xl px-3 py-2';
+            row.innerHTML =
+                '<div class="min-w-0">' +
+                '<span class="font-black text-emerald-800 mr-2">#' + scannedSequence.length + '</span>' +
+                '<span class="font-bold text-slate-900">' + cleanName + '</span>' +
+                (cleanCode ? '<span class="ml-2 text-[11px] text-slate-400">' + cleanCode + '</span>' : '') +
+                '</div>' +
+                '<div class="shrink-0 font-extrabold text-slate-800 tabular-nums">Qty ' + qNum + (rNum > 0 ? ' • ₹' + (qNum * rNum).toFixed(2) : '') + '</div>';
+            listEl.appendChild(row);
+        }
+
+        const inp = getPosSearchInput();
+        if (inp) {
+            inp.value = '';
+            syncSearchOnlyCatalog();
+            inp.focus();
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const inp = getPosSearchInput();
+        if (inp) {
+            inp.addEventListener('input', syncSearchOnlyCatalog);
+            inp.addEventListener('keyup', syncSearchOnlyCatalog);
+        }
+        document.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('button');
+            if (!btn) return;
+            const label = (btn.textContent || '').trim().toLowerCase();
+            if (label.indexOf('add to bill') !== -1 || label.indexOf('scan / add') !== -1) {
+                const card = btn.closest('[data-sku], [data-barcode], .pos-product-card, .product-card');
+                if (card) {
+                    const titleEl = card.querySelector('h3, h4, .font-bold, .font-extrabold');
+                    const name = titleEl ? titleEl.textContent.trim() : 'Scanned Product';
+                    const code = card.getAttribute('data-sku') || card.getAttribute('data-barcode') || '';
+                    window.recordScannedItemOneByOne(name, code, 1, 0);
+                } else if (inp && inp.value.trim()) {
+                    window.recordScannedItemOneByOne(inp.value.trim(), inp.value.trim(), 1, 0);
+                }
+            }
+        });
+        syncSearchOnlyCatalog();
+    });
+})();
+</script>
+
 </body>
 </html>
