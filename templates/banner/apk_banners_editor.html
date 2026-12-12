@@ -50,6 +50,17 @@
             subtitle: (subInp ? subInp.value : '').trim(),
             image_url: (imgInp ? imgInp.value : '').trim()
         };
+
+        const badgeCount = document.getElementById('bn-badge-count');
+        const titleCount = document.getElementById('bn-title-count');
+        const subLines = document.getElementById('bn-sub-lines');
+        if (badgeCount) badgeCount.textContent = (badgeInp ? badgeInp.value.length : 0) + '/28';
+        if (titleCount) titleCount.textContent = (titleInp ? titleInp.value.length : 0) + '/60';
+        if (subLines) {
+            const rawSub = subInp ? subInp.value : '';
+            const lnCount = rawSub ? rawSub.split(/\r?\n/).length : 0;
+            subLines.textContent = lnCount + (lnCount === 1 ? ' line' : ' lines');
+        }
     }
 
     function renderLivePreview() {
@@ -96,10 +107,11 @@
         document.querySelectorAll('[data-slot-pill]').forEach(function (btn) {
             const s = Number(btn.getAttribute('data-slot-pill'));
             btn.className = (s === activeSlot)
-                ? 'px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-700 text-white shadow-2xs'
-                : 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200';
+                ? 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#0f766e] text-white shadow-2xs'
+                : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
         });
 
+        captureActiveSlotFromInputs();
         renderLivePreview();
     }
 
@@ -119,42 +131,40 @@
 
         const fullPage = document.createElement('section');
         fullPage.id = 'admin-banners-fullpage';
-        fullPage.className = 'hidden min-h-screen w-full bg-slate-100 px-4 sm:px-8 py-6';
+        fullPage.className = 'hidden min-h-screen w-full bg-[#f4f7fa] px-4 sm:px-8 py-6';
         fullPage.style.display = 'none';
         fullPage.innerHTML =
             '<div class="max-w-7xl mx-auto space-y-5">' +
             '<div class="flex flex-wrap items-center justify-between gap-3">' +
             '<div>' +
-            '<h1 class="text-xl sm:text-2xl font-black text-slate-900">APK Banner Customization</h1>' +
-            '<p class="text-xs font-semibold text-slate-500">Customize all 4 APK banners with a live preview — saved changes sync directly to the APK &amp; storefront.</p>' +
+            '<h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">APK Banner Customization</h1>' +
+            '<p class="text-xs font-medium text-slate-500 mt-0.5">Customize all 4 APK banners with a live preview &bull; Saved changes sync directly to the APK &amp; storefront</p>' +
             '</div>' +
-            '<button type="button" id="back-from-banners-page-btn" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-extrabold px-4 py-2 shadow-2xs">Back to ERP</button>' +
-            '</div>' +
-            '<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">' +
-            '<div class="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-4">' +
-            '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">' +
-            '<span class="text-xs font-black uppercase tracking-wider text-slate-500">Select Banner Slot</span>' +
-            '<div class="flex flex-wrap gap-1.5">' +
+            '<div class="flex flex-wrap items-center gap-2">' +
             '<button type="button" data-slot-pill="1">Banner 1</button>' +
             '<button type="button" data-slot-pill="2">Banner 2</button>' +
             '<button type="button" data-slot-pill="3">Banner 3</button>' +
             '<button type="button" data-slot-pill="4">Banner 4</button>' +
-            '</div></div>' +
-            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
-            '<div><label class="block text-xs font-extrabold text-slate-800 mb-1.5">Badge Label *</label>' +
-            '<input id="bill-bn-badge" type="text" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900" /></div>' +
-            '<div><label class="block text-xs font-extrabold text-slate-800 mb-1.5">Button Text *</label>' +
-            '<input id="bill-bn-cta" type="text" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900" /></div>' +
+            '<button type="button" id="back-from-banners-page-btn" class="ml-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold px-3.5 py-2 shadow-2xs">Back to ERP</button>' +
             '</div>' +
-            '<div><label class="block text-xs font-extrabold text-slate-800 mb-1.5">Banner Heading *</label>' +
-            '<input id="bill-bn-title" type="text" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-extrabold text-slate-900" /></div>' +
-            '<div><label class="block text-xs font-extrabold text-slate-800 mb-1.5">Subtitle / Offer Line *</label>' +
-            '<textarea id="bill-bn-sub" rows="3" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800"></textarea></div>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">' +
+            '<div class="lg:col-span-7 rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs space-y-4">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
+            '<div><div class="flex items-center justify-between mb-1.5"><label class="text-xs font-extrabold text-slate-800">Badge Label *</label><span id="bn-badge-count" class="text-[11px] font-semibold text-slate-400">0/28</span></div>' +
+            '<input id="bill-bn-badge" type="text" maxlength="28" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-600" /></div>' +
+            '<div><div class="flex items-center justify-between mb-1.5"><label class="text-xs font-extrabold text-slate-800">Button Text *</label><span class="rounded-md bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-bold">CTA Pill</span></div>' +
+            '<input id="bill-bn-cta" type="text" maxlength="24" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-600" /></div>' +
+            '</div>' +
+            '<div><div class="flex items-center justify-between mb-1.5"><label class="text-xs font-extrabold text-slate-800">Banner Heading *</label><span id="bn-title-count" class="text-[11px] font-semibold text-slate-400">0/60</span></div>' +
+            '<input id="bill-bn-title" type="text" maxlength="60" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-extrabold text-slate-900 focus:outline-none focus:border-emerald-600" /></div>' +
+            '<div><div class="flex items-center justify-between mb-1.5"><label class="text-xs font-extrabold text-slate-800">Subtitle / Offer Line *</label><span id="bn-sub-lines" class="text-[11px] font-semibold text-slate-400">1 line</span></div>' +
+            '<textarea id="bill-bn-sub" rows="3" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600"></textarea></div>' +
             '<div><label class="block text-xs font-extrabold text-slate-800 mb-1.5">Image URL or /static/... Path</label>' +
-            '<input id="bill-bn-img" type="text" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800" /></div>' +
+            '<input id="bill-bn-img" type="text" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600" placeholder="https://... or /static/..." /></div>' +
             '<div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">' +
-            '<span id="admin-banners-status" class="text-xs font-extrabold text-emerald-700">Saved / up to date</span>' +
-            '<button type="button" id="save-admin-banners-btn" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black px-5 py-3 shadow-xs">Save All 4 Banners</button>' +
+            '<div class="flex items-center gap-2"><span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span><span id="admin-banners-status" class="text-xs font-extrabold text-emerald-700">Saved / up to date</span></div>' +
+            '<button type="button" id="save-admin-banners-btn" class="rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-black px-5 py-3 shadow-xs">Save All 4 Banners</button>' +
             '</div></div>' +
             '<div class="lg:col-span-5 rounded-3xl bg-[#07162b] text-white p-5 sm:p-6 shadow-xl space-y-4">' +
             '<div class="flex items-center justify-between">' +
