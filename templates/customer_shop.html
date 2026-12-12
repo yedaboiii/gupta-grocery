@@ -649,7 +649,7 @@
                          data-savings="{{ '%.2f'|format(v0.savings) }}"
                          data-best-deal="{{ '1' if has_deal0 else '0' }}">
                         <div>
-                            <div onclick="openProductDetailFromCard(this)" class="cursor-pointer product-img-well h-28 sm:h-32 md:h-36 rounded-xl sm:rounded-2xl mb-2.5 sm:mb-3 overflow-hidden flex items-center justify-center border border-stone-200/70 relative">
+                            <div onclick="openProductDetailFromCard(this)" class="cursor-pointer product-img-well h-36 sm:h-40 md:h-44 rounded-xl sm:rounded-2xl mb-2.5 sm:mb-3 overflow-hidden flex items-center justify-center relative">
                                 <span class="card-save-badge {% if not has_deal0 %}hidden{% endif %} whitespace-nowrap z-10 absolute top-2 left-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/70 text-[9px] font-black px-2 py-0.5 rounded-full"
                                       title="{{ badge0_text }}{% if v0.savings > 0 %} • Save ₹{{ '%.0f'|format(v0.savings) }}{% endif %}">
                                     {{ badge0_text }}
@@ -666,7 +666,7 @@
                                      alt="{{ group.name }}"
                                      loading="lazy"
                                      onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-                                     class="card-image w-full h-full object-cover">
+                                     class="card-image w-full h-full object-cover block">
                                 {% endif %}
                                 <div class="card-monogram {% if group.image_url %}hidden{% endif %} flex flex-col items-center justify-center text-center px-2">
                                     <span class="w-11 h-11 rounded-2xl bg-white/90 border border-teal-700/15 text-teal-900 font-black text-sm tracking-tight flex items-center justify-center">
