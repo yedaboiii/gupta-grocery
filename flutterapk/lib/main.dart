@@ -36,6 +36,7 @@ Future<void> enableAndroidCameraFilePicker(WebViewController controller) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Permission.locationWhenInUse.request();
   unawaited(NabiraNotificationService.startPolling());
 runApp(const SwarajGroceryApp());
 }

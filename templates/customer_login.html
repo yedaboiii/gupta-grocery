@@ -2086,33 +2086,72 @@
 
 
 
+
+
 <script id="nabira-step3-autofetch-address">
 (function() {
   function findStep3Fields() {
     var step = document.getElementById('step-signup');
     if (!step) return {};
-    return {
-      step: step,
-      area: document.getElementById('signup-area') || step.querySelector('input[id*="area" i], input[name*="area" i], input[placeholder*="area" i], input[placeholder*="chowk" i]'),
-      house: document.getElementById('signup-house') || step.querySelector('input[id*="house" i], input[name*="house" i], input[placeholder*="house" i], input[placeholder*="landmark" i]'),
-      town: document.getElementById('signup-town') || step.querySelector('input[id*="town" i], input[id*="city" i], input[name*="town" i]')
-    };
+    var inputs = Array.prototype.slice.call(step.querySelectorAll('input'));
+    var areaInp = document.getElementById('signup-area') ||
+      inputs.find(function(el) {
+        var meta = ((el.id || '') + ' ' + (el.name || '') + ' ' + (el.placeholder || '')).toLowerCase();
+        return meta.indexOf('area') !== -1 || meta.indexOf('chowk') !== -1 || meta.indexOf('street') !== -1;
+      });
+    var houseInp = document.getElementById('signup-house') ||
+      inputs.find(function(el) {
+        var meta = ((el.id || '') + ' ' + (el.name || '') + ' ' + (el.placeholder || '')).toLowerCase();
+        return meta.indexOf('house') !== -1 || meta.indexOf('landmark') !== -1 || meta.indexOf('plot') !== -1;
+      });
+    var townInp = document.getElementById('signup-town') ||
+      inputs.find(function(el) {
+        var meta = ((el.id || '') + ' ' + (el.name || '') + ' ' + (el.placeholder || '')).toLowerCase();
+        return meta.indexOf('town') !== -1 || meta.indexOf('city') !== -1;
+      });
+    return { step: step, area: areaInp, house: houseInp, town: townInp };
+  }
+
+  function setInputVal(el, val) {
+    if (!el || !val) return;
+    var proto = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+    if (proto && proto.set) {
+      proto.set.call(el, val);
+    } else {
+      el.value = val;
+    }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function deriveAreaFromResult(data) {
+    if (data && data.area && data.area.trim()) return data.area.trim();
+    var disp = ((data && data.display_name) || '').trim();
+    if (!disp) return 'Katol';
+    var parts = disp.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+    // Filter out generic district/state/country/pincode suffixes when picking street/area
+    var filtered = parts.filter(function(p) {
+      return !/^(nagpur|maharashtra|india|\d{6})$/i.test(p);
+    });
+    if (filtered.length > 1) {
+      return filtered.slice(0, Math.min(2, filtered.length)).join(', ');
+    }
+    return filtered[0] || parts[0] || 'Katol';
   }
 
   function fillGpsValues(data) {
     var f = findStep3Fields();
-    if (f.area && data.area) {
-      f.area.value = data.area;
-      f.area.dispatchEvent(new Event('input', { bubbles: true }));
+    var resolvedArea = deriveAreaFromResult(data);
+    if (f.area && resolvedArea) {
+      setInputVal(f.area, resolvedArea);
     }
-    if (f.house && data.house_no && !f.house.value.trim()) {
-      f.house.value = data.house_no;
-      f.house.dispatchEvent(new Event('input', { bubbles: true }));
+    if (f.house && data && data.house_no && !f.house.value.trim()) {
+      setInputVal(f.house, data.house_no.trim());
     }
-    if (f.town && data.locality_town) {
-      f.town.value = data.locality_town;
-      f.town.dispatchEvent(new Event('input', { bubbles: true }));
+    if (f.town && data && data.locality_town) {
+      setInputVal(f.town, data.locality_town.trim());
     }
+    return resolvedArea;
   }
 
   async function resolveLatLon(lat, lon) {
@@ -2157,7 +2196,7 @@
           var lat = pos.coords.latitude;
           var lon = pos.coords.longitude;
           var resolved = await resolveLatLon(lat, lon);
-          fillGpsValues(resolved);
+          var filledArea = fillGpsValues(resolved);
           var distTxt = (typeof resolved.distance_km === 'number')
             ? (' • ' + resolved.distance_km + ' km from store')
             : '';
@@ -2166,7 +2205,7 @@
             statusEl.textContent = '⚠️ Outside 10 km delivery limit (' + resolved.distance_km + ' km from Katol store).';
           } else {
             statusEl.style.color = '#065f46';
-            statusEl.textContent = '📍 Address filled: ' + (resolved.area || resolved.display_name || 'Location detected') + distTxt;
+            statusEl.textContent = '📍 Area filled: ' + filledArea + distTxt;
           }
         } catch (err) {
           statusEl.style.color = '#b91c1c';
@@ -2198,7 +2237,7 @@
 
     var wrap = document.createElement('div');
     wrap.id = 'nabira-clean-gps-wrap';
-    wrap.style.cssText = 'margin:0 0 12px 0;';
+    wrap.style.cssText = 'margin:0 0 10px 0;';
     wrap.innerHTML =
       '<button type="button" id="nabira-clean-gps-btn" style="width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid #0f766e;background:#ecfdf5;color:#065f46;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">' +
         '📍 Use Current Location (GPS)' +
