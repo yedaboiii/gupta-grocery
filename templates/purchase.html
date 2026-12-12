@@ -994,5 +994,56 @@
 })();
 </script>
 
+
+<script>
+(function () {
+    function wireDeleteVendorButton() {
+        const bar = document.getElementById('vendor-master-bar');
+        const sel = document.getElementById('vendor-master-select');
+        if (!bar || !sel || document.getElementById('delete-vendor-btn')) return;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.id = 'delete-vendor-btn';
+        delBtn.className = 'rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3 py-1.5';
+        delBtn.textContent = 'Delete Vendor';
+        bar.appendChild(delBtn);
+
+        delBtn.addEventListener('click', function () {
+            const chosen = (sel.value || '').trim();
+            if (!chosen) return;
+            if (!confirm('Delete vendor "' + chosen + '" from Vendor Master?')) return;
+
+            fetch('/api/vendor_master?vendor_name=' + encodeURIComponent(chosen), {
+                method: 'DELETE'
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.ok) {
+                        const opt = Array.from(sel.options).find(function (o) { return o.value === chosen; });
+                        if (opt) opt.remove();
+                        sel.value = '';
+                        const inputs = Array.from(document.querySelectorAll('input'));
+                        const vendorInp = inputs.find(function (i) {
+                            const ph = (i.placeholder || '').toLowerCase();
+                            const nm = (i.name || '').toLowerCase();
+                            return ph.indexOf('katol agro') !== -1 || nm.indexOf('supplier') !== -1 || nm.indexOf('vendor') !== -1;
+                        });
+                        if (vendorInp && vendorInp.value.trim().toLowerCase() === chosen.toLowerCase()) {
+                            vendorInp.value = '';
+                            vendorInp.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                    }
+                })
+                .catch(function () {});
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        setTimeout(wireDeleteVendorButton, 180);
+    });
+})();
+</script>
+
 </body>
 </html>

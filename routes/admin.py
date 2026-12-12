@@ -2901,6 +2901,19 @@ def _fetch_filtered_gst_bills(cursor, conn):
 @admin_bp.route("/admin_login", methods=["GET", "POST"])
 def admin_login():
     next_url = request.args.get("next") or request.form.get("next") or ""
+
+    if request.method == "DELETE":
+        payload = request.get_json(silent=True) or request.form or {}
+        v_name = str(payload.get("vendor_name") or request.args.get("vendor_name") or "").strip()
+        if not v_name:
+            conn.close()
+            return jsonify({"ok": False, "error": "Vendor name required"}), 400
+        cur.execute("DELETE FROM vendor_master WHERE LOWER(TRIM(vendor_name)) = LOWER(TRIM(?))", (v_name,))
+        deleted_count = cur.rowcount or 0
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "deleted": deleted_count, "vendor_name": v_name})
+
     if request.method == "POST":
         passcode = request.form.get("passcode")
         if passcode == "teddewar":
@@ -5862,7 +5875,7 @@ ADMIN_NAVBAR_SNIPPET = """
 """
 
 
-@admin_bp.route("/api/vendor_master", methods=["GET", "POST"])
+@admin_bp.route("/api/vendor_master", methods=["GET", "POST", "DELETE"])
 def api_vendor_master():
     import json, sqlite3
     from datetime import datetime
