@@ -472,6 +472,13 @@
         }) || null;
     }
 
+    function getErpPageSections() {
+        const fullPage = document.getElementById('admin-banners-fullpage');
+        return Array.from(document.body.children).filter(function (child) {
+            return child !== fullPage && child.tagName !== 'SCRIPT' && !child.classList.contains('fixed');
+        });
+    }
+
     function ensureSettingsBannerLinkAndFullPage() {
         const oldTopBtn = document.getElementById('admin-banners-tab-btn');
         if (oldTopBtn) oldTopBtn.remove();
@@ -491,6 +498,7 @@
             fullPage = document.createElement('section');
             fullPage.id = 'admin-banners-fullpage';
             fullPage.className = 'hidden min-h-screen w-full bg-slate-100 px-4 sm:px-8 py-6';
+            fullPage.style.display = 'none';
             fullPage.innerHTML =
                 '<div class="max-w-7xl mx-auto space-y-5">' +
                 '<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-2xs">' +
@@ -506,21 +514,19 @@
                 '<div id="admin-banners-status" class="text-xs font-extrabold text-emerald-700 px-1"></div>' +
                 '<div id="admin-banners-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">' + buildBannerCardsHtml(DEFAULT_4_BANNERS) + '</div>' +
                 '</div>';
-
-            const mainArea = document.querySelector('main') || document.body;
-            mainArea.insertBefore(fullPage, mainArea.firstChild);
+            document.body.appendChild(fullPage);
+        } else {
+            fullPage.classList.add('hidden');
+            fullPage.style.display = 'none';
         }
 
         function showFullPageBanners() {
-            Array.from(document.body.children).forEach(function (child) {
-                if (child === fullPage || child.contains(fullPage)) {
-                    child.classList.remove('hidden');
-                } else if (!child.classList.contains('fixed')) {
-                    child.dataset.prevHidden = child.classList.contains('hidden') ? '1' : '0';
-                    child.classList.add('hidden');
-                }
+            getErpPageSections().forEach(function (sec) {
+                sec.dataset.prevDisplay = sec.style.display || '';
+                sec.style.display = 'none';
             });
             fullPage.classList.remove('hidden');
+            fullPage.style.display = 'block';
             fetch('/api/promo_banners', { credentials: 'same-origin' })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (data) {
@@ -534,10 +540,9 @@
 
         function hideFullPageBanners() {
             fullPage.classList.add('hidden');
-            Array.from(document.body.children).forEach(function (child) {
-                if (child.dataset.prevHidden === '0') {
-                    child.classList.remove('hidden');
-                }
+            fullPage.style.display = 'none';
+            getErpPageSections().forEach(function (sec) {
+                sec.style.display = sec.dataset.prevDisplay || '';
             });
         }
 
@@ -595,8 +600,10 @@
             });
         }
 
-        if (window.location.pathname.indexOf('/banners') !== -1 || document.body.innerHTML.indexOf('open_banners_full_page') !== -1) {
+        if (window.location.pathname.indexOf('/banners') !== -1) {
             showFullPageBanners();
+        } else {
+            hideFullPageBanners();
         }
     }
 
