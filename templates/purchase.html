@@ -226,7 +226,7 @@
                                     </td>
                                     <td class="py-3 px-4 text-center whitespace-nowrap">
                                         <button type="button"
-                                                onclick="toggleGrnDrawer('grn-drawer-{{ po['id'] }}')"
+                                                data-grn-target="grn-drawer-{{ po['id'] }}" onclick="toggleGrnDrawer(this.dataset.grnTarget)"
                                                 class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl font-extrabold text-[11px] shadow-xs transition">
                                             📥 Do GRN
                                         </button>
