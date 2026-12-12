@@ -27,7 +27,7 @@ class NabiraNotificationService {
   static Future<void> initNotifications({bool requestPermission = true}) async {
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidInit);
-    await _plugin.initialize(initSettings);
+    await _plugin.initialize(settings: initSettings);
 
     final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
@@ -94,17 +94,16 @@ class NabiraNotificationService {
         final message = (item['body'] ?? 'New offer available in Katol!').toString();
 
         await _plugin.show(
-          id,
-          title,
-          message,
-          NotificationDetails(
+          id: id,
+          title: title,
+          body: message,
+          notificationDetails: const NotificationDetails(
             android: AndroidNotificationDetails(
               'nabira_offers_channel',
               'Offers & Order Updates',
               channelDescription: "Nabira's Shree Super Market deals & order alerts",
               importance: Importance.max,
               priority: Priority.high,
-              styleInformation: BigTextStyleInformation(message),
             ),
           ),
         );

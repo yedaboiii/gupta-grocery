@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'notification_service.dart';
 import 'nabiras_theme.dart';
 import 'dart:io';
@@ -33,10 +34,10 @@ Future<void> enableAndroidCameraFilePicker(WebViewController controller) async {
   });
 }
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await NabiraNotificationService.startPolling();
-  runApp(const SwarajGroceryApp());
+  unawaited(NabiraNotificationService.startPolling());
+runApp(const SwarajGroceryApp());
 }
 
 class SwarajGroceryApp extends StatelessWidget {
