@@ -697,7 +697,7 @@
         const sel = document.getElementById('vendor-master-select');
         if (!sel) return;
         const current = keepVal || sel.value;
-        sel.innerHTML = '<option value="">-- Select Vendor (Auto-fills top 3 & loads items) --</option>';
+        sel.innerHTML = '<option value="">-- Select Vendor (Auto-fills top 3 &amp; loads items) --</option>';
         (vendorMasterData.vendors || []).forEach(function (v) {
             const opt = document.createElement('option');
             opt.value = v.vendor_name;
@@ -743,7 +743,7 @@
             '<div class="flex flex-wrap items-center gap-2.5">' +
             '<span class="text-xs font-black uppercase tracking-wider text-emerald-950">Vendor Master:</span>' +
             '<select id="vendor-master-select" class="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800">' +
-            '<option value="">-- Select Vendor (Auto-fills top 3 & loads items) --</option>' +
+            '<option value="">-- Select Vendor (Auto-fills top 3 &amp; loads items) --</option>' +
             '</select>' +
             '<span class="text-[11px] font-semibold text-emerald-800">First 3 boxes auto-fill; fill Qty &amp; remaining fields.</span>' +
             '</div>' +
@@ -821,6 +821,7 @@
             });
             fetch('/api/vendor_master', {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ vendor_name: vendorName, ref_prefix: refPrefix, skus: combined })
             })
@@ -844,6 +845,7 @@
             const chosenSkus = getItemSelects().map(function (s) { return s.value; }).filter(Boolean).slice(0, 6);
             fetch('/api/vendor_master', {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ vendor_name: vName, skus: chosenSkus })
             }).then(function () { loadVendorMaster(vName); });
@@ -889,11 +891,10 @@
                     alert('Delete failed: ' + (err && err.message ? err.message : 'Network/server error'));
                 });
         });
-        });
     }
 
     function loadVendorMaster(selectAfterName) {
-        fetch('/api/vendor_master')
+        fetch('/api/vendor_master', { credentials: 'same-origin' })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
                 if (!data || !data.ok) return;
@@ -901,12 +902,10 @@
                 const merged = [];
                 const seen = {};
                 (data.vendors || []).concat(FALLBACK_VENDORS).forEach(function (v) {
-                    if (deletedSet.has((v.vendor_name || '').toLowerCase())) return;
                     const key = (v.vendor_name || '').toLowerCase();
-                    if (key && !seen[key]) {
-                        seen[key] = true;
-                        merged.push(v);
-                    }
+                    if (!key || deletedSet.has(key) || seen[key]) return;
+                    seen[key] = true;
+                    merged.push(v);
                 });
                 vendorMasterData = { vendors: merged, items: data.items || [] };
                 const picker = document.getElementById('new-vendor-sku-picker');
