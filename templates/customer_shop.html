@@ -382,6 +382,20 @@
         }
 
     </style>
+<style id="storefront-rgb-banner-css">
+@keyframes storefrontBannerRgb {
+  0% { background-position: 0% 50%; filter: drop-shadow(0 8px 22px rgba(255, 42, 109, 0.28)); }
+  25% { background-position: 50% 50%; filter: drop-shadow(0 8px 22px rgba(0, 245, 212, 0.28)); }
+  50% { background-position: 100% 50%; filter: drop-shadow(0 8px 22px rgba(58, 134, 255, 0.30)); }
+  75% { background-position: 50% 100%; filter: drop-shadow(0 8px 22px rgba(181, 23, 158, 0.28)); }
+  100% { background-position: 0% 50%; filter: drop-shadow(0 8px 22px rgba(255, 158, 0, 0.28)); }
+}
+.storefront-rgb-active {
+  background: linear-gradient(125deg, #0b1f3a, #1d2671, #0f766e, #6d28d9, #be123c, #0b1f3a) !important;
+  background-size: 300% 300% !important;
+  animation: storefrontBannerRgb 8s ease infinite !important;
+}
+</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
     <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -3881,6 +3895,17 @@
             .catch(function () {});
     });
 })();
+</script>
+<script id="storefront-rgb-banner-activator">
+document.addEventListener('DOMContentLoaded', function () {
+    const heroBox = Array.from(document.querySelectorAll('section, div')).find(function (el) {
+        const t = el.innerText || '';
+        return (t.indexOf('Explore Oils') !== -1 || t.indexOf('View Latest Deals') !== -1 || t.indexOf('Pure Oils, Ghee') !== -1) && el.offsetHeight > 120 && el.offsetHeight < 520;
+    });
+    if (heroBox) {
+        heroBox.classList.add('storefront-rgb-active');
+    }
+});
 </script>
 </body>
 </html>
