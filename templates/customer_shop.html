@@ -307,34 +307,41 @@
             85% { transform: rotate(0deg); opacity: 0.4; }
             100% { transform: rotate(0deg); opacity: 0; }
         }
-        .order-truck-group {
+        .order-bike-group {
             transform: translateX(0px);
             transition: transform 1.25s cubic-bezier(0.32, 0, 0.2, 1);
         }
-        #order-processing-splash.is-moving .order-truck-group {
-            animation: orderTruckBounce 0.32s ease-in-out infinite alternate, orderTruckDriveOut 1.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        #order-processing-splash.is-moving .order-bike-group {
+            animation: orderBikeBounce 0.28s ease-in-out infinite alternate, orderBikeDriveOut 1.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
         }
-        @keyframes orderTruckBounce {
+        @keyframes orderBikeBounce {
             0% { transform: translate(0px, 0px); }
-            100% { transform: translate(0px, -2px); }
+            100% { transform: translate(0px, -2.5px); }
         }
-        @keyframes orderTruckDriveOut {
+        @keyframes orderBikeDriveOut {
             0% { transform: translateX(0px); }
-            25% { transform: translateX(-6px); }
-            100% { transform: translateX(175px); }
+            22% { transform: translateX(-5px); }
+            100% { transform: translateX(185px); }
         }
         .order-wheel-spin {
             transform-box: fill-box;
             transform-origin: center;
         }
         #order-processing-splash.is-moving .order-wheel-spin {
-            animation: orderWheelRotate 0.35s linear infinite;
+            animation: orderWheelRotate 0.3s linear infinite;
         }
         @keyframes orderWheelRotate {
             to { transform: rotate(360deg); }
         }
         .order-exhaust-puff {
             opacity: 0;
+        }
+        #order-processing-splash.is-moving .order-exhaust-puff {
+            animation: orderExhaustPuff 0.6s ease-out infinite;
+        }
+        @keyframes orderExhaustPuff {
+            0% { opacity: 0.85; transform: translate(0px, 0px) scale(0.6); }
+            100% { opacity: 0; transform: translate(-22px, -8px) scale(1.45); }
         }
         #order-processing-splash.is-moving .order-exhaust-puff {
             animation: orderExhaustPuff 0.65s ease-out infinite;
@@ -2986,7 +2993,7 @@
                     const titleEl = safeEl('order-splash-title');
                     if (splashEl) splashEl.classList.add('is-moving');
                     if (titleEl) titleEl.innerText = 'Dispatched! Generating receipt...';
-                    if (subEl) subEl.innerText = 'Your Katol delivery van is on the way';
+                    if (subEl) subEl.innerText = 'Your Katol delivery rider is on the way';
                 }, 1100);
                 setTimeout(function () {
                     formEl.submit();
@@ -3651,63 +3658,71 @@
                 <line x1="12" y1="98" x2="228" y2="98" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
                 <line x1="18" y1="104" x2="222" y2="104" stroke="#0B6E4F" stroke-width="2.5" stroke-linecap="round" class="order-road-line"/>
 
-                <!-- Shopkeeper handing / loading grocery crate -->
+                <!-- Shopkeeper handing parcel to delivery rider -->
                 <g class="order-shopkeeper-arm">
-                    <circle cx="34" cy="48" r="7" fill="#0F172A"/>
-                    <path d="M24 88 v-22 a8 8 0 0 1 8 -8 h6 a8 8 0 0 1 8 8 v22" fill="#0B6E4F"/>
-                    <path d="M42 63 L64 56" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="30" cy="48" r="6.5" fill="#0F172A"/>
+                    <path d="M21 88 v-21 a8 8 0 0 1 8 -8 h5 a8 8 0 0 1 8 8 v21" fill="#0B6E4F"/>
+                    <path d="M39 63 L60 56" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
                 </g>
 
-                <!-- Grocery Parcel dropping into truck -->
+                <!-- Parcel loading onto bike rack -->
                 <g class="order-parcel-box">
-                    <rect x="76" y="42" width="26" height="22" rx="4" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
-                    <line x1="76" y1="51" x2="102" y2="51" stroke="#FEF3C7" stroke-width="2"/>
-                    <line x1="89" y1="42" x2="89" y2="64" stroke="#FEF3C7" stroke-width="2"/>
+                    <rect x="74" y="42" width="22" height="18" rx="3.5" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
+                    <line x1="74" y1="50" x2="96" y2="50" stroke="#FEF3C7" stroke-width="1.8"/>
+                    <line x1="85" y1="42" x2="85" y2="60" stroke="#FEF3C7" stroke-width="1.8"/>
                 </g>
 
-                <!-- Swaraj Grocery Delivery Truck -->
-                <g class="order-truck-group">
-                    <!-- Exhaust puffs when moving -->
-                    <circle cx="52" cy="84" r="4" fill="#94A3B8" class="order-exhaust-puff"/>
-                    <circle cx="44" cy="80" r="3" fill="#CBD5E1" class="order-exhaust-puff" style="animation-delay:0.2s"/>
+                <!-- Delivery Man on Bike -->
+                <g class="order-bike-group">
+                    <!-- Exhaust puffs -->
+                    <circle cx="56" cy="84" r="3.5" fill="#94A3B8" class="order-exhaust-puff"/>
+                    <circle cx="48" cy="80" r="2.5" fill="#CBD5E1" class="order-exhaust-puff" style="animation-delay:0.2s"/>
 
-                    <!-- Cargo Box -->
-                    <rect x="58" y="46" width="76" height="40" rx="6" fill="#0B6E4F"/>
-                    <rect x="64" y="52" width="64" height="16" rx="3" fill="#10B981" opacity="0.35"/>
-                    <text x="96" y="69" text-anchor="middle" fill="#FEF08A" font-size="9.5" font-weight="900" font-family="sans-serif">SWARAJ</text>
-                    <text x="96" y="79" text-anchor="middle" fill="#FFFFFF" font-size="7" font-weight="700" font-family="sans-serif">FAST KATOL</text>
+                    <!-- Rear Delivery Box on Bike Carrier -->
+                    <rect x="64" y="54" width="24" height="18" rx="3.5" fill="#0B6E4F"/>
+                    <text x="76" y="65" text-anchor="middle" fill="#FEF08A" font-size="6.5" font-weight="900" font-family="sans-serif">SG</text>
 
-                    <!-- Cabin -->
-                    <path d="M134 56 h22 a8 8 0 0 1 7 4 l9 13 a6 6 0 0 1 1 3 v10 h-39 z" fill="#F59E0B"/>
-                    <path d="M139 60 h15 l7 10 h-22 z" fill="#E0F2FE"/>
-                    <!-- Headlight -->
-                    <rect x="170" y="76" width="4" height="5" rx="1.5" fill="#FEF08A"/>
+                    <!-- Delivery Rider (Man on Bike) -->
+                    <circle cx="114" cy="41" r="7" fill="#0F172A"/>
+                    <!-- Helmet -->
+                    <path d="M106 40 a8 8 0 0 1 16 0 z" fill="#0B6E4F"/>
+                    <!-- Torso & Arm holding handlebar -->
+                    <path d="M105 68 L112 49 h8 l5 19 z" fill="#10B981"/>
+                    <path d="M118 52 L134 60" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/>
+                    <!-- Leg on footpeg -->
+                    <path d="M113 67 L106 79 L116 80" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
 
-                    <!-- Chassis bar -->
-                    <rect x="56" y="84" width="118" height="5" rx="2.5" fill="#0F172A"/>
+                    <!-- Motorcycle Frame & Seat -->
+                    <path d="M88 74 h38 l10 -14" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <rect x="94" y="68" width="22" height="5" rx="2.5" fill="#0F172A"/>
+                    <line x1="136" y1="60" x2="144" y2="88" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="88" y1="74" x2="80" y2="88" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
 
                     <!-- Rear Wheel -->
                     <g class="order-wheel-spin">
-                        <circle cx="80" cy="90" r="10" fill="#0F172A"/>
-                        <circle cx="80" cy="90" r="4.5" fill="#E2E8F0"/>
-                        <line x1="80" y1="81" x2="80" y2="99" stroke="#64748B" stroke-width="1.5"/>
+                        <circle cx="80" cy="88" r="9.5" fill="none" stroke="#0F172A" stroke-width="3.5"/>
+                        <circle cx="80" cy="88" r="2.5" fill="#0F172A"/>
+                        <line x1="80" y1="79" x2="80" y2="97" stroke="#64748B" stroke-width="1.2"/>
+                        <line x1="71" y1="88" x2="89" y2="88" stroke="#64748B" stroke-width="1.2"/>
                     </g>
 
                     <!-- Front Wheel -->
                     <g class="order-wheel-spin">
-                        <circle cx="152" cy="90" r="10" fill="#0F172A"/>
-                        <circle cx="152" cy="90" r="4.5" fill="#E2E8F0"/>
-                        <line x1="152" y1="81" x2="152" y2="99" stroke="#64748B" stroke-width="1.5"/>
+                        <circle cx="144" cy="88" r="9.5" fill="none" stroke="#0F172A" stroke-width="3.5"/>
+                        <circle cx="144" cy="88" r="2.5" fill="#0F172A"/>
+                        <line x1="144" y1="79" x2="144" y2="97" stroke="#64748B" stroke-width="1.2"/>
+                        <line x1="135" y1="88" x2="153" y2="88" stroke="#64748B" stroke-width="1.2"/>
                     </g>
                 </g>
             </svg>
         </div>
         <div class="text-xs font-extrabold uppercase tracking-widest text-amber-200 mb-1.5">Swaraj Grocery • Katol</div>
         <h2 id="order-splash-title" class="text-2xl font-black tracking-tight text-white">Packing your order...</h2>
-        <p id="order-splash-sub" class="text-xs font-semibold text-teal-100 mt-2 max-w-xs">Shopkeeper is packing your items into the delivery van</p>
+        <p id="order-splash-sub" class="text-xs font-semibold text-teal-100 mt-2 max-w-xs">Shopkeeper is packing your parcel for the bike rider</p>
         <div class="order-splash-bar-track">
             <div class="order-splash-bar-fill"></div>
         </div>
+    </div>
     </div>
     </div>
 
