@@ -851,19 +851,44 @@
 
         document.getElementById('delete-vendor-btn').addEventListener('click', function () {
             const chosen = (sel.value || '').trim();
-            if (!chosen) return;
+            if (!chosen) {
+                alert('Please select a vendor from Vendor Master first.');
+                return;
+            }
             if (!confirm('Delete vendor "' + chosen + '" from Vendor Master?')) return;
-            fetch('/api/vendor_master?vendor_name=' + encodeURIComponent(chosen), { method: 'DELETE' })
-                .then(function (r) { return r.json(); })
+
+            fetch('/api/vendor_master?vendor_name=' + encodeURIComponent(chosen), {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' }
+            })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
                 .then(function (res) {
-                    if (res && res.ok) {
-                        sel.value = '';
-                        if (top.vendorInp && top.vendorInp.value.trim().toLowerCase() === chosen.toLowerCase()) {
-                            top.vendorInp.value = '';
-                        }
-                        loadVendorMaster('');
+                    if (!res || !res.ok) {
+                        alert((res && res.error) || 'Could not delete vendor.');
+                        return;
                     }
+                    vendorMasterData.vendors = (vendorMasterData.vendors || []).filter(function (v) {
+                        return (v.vendor_name || '').toLowerCase() !== chosen.toLowerCase();
+                    });
+                    const opt = Array.from(sel.options).find(function (o) {
+                        return (o.value || '').toLowerCase() === chosen.toLowerCase();
+                    });
+                    if (opt) opt.remove();
+                    sel.value = '';
+                    if (top.vendorInp && top.vendorInp.value.trim().toLowerCase() === chosen.toLowerCase()) {
+                        top.vendorInp.value = '';
+                        top.vendorInp.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    loadVendorMaster('');
+                })
+                .catch(function (err) {
+                    alert('Delete failed: ' + (err && err.message ? err.message : 'Network/server error'));
                 });
+        });
         });
     }
 
@@ -872,9 +897,11 @@
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
                 if (!data || !data.ok) return;
+                const deletedSet = new Set((data.deleted_defaults || []).map(function (x) { return String(x).toLowerCase(); }));
                 const merged = [];
                 const seen = {};
                 (data.vendors || []).concat(FALLBACK_VENDORS).forEach(function (v) {
+                    if (deletedSet.has((v.vendor_name || '').toLowerCase())) return;
                     const key = (v.vendor_name || '').toLowerCase();
                     if (key && !seen[key]) {
                         seen[key] = true;

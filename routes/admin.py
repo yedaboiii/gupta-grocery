@@ -2908,6 +2908,8 @@ def admin_login():
         if not v_name:
             conn.close()
             return jsonify({"ok": False, "error": "Vendor name required"}), 400
+        cur.execute("CREATE TABLE IF NOT EXISTS deleted_default_vendors (vendor_name TEXT PRIMARY KEY)")
+        cur.execute("INSERT OR IGNORE INTO deleted_default_vendors (vendor_name) VALUES (?)", (v_name.lower(),))
         cur.execute("DELETE FROM vendor_master WHERE LOWER(TRIM(vendor_name)) = LOWER(TRIM(?))", (v_name,))
         deleted_count = cur.rowcount or 0
         conn.commit()
@@ -5914,6 +5916,8 @@ def api_vendor_master():
             ''',
             (v_name, ref_prefix, json.dumps(sku_list), now_s),
         )
+        cur.execute("CREATE TABLE IF NOT EXISTS deleted_default_vendors (vendor_name TEXT PRIMARY KEY)")
+        cur.execute("DELETE FROM deleted_default_vendors WHERE vendor_name = ?", (v_name.lower(),))
         conn.commit()
         conn.close()
         return jsonify({"ok": True, "vendor_name": v_name, "ref_prefix": ref_prefix, "skus": sku_list})
