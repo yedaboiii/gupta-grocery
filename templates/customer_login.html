@@ -1531,5 +1531,116 @@
 })();
 </script>
 
+
+<script>
+(function() {
+  function unblockButtonsAndOverlays() {
+    var curtain = document.getElementById('apk-transition-curtain');
+    if (curtain) {
+      curtain.style.display = 'none';
+      curtain.style.pointerEvents = 'none';
+    }
+    ['address-backdrop', 'orders-backdrop', 'support-backdrop', 'drawer-backdrop'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el && el.classList.contains('hidden')) {
+        el.style.pointerEvents = 'none';
+      }
+    });
+    document.querySelectorAll('button, [role="button"], a').forEach(function(btn) {
+      if (btn.disabled && !btn.dataset.otpSending) {
+        btn.disabled = false;
+      }
+      if (getComputedStyle(btn).pointerEvents === 'none') {
+        btn.style.pointerEvents = 'auto';
+      }
+    });
+  }
+
+  async function fallbackSendOtp(emailInput, statusEl, btn) {
+    var email = (emailInput && emailInput.value || '').trim();
+    if (!email || !email.includes('@')) {
+      if (statusEl) {
+        statusEl.textContent = 'Please enter a valid Gmail address first.';
+        statusEl.classList.remove('hidden');
+      }
+      if (emailInput) emailInput.focus();
+      return;
+    }
+    try {
+      btn.dataset.otpSending = '1';
+      btn.disabled = true;
+      var resp = await fetch('/api/send_otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email })
+      });
+      var data = await resp.json().catch(function() { return {}; });
+      if (resp.ok && (data.ok !== false)) {
+        var otpStep = document.getElementById('step-otp');
+        if (otpStep) otpStep.classList.remove('hidden');
+        if (statusEl) {
+          statusEl.textContent = data.message || ('OTP sent to ' + email);
+          statusEl.classList.remove('hidden');
+        }
+      } else if (statusEl) {
+        statusEl.textContent = data.error || data.message || 'Could not send OTP. Please try again.';
+        statusEl.classList.remove('hidden');
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = 'Network error while sending OTP. Check connection and retry.';
+        statusEl.classList.remove('hidden');
+      }
+    } finally {
+      delete btn.dataset.otpSending;
+      btn.disabled = false;
+    }
+  }
+
+  function wireAllLoginButtons() {
+    unblockButtonsAndOverlays();
+    var allButtons = Array.from(document.querySelectorAll('button'));
+    allButtons.forEach(function(btn) {
+      var label = (btn.textContent || '').toLowerCase();
+      if (label.includes('send') && label.includes('otp')) {
+        if (btn.dataset.otpWired === '1') return;
+        btn.dataset.otpWired = '1';
+        btn.type = 'button';
+        btn.addEventListener('click', function(ev) {
+          var emailInput = document.querySelector('input[type="email"], input[id*="email" i], input[name*="email" i]');
+          var statusEl = document.getElementById('global-alert') || document.querySelector('[id*="otp-status" i], [id*="alert" i]');
+          if (typeof window.sendEmailOtp === 'function') {
+            try {
+              var res = window.sendEmailOtp();
+              if (res && typeof res.catch === 'function') {
+                res.catch(function() { fallbackSendOtp(emailInput, statusEl, btn); });
+              }
+              return;
+            } catch (e) {}
+          }
+          if (!btn.getAttribute('onclick')) {
+            ev.preventDefault();
+            fallbackSendOtp(emailInput, statusEl, btn);
+          } else {
+            setTimeout(function() {
+              var otpStep = document.getElementById('step-otp');
+              if (otpStep && otpStep.classList.contains('hidden')) {
+                fallbackSendOtp(emailInput, statusEl, btn);
+              }
+            }, 900);
+          }
+        }, true);
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    wireAllLoginButtons();
+    setTimeout(wireAllLoginButtons, 600);
+  });
+  window.addEventListener('load', wireAllLoginButtons);
+})();
+</script>
+
 </body>
 </html>

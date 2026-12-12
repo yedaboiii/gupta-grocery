@@ -3992,5 +3992,28 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
+
+<script>
+(function() {
+  function enableAllShopButtons() {
+    var curtain = document.getElementById('apk-transition-curtain');
+    if (curtain) {
+      curtain.style.display = 'none';
+      curtain.style.pointerEvents = 'none';
+    }
+    document.querySelectorAll('button, [role="button"]').forEach(function(btn) {
+      if (btn.disabled && !btn.dataset.busy) {
+        btn.disabled = false;
+      }
+      if (getComputedStyle(btn).pointerEvents === 'none') {
+        btn.style.pointerEvents = 'auto';
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', enableAllShopButtons);
+  window.addEventListener('load', enableAllShopButtons);
+})();
+</script>
+
 </body>
 </html>
