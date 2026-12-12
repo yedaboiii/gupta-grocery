@@ -7,9 +7,9 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Shree Super Mart">
+    <meta name="apple-mobile-web-app-title" content="Nabira's Shree Super Market">
     <link rel="manifest" href="/static/manifest.json">
-    <title>Shree Super Mart - Online Store</title>
+    <title>Nabira's Shree Super Market - Online Store</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
@@ -224,18 +224,18 @@
             transform: scale(0.99);
         }
         .mint-add-btn {
-            background-color: #ECFDF5;
+            background-color: #EFF6FF;
             border-color: #99F6E4;
-            color: #0F766E;
+            color: #1452C8;
         }
         .mint-add-btn:hover {
-            background-image: linear-gradient(135deg, #0F766E 0%, #059669 100%);
-            border-color: #0F766E;
+            background-image: linear-gradient(135deg, #1452C8 0%, #2563EB 100%);
+            border-color: #1452C8;
             color: #FFFFFF;
         }
         .catalog-surface {
             background-color: #F3F6F4;
-            border-color: rgba(15, 118, 110, 0.14);
+            border-color: rgba(20, 82, 200, 0.14);
         }
         .product-img-well {
             background-color: #F4F1E8;
@@ -362,7 +362,7 @@
             height: 100%;
             width: 0%;
             border-radius: 9999px;
-            background: linear-gradient(90deg, #FBBF24 0%, #FEF08A 60%, #10B981 100%);
+            background: linear-gradient(90deg, #FBBF24 0%, #FEF08A 60%, #3B82F6 100%);
             transition: width 2.4s cubic-bezier(0.22, 1, 0.36, 1);
         }
         #order-processing-splash.is-active .order-splash-bar-fill {
@@ -391,7 +391,7 @@
   100% { background-position: 0% 50%; filter: drop-shadow(0 8px 22px rgba(255, 158, 0, 0.28)); }
 }
 .storefront-rgb-active {
-  background: linear-gradient(125deg, #0b1f3a, #1d2671, #0f766e, #6d28d9, #be123c, #0b1f3a) !important;
+  background: linear-gradient(125deg, #0b1f3a, #1d2671, #1452C8, #6d28d9, #be123c, #0b1f3a) !important;
   background-size: 300% 300% !important;
   animation: storefrontBannerRgb 8s ease infinite !important;
 }
@@ -454,10 +454,10 @@
         <span id="added-toast-text" class="truncate max-w-[280px]">Added to basket</span>
     </div>
 
-    <header style="background: linear-gradient(135deg, #0F172A 0%, #115E59 60%, #0F766E 100%); border-color: rgba(255, 255, 255, 0.14);" class="text-white shadow-md sticky top-0 z-40 px-3 sm:px-4 md:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2">
+    <header style="background: linear-gradient(135deg, #0F172A 0%, #0F295A 60%, #1452C8 100%); border-color: rgba(255, 255, 255, 0.14);" class="text-white shadow-md sticky top-0 z-40 px-3 sm:px-4 md:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-col md:flex-row justify-between items-center border-b gap-2">
         <div class="flex justify-between items-center w-full md:w-auto gap-1.5 min-w-0">
             <div class="flex items-center gap-1.5 min-w-0">
-                <a href="/" onclick="pickCategoryFromGrid('All'); return false;" id="brand-shine-title" class="brand-shine-text text-base sm:text-xl lg:text-2xl font-black italic tracking-tight whitespace-nowrap">Shree Super Mart</a>
+                <a href="/" onclick="pickCategoryFromGrid('All'); return false;" id="brand-shine-title" class="brand-shine-text text-base sm:text-xl lg:text-2xl font-black italic tracking-tight whitespace-nowrap">Nabira's Shree Super Market</a>
             </div>
             <div onclick="toggleCartDrawer()" class="hidden lg:flex flex-col border-l pl-3.5 ml-3.5 border-white/20 cursor-pointer shrink-0">
                 <span id="header-delivery-city" class="text-[11px] font-black text-amber-200 uppercase tracking-wide whitespace-nowrap">Home Delivery in Katol</span>
@@ -689,7 +689,7 @@
                                     <span class="text-[9px] font-bold text-teal-900/70 mt-1 line-clamp-1">{{ group.category }}</span>
                                 </div>
                             </div>
-                            <span class="text-[9px] bg-[#E6F7F1] text-[#0F766E] border border-[#B7EAD9] px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wider inline-block max-w-full truncate">{{ group.category }}</span>
+                            <span class="text-[9px] bg-[#E6F7F1] text-[#1452C8] border border-[#B7EAD9] px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wider inline-block max-w-full truncate">{{ group.category }}</span>
                             <h3 onclick="openProductDetailFromCard(this)" class="cursor-pointer hover:text-teal-800 font-bold text-xs sm:text-sm text-slate-900 mt-1.5 line-clamp-2 leading-snug">{{ group.name }}</h3>
 
                             {% if group.variants|length > 1 %}
@@ -723,7 +723,7 @@
                         <div class="mt-3 pt-2.5 border-t border-stone-100 flex items-end justify-between gap-2">
                             <div onclick="openProductDetailFromCard(this)" class="cursor-pointer min-w-0">
                                 <span class="card-mrp text-[10px] text-slate-400 {% if v0.mrp > v0.price %}line-through{% endif %} block leading-none font-medium whitespace-nowrap">{% if v0.mrp > v0.price %}MRP ₹{{ "%.0f"|format(v0.mrp) if (v0.mrp % 1 == 0) else "%.2f"|format(v0.mrp) }}{% else %}Best Price{% endif %}</span>
-                                <span class="card-price text-[#0F766E] font-black text-xs sm:text-sm whitespace-nowrap tabular-nums block mt-0.5">{% set p0 = v0.price|float %}₹{{ "%.0f"|format(p0) if (p0 % 1 == 0) else "%.2f"|format(p0) }}</span>
+                                <span class="card-price text-[#1452C8] font-black text-xs sm:text-sm whitespace-nowrap tabular-nums block mt-0.5">{% set p0 = v0.price|float %}₹{{ "%.0f"|format(p0) if (p0 % 1 == 0) else "%.2f"|format(p0) }}</span>
                             </div>
                             <div class="w-16 sm:w-22 md:w-24 shrink-0 product-action-container"
                                  data-id="{{ v0.id }}"
@@ -802,7 +802,7 @@
         <footer class="mt-10 bg-[#FFFDF9] border border-stone-200/90 rounded-3xl px-4 py-3.5 flex flex-wrap justify-between items-center gap-3 text-[11px] text-slate-600">
             <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2 h-2 rounded-full bg-teal-600 shrink-0"></span>
-                <span class="font-extrabold text-slate-900 truncate">Shree Super Mart • Katol (10 km Zone)</span>
+                <span class="font-extrabold text-slate-900 truncate">Nabira's Shree Super Market • Katol (10 km Zone)</span>
                 <span class="hidden sm:inline text-stone-300">•</span>
                 <span class="hidden sm:inline text-slate-500 truncate">Daily Essentials &amp; Doorstep Delivery</span>
             </div>
@@ -1045,7 +1045,7 @@
             </form>
         </div>
     </div>
-    <div id="floating-cart-bar" style="background: linear-gradient(135deg, #0F172A 0%, #115E59 65%, #0F766E 100%); border-color: rgba(251, 191, 36, 0.55); bottom: calc(80px + env(safe-area-inset-bottom, 0px));" class="md:!bottom-6 translate-y-36 opacity-0 pointer-events-none fixed left-3.5 right-3.5 md:left-auto md:right-8 md:w-96 text-white px-4 py-3 z-40 flex justify-between items-center rounded-2xl border shadow-xl transition-transform duration-200 ease-out">
+    <div id="floating-cart-bar" style="background: linear-gradient(135deg, #0F172A 0%, #0F295A 65%, #1452C8 100%); border-color: rgba(251, 191, 36, 0.55); bottom: calc(80px + env(safe-area-inset-bottom, 0px));" class="md:!bottom-6 translate-y-36 opacity-0 pointer-events-none fixed left-3.5 right-3.5 md:left-auto md:right-8 md:w-96 text-white px-4 py-3 z-40 flex justify-between items-center rounded-2xl border shadow-xl transition-transform duration-200 ease-out">
         <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 bg-amber-300/20 border border-amber-200/35 text-amber-300 rounded-xl flex items-center justify-center shrink-0">
                 <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
@@ -2012,10 +2012,10 @@
         function shareCurrentProduct() {
             if (activeDetailGroupIndex === null) return;
             const group = GROUPED_PRODUCTS_DATA[activeDetailGroupIndex];
-            const shareText = (group.name || 'Shree Super Mart') + ' — available at Shree Super Mart, Katol (' + window.location.origin + ')';
+            const shareText = (group.name || 'Nabira's Shree Super Market') + ' — available at Nabira's Shree Super Market, Katol (' + window.location.origin + ')';
             if (navigator.share) {
                 navigator.share({
-                    title: group.name || 'Shree Super Mart',
+                    title: group.name || 'Nabira's Shree Super Market',
                     text: shareText,
                     url: window.location.href
                 }).catch(function () {});
@@ -2024,7 +2024,7 @@
                     showAddedToast('Product link copied');
                 }).catch(function () {});
             } else {
-                showAddedToast(group.name || 'Shree Super Mart');
+                showAddedToast(group.name || 'Nabira's Shree Super Market');
             }
         }
 
@@ -2183,7 +2183,7 @@
             if (descEl) {
                 const customDesc = (v.description || group.description || '').trim();
                 descEl.innerText = customDesc || (
-                    localizedName + ' (' + localizedPack + ') stocked for daily Katol home delivery by Shree Super Mart.'
+                    localizedName + ' (' + localizedPack + ') stocked for daily Katol home delivery by Nabira's Shree Super Market.'
                 );
             }
 
@@ -3737,7 +3737,7 @@
                     <!-- Helmet -->
                     <path d="M106 40 a8 8 0 0 1 16 0 z" fill="#0B6E4F"/>
                     <!-- Torso & Arm holding handlebar -->
-                    <path d="M105 68 L112 49 h8 l5 19 z" fill="#10B981"/>
+                    <path d="M105 68 L112 49 h8 l5 19 z" fill="#3B82F6"/>
                     <path d="M118 52 L134 60" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/>
                     <!-- Leg on footpeg -->
                     <path d="M113 67 L106 79 L116 80" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3766,7 +3766,7 @@
                 </g>
             </svg>
         </div>
-        <div class="text-xs font-extrabold uppercase tracking-widest text-amber-200 mb-1.5">Shree Super Mart • Katol</div>
+        <div class="text-xs font-extrabold uppercase tracking-widest text-amber-200 mb-1.5">Nabira's Shree Super Market • Katol</div>
         <h2 id="order-splash-title" class="text-2xl font-black tracking-tight text-white">Packing your order...</h2>
         <p id="order-splash-sub" class="text-xs font-semibold text-teal-100 mt-2 max-w-xs">Shopkeeper is packing your parcel for the bike rider</p>
         <div class="order-splash-bar-track">
@@ -3876,7 +3876,7 @@
 
         // Prevent brand title / delivery tag overlap in top navbar
         const brandEl = Array.from(document.querySelectorAll('a, span, div')).find(function (el) {
-            return (el.textContent || '').indexOf('Shree Super Mart') !== -1 && (el.textContent || '').indexOf('HOME DELIVERY') !== -1;
+            return (el.textContent || '').indexOf('Nabira's Shree Super Market') !== -1 && (el.textContent || '').indexOf('HOME DELIVERY') !== -1;
         });
         if (brandEl) {
             brandEl.style.gap = '10px';
