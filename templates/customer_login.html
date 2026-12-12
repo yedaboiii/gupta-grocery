@@ -421,6 +421,17 @@
       transform: scale(0.97);
     }
   </style>
+
+<style id="kill-curtain-freeze">
+#apk-transition-curtain, .splash-curtain-blocking {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+</style>
+
 </head>
 <body class="mode-auth-only font-sans antialiased min-h-dvh flex flex-col justify-between select-none">
 

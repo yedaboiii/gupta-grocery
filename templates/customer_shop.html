@@ -396,6 +396,17 @@
   animation: storefrontBannerRgb 8s ease infinite !important;
 }
 </style>
+
+<style id="kill-curtain-freeze">
+#apk-transition-curtain, .splash-curtain-blocking {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+</style>
+
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
     <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
