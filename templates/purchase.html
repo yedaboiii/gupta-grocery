@@ -544,91 +544,171 @@
 
 <script>
 (function () {
-    let vendorMasterData = { vendors: [], items: [] };
+    const FALLBACK_VENDORS = [
+        { vendor_name: "Katol Agro Traders", ref_prefix: "KAT", skus: [] },
+        { vendor_name: "Vidarbha Kirana Distributors", ref_prefix: "VKD", skus: [] },
+        { vendor_name: "Nagpur FMCG Wholesale", ref_prefix: "NFW", skus: [] }
+    ];
+    let vendorMasterData = { vendors: FALLBACK_VENDORS.slice(), items: [] };
 
     function findTopInputs() {
         const inputs = Array.from(document.querySelectorAll('input'));
         const vendorInp = inputs.find(function (i) {
-            return (i.placeholder || '').toLowerCase().indexOf('katol agro') !== -1 || (i.name || '').toLowerCase().indexOf('supplier') !== -1 || (i.name || '').toLowerCase().indexOf('vendor') !== -1;
+            const ph = (i.placeholder || '').toLowerCase();
+            const nm = (i.name || '').toLowerCase();
+            return ph.indexOf('katol agro') !== -1 || nm.indexOf('supplier') !== -1 || nm.indexOf('vendor') !== -1;
         }) || inputs[0];
 
         const refInp = inputs.find(function (i) {
-            return (i.placeholder || '').toLowerCase().indexOf('inv-') !== -1 || (i.name || '').toLowerCase().indexOf('ref') !== -1 || (i.name || '').toLowerCase().indexOf('invoice') !== -1;
+            const ph = (i.placeholder || '').toLowerCase();
+            const nm = (i.name || '').toLowerCase();
+            return ph.indexOf('inv-') !== -1 || nm.indexOf('ref') !== -1 || nm.indexOf('invoice') !== -1;
         }) || inputs[1];
 
         const dateInp = inputs.find(function (i) {
-            return i.type === 'date' || (i.name || '').toLowerCase().indexOf('date') !== -1;
+            const nm = (i.name || '').toLowerCase();
+            return i.type === 'date' || i.type === 'datetime-local' || nm.indexOf('date') !== -1;
         }) || inputs[2];
 
         return { vendorInp: vendorInp, refInp: refInp, dateInp: dateInp };
     }
 
-    function addLineRowWithSku(skuVal, costVal) {
+    function getItemSelects() {
+        return Array.from(document.querySelectorAll('select')).filter(function (s) {
+            return s.id !== 'vendor-master-select';
+        });
+    }
+
+    function clickAddItemButton() {
         const addBtn = Array.from(document.querySelectorAll('button')).find(function (b) {
             const t = (b.textContent || '').toLowerCase();
-            return t.indexOf('add') !== -1 && (t.indexOf('item') !== -1 || t.indexOf('row') !== -1 || t.indexOf('sku') !== -1 || t.indexOf('product') !== -1);
+            return t.indexOf('add') !== -1 && (t.indexOf('another') !== -1 || t.indexOf('item') !== -1 || t.indexOf('row') !== -1 || t.indexOf('sku') !== -1);
         });
-        const selectsBefore = document.querySelectorAll('select');
-        let targetSelect = selectsBefore[selectsBefore.length - 1];
-        if (targetSelect && targetSelect.value && addBtn) {
+        if (addBtn) {
             addBtn.click();
-            const selectsAfter = document.querySelectorAll('select');
-            targetSelect = selectsAfter[selectsAfter.length - 1];
+            return true;
         }
-        if (targetSelect && skuVal) {
-            targetSelect.value = skuVal;
-            targetSelect.dispatchEvent(new Event('change', { bubbles: true }));
-            const row = targetSelect.closest('div.grid, tr, div.flex') || targetSelect.parentElement;
-            if (row && costVal !== undefined && costVal !== null) {
-                const numInputs = row.querySelectorAll('input[type="number"], input[placeholder*="0"], input[name*="cost"]');
-                if (numInputs.length > 0) {
-                    const lastNum = numInputs[numInputs.length - 1];
-                    if (!lastNum.value || lastNum.value === '0') {
-                        lastNum.value = costVal;
-                        lastNum.dispatchEvent(new Event('input', { bubbles: true }));
-                    }
+        return false;
+    }
+
+    function populateSelectOptions(sel) {
+        if (!sel || !vendorMasterData.items || !vendorMasterData.items.length) return;
+        const realOpts = Array.from(sel.options).filter(function (o) { return o.value; });
+        if (realOpts.length === 0) {
+            vendorMasterData.items.forEach(function (it) {
+                const opt = document.createElement('option');
+                opt.value = it.sku;
+                opt.textContent = (it.sku ? it.sku + ' - ' : '') + it.name;
+                sel.appendChild(opt);
+            });
+        }
+    }
+
+    function ensureItemRowsCount(targetCount) {
+        let selects = getItemSelects();
+        let safety = 0;
+        while (selects.length < targetCount && safety < 12) {
+            if (!clickAddItemButton()) break;
+            selects = getItemSelects();
+            safety++;
+        }
+        selects.forEach(populateSelectOptions);
+        return selects;
+    }
+
+    function fillRowSkuAndCost(sel, skuVal, costVal) {
+        if (!sel) return;
+        populateSelectOptions(sel);
+        if (skuVal) {
+            const match = Array.from(sel.options).find(function (o) {
+                return o.value === skuVal || (o.textContent || '').indexOf(skuVal) !== -1;
+            });
+            if (match) {
+                sel.value = match.value;
+            } else if (sel.options.length > 1) {
+                sel.selectedIndex = 1;
+            }
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        const row = sel.closest('div.grid, tr, div.flex.items-center, div.rounded-xl') || sel.parentElement;
+        if (row && costVal !== undefined && costVal !== null && Number(costVal) > 0) {
+            const numInputs = Array.from(row.querySelectorAll('input[type="number"], input[name*="cost"], input[name*="price"]'));
+            if (numInputs.length > 0) {
+                const costInp = numInputs[numInputs.length - 1];
+                if (!costInp.value || Number(costInp.value) === 0) {
+                    costInp.value = Number(costVal).toFixed(2);
+                    costInp.dispatchEvent(new Event('input', { bubbles: true }));
+                    costInp.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             }
         }
     }
 
     function applyVendorSelection(vendorName) {
+        const cleanName = String(vendorName || '').trim();
+        if (!cleanName) return;
+
         const v = (vendorMasterData.vendors || []).find(function (row) {
-            return row.vendor_name.toLowerCase() === String(vendorName || '').trim().toLowerCase();
-        });
+            return row.vendor_name.toLowerCase() === cleanName.toLowerCase();
+        }) || { vendor_name: cleanName, ref_prefix: 'INV', skus: [] };
+
         const top = findTopInputs();
         const now = new Date();
         const yyyy = now.getFullYear();
         const mm = String(now.getMonth() + 1).padStart(2, '0');
         const dd = String(now.getDate()).padStart(2, '0');
         const isoDate = yyyy + '-' + mm + '-' + dd;
+        const dmyDate = dd + '-' + mm + '-' + yyyy;
 
-        // Auto-fill starting 3 boxes: Supplier / Wholesaler, Supplier Ref / Invoice No., PO Order Date
+        // 1. Auto-fill starting 3 boxes immediately
         if (top.vendorInp) {
-            top.vendorInp.value = v ? v.vendor_name : vendorName;
+            top.vendorInp.value = v.vendor_name;
             top.vendorInp.dispatchEvent(new Event('input', { bubbles: true }));
             top.vendorInp.dispatchEvent(new Event('change', { bubbles: true }));
         }
         if (top.refInp) {
-            const prefix = (v && v.ref_prefix) ? v.ref_prefix : 'INV';
+            const prefix = (v.ref_prefix || 'INV').toUpperCase();
             const stamp = String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0') + String(now.getSeconds()).padStart(2, '0');
             top.refInp.value = prefix + '-' + yyyy + mm + dd + '-' + stamp;
             top.refInp.dispatchEvent(new Event('input', { bubbles: true }));
+            top.refInp.dispatchEvent(new Event('change', { bubbles: true }));
         }
-        if (top.dateInp && !top.dateInp.value) {
-            top.dateInp.value = isoDate;
+        if (top.dateInp) {
+            top.dateInp.value = (top.dateInp.type === 'date') ? isoDate : dmyDate;
+            top.dateInp.dispatchEvent(new Event('input', { bubbles: true }));
             top.dateInp.dispatchEvent(new Event('change', { bubbles: true }));
         }
 
-        // Open vendor's 5-6 items so user fills remaining fields (Qty / Unit Cost / rest)
-        const skus = (v && Array.isArray(v.skus) && v.skus.length)
-            ? v.skus.slice(0, 6)
-            : (vendorMasterData.items || []).slice(0, 6).map(function (it) { return it.sku; });
+        // 2. Open 5-6 product rows for the vendor's items (remaining fields like Qty/Cost stay ready to fill)
+        let skus = Array.isArray(v.skus) && v.skus.length ? v.skus.slice(0, 6) : [];
+        if (!skus.length && vendorMasterData.items && vendorMasterData.items.length) {
+            skus = vendorMasterData.items.slice(0, 6).map(function (it) { return it.sku; });
+        }
+        const desiredRows = Math.max(5, Math.min(6, skus.length || 5));
+        const selects = ensureItemRowsCount(desiredRows);
 
-        skus.forEach(function (sku) {
-            const itemObj = (vendorMasterData.items || []).find(function (it) { return it.sku === sku; });
-            addLineRowWithSku(sku, itemObj ? itemObj.cost_price : '');
+        for (let idx = 0; idx < selects.length; idx++) {
+            const skuCode = skus[idx] || (vendorMasterData.items[idx] ? vendorMasterData.items[idx].sku : '');
+            const itemObj = (vendorMasterData.items || []).find(function (it) { return it.sku === skuCode; });
+            fillRowSkuAndCost(selects[idx], skuCode, itemObj ? itemObj.cost_price : '');
+        }
+    }
+
+    function renderVendorOptions(keepVal) {
+        const sel = document.getElementById('vendor-master-select');
+        if (!sel) return;
+        const current = keepVal || sel.value;
+        sel.innerHTML = '<option value="">-- Select Vendor (Auto-fills top 3 & loads items) --</option>';
+        (vendorMasterData.vendors || []).forEach(function (v) {
+            const opt = document.createElement('option');
+            opt.value = v.vendor_name;
+            const itemCount = (v.skus && v.skus.length) ? v.skus.length : 5;
+            opt.textContent = v.vendor_name + ' (' + itemCount + ' items)';
+            sel.appendChild(opt);
         });
+        if (current && Array.from(sel.options).some(function (o) { return o.value === current; })) {
+            sel.value = current;
+        }
     }
 
     function mountVendorMasterBar() {
@@ -653,6 +733,8 @@
             container.insertBefore(bar, container.firstChild);
         }
 
+        renderVendorOptions('');
+
         const sel = document.getElementById('vendor-master-select');
         if (sel) {
             sel.addEventListener('change', function () {
@@ -662,49 +744,71 @@
             });
         }
 
+        if (top.vendorInp) {
+            top.vendorInp.addEventListener('change', function () {
+                if (top.vendorInp.value && (vendorMasterData.vendors || []).some(function (row) {
+                    return row.vendor_name.toLowerCase() === top.vendorInp.value.trim().toLowerCase();
+                })) {
+                    applyVendorSelection(top.vendorInp.value.trim());
+                }
+            });
+        }
+
         const saveBtn = document.getElementById('vendor-master-save-btn');
         if (saveBtn) {
             saveBtn.addEventListener('click', function () {
                 const vName = (top.vendorInp ? top.vendorInp.value : '').trim();
                 if (!vName) return;
-                const chosenSkus = Array.from(document.querySelectorAll('select'))
-                    .filter(function (s) { return s.id !== 'vendor-master-select' && s.value; })
-                    .map(function (s) { return s.value; });
+                const chosenSkus = getItemSelects().map(function (s) { return s.value; }).filter(Boolean).slice(0, 6);
                 fetch('/api/vendor_master', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ vendor_name: vName, skus: chosenSkus.slice(0, 6) })
+                    body: JSON.stringify({ vendor_name: vName, skus: chosenSkus })
                 }).then(function () {
-                    loadVendorMaster();
+                    loadVendorMaster(vName);
                 });
             });
         }
     }
 
-    function loadVendorMaster() {
+    function loadVendorMaster(selectAfterName) {
         fetch('/api/vendor_master')
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
                 if (!data || !data.ok) return;
-                vendorMasterData = data;
-                const sel = document.getElementById('vendor-master-select');
-                if (!sel) return;
-                const prevVal = sel.value;
-                sel.innerHTML = '<option value="">-- Select Vendor (Auto-fills top 3 & loads items) --</option>';
+                const mergedVendors = [];
+                const seen = {};
                 (data.vendors || []).forEach(function (v) {
-                    const opt = document.createElement('option');
-                    opt.value = v.vendor_name;
-                    opt.textContent = v.vendor_name + ' (' + ((v.skus || []).length) + ' items)';
-                    sel.appendChild(opt);
+                    const key = (v.vendor_name || '').toLowerCase();
+                    if (key && !seen[key]) {
+                        seen[key] = true;
+                        mergedVendors.push(v);
+                    }
                 });
-                if (prevVal) sel.value = prevVal;
+                FALLBACK_VENDORS.forEach(function (v) {
+                    const key = v.vendor_name.toLowerCase();
+                    if (!seen[key]) {
+                        seen[key] = true;
+                        mergedVendors.push(v);
+                    }
+                });
+                vendorMasterData = {
+                    vendors: mergedVendors,
+                    items: Array.isArray(data.items) ? data.items : []
+                };
+                renderVendorOptions(selectAfterName || '');
+                if (selectAfterName) {
+                    applyVendorSelection(selectAfterName);
+                }
             })
-            .catch(function () {});
+            .catch(function () {
+                renderVendorOptions(selectAfterName || '');
+            });
     }
 
     document.addEventListener('DOMContentLoaded', function () {
         mountVendorMasterBar();
-        loadVendorMaster();
+        loadVendorMaster('');
     });
 })();
 </script>
