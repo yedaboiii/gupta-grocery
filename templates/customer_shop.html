@@ -369,6 +369,18 @@
             width: 100%;
         }
 
+    
+        @keyframes basketPop {
+            0% { transform: scale(1); }
+            35% { transform: scale(1.14); }
+            70% { transform: scale(0.96); }
+            100% { transform: scale(1); }
+        }
+        .basket-pop-anim {
+            animation: basketPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+
     </style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
@@ -1640,6 +1652,33 @@
             startHeroAutoSlide();
         }
 
+        
+        function triggerBasketPop(prodId) {
+            const pulseEl = function (el) {
+                if (!el) return;
+                el.classList.remove('basket-pop-anim');
+                void el.offsetWidth;
+                el.classList.add('basket-pop-anim');
+                setTimeout(function () {
+                    el.classList.remove('basket-pop-anim');
+                }, 360);
+            };
+
+            if (prodId !== undefined && prodId !== null) {
+                const container = document.querySelector('.product-action-container[data-id="' + String(prodId) + '"]');
+                if (container) {
+                    pulseEl(container.firstElementChild || container);
+                    const card = container.closest('.product-card');
+                    pulseEl(card);
+                }
+            }
+
+            pulseEl(safeEl('basket-count'));
+            pulseEl(safeEl('nav-basket-badge'));
+            pulseEl(safeEl('floating-cart-bar'));
+            pulseEl(safeEl('detail-basket-count'));
+        }
+
         function showAddedToast(itemName) {
             const toast = safeEl('added-toast');
             const label = safeEl('added-toast-text');
@@ -2286,6 +2325,7 @@
             }
             saveCartToStorage();
             updateUI();
+            triggerBasketPop(id);
             if (showToastFlag !== false) {
                 showAddedToast(getLocalizedProductName(name));
             }
