@@ -1337,5 +1337,48 @@
 })();
 </script>
 
+
+<script id="nabira-otp-open-fix">
+(function() {
+  function openOtpView() {
+    var otpStep = document.getElementById('step-otp');
+    var emailStep = document.getElementById('step-email');
+    var signupStep = document.getElementById('step-signup');
+    if (otpStep) {
+      otpStep.classList.remove('hidden');
+      otpStep.style.display = '';
+    }
+    if (emailStep) {
+      emailStep.classList.add('hidden');
+    }
+    if (signupStep) {
+      signupStep.classList.add('hidden');
+    }
+    var inp = document.getElementById('otp-input');
+    if (inp) {
+      inp.disabled = false;
+      inp.readOnly = false;
+      inp.value = (inp.value || '').replace(/\D+/g, '').slice(0, 6);
+      setTimeout(function() { inp.focus(); }, 80);
+    }
+    if (typeof window.startExpiryTimer === 'function') {
+      try { window.startExpiryTimer(); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    if (typeof window.setAuthStep === 'function') {
+      var orig = window.setAuthStep;
+      window.setAuthStep = function(step) {
+        try { orig(step); } catch (e) {}
+        if (step === 'otp') {
+          openOtpView();
+        }
+      };
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
