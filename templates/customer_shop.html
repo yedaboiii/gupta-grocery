@@ -3808,5 +3808,79 @@
 })();
 </script>
 
+<script id="live-apk-banners-sync">
+(function () {
+    function findHeroContainer() {
+        const candidates = Array.from(document.querySelectorAll('section, div'));
+        return candidates.find(function (el) {
+            const t = el.innerText || '';
+            return t.indexOf('Explore Oils') !== -1 || t.indexOf('View Latest Deals') !== -1 || t.indexOf('Pure Oils, Ghee') !== -1;
+        }) || null;
+    }
+
+    function applyBannersToStorefront(banners) {
+        if (!Array.isArray(banners) || !banners.length) return;
+        const valid = banners.slice(0, 4);
+
+        // Prefer the latest customized non-default banner first, or banner 0 if unchanged
+        const chosen = valid.slice().reverse().find(function (b) {
+            return (b.title && b.title.indexOf('Save more on today') === -1 && b.title.indexOf('Farm-Fresh Grains') === -1 && b.title.indexOf('Pure Cooking Oils') === -1 && b.title.indexOf('Value Combos') === -1)
+                || (b.cta_text && b.cta_text !== 'View Latest Deals' && b.cta_text !== 'Shop Essentials' && b.cta_text !== 'Explore Offers' && b.cta_text !== 'Browse Catalog');
+        }) || valid[0];
+
+        const hero = findHeroContainer();
+        if (hero && chosen) {
+            const hEl = hero.querySelector('h1, h2');
+            if (hEl && chosen.title) hEl.textContent = chosen.title;
+
+            const badgeCandidates = Array.from(hero.querySelectorAll('span, div, p')).filter(function (el) {
+                return el.children.length === 0 && (el.textContent || '').trim().length > 0 && (el.textContent || '').trim().length <= 36;
+            });
+            if (badgeCandidates.length > 0 && chosen.badge) {
+                const topBadge = badgeCandidates.find(function (el) {
+                    const tx = (el.textContent || '').trim().toUpperCase();
+                    return tx === tx && el !== hEl && (el.textContent || '').trim().split(' ').length <= 4;
+                });
+                if (topBadge) topBadge.textContent = chosen.badge;
+            }
+
+            const pCandidates = Array.from(hero.querySelectorAll('p')).filter(function (el) {
+                return el !== hEl;
+            });
+            if (pCandidates.length > 0 && chosen.subtitle) {
+                pCandidates[0].textContent = chosen.subtitle;
+            }
+
+            const ctaEl = Array.from(hero.querySelectorAll('a, button')).find(function (el) {
+                const tx = ((el.textContent || '') + (el.getAttribute('aria-label') || '')).toLowerCase();
+                return tx.indexOf('explore') !== -1 || tx.indexOf('deal') !== -1 || tx.indexOf('shop') !== -1 || tx.indexOf('offer') !== -1 || tx.indexOf('catalog') !== -1;
+            });
+            if (ctaEl && chosen.cta_text) {
+                ctaEl.textContent = chosen.cta_text;
+            }
+        }
+
+        // Prevent brand title / delivery tag overlap in top navbar
+        const brandEl = Array.from(document.querySelectorAll('a, span, div')).find(function (el) {
+            return (el.textContent || '').indexOf('Shree Super Mart') !== -1 && (el.textContent || '').indexOf('HOME DELIVERY') !== -1;
+        });
+        if (brandEl) {
+            brandEl.style.gap = '10px';
+            brandEl.style.flexWrap = 'wrap';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        fetch('/api/promo_banners', { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (data && data.ok && Array.isArray(data.banners)) {
+                    applyBannersToStorefront(data.banners);
+                }
+            })
+            .catch(function () {});
+    });
+})();
+</script>
 </body>
 </html>
