@@ -456,7 +456,7 @@
       <div class="splash-meter-track">
         <div class="splash-meter-fill"></div>
       </div>
-      <span class="splash-meter-caption">Katol • Daily Essentials</span>
+      <span class="splash-meter-caption">NABIRA'S SHREE SUPER MART • KATOL</span>
     </div>
   </div>
 
@@ -1458,5 +1458,26 @@
       }
     });
   </script>
+
+<script>
+(function() {
+  function hideSplashNow() {
+    var nodes = document.querySelectorAll('[id*="splash" i], [class*="splash" i]');
+    nodes.forEach(function(el) {
+      if (el.tagName === 'DIV' || el.tagName === 'SECTION') {
+        var h = el.getBoundingClientRect().height;
+        if (h > window.innerHeight * 0.5 || (el.id && /splash/i.test(el.id))) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          el.style.display = 'none';
+        }
+      }
+    });
+  }
+  setTimeout(hideSplashNow, 1800);
+  window.addEventListener('load', function() { setTimeout(hideSplashNow, 600); });
+})();
+</script>
+
 </body>
 </html>
