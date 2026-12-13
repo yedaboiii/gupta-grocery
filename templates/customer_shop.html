@@ -569,21 +569,6 @@
 
 
 
-<style id="nabira-tab-isolation-v1">
-  body.nabira-active-tab-categories [id*="orders-section"],
-  body.nabira-active-tab-categories [id*="order-history"],
-  body.nabira-active-tab-categories [data-tab-panel="orders"] {
-    display: none !important;
-  }
-  body.nabira-active-tab-orders [id*="categories-grid"],
-  body.nabira-active-tab-orders [id*="category-cards"],
-  body.nabira-active-tab-orders [data-tab-panel="categories"] {
-    display: none !important;
-  }
-</style>
-
-
-
 <style id="nabira-scroll-chrome-v1">
   :root {
     --chrome-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -681,6 +666,22 @@
     pointer-events: auto !important;
     user-select: text !important;
     -webkit-user-select: text !important;
+  }
+</style>
+
+
+<style id="nabira-cats-tabs-fix-v1">
+  .cat-btn,
+  .cat-btn *,
+  .app-nav-btn,
+  .app-nav-btn *,
+  nav.smooth-dock,
+  nav.smooth-dock * {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+  }
+  nav.smooth-dock {
+    z-index: 50 !important;
   }
 </style>
 
@@ -4337,54 +4338,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-<script id="nabira-tab-isolation-v1">
-(function () {
-  function syncActiveTabClass(tabName) {
-    var clean = String(tabName || "").toLowerCase();
-    document.body.classList.remove(
-      "nabira-active-tab-shop",
-      "nabira-active-tab-categories",
-      "nabira-active-tab-orders",
-      "nabira-active-tab-account"
-    );
-    if (clean.indexOf("categ") !== -1) {
-      document.body.classList.add("nabira-active-tab-categories");
-    } else if (clean.indexOf("order") !== -1) {
-      document.body.classList.add("nabira-active-tab-orders");
-    } else if (clean.indexOf("account") !== -1 || clean.indexOf("profile") !== -1) {
-      document.body.classList.add("nabira-active-tab-account");
-    } else {
-      document.body.classList.add("nabira-active-tab-shop");
-    }
-  }
-
-  document.addEventListener("click", function (e) {
-    var btn = e.target.closest("button, a, [role='tab']");
-    if (!btn) return;
-    var txt = (btn.innerText || btn.getAttribute("data-tab") || btn.id || "").trim().toLowerCase();
-    if (txt === "categories" || txt.indexOf("categories") === 0) {
-      syncActiveTabClass("categories");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (txt === "orders" || txt.indexOf("my orders") !== -1) {
-      syncActiveTabClass("orders");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (txt === "shop" || txt === "home") {
-      syncActiveTabClass("shop");
-    } else if (txt === "account") {
-      syncActiveTabClass("account");
-    }
-  }, true);
-
-  window.addEventListener("DOMContentLoaded", function () {
-    var activeBtn = document.querySelector(".app-nav-btn.active, [aria-selected='true']");
-    var lbl = activeBtn ? (activeBtn.innerText || "") : "shop";
-    syncActiveTabClass(lbl);
-  });
-})();
-</script>
-
-
-
 <script id="nabira-scroll-chrome-v1">
 (function () {
   var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
@@ -4486,6 +4439,54 @@ document.addEventListener('DOMContentLoaded', function () {
     bindSearchInput();
   }
   setTimeout(bindSearchInput, 400);
+})();
+</script>
+
+
+<script id="nabira-cats-tabs-fix-v1">
+(function () {
+  function invokeTabOrCategory(el) {
+    if (!el) return;
+
+    // 1. Category buttons (.cat-btn)
+    var catBtn = el.closest(".cat-btn");
+    if (catBtn) {
+      var catVal =
+        catBtn.getAttribute("data-category") ||
+        catBtn.getAttribute("data-cat") ||
+        (catBtn.innerText || "").trim();
+      if (catVal && typeof window.pickCategoryFromGrid === "function") {
+        try { window.pickCategoryFromGrid(catVal); } catch (e) {}
+      } else if (catVal && typeof window.selectCategory === "function") {
+        try { window.selectCategory(catVal); } catch (e) {}
+      }
+      return;
+    }
+
+    // 2. Bottom / top app navigation tabs (.app-nav-btn)
+    var navBtn = el.closest(".app-nav-btn, [data-nav-tab], [data-tab]");
+    if (navBtn) {
+      var tabKey = (
+        navBtn.getAttribute("data-nav-tab") ||
+        navBtn.getAttribute("data-tab") ||
+        navBtn.id ||
+        (navBtn.innerText || "")
+      ).trim().toLowerCase();
+
+      if (typeof window.switchAppTab === "function") {
+        try { window.switchAppTab(tabKey); } catch (e) {}
+      } else if (typeof window.setActiveTab === "function") {
+        try { window.setActiveTab(tabKey); } catch (e) {}
+      } else if (typeof window.openTab === "function") {
+        try { window.openTab(tabKey); } catch (e) {}
+      }
+    }
+  }
+
+  // Run in bubble phase (after inline/native handlers) without preventing default/propagation
+  document.addEventListener("click", function (e) {
+    invokeTabOrCategory(e.target);
+  }, false);
 })();
 </script>
 
