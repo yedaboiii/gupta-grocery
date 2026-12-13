@@ -381,78 +381,247 @@
 }
 </style>
 
-<style id="nabira-video-lag-fix-v10">
+<style id="nabira-blinkit-chrome-v11">
+  :root {
+    --bk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --bk-green: #0E5A30;
+    --bk-green-mid: #15803D;
+  }
+
+  /* 1. Sticky Top Chrome: Green Brand Row + Pill Search + Pinned Category Strip */
   header {
-    position: sticky;
-    top: 0;
-    z-index: 45;
-    background: linear-gradient(180deg, #0E5A30 0%, #15733E 100%);
-    color: #FFFFFF;
-    padding: 8px 12px;
-    transform: translateZ(0);
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 46 !important;
+    background: linear-gradient(180deg, #0E5A30 0%, #15733E 100%) !important;
+    color: #FFFFFF !important;
+    padding: 10px 12px 10px !important;
+    border-bottom: none !important;
+    transition: background-color 0.25s var(--bk-ease), padding 0.25s var(--bk-ease) !important;
   }
   header > div.nabira-extra-header-row {
     display: none !important;
   }
   header > div.nabira-brand-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    width: 100%;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-height: 58px;
+    opacity: 1;
+    overflow: hidden;
     margin-bottom: 8px;
     transform: translate3d(0, 0, 0);
-    transition: transform 0.22s ease-out, opacity 0.18s ease-out;
+    transition: max-height 0.28s var(--bk-ease), opacity 0.2s ease, margin 0.28s var(--bk-ease), transform 0.28s var(--bk-ease);
   }
   body.nabira-scrolled-chrome header {
-    background: #FFFFFF;
-    background-image: none;
-    color: #0F172A;
-    border-bottom: 1px solid #E2E8F0;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #0F172A !important;
+    padding-top: 8px !important;
+    padding-bottom: 6px !important;
   }
   body.nabira-scrolled-chrome header > div.nabira-brand-row {
-    display: none;
+    max-height: 0px !important;
+    opacity: 0 !important;
+    margin-bottom: 0px !important;
+    transform: translate3d(0, -10px, 0) !important;
+    pointer-events: none !important;
+  }
+
+  /* Search Row with side Wishlist/Deals quick pill */
+  header > div.nabira-search-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
   }
   #search-input {
-    background: #FFFFFF;
-    color: #0F172A;
-    border-radius: 9999px;
-    padding-top: 8px;
-    padding-bottom: 8px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    background: #F3F4F6 !important;
+    color: #111827 !important;
+    border: 1px solid #E5E7EB !important;
+    border-radius: 16px !important;
+    padding-top: 9px !important;
+    padding-bottom: 9px !important;
+    box-shadow: none !important;
   }
-  nav.smooth-dock {
-    bottom: 10px;
-    left: 12px;
-    right: 12px;
-    border-radius: 22px;
+  body:not(.nabira-scrolled-chrome) #search-input {
+    background: #FFFFFF !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+  }
+
+  /* Pinned Category Strip right under Search Bar */
+  .nabira-pinned-catstrip {
+    position: sticky !important;
+    top: 52px !important;
+    z-index: 45 !important;
+    background: #FFFFFF !important;
+    border-radius: 0 0 18px 18px !important;
+    border: none !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    margin-left: -14px !important;
+    margin-right: -14px !important;
+    padding: 6px 12px 8px !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05) !important;
+  }
+  .nabira-pinned-catstrip .cat-btn {
+    position: relative !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 12px !important;
+    color: #374151 !important;
+    padding: 6px 10px !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
+  }
+  .nabira-pinned-catstrip .cat-btn.bg-gradient-to-r,
+  .nabira-pinned-catstrip .cat-btn.active {
+    background: #ECFDF5 !important;
+    color: #0E5A30 !important;
+    box-shadow: none !important;
+  }
+  .nabira-pinned-catstrip .cat-btn.bg-gradient-to-r::after,
+  .nabira-pinned-catstrip .cat-btn.active::after {
+    content: "";
+    position: absolute;
+    left: 14%;
+    right: 14%;
+    bottom: -6px;
+    height: 3px;
+    border-radius: 999px;
+    background: #0E5A30;
+  }
+
+  /* Floating 'Back to top' pill below category strip */
+  #nabira-back-to-top-pill {
+    position: fixed;
+    top: 112px;
+    left: 50%;
+    transform: translate3d(-50%, -14px, 0);
+    opacity: 0;
+    pointer-events: none;
     z-index: 44;
+    background: #1F2937;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: opacity 0.22s ease, transform 0.22s var(--bk-ease);
+  }
+  #nabira-back-to-top-pill.is-visible {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+    pointer-events: auto;
+  }
+
+  /* 2. Bottom Navigation Footer (Slides down on scroll down, slides up on scroll up) */
+  nav.smooth-dock {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    border-radius: 0 !important;
+    border-top: 1px solid #E5E7EB !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    background: #FFFFFF !important;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06) !important;
+    z-index: 45 !important;
     transform: translate3d(0, 0, 0);
-    transition: transform 0.22s ease-out;
+    transition: transform 0.28s var(--bk-ease);
   }
   body.nabira-scrolled-chrome nav.smooth-dock {
-    transform: translate3d(0, 130%, 0);
-    pointer-events: none;
+    transform: translate3d(0, 110%, 0) !important;
+    pointer-events: none !important;
   }
-  main,
-  #shop-products-grid,
-  .products-grid {
-    padding-bottom: 145px;
-  }
-  #floating-cart-bar,
-  #floating-cart-bar.nabira-bar-visible {
-    bottom: 78px;
+
+  /* 3. Bottom Dual Bar: Free-Delivery Progress Pill (Left) + Dark Green Cart Capsule (Right) */
+  #nabira-free-delivery-pill {
+    position: fixed;
     left: 12px;
-    right: 12px;
-    border-radius: 18px;
-    z-index: 42;
-    transition: bottom 0.22s ease-out;
+    right: 126px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    height: 48px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border: 1px solid #E2E8F0;
+    border-radius: 9999px;
+    padding: 5px 12px 5px 7px;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 44;
+    transform: translate3d(0, 140%, 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: bottom 0.28s var(--bk-ease), transform 0.26s var(--bk-ease), opacity 0.22s ease;
   }
-  body.nabira-scrolled-chrome #floating-cart-bar,
-  body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
+  #nabira-free-delivery-pill.is-visible {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  body.nabira-scrolled-chrome #nabira-free-delivery-pill.is-visible {
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   }
+
+  #floating-cart-bar {
+    position: fixed !important;
+    left: auto !important;
+    right: 12px !important;
+    width: auto !important;
+    min-width: 106px !important;
+    height: 48px !important;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    background: #0E5A30 !important;
+    background-image: none !important;
+    border: 1px solid #0A4624 !important;
+    border-radius: 9999px !important;
+    padding: 5px 12px 5px 6px !important;
+    box-shadow: 0 8px 22px rgba(14, 90, 48, 0.34) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    z-index: 44 !important;
+    transition: bottom 0.28s var(--bk-ease), transform 0.26s var(--bk-ease), opacity 0.22s ease !important;
+  }
+  body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #floating-cart-bar .bk-bag-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #FDE047;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    shrink: 0;
+  }
+  #floating-cart-bar #floating-item-count {
+    font-size: 14px !important;
+    font-weight: 900 !important;
+    color: #FFFFFF !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+  }
+  #floating-cart-bar #floating-total-amt,
+  #floating-cart-bar #floating-view-cart-btn {
+    display: none !important;
+  }
+
+  /* View isolation between Categories and Orders */
   body.nabira-active-view-categories [data-nabira-orders-box="1"],
   body.nabira-active-view-shop [data-nabira-orders-box="1"],
   body.nabira-active-view-orders [data-nabira-catgrid-box="1"] {
@@ -460,6 +629,9 @@
   }
   body.nabira-active-view-orders [data-nabira-orders-box="1"] {
     display: block !important;
+  }
+  main {
+    padding-bottom: 138px !important;
   }
 </style>
 </head>
@@ -3958,76 +4130,153 @@
 })();
 </script>
 
-<script id="nabira-video-lag-fix-v10">
+<div id="nabira-back-to-top-pill" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" role="button" tabindex="0">
+  <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-none stroke-current stroke-[2.6]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+  <span>Back to top</span>
+</div>
+
+<div id="nabira-free-delivery-pill" onclick="toggleCartDrawer()" role="button" tabindex="0">
+  <div class="w-9 h-9 rounded-full bg-emerald-50 border-2 border-emerald-600 text-emerald-700 flex items-center justify-center shrink-0">
+    <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M5 17h14M7 17a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4zM3 9h11v8H3V9zm11 3h4l3 3v2h-7v-5z"/></svg>
+  </div>
+  <div class="min-w-0 leading-tight">
+    <div id="nabira-fd-title" class="text-[11px] font-black text-slate-900 truncate">Unlock FREE Delivery</div>
+    <div id="nabira-fd-sub" class="text-[10px] font-bold text-slate-500 truncate">Shop for ₹499 more</div>
+  </div>
+</div>
+
+<script id="nabira-blinkit-chrome-v11">
 (function () {
-  var cachedOrdersBox = null;
-  var cachedCatBox = null;
+  var FREE_GOAL = 499;
   var headerEl = document.querySelector("header");
   var searchEl = document.getElementById("search-input");
 
-  function indexHeaderRowsOnce() {
-    if (!headerEl) return;
-    var rows = Array.prototype.slice.call(headerEl.children);
-    var searchRow = null;
-    var primaryRow = null;
-
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      if (searchEl && r.contains(searchEl)) {
-        searchRow = r;
-      } else if (!primaryRow && /nabira/i.test(r.innerText || "")) {
-        primaryRow = r;
+  function setupBlinkitStructure() {
+    if (headerEl) {
+      var rows = Array.prototype.slice.call(headerEl.children);
+      var searchRow = null;
+      var primaryRow = null;
+      for (var i = 0; i < rows.length; i++) {
+        if (searchEl && rows[i].contains(searchEl)) searchRow = rows[i];
+        else if (!primaryRow && /nabira/i.test(rows[i].innerText || "")) primaryRow = rows[i];
+      }
+      for (var j = 0; j < rows.length; j++) {
+        if (rows[j] === searchRow) {
+          rows[j].classList.add("nabira-search-row");
+        } else if (rows[j] === primaryRow) {
+          rows[j].classList.add("nabira-brand-row");
+          rows[j].classList.remove("nabira-extra-header-row");
+        } else {
+          rows[j].classList.add("nabira-extra-header-row");
+        }
       }
     }
 
-    for (var j = 0; j < rows.length; j++) {
-      var row = rows[j];
-      if (row === searchRow) continue;
-      if (row === primaryRow) {
-        row.classList.add("nabira-brand-row");
-        row.classList.remove("nabira-extra-header-row");
-      } else {
-        row.classList.add("nabira-extra-header-row");
-      }
+    // Tag horizontal category strip so it pins directly beneath search bar
+    var firstCatBtn = document.querySelector(".cat-btn");
+    if (firstCatBtn && firstCatBtn.parentElement && firstCatBtn.parentElement.parentElement) {
+      firstCatBtn.parentElement.parentElement.classList.add("nabira-pinned-catstrip");
     }
-  }
 
-  function indexViewBoxesOnce() {
-    if (cachedOrdersBox && cachedCatBox) return;
+    // Restyle floating cart bar into Blinkit green capsule ([Bag] count ->)
+    var bar = document.getElementById("floating-cart-bar");
+    if (bar && !bar.dataset.bkCapsuleReady) {
+      bar.dataset.bkCapsuleReady = "1";
+      bar.onclick = function () {
+        if (typeof window.toggleCartDrawer === "function") window.toggleCartDrawer();
+      };
+      bar.innerHTML =
+        '<span class="bk-bag-circle">' +
+          '<svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.3]"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>' +
+        '</span>' +
+        '<span id="floating-item-count">0</span>' +
+        '<svg viewBox="0 0 24 24" class="w-4 h-4 text-white fill-none stroke-current stroke-[2.5] shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>';
+    }
+
+    // Tag Orders and Categories sections once
     var candidates = document.querySelectorAll("section, div");
-    for (var i = 0; i < candidates.length; i++) {
-      var el = candidates[i];
+    for (var k = 0; k < candidates.length; k++) {
+      var el = candidates[k];
       var txt = el.innerText || "";
-      if (!cachedOrdersBox && txt.indexOf("My Orders") !== -1 && txt.indexOf("Recent orders placed from this phone") !== -1 && txt.length < 4000) {
+      if (txt.indexOf("My Orders") !== -1 && txt.indexOf("Recent orders placed from this phone") !== -1 && txt.length < 4000) {
         el.setAttribute("data-nabira-orders-box", "1");
-        cachedOrdersBox = el;
       }
-      if (!cachedCatBox && txt.indexOf("Shop by Category") !== -1 && txt.indexOf("Tap a section to browse daily essentials") !== -1 && txt.length < 4500) {
+      if (txt.indexOf("Shop by Category") !== -1 && txt.indexOf("Tap a section to browse daily essentials") !== -1 && txt.length < 4500) {
         el.setAttribute("data-nabira-catgrid-box", "1");
-        cachedCatBox = el;
       }
-      if (cachedOrdersBox && cachedCatBox) break;
     }
   }
 
+  function syncDualCartPills() {
+    var fdPill = document.getElementById("nabira-free-delivery-pill");
+    var fdTitle = document.getElementById("nabira-fd-title");
+    var fdSub = document.getElementById("nabira-fd-sub");
+    var countEl = document.getElementById("floating-item-count");
+
+    var totalQty = 0;
+    var subtotal = 0;
+    try {
+      var raw = localStorage.getItem("swaraj_grocery_cart_v1");
+      var c = raw ? JSON.parse(raw) : (window.cart || {});
+      Object.keys(c || {}).forEach(function (k) {
+        var it = c[k];
+        if (!it || it.is_free_offer) return;
+        var q = parseInt(it.qty, 10) || 0;
+        var p = parseFloat(it.price) || 0;
+        if (q > 0) {
+          totalQty += q;
+          subtotal += p * q;
+        }
+      });
+    } catch (e) {}
+
+    if (countEl) countEl.textContent = String(totalQty);
+
+    if (fdPill) {
+      fdPill.classList.toggle("is-visible", totalQty > 0);
+      if (totalQty > 0 && fdTitle && fdSub) {
+        var rem = Math.max(0, Math.ceil(FREE_GOAL - subtotal));
+        if (rem > 0) {
+          fdTitle.textContent = "Unlock FREE Delivery";
+          fdSub.textContent = "Shop for ₹" + rem + " more";
+        } else {
+          fdTitle.textContent = "FREE Delivery Unlocked!";
+          fdSub.textContent = "Eligible for free Katol delivery";
+        }
+      }
+    }
+  }
+
+  // Wrap updateUI so dual pills stay synced on every cart add/remove
+  function hookUpdateUI() {
+    if (typeof window.updateUI === "function" && !window.updateUI._bkWrapped) {
+      var orig = window.updateUI;
+      var wrapped = function () {
+        orig.apply(this, arguments);
+        syncDualCartPills();
+      };
+      wrapped._bkWrapped = true;
+      window.updateUI = wrapped;
+    }
+  }
+
+  // View isolation for Categories vs Orders
   function applyActiveView(viewName) {
     var v = String(viewName || "shop").toLowerCase();
-    var cls = "nabira-active-view-shop";
-    if (v.indexOf("order") !== -1) cls = "nabira-active-view-orders";
-    else if (v.indexOf("categ") !== -1) cls = "nabira-active-view-categories";
-    else if (v.indexOf("account") !== -1 || v.indexOf("profile") !== -1) cls = "nabira-active-view-account";
-
     document.body.classList.remove(
       "nabira-active-view-shop",
       "nabira-active-view-categories",
       "nabira-active-view-orders",
       "nabira-active-view-account"
     );
-    document.body.classList.add(cls);
+    if (v.indexOf("order") !== -1) document.body.classList.add("nabira-active-view-orders");
+    else if (v.indexOf("categ") !== -1) document.body.classList.add("nabira-active-view-categories");
+    else if (v.indexOf("account") !== -1) document.body.classList.add("nabira-active-view-account");
+    else document.body.classList.add("nabira-active-view-shop");
   }
 
   document.addEventListener("click", function (e) {
-    var dockBtn = e.target.closest ? e.target.closest("nav.smooth-dock button, nav.smooth-dock a, nav.smooth-dock [role='tab']") : null;
+    var dockBtn = e.target.closest ? e.target.closest("nav.smooth-dock button, nav.smooth-dock a") : null;
     if (!dockBtn) return;
     var lbl = (dockBtn.getAttribute("data-tab") || dockBtn.id || dockBtn.innerText || "").toLowerCase();
     if (lbl.indexOf("order") !== -1) applyActiveView("orders");
@@ -4036,6 +4285,9 @@
     else applyActiveView("shop");
   });
 
+  // Blinkit Scroll Choreography:
+  // - Scroll down: hides top brand row & bottom dock; cart pills drop cleanly to bottom edge
+  // - Scroll up: restores top brand row & bottom dock; shows 'Back to top' pill when scrolled deep
   var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
   var isHidden = false;
   var rafId = null;
@@ -4046,23 +4298,26 @@
     var delta = curY - lastY;
     lastY = curY;
 
-    var nextHidden = isHidden;
-    if (curY <= 36 || delta < -8) nextHidden = false;
-    else if (delta > 12 && curY > 95) nextHidden = true;
-
-    if (nextHidden !== isHidden) {
-      isHidden = nextHidden;
-      document.body.classList.toggle("nabira-scrolled-chrome", isHidden);
+    var btt = document.getElementById("nabira-back-to-top-pill");
+    if (curY <= 36) {
+      isHidden = false;
+      if (btt) btt.classList.remove("is-visible");
+    } else if (delta < -8) {
+      isHidden = false;
+      if (btt) btt.classList.toggle("is-visible", curY > 360);
+    } else if (delta > 12 && curY > 90) {
+      isHidden = true;
+      if (btt) btt.classList.remove("is-visible");
     }
+
+    document.body.classList.toggle("nabira-scrolled-chrome", isHidden);
   }
 
   window.addEventListener("scroll", function () {
-    if (!rafId) {
-      rafId = window.requestAnimationFrame(onScrollFrame);
-    }
+    if (!rafId) rafId = window.requestAnimationFrame(onScrollFrame);
   }, { passive: true });
 
-  // Instant placeholder update without opacity fade ticks
+  // Live search placeholder rotation without layout/opacity stutter
   var hints = ["Search 'atta'...", "Search 'sugar'...", "Search 'oil'...", "Search 'dal'...", "Search 'rice'..."];
   var hIdx = 0;
   var hintTimer = setInterval(function () {
@@ -4070,14 +4325,21 @@
     if (document.activeElement === searchEl || searchEl.value.trim() !== "") return;
     hIdx = (hIdx + 1) % hints.length;
     searchEl.setAttribute("placeholder", hints[hIdx]);
-  }, 3200);
+  }, 3000);
   window.addEventListener("beforeunload", function () { clearInterval(hintTimer); }, { once: true });
 
-  document.addEventListener("DOMContentLoaded", function () {
-    indexHeaderRowsOnce();
-    indexViewBoxesOnce();
+  function initBlinkitChrome() {
+    setupBlinkitStructure();
+    hookUpdateUI();
+    syncDualCartPills();
     applyActiveView("shop");
-  }, { once: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initBlinkitChrome, { once: true });
+  } else {
+    initBlinkitChrome();
+  }
 })();
 </script>
 </body>
