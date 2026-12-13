@@ -569,119 +569,47 @@
 
 
 
-<style id="nabira-scroll-chrome-v1">
-  :root {
-    --chrome-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --chrome-dur: 0.34s;
-  }
+
+<style id="nabira-smooth-perf-v2">
   header {
     position: sticky !important;
     top: 0 !important;
     z-index: 45 !important;
-    transform: none !important;
+    transform: translate3d(0, 0, 0) !important;
     opacity: 1 !important;
-    padding-top: 12px !important;
-    padding-bottom: 12px !important;
-    transition: padding var(--chrome-dur) var(--chrome-ease), gap var(--chrome-dur) var(--chrome-ease), background-color var(--chrome-dur) var(--chrome-ease), box-shadow var(--chrome-dur) var(--chrome-ease), border-color var(--chrome-dur) var(--chrome-ease) !important;
+    backface-visibility: hidden !important;
+    transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1), background-color 0.2s ease, box-shadow 0.2s ease !important;
   }
-  header > div {
-    max-height: 90px;
-    opacity: 1;
-    overflow: hidden;
-    transition: max-height var(--chrome-dur) var(--chrome-ease), opacity 0.24s ease, margin var(--chrome-dur) var(--chrome-ease), transform var(--chrome-dur) var(--chrome-ease) !important;
-  }
-  header > div:has(#search-input) {
-    max-height: 60px !important;
-    opacity: 1 !important;
-    overflow: visible !important;
-    margin: 0 !important;
-    transform: none !important;
+  header > div:has(#search-input),
+  header > div:has(#search-input) * {
+    pointer-events: auto !important;
   }
   body.nabira-scrolled-chrome header {
     background-color: #FFFFFF !important;
     background-image: none !important;
     border-bottom: 1px solid #E2E8F0 !important;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
-    padding-top: 8px !important;
-    padding-bottom: 8px !important;
-    gap: 0px !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08) !important;
   }
   body.nabira-scrolled-chrome header > div:not(:has(#search-input)) {
-    max-height: 0px !important;
-    opacity: 0 !important;
-    margin: 0 !important;
-    transform: translate3d(0, -8px, 0) !important;
-    pointer-events: none !important;
-  }
-  body.nabira-scrolled-chrome header > div:has(#search-input) {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-  body.nabira-scrolled-chrome #search-input {
-    background-color: #F1F5F9 !important;
-    border: 1px solid #E2E8F0 !important;
-    padding-top: 8px !important;
-    padding-bottom: 8px !important;
-    box-shadow: none !important;
+    display: none !important;
   }
   nav.smooth-dock {
-    transition: transform var(--chrome-dur) var(--chrome-ease), opacity 0.24s ease !important;
-    will-change: transform, opacity;
-  }
-  body.nabira-scrolled-chrome nav.smooth-dock {
-    transform: translate3d(0, 140%, 0) !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-  }
-  body:not(.nabira-scrolled-chrome) nav.smooth-dock {
     transform: translate3d(0, 0, 0) !important;
     opacity: 1 !important;
+    backface-visibility: hidden !important;
+    transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
   }
-  #floating-cart-bar {
-    transition: transform var(--chrome-dur) var(--chrome-ease), opacity 0.24s ease, bottom var(--chrome-dur) var(--chrome-ease) !important;
+  body.nabira-scrolled-chrome nav.smooth-dock {
+    transform: translate3d(0, 120%, 0) !important;
+    pointer-events: none !important;
   }
   body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    transition: bottom 0.22s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
   }
-</style>
-
-
-<style id="nabira-search-fix-v1">
-  header,
-  header > div,
-  header > div:has(#search-input),
-  #search-input,
-  #search-input * {
+  .cat-btn, .cat-btn *, .app-nav-btn, .app-nav-btn * {
     pointer-events: auto !important;
-  }
-  header > div:has(#search-input) {
-    position: relative !important;
-    z-index: 50 !important;
-    overflow: visible !important;
-    max-height: none !important;
-  }
-  #search-input {
-    position: relative !important;
-    z-index: 55 !important;
-    pointer-events: auto !important;
-    user-select: text !important;
-    -webkit-user-select: text !important;
-  }
-</style>
-
-
-<style id="nabira-cats-tabs-fix-v1">
-  .cat-btn,
-  .cat-btn *,
-  .app-nav-btn,
-  .app-nav-btn *,
-  nav.smooth-dock,
-  nav.smooth-dock * {
-    pointer-events: auto !important;
-    cursor: pointer !important;
-  }
-  nav.smooth-dock {
-    z-index: 50 !important;
+    touch-action: manipulation;
   }
 </style>
 
@@ -4338,154 +4266,136 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-<script id="nabira-scroll-chrome-v1">
+
+<script id="nabira-smooth-perf-v2">
 (function () {
-  var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
-  var accumDown = 0;
-  var accumUp = 0;
-  var rafId = null;
+  var CAT_FN_NAMES = ['getLocalizedProductName', 'renderCustomerAuthBadges', 'renderGalleryTrack', 'openProductDetailFromCard', 'openProductDetail', 'closeProductDetail', 'shareCurrentProduct', 'renderProductDetailSheet', 'syncHeaderLocation', 'renderOrderListCards', 'renderOrderHistory', 'enableAllShopButtons', 'renderFiveSlides'];
+  var TAB_FN_NAMES = ['switchAppTab', 'showOrdersTab'];
 
-  function syncChrome() {
-    rafId = null;
-    var curY = Math.max(0, window.scrollY || window.pageYOffset || 0);
-    var delta = curY - lastY;
-    lastY = curY;
+  // 1. Low-overhead GPU scroll handler (no layout thrashing)
+  var lastY = window.scrollY || window.pageYOffset || 0;
+  var ticking = false;
 
-    if (curY <= 24) {
-      accumDown = 0;
-      accumUp = 0;
+  function onScrollFrame() {
+    ticking = false;
+    var y = window.scrollY || window.pageYOffset || 0;
+    var diff = y - lastY;
+    lastY = y;
+
+    if (y <= 20) {
       document.body.classList.remove("nabira-scrolled-chrome");
-      return;
-    }
-
-    if (delta > 0) {
-      accumDown += delta;
-      accumUp = 0;
-      if (accumDown > 20 && curY > 76) {
-        document.body.classList.add("nabira-scrolled-chrome");
-      }
-    } else if (delta < 0) {
-      accumUp += Math.abs(delta);
-      accumDown = 0;
-      if (accumUp > 16) {
-        document.body.classList.remove("nabira-scrolled-chrome");
-      }
+    } else if (diff > 10 && y > 80) {
+      document.body.classList.add("nabira-scrolled-chrome");
+    } else if (diff < -10) {
+      document.body.classList.remove("nabira-scrolled-chrome");
     }
   }
 
   window.addEventListener("scroll", function () {
-    if (!rafId) {
-      rafId = window.requestAnimationFrame(syncChrome);
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(onScrollFrame);
     }
   }, { passive: true });
-})();
-</script>
 
+  // 2. Category selection helper using detected template functions
+  function extractCategoryName(el) {
+    if (!el) return "";
+    var attr =
+      el.getAttribute("data-category") ||
+      el.getAttribute("data-cat") ||
+      el.getAttribute("data-value") ||
+      "";
+    if (attr.trim()) return attr.trim();
 
-<script id="nabira-search-fix-v1">
-(function () {
-  function runSearchFilter(term) {
-    var q = String(term || "").trim().toLowerCase();
-
-    if (typeof window.applyShopFilters === "function") {
-      try { window.applyShopFilters(); } catch (e) {}
-    } else if (typeof window.filterProducts === "function") {
-      try { window.filterProducts(q); } catch (e) {}
-    } else if (typeof window.renderProducts === "function") {
-      try { window.renderProducts(); } catch (e) {}
-    }
-
-    var cards = document.querySelectorAll(".product-card, [data-product-name], [data-name]");
-    if (!cards.length) return;
-
-    cards.forEach(function (card) {
-      var hay = (
-        card.getAttribute("data-product-name") ||
-        card.getAttribute("data-name") ||
-        card.innerText ||
-        ""
-      ).toLowerCase();
-      var match = !q || hay.indexOf(q) !== -1;
-      card.style.display = match ? "" : "none";
-    });
+    var heading = el.querySelector("h1, h2, h3, h4, .cat-label, span");
+    var raw = (heading ? heading.innerText : el.innerText) || "";
+    raw = raw.replace(/browse\s+/i, "").split("\n")[0].trim();
+    return raw;
   }
 
-  function bindSearchInput() {
-    var inp = document.getElementById("search-input");
-    if (!inp || inp.dataset.nabiraSearchBound === "1") return;
-    inp.dataset.nabiraSearchBound = "1";
+  function ensureShopTabVisible() {
+    for (var i = 0; i < TAB_FN_NAMES.length; i++) {
+      var fn = window[TAB_FN_NAMES[i]];
+      if (typeof fn === "function") {
+        try {
+          fn("shop");
+          return;
+        } catch (e) {}
+      }
+    }
+    var shopBtn = document.querySelector('[data-tab="shop"], [data-nav-tab="shop"], #nav-shop, .app-nav-btn');
+    if (shopBtn && typeof shopBtn.click === "function" && !shopBtn.dataset.nabiraClicking) {
+      shopBtn.dataset.nabiraClicking = "1";
+      try { shopBtn.click(); } catch (e) {}
+      setTimeout(function () { delete shopBtn.dataset.nabiraClicking; }, 50);
+    }
+  }
 
-    inp.removeAttribute("disabled");
-    inp.removeAttribute("readonly");
+  function activateCategory(catName) {
+    if (!catName) return;
+    if (catName.toLowerCase() === "wishlist") {
+      var wishBtn = document.querySelector('[onclick*="wish" i], [data-filter="wishlist"], #wishlist-btn');
+      if (wishBtn && !wishBtn.dataset.nabiraClicking) {
+        wishBtn.dataset.nabiraClicking = "1";
+        try { wishBtn.click(); } catch (e) {}
+        setTimeout(function () { delete wishBtn.dataset.nabiraClicking; }, 50);
+        return;
+      }
+    }
 
-    ["input", "keyup", "change", "search"].forEach(function (evName) {
-      inp.addEventListener(evName, function () {
-        runSearchFilter(inp.value);
+    ensureShopTabVisible();
+
+    var invoked = false;
+    for (var i = 0; i < CAT_FN_NAMES.length; i++) {
+      var name = CAT_FN_NAMES[i];
+      var fn = window[name];
+      if (typeof fn === "function" && /cat|filter|pick|select/i.test(name)) {
+        try {
+          fn(catName);
+          invoked = true;
+        } catch (e) {}
+      }
+    }
+
+    // Fallback DOM filter if cards exist directly in DOM
+    var cards = document.querySelectorAll(".product-card, [data-product-category], [data-category]");
+    if (cards.length) {
+      var target = catName.toLowerCase();
+      var isAll = target === "all" || target === "all items";
+      cards.forEach(function (card) {
+        if (card.closest(".cat-btn, [data-category-card]")) return;
+        var cVal = (
+          card.getAttribute("data-product-category") ||
+          card.getAttribute("data-category") ||
+          card.innerText ||
+          ""
+        ).toLowerCase();
+        card.style.display = (isAll || cVal.indexOf(target) !== -1) ? "" : "none";
       });
-    });
-
-    inp.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        runSearchFilter(inp.value);
-        inp.blur();
-      }
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindSearchInput);
-  } else {
-    bindSearchInput();
-  }
-  setTimeout(bindSearchInput, 400);
-})();
-</script>
-
-
-<script id="nabira-cats-tabs-fix-v1">
-(function () {
-  function invokeTabOrCategory(el) {
-    if (!el) return;
-
-    // 1. Category buttons (.cat-btn)
-    var catBtn = el.closest(".cat-btn");
-    if (catBtn) {
-      var catVal =
-        catBtn.getAttribute("data-category") ||
-        catBtn.getAttribute("data-cat") ||
-        (catBtn.innerText || "").trim();
-      if (catVal && typeof window.pickCategoryFromGrid === "function") {
-        try { window.pickCategoryFromGrid(catVal); } catch (e) {}
-      } else if (catVal && typeof window.selectCategory === "function") {
-        try { window.selectCategory(catVal); } catch (e) {}
-      }
-      return;
     }
 
-    // 2. Bottom / top app navigation tabs (.app-nav-btn)
-    var navBtn = el.closest(".app-nav-btn, [data-nav-tab], [data-tab]");
-    if (navBtn) {
-      var tabKey = (
-        navBtn.getAttribute("data-nav-tab") ||
-        navBtn.getAttribute("data-tab") ||
-        navBtn.id ||
-        (navBtn.innerText || "")
-      ).trim().toLowerCase();
+    // Highlight matching .cat-btn if present
+    document.querySelectorAll(".cat-btn").forEach(function (b) {
+      var bText = extractCategoryName(b).toLowerCase();
+      var active = bText === catName.toLowerCase();
+      b.classList.toggle("active", active);
+    });
 
-      if (typeof window.switchAppTab === "function") {
-        try { window.switchAppTab(tabKey); } catch (e) {}
-      } else if (typeof window.setActiveTab === "function") {
-        try { window.setActiveTab(tabKey); } catch (e) {}
-      } else if (typeof window.openTab === "function") {
-        try { window.openTab(tabKey); } catch (e) {}
-      }
+    if (invoked) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
 
-  // Run in bubble phase (after inline/native handlers) without preventing default/propagation
   document.addEventListener("click", function (e) {
-    invokeTabOrCategory(e.target);
+    var targetEl = e.target.closest(".cat-btn, [data-category], [data-cat]");
+    if (!targetEl) return;
+    // Ignore product cards that merely carry data-category
+    if (targetEl.classList.contains("product-card")) return;
+    var catName = extractCategoryName(targetEl);
+    if (catName) {
+      activateCategory(catName);
+    }
   }, false);
 })();
 </script>
