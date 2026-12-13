@@ -381,19 +381,15 @@
 }
 </style>
 
-<style id="nabira-lean-chrome-css">
-  :root {
-    --nabira-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  }
+<style id="nabira-video-lag-fix-v10">
   header {
     position: sticky;
     top: 0;
     z-index: 45;
     background: linear-gradient(180deg, #0E5A30 0%, #15733E 100%);
     color: #FFFFFF;
-    padding: 10px 12px;
-    transform: translate3d(0, 0, 0);
-    transition: background-color 0.24s var(--nabira-ease), box-shadow 0.24s var(--nabira-ease);
+    padding: 8px 12px;
+    transform: translateZ(0);
   }
   header > div.nabira-extra-header-row {
     display: none !important;
@@ -404,40 +400,27 @@
     justify-content: space-between;
     gap: 6px;
     width: 100%;
-    max-height: 64px;
-    opacity: 1;
-    overflow: hidden;
+    margin-bottom: 8px;
     transform: translate3d(0, 0, 0);
-    transition: max-height 0.3s var(--nabira-ease), opacity 0.22s ease, transform 0.3s var(--nabira-ease);
+    transition: transform 0.22s ease-out, opacity 0.18s ease-out;
   }
   body.nabira-scrolled-chrome header {
     background: #FFFFFF;
     background-image: none;
     color: #0F172A;
     border-bottom: 1px solid #E2E8F0;
-    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
-    padding-top: 8px;
-    padding-bottom: 8px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
   }
   body.nabira-scrolled-chrome header > div.nabira-brand-row {
-    max-height: 0;
-    opacity: 0;
-    transform: translate3d(0, -10px, 0);
-    pointer-events: none;
+    display: none;
   }
   #search-input {
-    background: rgba(255, 255, 255, 0.97);
+    background: #FFFFFF;
     color: #0F172A;
     border-radius: 9999px;
-    padding-top: 9px;
-    padding-bottom: 9px;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
-    transition: box-shadow 0.2s ease, border-color 0.2s ease;
-  }
-  #search-input:focus {
-    background: #FFFFFF;
-    border-color: #93C5FD;
-    box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.35), 0 8px 20px rgba(15, 23, 42, 0.16);
+    padding-top: 8px;
+    padding-bottom: 8px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
   }
   nav.smooth-dock {
     bottom: 10px;
@@ -445,13 +428,11 @@
     right: 12px;
     border-radius: 22px;
     z-index: 44;
-    transform: translate3d(0, 0, 1px);
-    opacity: 1;
-    transition: transform 0.28s var(--nabira-ease), opacity 0.22s ease;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.22s ease-out;
   }
   body.nabira-scrolled-chrome nav.smooth-dock {
-    transform: translate3d(0, 135%, 1px);
-    opacity: 0;
+    transform: translate3d(0, 130%, 0);
     pointer-events: none;
   }
   main,
@@ -466,7 +447,7 @@
     right: 12px;
     border-radius: 18px;
     z-index: 42;
-    transition: bottom 0.28s var(--nabira-ease);
+    transition: bottom 0.22s ease-out;
   }
   body.nabira-scrolled-chrome #floating-cart-bar,
   body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
@@ -3977,38 +3958,7 @@
 })();
 </script>
 
-<script id="nabira-dynamic-search-js">
-(function () {
-  var hints = [
-    "Search 'atta'...",
-    "Search 'sugar'...",
-    "Search 'oil'...",
-    "Search 'dal'...",
-    "Search 'rice'..."
-  ];
-  var idx = 0;
-
-  function cycleSearchPlaceholder() {
-    var inp = document.getElementById("search-input");
-    if (!inp || document.activeElement === inp || inp.value.trim() !== "") return;
-    inp.classList.add("search-hint-tick");
-    setTimeout(function () {
-      if (document.activeElement !== inp && inp.value.trim() === "") {
-        idx = (idx + 1) % hints.length;
-        inp.setAttribute("placeholder", hints[idx]);
-      }
-      inp.classList.remove("search-hint-tick");
-    }, 140);
-  }
-
-  var searchHintTimer = setInterval(function () {
-    if (!document.hidden) cycleSearchPlaceholder();
-  }, 2800);
-  window.addEventListener("beforeunload", function () { clearInterval(searchHintTimer); }, { once: true });
-})();
-</script>
-
-<script id="nabira-lean-chrome-js">
+<script id="nabira-video-lag-fix-v10">
 (function () {
   var cachedOrdersBox = null;
   var cachedCatBox = null;
@@ -4097,8 +4047,8 @@
     lastY = curY;
 
     var nextHidden = isHidden;
-    if (curY <= 36 || delta < -6) nextHidden = false;
-    else if (delta > 10 && curY > 95) nextHidden = true;
+    if (curY <= 36 || delta < -8) nextHidden = false;
+    else if (delta > 12 && curY > 95) nextHidden = true;
 
     if (nextHidden !== isHidden) {
       isHidden = nextHidden;
@@ -4111,6 +4061,17 @@
       rafId = window.requestAnimationFrame(onScrollFrame);
     }
   }, { passive: true });
+
+  // Instant placeholder update without opacity fade ticks
+  var hints = ["Search 'atta'...", "Search 'sugar'...", "Search 'oil'...", "Search 'dal'...", "Search 'rice'..."];
+  var hIdx = 0;
+  var hintTimer = setInterval(function () {
+    if (document.hidden || !searchEl) return;
+    if (document.activeElement === searchEl || searchEl.value.trim() !== "") return;
+    hIdx = (hIdx + 1) % hints.length;
+    searchEl.setAttribute("placeholder", hints[hIdx]);
+  }, 3200);
+  window.addEventListener("beforeunload", function () { clearInterval(hintTimer); }, { once: true });
 
   document.addEventListener("DOMContentLoaded", function () {
     indexHeaderRowsOnce();
