@@ -1981,7 +1981,9 @@
             window.__sgDetailHistoryPushed = false;
             const backdrop = safeEl('detail-backdrop');
             const sheet = safeEl('product-detail-sheet');
-            if (backdrop) backdrop.classList.add('hidden');
+            if (backdrop) { backdrop.classList.add('hidden'); backdrop.style.display = 'none'; }
+    var _sh = safeEl('product-detail-sheet');
+    if (_sh) { _sh.classList.add('hidden'); _sh.style.display = 'none'; }
             if (sheet) {
                 sheet.classList.add('translate-y-full');
                 setTimeout(function () {
@@ -2657,7 +2659,9 @@
             const sheet = safeEl('sort-sheet');
             const backdrop = safeEl('sort-backdrop');
             if (sheet) sheet.classList.add('hidden');
-            if (backdrop) backdrop.classList.add('hidden');
+            if (backdrop) { backdrop.classList.add('hidden'); backdrop.style.display = 'none'; }
+    var _sh = safeEl('product-detail-sheet');
+    if (_sh) { _sh.classList.add('hidden'); _sh.style.display = 'none'; }
         }
 
         function syncSortSheetUI(mode, labelText) {
