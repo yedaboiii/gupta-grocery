@@ -426,9 +426,9 @@
 </style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
-<script id="nabira-product-detail-sheet-clean">
+<script id="nabira-product-detail-open-fix">
 (function() {
-  function openSheetVisually() {
+  function openSheet() {
     var backdrop = document.getElementById('detail-backdrop');
     var sheet = document.getElementById('product-detail-sheet');
     if (backdrop) {
@@ -447,7 +447,7 @@
     }
   }
 
-  function closeSheetVisually() {
+  function closeSheet() {
     var backdrop = document.getElementById('detail-backdrop');
     var sheet = document.getElementById('product-detail-sheet');
     if (sheet) {
@@ -462,24 +462,46 @@
     }
   }
 
-  window.addEventListener('DOMContentLoaded', function() {
-    if (typeof window.openProductDetail === 'function' && !window.__nativeOpenProductDetailWrapped) {
-      var origOpen = window.openProductDetail;
-      window.__nativeOpenProductDetailWrapped = true;
-      window.openProductDetail = function(groupIndex) {
-        origOpen(groupIndex);
-        openSheetVisually();
-      };
+  function getCardIndex(card) {
+    if (!card) return 0;
+    var raw = card.getAttribute('data-index') || card.getAttribute('data-group-index') || (card.dataset && (card.dataset.index || card.dataset.groupIndex));
+    var idx = raw !== null && raw !== undefined && String(raw).trim() !== '' ? parseInt(raw, 10) : NaN;
+    if (!isNaN(idx) && idx >= 0) return idx;
+    var all = Array.prototype.slice.call(document.querySelectorAll('.product-card'));
+    var pos = all.indexOf(card);
+    return pos >= 0 ? pos : 0;
+  }
+
+  document.addEventListener('click', function(e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    if (t.id === 'detail-backdrop' || t.closest('[onclick*="closeProductDetail"]')) {
+      closeSheet();
+      return;
     }
-    if (typeof window.closeProductDetail === 'function' && !window.__nativeCloseProductDetailWrapped) {
-      var origClose = window.closeProductDetail;
-      window.__nativeCloseProductDetailWrapped = true;
-      window.closeProductDetail = function(fromPopstate) {
-        origClose(fromPopstate);
-        closeSheetVisually();
-      };
+
+    var btn = t.closest('button');
+    if (btn && !btn.closest('#product-detail-sheet')) {
+      var btxt = (btn.textContent || '').trim().toLowerCase();
+      if (btxt === '+' || btxt === '-' || btxt.indexOf('add') === 0 || btxt.indexOf('out of stock') !== -1) {
+        return;
+      }
     }
-  });
+
+    var card = t.closest('.product-card');
+    if (!card) return;
+
+    var idx = getCardIndex(card);
+    try {
+      if (typeof activeDetailGroupIndex !== 'undefined') activeDetailGroupIndex = idx;
+      if (typeof window.openProductDetail === 'function') window.openProductDetail(idx);
+      else if (typeof window.renderProductDetailSheet === 'function') window.renderProductDetailSheet();
+    } catch (err) {
+      console.error('Product detail open error:', err);
+    }
+    openSheet();
+  }, true);
 })();
 </script>
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
