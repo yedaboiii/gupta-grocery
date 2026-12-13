@@ -4,12 +4,24 @@ import hashlib
 import hmac
 import html
 import json
+import math
 import os
 import random
 import sqlite3
 import urllib.error
+import urllib.parse
 import urllib.request
-from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, send_from_directory, url_for
+from flask import (
+    Blueprint,
+    Response,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
 from offers_engine import (
     apply_stock_and_tracks_for_items,
     calculate_checkout_items_and_totals,
@@ -57,6 +69,7 @@ except ImportError:
           DEFAULT_CATEGORIES,
       )
     conn.commit()
+
 
 try:
   from inventory_tracker import ensure_inventory_track_table, record_inventory_track
@@ -131,14 +144,41 @@ except ImportError:
     )
     conn.commit()
 
+
 customer_bp = Blueprint("customer", __name__)
 
+DB_PATH = "store_pos.db"
+STORE_BRAND_NAME = "Nabira's Shree Super Market"
 OTP_SECRET = os.environ.get("OTP_SIGNING_SECRET", "swaraj-grocery-katol-otp-secret")
 IST_ZONE = ZoneInfo("Asia/Kolkata")
+NABIRA_STORE_LAT = 21.270171
+NABIRA_STORE_LON = 78.583342
+NABIRA_MAX_DELIVERY_KM = 10.0
+
+
+def _connect_db(row_factory=False):
+  conn = sqlite3.connect(DB_PATH, timeout=30)
+  if row_factory:
+    conn.row_factory = sqlite3.Row
+  cur = conn.cursor()
+  try:
+    cur.execute("PRAGMA journal_mode=WAL;")
+    cur.execute("PRAGMA busy_timeout=30000;")
+    cur.execute("PRAGMA foreign_keys=ON;")
+  except sqlite3.OperationalError:
+    pass
+  return conn
 
 
 def _now_ist_str() -> str:
   return datetime.now(IST_ZONE).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _clean_phone_10(raw_phone) -> str:
+  digits = "".join(ch for ch in str(raw_phone or "") if ch.isdigit())
+  if len(digits) > 10 and digits.startswith("91"):
+    digits = digits[-10:]
+  return digits[:10]
 
 
 def _hash_otp(email: str, code: str) -> str:
@@ -160,23 +200,24 @@ def _ensure_otp_table(cursor, conn):
 
 def _build_otp_message(otp_code: str) -> tuple[str, str, str]:
   safe_code = html.escape(otp_code)
-  subject = f"Shree Super Mart login code: {otp_code}"
+  safe_brand = html.escape(STORE_BRAND_NAME)
+  subject = f"{STORE_BRAND_NAME} login code: {otp_code}"
   body_text = (
-      f"Your Shree Super Mart login code is {otp_code}.\n"
+      f"Your {STORE_BRAND_NAME} login code is {otp_code}.\n"
       f"Valid for 5 minutes.\n\n"
-      f"Shree Super Mart"
+      f"{STORE_BRAND_NAME}"
   )
   body_html = (
-      f"<p>Your Shree Super Mart login code is <strong>{safe_code}</strong>.</p>"
+      f"<p>Your {safe_brand} login code is <strong>{safe_code}</strong>.</p>"
       f"<p>Valid for 5 minutes.</p>"
-      f"<p>Shree Super Mart</p>"
+      f"<p>{safe_brand}</p>"
   )
   return subject, body_text, body_html
 
 
 def _send_email_otp(recipient_email: str, otp_code: str) -> tuple[bool, str]:
   subject, body_text, body_html = _build_otp_message(otp_code)
-  sender_name = (os.environ.get("SENDER_NAME") or "Shree Super Mart").strip()
+  sender_name = (os.environ.get("SENDER_NAME") or STORE_BRAND_NAME).strip()
   sender_email = (
       os.environ.get("SMTP_EMAIL")
       or os.environ.get("SENDER_EMAIL")
@@ -269,7 +310,6 @@ def _ensure_storefront_columns(cursor, conn):
   ]:
     try:
       cursor.execute(col_sql)
-      conn.commit()
     except sqlite3.OperationalError:
       pass
 
@@ -311,7 +351,6 @@ def _ensure_storefront_columns(cursor, conn):
       )
     except sqlite3.OperationalError:
       pass
-    conn.commit()
   except sqlite3.OperationalError:
     pass
 
@@ -325,9 +364,9 @@ def _ensure_storefront_columns(cursor, conn):
     cursor.execute(
         "UPDATE products SET weight_kg = 1.0 WHERE weight_kg IS NULL OR weight_kg <= 0"
     )
-    conn.commit()
   except sqlite3.OperationalError:
     pass
+  conn.commit()
 
 
 def _upsert_customer_record(
@@ -344,7 +383,7 @@ def _upsert_customer_record(
     marketing_opt_in=None,
     privacy_consented_at="",
 ):
-  clean_phone = "".join(ch for ch in str(phone or "") if ch.isdigit())[:10]
+  clean_phone = _clean_phone_10(phone)
   clean_name = (name or "").strip()
   clean_email = (email or "").strip().lower()
   clean_area = (area or "").strip()
@@ -481,8 +520,7 @@ def api_send_otp():
   if "@" not in email or "." not in email.split("@")[-1]:
     return jsonify({"ok": False, "error": "Please enter a valid email address."}), 400
 
-  conn = sqlite3.connect("store_pos.db")
-  conn.row_factory = sqlite3.Row
+  conn = _connect_db(row_factory=True)
   cursor = conn.cursor()
   _ensure_otp_table(cursor, conn)
   _ensure_storefront_columns(cursor, conn)
@@ -535,8 +573,7 @@ def api_verify_otp():
   if "@" not in email or len(otp_code) != 6:
     return jsonify({"ok": False, "error": "Enter your email address and the 6-digit OTP."}), 400
 
-  conn = sqlite3.connect("store_pos.db")
-  conn.row_factory = sqlite3.Row
+  conn = _connect_db(row_factory=True)
   cursor = conn.cursor()
   _ensure_otp_table(cursor, conn)
   _ensure_storefront_columns(cursor, conn)
@@ -593,12 +630,11 @@ def api_verify_otp():
 @customer_bp.route("/api/customer_lookup", methods=["POST"])
 def api_customer_lookup():
   data = request.get_json(silent=True) or {}
-  phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())
+  phone = _clean_phone_10(data.get("phone"))
   if len(phone) != 10:
     return jsonify({"found": False, "error": "Invalid 10-digit mobile number"}), 400
 
-  conn = sqlite3.connect("store_pos.db")
-  conn.row_factory = sqlite3.Row
+  conn = _connect_db(row_factory=True)
   cursor = conn.cursor()
   _ensure_storefront_columns(cursor, conn)
   cursor.execute(
@@ -627,7 +663,7 @@ def api_customer_lookup():
 @customer_bp.route("/api/customer_signup", methods=["POST"])
 def api_customer_signup():
   data = request.get_json(silent=True) or {}
-  phone = "".join(ch for ch in str(data.get("phone") or "") if ch.isdigit())[:10]
+  phone = _clean_phone_10(data.get("phone"))
   email = (data.get("email") or "").strip().lower()
   name = (data.get("name") or "").strip()
   area = (data.get("area") or "").strip()
@@ -644,7 +680,7 @@ def api_customer_signup():
   if not name and not email and len(phone) != 10:
     return jsonify({"ok": False, "error": "Name, email, or 10-digit mobile number is required"}), 400
 
-  conn = sqlite3.connect("store_pos.db")
+  conn = _connect_db(row_factory=False)
   cursor = conn.cursor()
   _ensure_storefront_columns(cursor, conn)
   _upsert_customer_record(
@@ -681,8 +717,7 @@ def api_customer_signup():
 
 @customer_bp.route("/api/mobile/catalog", methods=["GET"])
 def api_mobile_catalog():
-  conn = sqlite3.connect("store_pos.db")
-  conn.row_factory = sqlite3.Row
+  conn = _connect_db(row_factory=True)
   cursor = conn.cursor()
   _ensure_storefront_columns(cursor, conn)
   ensure_categories_table(cursor, conn)
@@ -764,11 +799,70 @@ def api_mobile_catalog():
   })
 
 
+@customer_bp.route("/api/mobile/orders", methods=["GET"])
+def api_mobile_orders():
+  phone = _clean_phone_10(request.args.get("phone"))
+  email = (request.args.get("email") or "").strip().lower()
+  if len(phone) != 10 and not email:
+    return jsonify({"ok": False, "error": "Provide a 10-digit phone number or email address."}), 400
+
+  conn = _connect_db(row_factory=True)
+  cursor = conn.cursor()
+  _ensure_storefront_columns(cursor, conn)
+
+  resolved_phone = phone
+  if not resolved_phone and email:
+    cursor.execute("SELECT phone FROM customers WHERE LOWER(TRIM(email)) = ? ORDER BY id DESC LIMIT 1", (email,))
+    c_row = cursor.fetchone()
+    if c_row and c_row["phone"]:
+      resolved_phone = _clean_phone_10(c_row["phone"])
+
+  if not resolved_phone:
+    conn.close()
+    return jsonify({"ok": True, "orders": []})
+
+  cursor.execute(
+      """
+      SELECT id, bill_no, customer_name, customer_phone, delivery_address,
+             items_summary, subtotal, gst_amount, total_amount,
+             payment_mode, order_status, order_source, timestamp
+      FROM bills
+      WHERE REPLACE(REPLACE(TRIM(COALESCE(customer_phone, '')), '+91', ''), '-', '') LIKE ?
+      ORDER BY id DESC
+      LIMIT 30
+      """,
+      (f"%{resolved_phone}",),
+  )
+  orders = []
+  for r in cursor.fetchall():
+    b_id = int(r["id"])
+    b_no = (str(r["bill_no"] or "").strip()) or f"ONL-{b_id:06d}"
+    orders.append({
+        "id": b_id,
+        "bill_no": b_no,
+        "customer_name": r["customer_name"] or "Online Customer",
+        "customer_phone": r["customer_phone"] or resolved_phone,
+        "delivery_address": r["delivery_address"] or "Katol",
+        "items_summary": r["items_summary"] or "",
+        "subtotal": round(float(r["subtotal"] or 0.0), 2),
+        "gst_amount": round(float(r["gst_amount"] or 0.0), 2),
+        "total_amount": round(float(r["total_amount"] or 0.0), 2),
+        "payment_mode": r["payment_mode"] or "Online UPI",
+        "order_status": r["order_status"] or "Unpacked",
+        "order_source": r["order_source"] or "APK",
+        "timestamp": r["timestamp"] or "",
+        "receipt_url": url_for("customer.customer_receipt", bill_id=b_id),
+    })
+
+  conn.close()
+  return jsonify({"ok": True, "orders": orders})
+
+
 @customer_bp.route("/api/mobile/checkout", methods=["POST"])
 def api_mobile_checkout():
   data = request.get_json(silent=True) or {}
   customer_name = (data.get("customer_name") or "Online Customer").strip()
-  customer_phone = "".join(ch for ch in str(data.get("customer_phone") or "") if ch.isdigit())[:10]
+  customer_phone = _clean_phone_10(data.get("customer_phone"))
   area = (data.get("area") or "").strip()
   house_no = (data.get("house_no") or "").strip()
   locality_town = (data.get("locality_town") or "Katol").strip() or "Katol"
@@ -781,8 +875,7 @@ def api_mobile_checkout():
   address_parts = [p for p in [house_no, area, locality_town] if p]
   delivery_address = ", ".join(address_parts)
 
-  conn = sqlite3.connect("store_pos.db")
-  conn.row_factory = sqlite3.Row
+  conn = _connect_db(row_factory=True)
   cursor = conn.cursor()
   _ensure_storefront_columns(cursor, conn)
   ensure_inventory_track_table(cursor, conn)
@@ -837,7 +930,7 @@ def api_mobile_checkout():
   gst_total = offer_calc["gst_amount"]
   grand_total = offer_calc["grand_total"]
   items_summary = offer_calc["items_summary"] or "General Order"
-  timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+  timestamp = _now_ist_str()
 
   cursor.execute(
       """
@@ -887,7 +980,7 @@ def api_mobile_checkout():
       cursor,
       conn,
       final_items,
-      source="Shree Super Mart APK",
+      source=f"{STORE_BRAND_NAME} APK",
       reference_id=inv_no,
       record_track_fn=record_inventory_track,
   )
@@ -951,25 +1044,25 @@ def privacy_policy():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy Policy - Shree Super Mart</title>
+  <title>Privacy Policy - Nabira's Shree Super Market</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 font-sans p-4 md:p-8 text-slate-900">
   <div class="max-w-2xl mx-auto bg-white p-6 md:p-8 rounded-3xl shadow-md border border-slate-200 space-y-4 text-xs leading-relaxed">
     <div class="flex justify-between items-center border-b border-slate-200 pb-4">
       <div>
-        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Shree Super Mart • Katol</span>
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Nabira's Shree Super Market • Katol</span>
         <h1 class="text-xl font-black text-slate-900 mt-1.5">Privacy Policy</h1>
       </div>
       <a href="/" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl font-bold transition">← Back to Store</a>
     </div>
-    <p class="text-slate-600"><strong>Shree Super Mart</strong> respects your privacy. When you place an online grocery order, we collect only the details needed to prepare and deliver your order:</p>
+    <p class="text-slate-600"><strong>Nabira's Shree Super Market</strong> respects your privacy. When you place an online grocery order, we collect only the details needed to prepare and deliver your order:</p>
     <ul class="list-disc pl-5 space-y-1.5 text-slate-700">
-      <li><strong>Contact & Delivery Details:</strong> Your name, email, phone/WhatsApp number, area, house number, and locality/town in Katol are used strictly for order confirmation, doorstep delivery, and invoice generation.</li>
-      <li><strong>Order & Payment Records:</strong> Selected grocery items, quantities, tax breakdown, and payment mode (Online UPI or Cash on Delivery) are recorded for billing and order fulfillment.</li>
+      <li><strong>Contact &amp; Delivery Details:</strong> Your name, email, phone/WhatsApp number, area, house number, and locality/town in Katol are used strictly for order confirmation, doorstep delivery, and invoice generation.</li>
+      <li><strong>Order &amp; Payment Records:</strong> Selected grocery items, quantities, tax breakdown, and payment mode (Online UPI or Cash on Delivery) are recorded for billing and order fulfillment.</li>
       <li><strong>No Third-Party Ad Selling:</strong> We do not sell or rent your personal contact details to third-party advertisers.</li>
     </ul>
-    <p class="text-slate-500 pt-2 border-t border-slate-100">For questions regarding an order or your data, contact Shree Super Mart in Katol.</p>
+    <p class="text-slate-500 pt-2 border-t border-slate-100">For questions regarding an order or your data, contact Nabira's Shree Super Market in Katol.</p>
   </div>
 </body>
 </html>"""
@@ -978,8 +1071,7 @@ def privacy_policy():
 
 @customer_bp.route("/")
 def customer_shop():
-  conn = sqlite3.connect("store_pos.db")
-  conn.row_factory = sqlite3.Row
+  conn = _connect_db(row_factory=True)
   cursor = conn.cursor()
   _ensure_storefront_columns(cursor, conn)
   ensure_categories_table(cursor, conn)
@@ -1065,11 +1157,11 @@ def customer_shop():
 def online_checkout():
   try:
     customer_name = (request.form.get("customer_name") or "Online Customer").strip()
-    customer_phone = (request.form.get("customer_phone") or "").strip()
+    customer_phone = _clean_phone_10(request.form.get("customer_phone"))
 
     area = (request.form.get("area") or "").strip()
     house_no = (request.form.get("house_no") or "").strip()
-    locality_town = (request.form.get("locality_town") or "Katol").strip()
+    locality_town = (request.form.get("locality_town") or "Katol").strip() or "Katol"
 
     address_parts = [p for p in [house_no, area, locality_town] if p]
     delivery_address = ", ".join(address_parts)
@@ -1086,8 +1178,7 @@ def online_checkout():
       flash("Your online cart is empty!")
       return redirect(url_for("customer.customer_shop"))
 
-    conn = sqlite3.connect("store_pos.db")
-    conn.row_factory = sqlite3.Row
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     _ensure_storefront_columns(cursor, conn)
     ensure_inventory_track_table(cursor, conn)
@@ -1147,7 +1238,7 @@ def online_checkout():
     gst_total = offer_calc["gst_amount"]
     grand_total = offer_calc["grand_total"]
     items_summary = offer_calc["items_summary"] or "General Order"
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    timestamp = _now_ist_str()
 
     cursor.execute(
         """
@@ -1231,8 +1322,7 @@ def online_checkout():
 
 @customer_bp.route("/customer_receipt/<int:bill_id>")
 def customer_receipt(bill_id):
-  conn = sqlite3.connect("store_pos.db")
-  conn.row_factory = sqlite3.Row
+  conn = _connect_db(row_factory=True)
   cursor = conn.cursor()
   _ensure_storefront_columns(cursor, conn)
 
@@ -1299,12 +1389,12 @@ def customer_receipt(bill_id):
     ))
 
   settings_dict = {
-      "store_name": "Shree Super Mart",
+      "store_name": STORE_BRAND_NAME,
       "store_address": "Main Road, Katol, Nagpur, Maharashtra",
       "gstin": "27AAAAA0000A1Z5",
       "phone": "7350983323",
-      "receipt_header": "Thank you for shopping at Shree Super Mart!",
-      "receipt_footer": "Goods once sold will be replaced within 3 days."
+      "receipt_header": f"Thank you for shopping at {STORE_BRAND_NAME}!",
+      "receipt_footer": "Goods once sold will be replaced within 3 days.",
   }
 
   try:
@@ -1329,300 +1419,286 @@ def customer_receipt(bill_id):
       order_placed=order_placed,
   )
 
+
 @customer_bp.route("/api/customer_wallet")
 def api_customer_wallet():
-    phone = "".join(ch for ch in str(request.args.get("phone") or "") if ch.isdigit())
-    if len(phone) > 10 and phone.startswith("91"):
-        phone = phone[-10:]
-    email = str(request.args.get("email") or "").strip().lower()
-    subtotal = float(request.args.get("subtotal") or 0.0)
-    min_order = 500.0
+  phone = _clean_phone_10(request.args.get("phone"))
+  email = str(request.args.get("email") or "").strip().lower()
+  subtotal = float(request.args.get("subtotal") or 0.0)
+  min_order = 500.0
 
-    conn = sqlite3.connect("store_pos.db", timeout=30)
-    cur = conn.cursor()
+  conn = _connect_db(row_factory=False)
+  cur = conn.cursor()
+  balance = 0.0
+  try:
+    if phone:
+      cur.execute("SELECT COALESCE(loyalty_points, 0.0) FROM customers WHERE phone = ? ORDER BY id DESC LIMIT 1", (phone,))
+      r = cur.fetchone()
+      if r:
+        balance = round(float(r[0] or 0.0), 2)
+    if balance <= 0 and email:
+      cur.execute("SELECT COALESCE(loyalty_points, 0.0) FROM customers WHERE LOWER(TRIM(email)) = ? ORDER BY id DESC LIMIT 1", (email,))
+      r = cur.fetchone()
+      if r:
+        balance = round(float(r[0] or 0.0), 2)
+  except sqlite3.OperationalError:
     balance = 0.0
-    try:
-        if phone:
-            cur.execute("SELECT COALESCE(loyalty_points, 0.0) FROM customers WHERE phone = ? ORDER BY id DESC LIMIT 1", (phone,))
-            r = cur.fetchone()
-            if r:
-                balance = round(float(r[0] or 0.0), 2)
-        if balance <= 0 and email:
-            cur.execute("SELECT COALESCE(loyalty_points, 0.0) FROM customers WHERE LOWER(TRIM(email)) = ? ORDER BY id DESC LIMIT 1", (email,))
-            r = cur.fetchone()
-            if r:
-                balance = round(float(r[0] or 0.0), 2)
-    except sqlite3.OperationalError:
-        balance = 0.0
-    finally:
-        conn.close()
+  finally:
+    conn.close()
 
-    eligible = balance > 0 and subtotal >= min_order
-    applicable = min(balance, max(0.0, subtotal)) if eligible else 0.0
-    return {
-        "ok": True,
-        "balance": balance,
-        "min_order": min_order,
-        "eligible": eligible,
-        "applicable": round(applicable, 2),
-        "remaining_for_min": round(max(0.0, min_order - subtotal), 2),
-    }
+  eligible = balance > 0 and subtotal >= min_order
+  applicable = min(balance, max(0.0, subtotal)) if eligible else 0.0
+  return jsonify({
+      "ok": True,
+      "balance": balance,
+      "min_order": min_order,
+      "eligible": eligible,
+      "applicable": round(applicable, 2),
+      "remaining_for_min": round(max(0.0, min_order - subtotal), 2),
+  })
+
 
 @customer_bp.route("/api/reverse_geocode", methods=["GET"])
 def api_reverse_geocode():
-    import urllib.request
-    import urllib.parse
-    import json
+  lat = (request.args.get("lat") or "").strip()
+  lon = (request.args.get("lon") or "").strip()
+  q = (request.args.get("q") or "").strip()
+  headers = {"User-Agent": "NabirasShreeSuperMarket-Katol/1.0 (oamindustriesho.in)"}
 
-    lat = (request.args.get("lat") or "").strip()
-    lon = (request.args.get("lon") or "").strip()
-    q = (request.args.get("q") or "").strip()
-    headers = {"User-Agent": "NabirasShreeSuperMarket-Katol/1.0 (oamindustriesho.in)"}
+  try:
+    if lat and lon:
+      url = (
+          "https://nominatim.openstreetmap.org/reverse?"
+          + urllib.parse.urlencode({
+              "format": "jsonv2",
+              "lat": lat,
+              "lon": lon,
+              "addressdetails": 1,
+              "zoom": 18,
+          })
+      )
+      req = urllib.request.Request(url, headers=headers)
+      with urllib.request.urlopen(req, timeout=8) as resp:
+        data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+      addr = data.get("address") or {}
+      house = addr.get("house_number") or addr.get("building") or addr.get("amenity") or ""
+      street_parts = [
+          addr.get("road"),
+          addr.get("neighbourhood"),
+          addr.get("suburb"),
+          addr.get("quarter"),
+          addr.get("residential"),
+      ]
+      seen = []
+      for part in street_parts:
+        if part and part not in seen:
+          seen.append(part)
+      area_str = ", ".join(seen) or data.get("name") or ""
+      town = (
+          addr.get("town")
+          or addr.get("city")
+          or addr.get("village")
+          or addr.get("county")
+          or "Katol"
+      )
+      postcode = addr.get("postcode") or ""
+      return jsonify({
+          "ok": True,
+          "house_no": house,
+          "area": area_str,
+          "locality_town": town,
+          "postcode": postcode,
+          "display_name": data.get("display_name") or area_str,
+      })
 
-    try:
-        if lat and lon:
-            url = (
-                "https://nominatim.openstreetmap.org/reverse?"
-                + urllib.parse.urlencode({
-                    "format": "jsonv2",
-                    "lat": lat,
-                    "lon": lon,
-                    "addressdetails": 1,
-                    "zoom": 18,
-                })
-            )
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            addr = data.get("address") or {}
-            house = addr.get("house_number") or addr.get("building") or addr.get("amenity") or ""
-            street_parts = [
-                addr.get("road"),
-                addr.get("neighbourhood"),
-                addr.get("suburb"),
-                addr.get("quarter"),
-                addr.get("residential"),
-            ]
-            seen = []
-            for part in street_parts:
-                if part and part not in seen:
-                    seen.append(part)
-            area_str = ", ".join(seen) or data.get("name") or ""
-            town = (
-                addr.get("town")
-                or addr.get("city")
-                or addr.get("village")
-                or addr.get("county")
-                or "Katol"
-            )
-            postcode = addr.get("postcode") or ""
-            return jsonify({
-                "ok": True,
-                "house_no": house,
-                "area": area_str,
-                "locality_town": town,
-                "postcode": postcode,
-                "display_name": data.get("display_name") or area_str,
-            })
+    if q:
+      search_q = q if "katol" in q.lower() else f"{q}, Katol, Maharashtra"
+      url = (
+          "https://nominatim.openstreetmap.org/search?"
+          + urllib.parse.urlencode({
+              "format": "jsonv2",
+              "q": search_q,
+              "addressdetails": 1,
+              "limit": 6,
+              "countrycodes": "in",
+          })
+      )
+      req = urllib.request.Request(url, headers=headers)
+      with urllib.request.urlopen(req, timeout=8) as resp:
+        items = json.loads(resp.read().decode("utf-8", errors="ignore"))
+      results = []
+      for item in items:
+        addr = item.get("address") or {}
+        parts = [
+            item.get("name"),
+            addr.get("road"),
+            addr.get("neighbourhood"),
+            addr.get("suburb"),
+        ]
+        dedup = []
+        for p in parts:
+          if p and p not in dedup:
+            dedup.append(p)
+        results.append({
+            "area": ", ".join(dedup) or item.get("display_name", "").split(",")[0],
+            "town": addr.get("town") or addr.get("city") or addr.get("village") or "Katol",
+            "display_name": item.get("display_name") or "",
+        })
+      return jsonify({"ok": True, "results": results})
 
-        if q:
-            search_q = q if "katol" in q.lower() else f"{q}, Katol, Maharashtra"
-            url = (
-                "https://nominatim.openstreetmap.org/search?"
-                + urllib.parse.urlencode({
-                    "format": "jsonv2",
-                    "q": search_q,
-                    "addressdetails": 1,
-                    "limit": 6,
-                    "countrycodes": "in",
-                })
-            )
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                items = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            results = []
-            for item in items:
-                addr = item.get("address") or {}
-                parts = [
-                    item.get("name"),
-                    addr.get("road"),
-                    addr.get("neighbourhood"),
-                    addr.get("suburb"),
-                ]
-                dedup = []
-                for p in parts:
-                    if p and p not in dedup:
-                        dedup.append(p)
-                results.append({
-                    "area": ", ".join(dedup) or item.get("display_name", "").split(",")[0],
-                    "town": addr.get("town") or addr.get("city") or addr.get("village") or "Katol",
-                    "display_name": item.get("display_name") or "",
-                })
-            return jsonify({"ok": True, "results": results})
+    return jsonify({"ok": False, "error": "Provide lat/lon or q"}), 400
+  except Exception as exc:
+    return jsonify({"ok": False, "error": f"Location lookup failed: {exc}"}), 502
 
-        return jsonify({"ok": False, "error": "Provide lat/lon or q"}), 400
-    except Exception as exc:
-        return jsonify({"ok": False, "error": f"Location lookup failed: {exc}"}), 502
 
 def _ensure_notifications_table(cursor, conn):
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS apk_notifications (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            body TEXT NOT NULL,
-            tag TEXT DEFAULT 'OFFER',
-            created_at TEXT NOT NULL
-        )
-    """)
-    conn.commit()
+  cursor.execute("""
+      CREATE TABLE IF NOT EXISTS apk_notifications (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          body TEXT NOT NULL,
+          tag TEXT DEFAULT 'OFFER',
+          created_at TEXT NOT NULL
+      )
+  """)
+  conn.commit()
 
 
 @customer_bp.route("/api/notifications/latest", methods=["GET"])
 def api_notifications_latest():
-    since_id = int(request.args.get("since_id") or 0)
-    conn = sqlite3.connect("store_pos.db")
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    _ensure_notifications_table(cursor, conn)
-    cursor.execute(
-        "SELECT id, title, body, tag, created_at FROM apk_notifications WHERE id > ? ORDER BY id ASC LIMIT 10",
-        (since_id,),
-    )
-    rows = [dict(r) for r in cursor.fetchall()]
-    conn.close()
-    return jsonify({"ok": True, "notifications": rows})
+  since_id = int(request.args.get("since_id") or 0)
+  conn = _connect_db(row_factory=True)
+  cursor = conn.cursor()
+  _ensure_notifications_table(cursor, conn)
+  cursor.execute(
+      "SELECT id, title, body, tag, created_at FROM apk_notifications WHERE id > ? ORDER BY id ASC LIMIT 10",
+      (since_id,),
+  )
+  rows = [dict(r) for r in cursor.fetchall()]
+  conn.close()
+  return jsonify({"ok": True, "notifications": rows})
 
 
 @customer_bp.route("/api/notifications/send", methods=["POST"])
 def api_notifications_send():
-    data = request.get_json(silent=True) or {}
-    title = (data.get("title") or "").strip()
-    body = (data.get("body") or "").strip()
-    tag = (data.get("tag") or "OFFER").strip().upper()
-    if not title or not body:
-        return jsonify({"ok": False, "error": "Title and message are required."}), 400
-    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-    conn = sqlite3.connect("store_pos.db")
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    _ensure_notifications_table(cursor, conn)
-    cursor.execute(
-        "INSERT INTO apk_notifications (title, body, tag, created_at) VALUES (?, ?, ?, ?)",
-        (title, body, tag, now_str),
-    )
-    new_id = cursor.lastrowid
-    conn.commit()
-    conn.close()
-    return jsonify({"ok": True, "id": new_id, "message": "Offer notification published to APK users."})
-
-NABIRA_STORE_LAT = 21.270171
-NABIRA_STORE_LON = 78.583342
-NABIRA_MAX_DELIVERY_KM = 10.0
+  data = request.get_json(silent=True) or {}
+  title = (data.get("title") or "").strip()
+  body = (data.get("body") or "").strip()
+  tag = (data.get("tag") or "OFFER").strip().upper()
+  if not title or not body:
+    return jsonify({"ok": False, "error": "Title and message are required."}), 400
+  now_str = _now_ist_str()
+  conn = _connect_db(row_factory=True)
+  cursor = conn.cursor()
+  _ensure_notifications_table(cursor, conn)
+  cursor.execute(
+      "INSERT INTO apk_notifications (title, body, tag, created_at) VALUES (?, ?, ?, ?)",
+      (title, body, tag, now_str),
+  )
+  new_id = cursor.lastrowid
+  conn.commit()
+  conn.close()
+  return jsonify({"ok": True, "id": new_id, "message": "Offer notification published to APK users."})
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
-    import math
-    r = 6371.0
-    p1 = math.radians(float(lat1))
-    p2 = math.radians(float(lat2))
-    dp = math.radians(float(lat2) - float(lat1))
-    dl = math.radians(float(lon2) - float(lon1))
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return round(2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 2)
+  r = 6371.0
+  p1 = math.radians(float(lat1))
+  p2 = math.radians(float(lat2))
+  dp = math.radians(float(lat2) - float(lat1))
+  dl = math.radians(float(lon2) - float(lon1))
+  a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+  return round(2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 2)
 
 
 @customer_bp.route("/api/store_location", methods=["GET"])
 def api_store_location():
-    lat = request.args.get("lat")
-    lon = request.args.get("lon")
-    distance_km = None
-    if lat and lon:
-        try:
-            distance_km = haversine_km(NABIRA_STORE_LAT, NABIRA_STORE_LON, lat, lon)
-        except Exception:
-            distance_km = None
-    return jsonify({
-        "ok": True,
-        "store_name": "Nabira's Shree Super Market",
-        "town": "Katol",
-        "lat": NABIRA_STORE_LAT,
-        "lon": NABIRA_STORE_LON,
-        "maps_url": f"https://www.google.com/maps?q={NABIRA_STORE_LAT},{NABIRA_STORE_LON}",
-        "distance_km": distance_km,
-    })
+  lat = request.args.get("lat")
+  lon = request.args.get("lon")
+  distance_km = None
+  if lat and lon:
+    try:
+      distance_km = haversine_km(NABIRA_STORE_LAT, NABIRA_STORE_LON, lat, lon)
+    except Exception:
+      distance_km = None
+  return jsonify({
+      "ok": True,
+      "store_name": STORE_BRAND_NAME,
+      "town": "Katol",
+      "lat": NABIRA_STORE_LAT,
+      "lon": NABIRA_STORE_LON,
+      "maps_url": f"https://www.google.com/maps?q={NABIRA_STORE_LAT},{NABIRA_STORE_LON}",
+      "distance_km": distance_km,
+  })
+
 
 @customer_bp.route("/api/check_delivery_radius", methods=["POST", "GET"])
 def api_check_delivery_radius():
-    import urllib.request
-    import urllib.parse
-    import json
+  data = request.get_json(silent=True) or {}
+  lat = data.get("lat") or request.args.get("lat")
+  lon = data.get("lon") or request.args.get("lon")
+  area = (data.get("area") or request.args.get("area") or "").strip()
+  town = (data.get("locality_town") or request.args.get("town") or "Katol").strip()
 
-    data = request.get_json(silent=True) or {}
-    lat = data.get("lat") or request.args.get("lat")
-    lon = data.get("lon") or request.args.get("lon")
-    area = (data.get("area") or request.args.get("area") or "").strip()
-    town = (data.get("locality_town") or request.args.get("town") or "Katol").strip()
+  distance_km = None
+  resolved_label = ""
 
-    distance_km = None
-    resolved_label = ""
+  if lat is not None and lon is not None and str(lat).strip() and str(lon).strip():
+    try:
+      distance_km = haversine_km(NABIRA_STORE_LAT, NABIRA_STORE_LON, float(lat), float(lon))
+    except Exception:
+      distance_km = None
 
-    if lat is not None and lon is not None and str(lat).strip() and str(lon).strip():
-        try:
-            distance_km = haversine_km(NABIRA_STORE_LAT, NABIRA_STORE_LON, float(lat), float(lon))
-        except Exception:
-            distance_km = None
+  if distance_km is None and area:
+    try:
+      query_str = area if "katol" in area.lower() else f"{area}, {town}, Maharashtra, India"
+      url = (
+          "https://nominatim.openstreetmap.org/search?"
+          + urllib.parse.urlencode({
+              "format": "jsonv2",
+              "q": query_str,
+              "limit": 1,
+              "countrycodes": "in",
+          })
+      )
+      req = urllib.request.Request(
+          url,
+          headers={"User-Agent": "NabirasShreeSuperMarket-Katol/1.0 (oamindustriesho.in)"},
+      )
+      with urllib.request.urlopen(req, timeout=7) as resp:
+        hits = json.loads(resp.read().decode("utf-8", errors="ignore"))
+      if hits:
+        hit_lat = float(hits[0]["lat"])
+        hit_lon = float(hits[0]["lon"])
+        distance_km = haversine_km(NABIRA_STORE_LAT, NABIRA_STORE_LON, hit_lat, hit_lon)
+        resolved_label = hits[0].get("display_name") or ""
+    except Exception:
+      distance_km = None
 
-    if distance_km is None and area:
-        try:
-            query_str = area if "katol" in area.lower() else f"{area}, {town}, Maharashtra, India"
-            url = (
-                "https://nominatim.openstreetmap.org/search?"
-                + urllib.parse.urlencode({
-                    "format": "jsonv2",
-                    "q": query_str,
-                    "limit": 1,
-                    "countrycodes": "in",
-                })
-            )
-            req = urllib.request.Request(
-                url,
-                headers={"User-Agent": "NabirasShreeSuperMarket-Katol/1.0 (oamindustriesho.in)"},
-            )
-            with urllib.request.urlopen(req, timeout=7) as resp:
-                hits = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            if hits:
-                hit_lat = float(hits[0]["lat"])
-                hit_lon = float(hits[0]["lon"])
-                distance_km = haversine_km(NABIRA_STORE_LAT, NABIRA_STORE_LON, hit_lat, hit_lon)
-                resolved_label = hits[0].get("display_name") or ""
-        except Exception:
-            distance_km = None
-
-    if distance_km is None:
-        # Fallback check: allow Katol town addresses when Nominatim doesn't return an exact pin
-        is_katol = ("katol" in town.lower()) or ("katol" in area.lower())
-        return jsonify({
-            "ok": True,
-            "deliverable": is_katol,
-            "distance_km": None,
-            "max_km": NABIRA_MAX_DELIVERY_KM,
-            "message": (
-                f"Deliverable in {town} (within {int(NABIRA_MAX_DELIVERY_KM)} km store zone)."
-                if is_katol
-                else f"Sorry, doorstep delivery is only available within {int(NABIRA_MAX_DELIVERY_KM)} km of Nabira's Shree Super Market, Katol."
-            ),
-        })
-
-    deliverable = distance_km <= NABIRA_MAX_DELIVERY_KM
+  if distance_km is None:
+    is_katol = ("katol" in town.lower()) or ("katol" in area.lower())
     return jsonify({
         "ok": True,
-        "deliverable": deliverable,
-        "distance_km": distance_km,
+        "deliverable": is_katol,
+        "distance_km": None,
         "max_km": NABIRA_MAX_DELIVERY_KM,
-        "resolved_label": resolved_label,
         "message": (
-            f"Deliverable ({distance_km} km from store • within {int(NABIRA_MAX_DELIVERY_KM)} km limit)."
-            if deliverable
-            else f"Out of delivery range ({distance_km} km away). We deliver within {int(NABIRA_MAX_DELIVERY_KM)} km of Katol store."
+            f"Deliverable in {town} (within {int(NABIRA_MAX_DELIVERY_KM)} km store zone)."
+            if is_katol
+            else f"Sorry, doorstep delivery is only available within {int(NABIRA_MAX_DELIVERY_KM)} km of {STORE_BRAND_NAME}, Katol."
         ),
     })
+
+  deliverable = distance_km <= NABIRA_MAX_DELIVERY_KM
+  return jsonify({
+      "ok": True,
+      "deliverable": deliverable,
+      "distance_km": distance_km,
+      "max_km": NABIRA_MAX_DELIVERY_KM,
+      "resolved_label": resolved_label,
+      "message": (
+          f"Deliverable ({distance_km} km from store • within {int(NABIRA_MAX_DELIVERY_KM)} km limit)."
+          if deliverable
+          else f"Out of delivery range ({distance_km} km away). We deliver within {int(NABIRA_MAX_DELIVERY_KM)} km of Katol store."
+      ),
+  })
