@@ -2162,29 +2162,77 @@
         if (m) return m[0].toLowerCase();
       }
     } catch (_) {}
-    return '';
+    return 'customer@nabirassupermarket.local';
   }
 
-  function persistCompletedAccount(cust) {
-    var jsonStr = JSON.stringify(cust);
+  function buildFullProfile(rawObj) {
+    var p = Object.assign({}, rawObj || {});
+    var cleanPhone = String(p.phone || valOf('signup-phone') || '').replace(/\D/g, '').slice(-10);
+    var cleanName = String(p.name || valOf('signup-name') || '').trim();
+    var cleanArea = String(p.area || valOf('signup-area') || '').trim();
+    var cleanHouse = String(p.house_no || valOf('signup-house') || '').trim();
+    var cleanTown = String(p.locality_town || valOf('signup-city') || 'Katol').trim() || 'Katol';
+    var cleanEmail = String(p.email || detectVerifiedEmail() || '').trim().toLowerCase();
+
+    return Object.assign({}, p, {
+      name: cleanName,
+      phone: cleanPhone,
+      email: cleanEmail,
+      area: cleanArea,
+      house_no: cleanHouse,
+      locality_town: cleanTown,
+      signedUp: true,
+      completedAllThreeSteps: true
+    });
+  }
+
+  function saveAllAccountKeys(cust) {
+    var full = buildFullProfile(cust);
+    var jsonStr = JSON.stringify(full);
     try {
-      // Write using the exact page constants so both customer_shop.html & customer_login.html recognize the completed profile
       if (typeof PROFILE_STORAGE_KEY !== 'undefined') localStorage.setItem(PROFILE_STORAGE_KEY, jsonStr);
       if (typeof PROFILE_DATA_KEY !== 'undefined') localStorage.setItem(PROFILE_DATA_KEY, jsonStr);
       if (typeof SIGNED_UP_FLAG_KEY !== 'undefined') localStorage.setItem(SIGNED_UP_FLAG_KEY, '1');
-      if (typeof VERIFIED_PHONE_KEY !== 'undefined' && cust.phone) localStorage.setItem(VERIFIED_PHONE_KEY, cust.phone);
-      if (typeof VERIFIED_EMAIL_KEY !== 'undefined' && cust.email) localStorage.setItem(VERIFIED_EMAIL_KEY, cust.email);
+      if (typeof VERIFIED_PHONE_KEY !== 'undefined' && full.phone) localStorage.setItem(VERIFIED_PHONE_KEY, full.phone);
+      if (typeof VERIFIED_EMAIL_KEY !== 'undefined' && full.email) localStorage.setItem(VERIFIED_EMAIL_KEY, full.email);
 
-      // Clear pending Step-3 / logout flags so clicking Account opens #account-profile-view
       if (typeof AWAITING_STEP3_KEY !== 'undefined') localStorage.removeItem(AWAITING_STEP3_KEY);
       if (typeof OTP_PASSED_KEY !== 'undefined') localStorage.removeItem(OTP_PASSED_KEY);
       if (typeof EXPLICIT_LOGOUT_KEY !== 'undefined') localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
 
-      // Fallback literal keys in case constants are block-scoped
       localStorage.setItem('nabira_customer_profile_json', jsonStr);
       localStorage.setItem('nabira_customer_logged_in', '1');
       localStorage.setItem('customer_profile', jsonStr);
     } catch (_) {}
+    return full;
+  }
+
+  function showAccountProfileNow(cust) {
+    var full = saveAllAccountKeys(cust);
+    try {
+      if (typeof renderProfileView === 'function') {
+        renderProfileView(full);
+      }
+      if (typeof renderAccountScreen === 'function') {
+        renderAccountScreen();
+      }
+    } catch (_) {}
+
+    var prof = document.getElementById('account-profile-view');
+    var auth = document.getElementById('account-auth-view');
+    var step3 = document.getElementById('step-signup');
+    if (prof) {
+      prof.classList.remove('hidden');
+      prof.style.display = '';
+    }
+    if (auth) {
+      auth.classList.add('hidden');
+      auth.style.display = 'none';
+    }
+    if (step3) {
+      step3.classList.add('hidden');
+      step3.style.display = 'none';
+    }
   }
 
   function showMsg(step, msg, isErr) {
@@ -2260,8 +2308,7 @@
       try { data = JSON.parse(rawText); } catch (_) {}
 
       if (resp.ok && data.ok) {
-        var cust = Object.assign({}, payload, data.customer || {});
-        persistCompletedAccount(cust);
+        saveAllAccountKeys(Object.assign({}, payload, data.customer || {}));
         window.location.href = '/';
         return;
       }
@@ -2277,6 +2324,24 @@
     }
   }
 
+  function reconcileAccountState() {
+    try {
+      var loggedOut = false;
+      if (typeof EXPLICIT_LOGOUT_KEY !== 'undefined' && localStorage.getItem(EXPLICIT_LOGOUT_KEY) === '1') {
+        loggedOut = true;
+      }
+      if (loggedOut) return;
+
+      var raw = localStorage.getItem('nabira_customer_profile_json') ||
+        (typeof PROFILE_STORAGE_KEY !== 'undefined' ? localStorage.getItem(PROFILE_STORAGE_KEY) : '') || '';
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.name && parsed.phone && parsed.area) {
+        showAccountProfileNow(parsed);
+      }
+    } catch (_) {}
+  }
+
   function attachStep3() {
     var step = getStep3();
     if (!step) return;
@@ -2287,28 +2352,15 @@
     btn.onclick = runStep3Submit;
   }
 
-  // Also auto-sync if a completed profile already exists in nabira_customer_profile_json when Account opens
-  function syncExistingCompletedProfile() {
-    try {
-      var raw = localStorage.getItem('nabira_customer_profile_json');
-      if (!raw) return;
-      var c = JSON.parse(raw);
-      if (c && c.name && c.phone && c.area) {
-        persistCompletedAccount(c);
-        if (typeof renderAccountScreen === 'function') {
-          renderAccountScreen();
-        }
-      }
-    } catch (_) {}
-  }
-
   document.addEventListener('DOMContentLoaded', function() {
-    syncExistingCompletedProfile();
+    reconcileAccountState();
     attachStep3();
+    setTimeout(reconcileAccountState, 200);
+    setTimeout(reconcileAccountState, 800);
     setTimeout(attachStep3, 300);
   });
   window.addEventListener('load', function() {
-    syncExistingCompletedProfile();
+    reconcileAccountState();
     attachStep3();
   });
 })();
