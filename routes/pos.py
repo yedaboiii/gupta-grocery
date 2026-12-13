@@ -84,9 +84,11 @@ except ImportError:
     )
     conn.commit()
 
+
 pos_bp = Blueprint("pos", __name__)
 pos_cart = []
 DB_PATH = "store_pos.db"
+STORE_BRAND_NAME = "Nabira's Shree Super Market"
 STORE_COUNTER_CODE = "01"
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -104,6 +106,7 @@ def get_db_connection(row_factory=False):
     cur.execute("PRAGMA journal_mode=WAL;")
     cur.execute("PRAGMA synchronous=NORMAL;")
     cur.execute("PRAGMA busy_timeout=30000;")
+    cur.execute("PRAGMA foreign_keys=ON;")
   except sqlite3.OperationalError:
     pass
   return conn
@@ -369,9 +372,9 @@ def _build_effective_pos_cart(cursor, conn, items):
   return effective_cart
 
 
-def _compute_cart_summary(cursor, conn):
-  pos_cart[:] = _deduplicate_paid_cart(pos_cart)
-  effective_cart = _build_effective_pos_cart(cursor, conn, pos_cart)
+def _compute_cart_summary(cursor, conn, source_items=None):
+  base_items = _deduplicate_paid_cart(source_items if source_items is not None else pos_cart)
+  effective_cart = _build_effective_pos_cart(cursor, conn, base_items)
 
   subtotal = sum(float(item["price"]) * float(item["qty"]) for item in effective_cart)
   gst_total = 0.0
@@ -403,10 +406,12 @@ def _compute_cart_summary(cursor, conn):
 
 
 def _is_ajax_request():
-  return (
-      request.headers.get("X-Requested-With") == "XMLHttpRequest"
-      or "application/json" in (request.headers.get("Accept") or "")
-  )
+  if request.path.startswith("/api/"):
+    return True
+  if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+    return True
+  accept = (request.headers.get("Accept") or "").lower()
+  return "application/json" in accept and "text/html" not in accept
 
 
 def _validate_cart_against_stock(cursor, items):
@@ -776,6 +781,7 @@ def admin_required(f):
 @pos_bp.route("/pos")
 @admin_required
 def pos_terminal():
+  pos_cart[:] = _deduplicate_paid_cart(pos_cart)
   conn = get_db_connection(row_factory=True)
   cursor = conn.cursor()
   ensure_billing_schema(cursor, conn)
@@ -794,7 +800,7 @@ def pos_terminal():
     """)
   products = [dict(r) for r in cursor.fetchall()]
   active_offers = fetch_active_offers(cursor, conn)
-  summary = _compute_cart_summary(cursor, conn)
+  summary = _compute_cart_summary(cursor, conn, pos_cart)
   credit_customers = _fetch_credit_customers(cursor)
   current_fy = get_indian_financial_year()
   conn.close()
@@ -939,7 +945,7 @@ def add_to_cart():
     error_msg = f"No product found for '{barcode_scan}' (barcode, code, or name)!"
 
   if is_ajax:
-    summary = _compute_cart_summary(cursor, conn)
+    summary = _compute_cart_summary(cursor, conn, pos_cart)
     conn.close()
     if error_msg:
       return jsonify({"ok": False, "error": error_msg, **summary}), 400
@@ -980,7 +986,7 @@ def update_cart(index, action):
       pos_cart.remove(target_item)
 
   if is_ajax:
-    summary = _compute_cart_summary(cursor, conn)
+    summary = _compute_cart_summary(cursor, conn, pos_cart)
     conn.close()
     if error_msg:
       return jsonify({"ok": False, "error": error_msg, **summary}), 400
@@ -1289,11 +1295,11 @@ def view_receipt(bill_ref=None):
     s_row = cursor.fetchone()
 
     settings = {
-        "store_name": "Shree Super Mart",
+        "store_name": STORE_BRAND_NAME,
         "store_address": "Main Road, Katol, Nagpur, Maharashtra",
         "gstin": "27AAAAA0000A1Z5",
         "phone": "7350983323",
-        "receipt_header": "Thank you for shopping at Shree Super Mart!",
+        "receipt_header": f"Thank you for shopping at {STORE_BRAND_NAME}!",
         "receipt_footer": "Goods once sold will be replaced within 3 days.",
     }
     if s_row:
@@ -1420,7 +1426,7 @@ def bill_settings():
   cursor = conn.cursor()
 
   if request.method == "POST":
-    store_name = request.form.get("store_name")
+    store_name = request.form.get("store_name") or STORE_BRAND_NAME
     address = request.form.get("store_address") or request.form.get("address")
     gstin = request.form.get("gstin")
     phone = request.form.get("phone")
