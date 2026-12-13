@@ -583,10 +583,11 @@
 </style>
 
 
+
 <style id="nabira-scroll-chrome-v1">
   :root {
     --chrome-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --chrome-dur: 0.38s;
+    --chrome-dur: 0.34s;
   }
   header {
     position: sticky !important;
@@ -596,53 +597,50 @@
     opacity: 1 !important;
     padding-top: 12px !important;
     padding-bottom: 12px !important;
-    transition: padding var(--chrome-dur) var(--chrome-ease), gap var(--chrome-dur) var(--chrome-ease), background var(--chrome-dur) var(--chrome-ease), box-shadow var(--chrome-dur) var(--chrome-ease) !important;
+    transition: padding var(--chrome-dur) var(--chrome-ease), gap var(--chrome-dur) var(--chrome-ease), background-color var(--chrome-dur) var(--chrome-ease), box-shadow var(--chrome-dur) var(--chrome-ease), border-color var(--chrome-dur) var(--chrome-ease) !important;
   }
   header > div {
     max-height: 90px;
     opacity: 1;
     overflow: hidden;
-    transition: max-height var(--chrome-dur) var(--chrome-ease), opacity 0.28s ease, margin var(--chrome-dur) var(--chrome-ease), transform var(--chrome-dur) var(--chrome-ease) !important;
+    transition: max-height var(--chrome-dur) var(--chrome-ease), opacity 0.24s ease, margin var(--chrome-dur) var(--chrome-ease), transform var(--chrome-dur) var(--chrome-ease) !important;
   }
   header > div:has(#search-input) {
-    max-height: 64px !important;
+    max-height: 60px !important;
     opacity: 1 !important;
     overflow: visible !important;
     margin: 0 !important;
     transform: none !important;
   }
   body.nabira-scrolled-chrome header {
-    background: linear-gradient(180deg, rgba(248, 250, 252, 0.96) 0%, rgba(248, 250, 252, 0.82) 72%, rgba(248, 250, 252, 0) 100%) !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-    padding-top: 6px !important;
-    padding-bottom: 10px !important;
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
     gap: 0px !important;
-    pointer-events: none !important;
   }
   body.nabira-scrolled-chrome header > div:not(:has(#search-input)) {
     max-height: 0px !important;
     opacity: 0 !important;
     margin: 0 !important;
-    transform: translate3d(0, -10px, 0) !important;
+    transform: translate3d(0, -8px, 0) !important;
     pointer-events: none !important;
   }
   body.nabira-scrolled-chrome header > div:has(#search-input) {
     width: 100% !important;
     max-width: 100% !important;
-    pointer-events: auto !important;
   }
   body.nabira-scrolled-chrome #search-input {
-    background: #FFFFFF !important;
-    border: 1px solid #CBD5E1 !important;
+    background-color: #F1F5F9 !important;
+    border: 1px solid #E2E8F0 !important;
     padding-top: 8px !important;
     padding-bottom: 8px !important;
-    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12) !important;
+    box-shadow: none !important;
   }
   nav.smooth-dock {
-    transition: transform var(--chrome-dur) var(--chrome-ease), opacity 0.28s ease !important;
+    transition: transform var(--chrome-dur) var(--chrome-ease), opacity 0.24s ease !important;
     will-change: transform, opacity;
   }
   body.nabira-scrolled-chrome nav.smooth-dock {
@@ -655,7 +653,7 @@
     opacity: 1 !important;
   }
   #floating-cart-bar {
-    transition: transform 0.36s var(--chrome-ease), opacity 0.28s ease, bottom var(--chrome-dur) var(--chrome-ease) !important;
+    transition: transform var(--chrome-dur) var(--chrome-ease), opacity 0.24s ease, bottom var(--chrome-dur) var(--chrome-ease) !important;
   }
   body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
     bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
@@ -4360,6 +4358,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 })();
 </script>
+
 
 
 <script id="nabira-scroll-chrome-v1">
