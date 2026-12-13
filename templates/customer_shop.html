@@ -626,28 +626,30 @@
 </style>
 <style id="nabira-splash-3s">
   #nabira-splash-3s {
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    background: linear-gradient(165deg, #0E5A30 0%, #15803D 52%, #1452C8 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 28px 20px;
-    color: #FFFFFF;
-    text-align: center;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 99999 !important;
+    background: linear-gradient(165deg, #0E5A30 0%, #15803D 52%, #1452C8 100%) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 28px 20px !important;
+    color: #FFFFFF !important;
+    text-align: center !important;
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.38s ease;
+    transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease;
   }
   #nabira-splash-3s.is-done {
-    opacity: 0;
+    opacity: 0 !important;
     transform: scale(1.04);
-    visibility: hidden;
-    pointer-events: none;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
-  .nabira-bag-frame {
+  #nabira-splash-3s .nabira-bag-frame {
     width: 128px;
     height: 128px;
     background: #FFFFFF;
@@ -667,7 +669,7 @@
     82% { border-radius: 26px; transform: scale(1.03) rotate(0deg); }
     100% { border-radius: 9999px; transform: scale(1) rotate(0deg); }
   }
-  .nabira-splash-title {
+  #nabira-splash-3s .nabira-splash-title {
     margin-top: 20px;
     font-size: 28px;
     font-weight: 900;
@@ -677,7 +679,7 @@
     color: #FFFFFF;
     animation: nabiraShopNameReveal 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
-  .nabira-splash-sub {
+  #nabira-splash-3s .nabira-splash-sub {
     margin-top: 6px;
     font-size: 12px;
     font-weight: 900;
@@ -692,7 +694,7 @@
     88% { opacity: 1; transform: translateY(0) scale(1); }
     100% { opacity: 0.92; transform: translateY(-2px) scale(1); }
   }
-  .nabira-splash-bar {
+  #nabira-splash-3s .nabira-splash-bar {
     margin-top: 24px;
     width: 170px;
     height: 4px;
@@ -700,7 +702,7 @@
     background: rgba(255, 255, 255, 0.24);
     overflow: hidden;
   }
-  .nabira-splash-bar-fill {
+  #nabira-splash-3s .nabira-splash-bar-fill {
     height: 100%;
     width: 0%;
     border-radius: 9999px;
@@ -733,10 +735,7 @@
     <div class="nabira-splash-bar-fill"></div>
   </div>
 </div>
-  </div>
-</div>
-</div>
-</div>
+
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
 <script type="application/json" id="grouped-products-json">{{ (grouped_products or []) | tojson }}</script>
 
@@ -4722,7 +4721,7 @@
     el.classList.add("is-done");
     setTimeout(function () {
       if (el && el.parentNode) el.parentNode.removeChild(el);
-    }, 420);
+    }, 380);
   }
   setTimeout(dismissSplash, 3000);
 })();
