@@ -3610,5 +3610,141 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 })();
 </script>
+
+<script id="nabira-cart-add-fix">
+(function () {
+  var CART_KEY = "swaraj_grocery_cart_v1";
+
+  function readCartSafe() {
+    try {
+      if (window.cart && typeof window.cart === "object") return window.cart;
+      var raw = localStorage.getItem(CART_KEY);
+      var parsed = raw ? JSON.parse(raw) : {};
+      window.cart = (parsed && typeof parsed === "object") ? parsed : {};
+      return window.cart;
+    } catch (e) {
+      window.cart = window.cart || {};
+      return window.cart;
+    }
+  }
+
+  function writeCartSafe(c) {
+    window.cart = c;
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(c));
+    } catch (e) {}
+  }
+
+  function ensureSignedUpForCart(pendingItem) {
+    try {
+      if (typeof window.isCustomerSignedUp === "function" && window.isCustomerSignedUp()) {
+        return true;
+      }
+      var signed = localStorage.getItem("swaraj_customer_signed_up_v1") === "1";
+      var ph = (localStorage.getItem("swaraj_customer_verified_phone_v1") || "").trim();
+      var em = (localStorage.getItem("swaraj_customer_verified_email_v1") || "").trim();
+      var profRaw = localStorage.getItem("swaraj_grocery_profile_v1") || localStorage.getItem("nabira_customer_profile_json") || "";
+      var hasName = false;
+      if (profRaw) {
+        var p = JSON.parse(profRaw) || {};
+        hasName = Boolean((p.name || "").trim());
+        if (!ph && p.phone) ph = String(p.phone).trim();
+        if (!em && p.email) em = String(p.email).trim();
+      }
+      if ((signed || hasName) && (ph || em)) {
+        try {
+          localStorage.setItem("swaraj_customer_signed_up_v1", "1");
+          if (ph) localStorage.setItem("swaraj_customer_verified_phone_v1", ph);
+          if (em) localStorage.setItem("swaraj_customer_verified_email_v1", em);
+        } catch (err) {}
+        return true;
+      }
+    } catch (e) {}
+
+    try {
+      if (pendingItem) {
+        localStorage.setItem("swaraj_pending_cart_item_v1", JSON.stringify(pendingItem));
+      }
+    } catch (e) {}
+    if (typeof window.showAddedToast === "function") {
+      window.showAddedToast("Please sign up first to add items to cart");
+    }
+    setTimeout(function () {
+      window.location.href = "/customer_login?next=cart";
+    }, 200);
+    return false;
+  }
+
+  window.addToCart = function (id, name, price, gst, mrp, showToastFlag, stockArg) {
+    if (id === undefined || id === null || String(id).trim() === "") return;
+    var pPrice = parseFloat(price) || 0;
+    var pMrp = parseFloat(mrp) || pPrice;
+    var pGst = parseFloat(gst) || 0;
+    var maxStock = (typeof window.getKnownStockForId === "function")
+      ? window.getKnownStockForId(id, stockArg)
+      : (stockArg !== undefined && stockArg !== null && stockArg !== "" && !Number.isNaN(Number(stockArg)) ? Number(stockArg) : null);
+
+    if (!ensureSignedUpForCart({ id: id, name: name, price: pPrice, gst: pGst, mrp: pMrp, stock: maxStock })) {
+      return;
+    }
+
+    if (maxStock !== null && maxStock <= 0) {
+      if (typeof window.showStockLimitWarning === "function") window.showStockLimitWarning(name, maxStock, 1);
+      return;
+    }
+
+    var c = readCartSafe();
+    var currQty = c[id] ? (parseInt(c[id].qty, 10) || 0) : 0;
+    var nextQty = currQty + 1;
+
+    if (maxStock !== null && nextQty > maxStock) {
+      if (typeof window.showStockLimitWarning === "function") window.showStockLimitWarning(name, maxStock, nextQty);
+      return;
+    }
+
+    if (!c[id]) {
+      c[id] = {
+        product_id: parseInt(id, 10) || id,
+        name: name || ("Item #" + id),
+        price: pPrice,
+        mrp: pMrp,
+        gst: pGst,
+        stock: maxStock,
+        qty: 1
+      };
+    } else {
+      c[id].qty = nextQty;
+      if (!c[id].product_id) c[id].product_id = parseInt(id, 10) || id;
+      if (maxStock !== null) c[id].stock = maxStock;
+      if (pMrp > (c[id].mrp || pPrice)) c[id].mrp = pMrp;
+    }
+
+    writeCartSafe(c);
+    if (typeof window.updateUI === "function") window.updateUI();
+    if (typeof window.triggerBasketPop === "function") window.triggerBasketPop(id);
+    if (showToastFlag !== false && typeof window.showAddedToast === "function") {
+      var disp = (typeof window.getLocalizedProductName === "function") ? window.getLocalizedProductName(c[id].name) : c[id].name;
+      window.showAddedToast(disp);
+    }
+  };
+
+  window.addProdFromEl = function (btn) {
+    var container = btn && btn.closest ? btn.closest(".product-action-container") : null;
+    if (!container) return;
+    window.addToCart(
+      container.getAttribute("data-id"),
+      container.getAttribute("data-name"),
+      parseFloat(container.getAttribute("data-price")),
+      parseFloat(container.getAttribute("data-gst")),
+      parseFloat(container.getAttribute("data-mrp")),
+      true,
+      container.getAttribute("data-stock")
+    );
+  };
+
+  window.incProdFromEl = window.addProdFromEl;
+})();
+</script>
+
 </body>
 </html>
