@@ -2125,132 +2125,150 @@
 
 <script id="nabira-step3-button-fix">
 (function() {
-  function getStep3Container() {
+  function getStep3() {
     return document.getElementById('step-signup');
   }
 
-  function getStep3SubmitButton(step) {
+  function getStep3Btn(step) {
     if (!step) return null;
     var btns = Array.prototype.slice.call(step.querySelectorAll('button, input[type="submit"]'));
     return btns.find(function(b) {
       var t = ((b.textContent || b.value || '') + ' ' + (b.id || '')).toLowerCase();
-      return t.indexOf('complete') !== -1 || t.indexOf('signup') !== -1 || t.indexOf('start shopping') !== -1 || t.indexOf('submit') !== -1;
+      return t.indexOf('complete') !== -1 || t.indexOf('signup') !== -1 || t.indexOf('start shopping') !== -1;
     }) || btns[btns.length - 1] || null;
   }
 
-  function readVal(id) {
+  function valOf(id) {
     var el = document.getElementById(id);
     return el && typeof el.value === 'string' ? el.value.trim() : '';
   }
 
-  function showStep3Msg(step, msg, isError) {
+  function detectVerifiedEmail() {
+    var emailEl = document.getElementById('login-email') || document.getElementById('otp-email') || document.querySelector('input[type="email"]');
+    if (emailEl && emailEl.value && emailEl.value.indexOf('@') !== -1) {
+      return emailEl.value.trim().toLowerCase();
+    }
+    try {
+      var keys = Object.keys(localStorage);
+      for (var i = 0; i < keys.length; i++) {
+        var v = localStorage.getItem(keys[i]) || '';
+        var m = v.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+        if (m) return m[0].toLowerCase();
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function showMsg(step, msg, isErr) {
     var box = document.getElementById('nabira-step3-feedback');
     if (!box) {
       box = document.createElement('div');
       box.id = 'nabira-step3-feedback';
       box.style.cssText = 'margin-top:10px;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;';
-      var btn = getStep3SubmitButton(step);
-      if (btn && btn.parentElement) {
-        btn.parentElement.appendChild(box);
-      } else {
-        step.appendChild(box);
-      }
+      var btn = getStep3Btn(step);
+      if (btn && btn.parentElement) btn.parentElement.appendChild(box);
+      else step.appendChild(box);
     }
-    box.style.background = isError ? '#FEF2F2' : '#EFF6FF';
-    box.style.color = isError ? '#B91C1C' : '#1452C8';
-    box.style.border = isError ? '1px solid #FECACA' : '1px solid #BFDBFE';
+    box.style.background = isErr ? '#FEF2F2' : '#EFF6FF';
+    box.style.color = isErr ? '#B91C1C' : '#1452C8';
+    box.style.border = isErr ? '1px solid #FECACA' : '1px solid #BFDBFE';
     box.textContent = msg;
   }
 
-  async function submitStep3Signup(e) {
+  async function runStep3Submit(e) {
     if (e) e.preventDefault();
-    var step = getStep3Container();
+    var step = getStep3();
     if (!step) return;
 
-    var fullName = readVal('signup-name');
-    var rawPhone = readVal('signup-phone');
-    var phone = rawPhone.replace(/\D/g, '').slice(-10);
-    var area = readVal('signup-area');
-    var house = readVal('signup-house');
-    var town = readVal('signup-city') || 'Katol';
+    var name = valOf('signup-name');
+    var phone = valOf('signup-phone').replace(/\D/g, '').slice(-10);
+    var area = valOf('signup-area');
+    var house = valOf('signup-house');
+    var town = valOf('signup-city') || 'Katol';
+    var email = detectVerifiedEmail();
 
-    if (!fullName) {
-      showStep3Msg(step, 'Please enter your Full Name.', true);
+    if (!name) {
+      showMsg(step, 'Please enter your Full Name.', true);
       return;
     }
-    if (!/^\d{10}$/.test(phone)) {
-      showStep3Msg(step, 'Please enter a valid 10-digit Mobile / WhatsApp Number.', true);
+    if (phone.length !== 10) {
+      showMsg(step, 'Please enter a valid 10-digit Mobile / WhatsApp Number.', true);
       return;
     }
     if (!area) {
-      showStep3Msg(step, 'Please enter your Area / Chowk in Katol.', true);
+      showMsg(step, 'Please enter your Area / Chowk in Katol.', true);
       return;
     }
 
-    var btn = getStep3SubmitButton(step);
-    var origText = btn ? (btn.textContent || btn.value) : '';
+    var btn = getStep3Btn(step);
+    var origLabel = btn ? (btn.textContent || btn.value) : '';
     if (btn) {
       btn.disabled = true;
-      if ('value' in btn && btn.tagName === 'INPUT') btn.value = 'Saving Profile...';
-      else btn.textContent = 'Saving Profile...';
+      btn.textContent = 'Saving Profile...';
     }
-    showStep3Msg(step, 'Saving your profile...', false);
+    showMsg(step, 'Saving your profile...', false);
 
     try {
       var payload = {
-        name: fullName,
+        name: name,
         phone: phone,
+        email: email,
         area: area,
         house_no: house,
-        locality_town: town
+        locality_town: town,
+        source: 'APK Login',
+        privacy_accepted: true
       };
+
       var resp = await fetch('/api/customer/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
         body: JSON.stringify(payload)
       });
-      var data = {};
-      try { data = await resp.json(); } catch (_) {}
 
-      if (resp.ok && data.ok !== false) {
+      var rawText = await resp.text();
+      var data = {};
+      try { data = JSON.parse(rawText); } catch (_) {}
+
+      if (resp.ok && data.ok) {
+        var cust = data.customer || payload;
         try {
-          localStorage.setItem('nabira_customer_profile_json', JSON.stringify(payload));
+          localStorage.setItem('nabira_customer_profile_json', JSON.stringify(cust));
           localStorage.setItem('nabira_customer_logged_in', '1');
+          localStorage.setItem('customer_profile', JSON.stringify(cust));
         } catch (_) {}
-        window.location.href = data.redirect_url || data.redirect || '/';
+        window.location.href = '/';
         return;
       }
 
-      showStep3Msg(step, (data && (data.error || data.message)) || 'Could not save profile. Please check all fields.', true);
+      showMsg(step, (data && data.error) || ('Server error (' + resp.status + '): ' + rawText.slice(0, 120)), true);
     } catch (err) {
-      showStep3Msg(step, 'Network error while saving profile. Please try again.', true);
+      showMsg(step, 'Network error: ' + (err && err.message ? err.message : 'Please try again.'), true);
     } finally {
       if (btn) {
         btn.disabled = false;
-        if ('value' in btn && btn.tagName === 'INPUT') btn.value = origText || 'Complete Signup & Start Shopping';
-        else btn.textContent = origText || 'Complete Signup & Start Shopping';
+        btn.textContent = origLabel || 'Complete Signup & Start Shopping';
       }
     }
   }
 
-  function wireStep3() {
-    var step = getStep3Container();
+  function attachStep3() {
+    var step = getStep3();
     if (!step) return;
-    var btn = getStep3SubmitButton(step);
-    if (!btn || btn.dataset.nabiraSignupWired === '1') return;
-    btn.dataset.nabiraSignupWired = '1';
+    var btn = getStep3Btn(step);
+    if (!btn || btn.dataset.nabiraFinalWired === '1') return;
+    btn.dataset.nabiraFinalWired = '1';
     btn.type = 'button';
-    btn.addEventListener('click', submitStep3Signup);
+    btn.onclick = runStep3Submit;
   }
 
   document.addEventListener('DOMContentLoaded', function() {
-    wireStep3();
-    setTimeout(wireStep3, 300);
+    attachStep3();
+    setTimeout(attachStep3, 300);
   });
-  window.addEventListener('load', wireStep3);
+  window.addEventListener('load', attachStep3);
 })();
 </script>
-
 </body>
 </html>
