@@ -624,118 +624,8 @@
     padding-bottom: 138px !important;
   }
 </style>
-<style id="nabira-splash-3s">
-  #nabira-splash-3s {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    z-index: 99999 !important;
-    background: linear-gradient(165deg, #0E5A30 0%, #15803D 52%, #1452C8 100%) !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 28px 20px !important;
-    color: #FFFFFF !important;
-    text-align: center !important;
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease;
-  }
-  #nabira-splash-3s.is-done {
-    opacity: 0 !important;
-    transform: scale(1.04);
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-  #nabira-splash-3s .nabira-bag-frame {
-    width: 128px;
-    height: 128px;
-    background: #FFFFFF;
-    border: 3px solid rgba(255, 255, 255, 0.92);
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.32);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    animation: nabiraCircleSquareMorph 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    will-change: border-radius, transform;
-  }
-  @keyframes nabiraCircleSquareMorph {
-    0% { border-radius: 9999px; transform: scale(0.78) rotate(-4deg); }
-    28% { border-radius: 26px; transform: scale(1.05) rotate(0deg); }
-    56% { border-radius: 9999px; transform: scale(0.98) rotate(3deg); }
-    82% { border-radius: 26px; transform: scale(1.03) rotate(0deg); }
-    100% { border-radius: 9999px; transform: scale(1) rotate(0deg); }
-  }
-  #nabira-splash-3s .nabira-splash-title {
-    margin-top: 20px;
-    font-size: 28px;
-    font-weight: 900;
-    letter-spacing: -0.02em;
-    line-height: 1.08;
-    text-transform: uppercase;
-    color: #FFFFFF;
-    animation: nabiraShopNameReveal 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  #nabira-splash-3s .nabira-splash-sub {
-    margin-top: 6px;
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: #FDE047;
-    animation: nabiraShopNameReveal 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  @keyframes nabiraShopNameReveal {
-    0% { opacity: 0; transform: translateY(14px) scale(0.95); }
-    22% { opacity: 1; transform: translateY(0) scale(1); }
-    88% { opacity: 1; transform: translateY(0) scale(1); }
-    100% { opacity: 0.92; transform: translateY(-2px) scale(1); }
-  }
-  #nabira-splash-3s .nabira-splash-bar {
-    margin-top: 24px;
-    width: 170px;
-    height: 4px;
-    border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.24);
-    overflow: hidden;
-  }
-  #nabira-splash-3s .nabira-splash-bar-fill {
-    height: 100%;
-    width: 0%;
-    border-radius: 9999px;
-    background: #FDE047;
-    animation: nabiraProgress3s 3s linear forwards;
-  }
-  @keyframes nabiraProgress3s {
-    0% { width: 0%; }
-    100% { width: 100%; }
-  }
-</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
-<div id="nabira-splash-3s" role="status" aria-live="polite">
-  <div class="nabira-bag-frame">
-    <img src="/static/icon-192.png"
-         alt="Nabira's Shree Super Market"
-         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-         class="w-24 h-24 object-contain select-none">
-    <svg viewBox="0 0 64 56" class="w-20 h-20 hidden" fill="none" aria-hidden="true">
-      <path d="M12 18h20l-3 28H9l3-28Z" fill="#1452C8"/>
-      <path d="M16.5 18c0-5.5 2.8-8.8 5.5-8.8s5.5 3.3 5.5 8.8" stroke="#60A5FA" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M28 22h21l3 28H31l-3-28Z" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.6"/>
-      <path d="M33 22c0-5.8 2.8-9 5.5-9s5.5 3.2 5.5 9" stroke="#93C5FD" stroke-width="3.2" stroke-linecap="round"/>
-    </svg>
-  </div>
-  <div class="nabira-splash-title">NABIRA'S</div>
-  <div class="nabira-splash-sub">SHREE SUPER MART</div>
-  <div class="nabira-splash-bar">
-    <div class="nabira-splash-bar-fill"></div>
-  </div>
-</div>
-
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
 <script type="application/json" id="grouped-products-json">{{ (grouped_products or []) | tojson }}</script>
 
@@ -4709,21 +4599,6 @@
   } else {
     initWiring();
   }
-})();
-</script>
-<script id="nabira-splash-3s">
-(function () {
-  var el = document.getElementById("nabira-splash-3s");
-  if (!el) return;
-  function dismissSplash() {
-    if (!el || el.dataset.dismissed === "1") return;
-    el.dataset.dismissed = "1";
-    el.classList.add("is-done");
-    setTimeout(function () {
-      if (el && el.parentNode) el.parentNode.removeChild(el);
-    }, 380);
-  }
-  setTimeout(dismissSplash, 3000);
 })();
 </script>
 </body>
