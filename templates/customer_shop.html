@@ -670,6 +670,62 @@
   }
 </style>
 
+
+<style id="nabira-account-polish-v1">
+  body {
+    background: #F7F8F7 !important;
+    color: #111827 !important;
+  }
+  header {
+    background: linear-gradient(180deg, #0E5A30 0%, #15733E 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+  }
+  header a, header button {
+    color: #FFFFFF !important;
+  }
+  /* Remove excessive blank top spacing above MY PROFILE card */
+  main, .max-w-md, .max-w-lg, .max-w-xl, body > div:not(header):not(nav) {
+    margin-top: 0 !important;
+  }
+  main {
+    padding-top: 14px !important;
+  }
+  /* Crisp card borders instead of yellow tint */
+  .border-amber-200, .border-yellow-200, .bg-amber-50\/40, .bg-yellow-50\/40 {
+    border-color: #E2E8F0 !important;
+    background-color: #FFFFFF !important;
+  }
+  /* Restore crisp bottom dock icons & green active Account pill */
+  nav {
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.10) !important;
+  }
+  nav a, nav button {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    color: #64748B !important;
+  }
+  nav svg, nav i {
+    display: inline-block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    width: 18px !important;
+    height: 18px !important;
+  }
+  /* Replace yellow 'Me' circle with green active Account pill */
+  nav .bg-amber-400, nav .bg-yellow-400, nav .bg-amber-500, nav [class*="bg-yellow"], nav [class*="bg-amber"] {
+    background: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 10px rgba(21, 128, 61, 0.25) !important;
+  }
+</style>
+
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -1161,7 +1217,20 @@
 
                 <div>
                     <button type="button" id="detail-brand-pill" onclick="closeProductDetail()" class="inline-flex items-center gap-1 px-2.5 py-0.5 mb-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 text-[11px] font-extrabold text-emerald-900 transition">
-                        <span id="detail-brand-text">Nabira's Shree Super Market</span>
+                        <a href="/" class="inline-flex items-center gap-2.5 leading-none select-none">
+      <span class="w-10 h-10 rounded-2xl bg-white shadow-sm border border-emerald-100 flex items-center justify-center shrink-0">
+        <svg viewBox="0 0 64 56" class="w-7 h-7" fill="none" aria-hidden="true">
+          <path d="M12 18h20l-3 28H9l3-28Z" fill="#1452C8"/>
+          <path d="M16.5 18c0-5.5 2.8-8.8 5.5-8.8s5.5 3.3 5.5 8.8" stroke="#60A5FA" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M28 22h21l3 28H31l-3-28Z" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.6"/>
+          <path d="M33 22c0-5.8 2.8-9 5.5-9s5.5 3.2 5.5 9" stroke="#93C5FD" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="flex flex-col text-left">
+        <span class="text-base sm:text-lg font-black tracking-tight uppercase leading-none text-white">NABIRA'S</span>
+        <span class="text-[9px] font-extrabold tracking-wider uppercase leading-tight mt-1 text-white/95 whitespace-nowrap">SHREE SUPER MART</span>
+      </span>
+    </a>
                         <span class="text-emerald-700">&rsaquo;</span>
                     </button>
                     <h2 id="detail-product-title" class="text-lg sm:text-xl font-black text-slate-950 leading-snug">Product Name</h2>
