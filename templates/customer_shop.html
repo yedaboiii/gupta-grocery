@@ -568,6 +568,7 @@
 
 
 
+
 <style id="nabira-scroll-chrome-v1">
   :root {
     --chrome-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -578,10 +579,9 @@
     top: 0 !important;
     transform: none !important;
     opacity: 1 !important;
-    pointer-events: auto !important;
     padding-top: 12px !important;
     padding-bottom: 12px !important;
-    transition: padding var(--chrome-dur) var(--chrome-ease), gap var(--chrome-dur) var(--chrome-ease), background var(--chrome-dur) var(--chrome-ease) !important;
+    transition: padding var(--chrome-dur) var(--chrome-ease), gap var(--chrome-dur) var(--chrome-ease), background var(--chrome-dur) var(--chrome-ease), box-shadow var(--chrome-dur) var(--chrome-ease) !important;
   }
   header > div {
     max-height: 90px;
@@ -597,9 +597,14 @@
     transform: none !important;
   }
   body.nabira-scrolled-chrome header {
-    padding-top: 8px !important;
-    padding-bottom: 8px !important;
+    background: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    padding-top: 10px !important;
+    padding-bottom: 6px !important;
     gap: 0px !important;
+    pointer-events: none !important;
   }
   body.nabira-scrolled-chrome header > div:not(:has(#search-input)) {
     max-height: 0px !important;
@@ -611,6 +616,12 @@
   body.nabira-scrolled-chrome header > div:has(#search-input) {
     width: 100% !important;
     max-width: 100% !important;
+    pointer-events: auto !important;
+  }
+  body.nabira-scrolled-chrome #search-input {
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16) !important;
   }
   nav.smooth-dock {
     transition: transform var(--chrome-dur) var(--chrome-ease), opacity 0.28s ease !important;
@@ -4281,6 +4292,7 @@ document.addEventListener('DOMContentLoaded', function () {
   setInterval(cycleSearchPlaceholder, 2600);
 })();
 </script>
+
 
 
 
