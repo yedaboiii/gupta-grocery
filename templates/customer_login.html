@@ -158,6 +158,24 @@
     border-top: 1px solid #E2E8F0 !important;
   }
 </style>
+<style id="nabira-footer-delete-v18">
+  nav a, nav button {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  nav svg {
+    display: inline-block !important;
+    width: 18px !important;
+    height: 18px !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+</style>
 </head>
 <body class="mode-auth-only font-sans antialiased min-h-dvh flex flex-col justify-between select-none">
   <header class="brand-header text-white sticky top-0 z-30 px-4 py-3.5">
@@ -919,6 +937,123 @@
     document.addEventListener("DOMContentLoaded", runCleanInit, { once: true });
   } else {
     runCleanInit();
+  }
+})();
+</script>
+<script id="nabira-footer-delete-v18">
+(function () {
+  var ICONS = {
+    account: '<svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>',
+    shop: '<svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>',
+    categories: '<svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>',
+    orders: '<svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>',
+    basket: '<svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>'
+  };
+
+  function ensureFooterIcons() {
+    document.querySelectorAll("nav").forEach(function (nav) {
+      nav.querySelectorAll("span, div").forEach(function (el) {
+        if (el.children.length === 0 && (el.textContent || "").trim() === "Me") {
+          el.remove();
+        }
+      });
+      nav.querySelectorAll("a, button").forEach(function (item) {
+        if (item.querySelector("svg")) return;
+        var txt = (item.innerText || "").toLowerCase();
+        var key = "shop";
+        if (txt.indexOf("account") !== -1) key = "account";
+        else if (txt.indexOf("categ") !== -1) key = "categories";
+        else if (txt.indexOf("order") !== -1) key = "orders";
+        else if (txt.indexOf("basket") !== -1 || txt.indexOf("cart") !== -1) key = "basket";
+
+        var iconEl = document.createElement("span");
+        iconEl.className = "w-8 h-8 rounded-2xl bg-emerald-50 text-emerald-800 flex items-center justify-center";
+        iconEl.innerHTML = ICONS[key];
+        item.insertBefore(iconEl, item.firstChild);
+      });
+    });
+  }
+
+  function clearLocalAccountData() {
+    [
+      "swaraj_grocery_profile_v1",
+      "nabira_customer_profile_json",
+      "swaraj_customer_verified_phone_v1",
+      "swaraj_customer_verified_email_v1",
+      "swaraj_customer_signed_up_v1",
+      "swaraj_grocery_cart_v1"
+    ].forEach(function (k) {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+  }
+
+  function mountDeleteAccountButton() {
+    if (document.getElementById("nabira-delete-account-wrap-v18")) return;
+
+    var logoutEl = Array.from(document.querySelectorAll("button, a")).find(function (el) {
+      return (el.innerText || "").trim().toLowerCase() === "logout";
+    });
+
+    var wrap = document.createElement("div");
+    wrap.id = "nabira-delete-account-wrap-v18";
+    wrap.className = "mt-3";
+    wrap.innerHTML =
+      '<button type="button" id="nabira-delete-account-btn" class="w-full py-3 px-4 rounded-2xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-black text-xs tracking-wide transition">' +
+        'Delete Account' +
+      '</button>';
+
+    var btn = wrap.querySelector("#nabira-delete-account-btn");
+    btn.addEventListener("click", function () {
+      var confirmed = window.confirm(
+        "Delete your Nabira's Shree Super Market account permanently? Your saved profile and login details will be removed."
+      );
+      if (!confirmed) return;
+
+      btn.disabled = true;
+      btn.textContent = "Deleting...";
+
+      var phone = "";
+      var email = "";
+      try {
+        phone = (localStorage.getItem("swaraj_customer_verified_phone_v1") || "").trim();
+        email = (localStorage.getItem("swaraj_customer_verified_email_v1") || "").trim();
+        var profRaw = localStorage.getItem("swaraj_grocery_profile_v1") || localStorage.getItem("nabira_customer_profile_json") || "";
+        if (profRaw) {
+          var p = JSON.parse(profRaw) || {};
+          if (!phone && p.phone) phone = String(p.phone).trim();
+          if (!email && p.email) email = String(p.email).trim();
+        }
+      } catch (e) {}
+
+      fetch("/api/customer_delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: phone, email: email })
+      })
+        .catch(function () { return null; })
+        .finally(function () {
+          clearLocalAccountData();
+          window.location.href = "/customer_login";
+        });
+    });
+
+    if (logoutEl && logoutEl.parentElement) {
+      logoutEl.parentElement.insertBefore(wrap, logoutEl.nextSibling);
+    } else {
+      var mainEl = document.querySelector("main") || document.body;
+      mainEl.appendChild(wrap);
+    }
+  }
+
+  function initV18() {
+    ensureFooterIcons();
+    mountDeleteAccountButton();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initV18, { once: true });
+  } else {
+    initV18();
   }
 })();
 </script>

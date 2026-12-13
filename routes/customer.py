@@ -1749,3 +1749,35 @@ def api_check_delivery_radius():
           else f"Out of delivery range ({distance_km} km away). We deliver within {int(NABIRA_MAX_DELIVERY_KM)} km of Katol store."
       ),
   })
+
+@customer_bp.route("/api/customer_delete", methods=["POST"])
+def api_customer_delete():
+  data = request.get_json(silent=True) or {}
+  phone = _clean_phone_10(data.get("phone"))
+  email = (data.get("email") or "").strip().lower()
+
+  if len(phone) != 10 and ("@" not in email):
+    return jsonify({"ok": False, "error": "Provide a valid phone number or email to delete account."}), 400
+
+  conn = _connect_db(row_factory=False)
+  cursor = conn.cursor()
+  _ensure_storefront_columns(cursor, conn)
+  _ensure_otp_table(cursor, conn)
+
+  try:
+    if len(phone) == 10 and email:
+      cursor.execute(
+          "DELETE FROM customers WHERE phone = ? OR LOWER(TRIM(email)) = ?",
+          (phone, email),
+      )
+      cursor.execute("DELETE FROM customer_email_otps WHERE LOWER(TRIM(email)) = ?", (email,))
+    elif len(phone) == 10:
+      cursor.execute("DELETE FROM customers WHERE phone = ?", (phone,))
+    else:
+      cursor.execute("DELETE FROM customers WHERE LOWER(TRIM(email)) = ?", (email,))
+      cursor.execute("DELETE FROM customer_email_otps WHERE LOWER(TRIM(email)) = ?", (email,))
+    conn.commit()
+  finally:
+    conn.close()
+
+  return jsonify({"ok": True, "message": "Account deleted permanently."})
