@@ -426,6 +426,107 @@
 </style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
+<script id="nabira-product-detail-guard">
+(function() {
+  function forceShowDetailSheet() {
+    var backdrop = document.getElementById('detail-backdrop');
+    var sheet = document.getElementById('product-detail-sheet');
+    if (backdrop) {
+      backdrop.classList.remove('hidden');
+      backdrop.style.display = 'block';
+      backdrop.style.zIndex = '9998';
+    }
+    if (sheet) {
+      sheet.classList.remove('hidden');
+      sheet.style.display = 'flex';
+      sheet.style.zIndex = '9999';
+    }
+  }
+
+  function forceHideDetailSheet() {
+    var backdrop = document.getElementById('detail-backdrop');
+    var sheet = document.getElementById('product-detail-sheet');
+    if (backdrop) {
+      backdrop.classList.add('hidden');
+      backdrop.style.display = 'none';
+    }
+    if (sheet) {
+      sheet.classList.add('hidden');
+      sheet.style.display = 'none';
+    }
+  }
+
+  function resolveCardGroupIndex(card) {
+    if (!card) return -1;
+    var raw = card.getAttribute('data-index') || card.getAttribute('data-group-index') || (card.dataset ? (card.dataset.index || card.dataset.groupIndex) : '');
+    var idx = raw !== null && raw !== undefined && String(raw).trim() !== '' ? parseInt(raw, 10) : NaN;
+    if (!Number.isNaN(idx) && idx >= 0) return idx;
+
+    var actionEl = card.querySelector ? card.querySelector('[data-group-index], [data-index], [data-id]') : null;
+    if (actionEl) {
+      var r2 = actionEl.getAttribute('data-group-index') || actionEl.getAttribute('data-index');
+      var i2 = r2 !== null && r2 !== undefined ? parseInt(r2, 10) : NaN;
+      if (!Number.isNaN(i2) && i2 >= 0) return i2;
+    }
+
+    var allCards = Array.prototype.slice.call(document.querySelectorAll('.product-card'));
+    var pos = allCards.indexOf(card);
+    return pos >= 0 ? pos : -1;
+  }
+
+  function safeOpenProductDetail(idx) {
+    if (typeof window.__origOpenProductDetail === 'function') {
+      try {
+        window.__origOpenProductDetail(idx);
+      } catch (err) {
+        console.error('openProductDetail error:', err);
+      }
+    }
+    forceShowDetailSheet();
+    if (typeof renderProductDetailSheet === 'function') {
+      try {
+        renderProductDetailSheet();
+      } catch (err2) {
+        console.error('renderProductDetailSheet error:', err2);
+      }
+    }
+  }
+
+  window.addEventListener('load', function() {
+    if (typeof window.openProductDetail === 'function' && !window.__origOpenProductDetail) {
+      window.__origOpenProductDetail = window.openProductDetail;
+      window.openProductDetail = safeOpenProductDetail;
+    }
+    if (typeof window.closeProductDetail === 'function' && !window.__origCloseProductDetail) {
+      window.__origCloseProductDetail = window.closeProductDetail;
+      window.closeProductDetail = function(fromPopstate) {
+        try {
+          window.__origCloseProductDetail(fromPopstate);
+        } catch (_) {}
+        forceHideDetailSheet();
+      };
+    }
+  });
+
+  document.addEventListener('click', function(e) {
+    var target = e.target;
+    if (!target || !target.closest) return;
+    // Ignore direct Add/Qty/Variant buttons if they have their own handler
+    if (target.closest('button') && !target.closest('#detail-backdrop') && !target.closest('#product-detail-sheet')) {
+      var btnTxt = (target.closest('button').textContent || '').trim().toLowerCase();
+      if (btnTxt === '+' || btnTxt === '-' || btnTxt.indexOf('add') === 0 || btnTxt.indexOf('out of stock') !== -1) {
+        return;
+      }
+    }
+    var card = target.closest('.product-card');
+    if (!card) return;
+    var idx = resolveCardGroupIndex(card);
+    if (idx >= 0) {
+      safeOpenProductDetail(idx);
+    }
+  }, false);
+})();
+</script>
     <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
     <script type="application/json" id="grouped-products-json">{{ (grouped_products or []) | tojson }}</script>
 
