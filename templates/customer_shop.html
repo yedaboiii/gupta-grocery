@@ -4342,5 +4342,274 @@
   }
 })();
 </script>
+<script id="nabira-category-wiring-v12">
+(function () {
+  if (window.__nabiraCategoryWiringV12) return;
+  window.__nabiraCategoryWiringV12 = true;
+
+  window.currentCategory = window.currentCategory || "All";
+  window.currentSort = window.currentSort || "default";
+
+  function syncCategoryPillStyles(activeCat) {
+    var targetLow = String(activeCat || "All").trim().toLowerCase();
+    document.querySelectorAll(".cat-btn").forEach(function (btn) {
+      var bCat = String(btn.getAttribute("data-cat") || btn.textContent || "").trim().toLowerCase();
+      var isActive = (bCat === targetLow) || (targetLow === "all" && (bCat === "all" || bCat === "all items"));
+
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-selected", isActive ? "true" : "false");
+
+      btn.classList.toggle("bg-gradient-to-r", isActive);
+      btn.classList.toggle("from-teal-700", isActive);
+      btn.classList.toggle("to-emerald-600", isActive);
+      btn.classList.toggle("text-white", isActive);
+      btn.classList.toggle("border-teal-700", isActive);
+
+      btn.classList.toggle("bg-white", !isActive);
+      btn.classList.toggle("border-stone-200", !isActive);
+      btn.classList.toggle("text-slate-700", !isActive);
+    });
+  }
+
+  function syncDockActiveTab(tabName) {
+    var clean = String(tabName || "shop").toLowerCase();
+    document.querySelectorAll("nav.smooth-dock .app-nav-btn").forEach(function (btn) {
+      var bTab = String(btn.getAttribute("data-tab") || "").toLowerCase();
+      var active = (bTab === clean);
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+      btn.classList.toggle("text-teal-900", active);
+      btn.classList.toggle("text-slate-500", !active);
+
+      var pill = btn.querySelector(".nav-icon-pill");
+      var lbl = btn.querySelector(".nav-label");
+      if (pill) {
+        pill.classList.toggle("bg-gradient-to-br", active);
+        pill.classList.toggle("from-teal-700", active);
+        pill.classList.toggle("to-emerald-600", active);
+        pill.classList.toggle("text-white", active);
+      }
+      if (lbl) {
+        lbl.classList.toggle("font-black", active);
+        lbl.classList.toggle("font-semibold", !active);
+      }
+    });
+  }
+
+  window.switchAppTab = function (tabName) {
+    var clean = String(tabName || "shop").toLowerCase();
+    var shopEl = document.getElementById("tab-view-shop");
+    var catEl = document.getElementById("tab-view-categories");
+    var ordEl = document.getElementById("tab-view-orders");
+
+    if (shopEl) {
+      var showShop = (clean === "shop");
+      shopEl.classList.toggle("hidden", !showShop);
+      shopEl.style.display = showShop ? "" : "none";
+    }
+    if (catEl) {
+      var showCat = (clean === "categories");
+      catEl.classList.toggle("hidden", !showCat);
+      catEl.style.display = showCat ? "" : "none";
+    }
+    if (ordEl) {
+      var showOrd = (clean === "orders");
+      ordEl.classList.toggle("hidden", !showOrd);
+      ordEl.style.display = showOrd ? "" : "none";
+    }
+
+    document.body.classList.remove(
+      "nabira-active-view-shop",
+      "nabira-active-view-categories",
+      "nabira-active-view-orders",
+      "nabira-active-view-account"
+    );
+    if (clean === "categories") {
+      document.body.classList.add("nabira-active-view-categories");
+    } else if (clean === "orders") {
+      document.body.classList.add("nabira-active-view-orders");
+      if (typeof window.renderOrderHistory === "function") {
+        try { window.renderOrderHistory(); } catch (e) {}
+      }
+    } else if (clean === "account") {
+      document.body.classList.add("nabira-active-view-account");
+    } else {
+      document.body.classList.add("nabira-active-view-shop");
+    }
+
+    syncDockActiveTab(clean);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  };
+
+  window.applyAllFilters = function () {
+    var grid = document.getElementById("product-grid");
+    if (!grid) return;
+
+    var q = String(document.getElementById("search-input")?.value || "").trim().toLowerCase();
+    var cat = String(window.currentCategory || "All").trim();
+    var catLow = cat.toLowerCase();
+    var cards = Array.from(grid.querySelectorAll(".product-card"));
+
+    var wishList = [];
+    try {
+      var rawW = localStorage.getItem("swaraj_grocery_wishlist_v1");
+      if (rawW) wishList = JSON.parse(rawW) || [];
+    } catch (e) {}
+
+    var visible = 0;
+    cards.forEach(function (card) {
+      var cCat = String(card.getAttribute("data-category") || "").trim();
+      var cCatLow = cCat.toLowerCase();
+      var cName = String(card.getAttribute("data-name") || "").toLowerCase();
+      var cText = String(card.innerText || "").toLowerCase();
+      var cWishKey = String(card.getAttribute("data-wish-key") || "");
+      var isDeal = card.getAttribute("data-best-deal") === "1" || (parseFloat(card.getAttribute("data-savings") || "0") > 0);
+
+      var catOk = true;
+      if (catLow && catLow !== "all" && catLow !== "all items") {
+        if (catLow === "deals" || catLow === "latest deals") {
+          catOk = isDeal;
+        } else if (catLow === "saved" || catLow === "wishlist") {
+          catOk = wishList.indexOf(cWishKey) >= 0;
+        } else {
+          catOk = (cCatLow === catLow) || (cCatLow.indexOf(catLow) !== -1);
+        }
+      }
+
+      var searchOk = !q || cName.indexOf(q) !== -1 || cCatLow.indexOf(q) !== -1 || cText.indexOf(q) !== -1;
+      var show = catOk && searchOk;
+      card.style.display = show ? "" : "none";
+      if (show) visible++;
+    });
+
+    var countPill = document.getElementById("live-count-pill");
+    if (countPill) {
+      countPill.textContent = visible + (visible === 1 ? " item" : " items");
+    }
+
+    var emptyBox = document.getElementById("empty-search-state");
+    if (emptyBox) {
+      emptyBox.classList.toggle("hidden", visible > 0);
+    }
+
+    var filterBar = document.getElementById("active-filter-bar");
+    var filterLbl = document.getElementById("active-filter-label");
+    var hasFilter = (catLow !== "all" && catLow !== "all items") || Boolean(q);
+    if (filterBar) {
+      filterBar.classList.toggle("hidden", !hasFilter);
+    }
+    if (filterLbl && hasFilter) {
+      var parts = [];
+      if (catLow !== "all" && catLow !== "all items") parts.push(cat);
+      if (q) parts.push('"' + q + '"');
+      filterLbl.textContent = "Filtered by: " + parts.join(" • ");
+    }
+
+    var headingEl = document.getElementById("products-heading");
+    if (headingEl) {
+      if (catLow === "deals" || catLow === "latest deals") headingEl.textContent = "Latest Deals";
+      else if (catLow === "saved" || catLow === "wishlist") headingEl.textContent = "Wishlist";
+      else if (catLow && catLow !== "all" && catLow !== "all items") headingEl.textContent = cat;
+      else headingEl.textContent = "Explore Products";
+    }
+
+    syncCategoryPillStyles(cat);
+  };
+
+  window.filterCategory = function (catName, btnEl) {
+    var clean = String(catName || "All").trim() || "All";
+    if (clean.toLowerCase() === "all items" || clean.toLowerCase() === "all groceries") {
+      clean = "All";
+    }
+    window.currentCategory = clean;
+    window.switchAppTab("shop");
+    window.applyAllFilters();
+    if (btnEl) {
+      syncCategoryPillStyles(clean);
+    }
+  };
+
+  window.pickCategoryFromGrid = function (catName) {
+    window.filterCategory(catName, null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  window.searchProducts = function () {
+    var inp = document.getElementById("search-input");
+    var clr = document.getElementById("clear-search-btn");
+    if (clr && inp) {
+      clr.classList.toggle("hidden", !inp.value.trim());
+    }
+    window.switchAppTab("shop");
+    window.applyAllFilters();
+  };
+
+  window.clearSearchQuery = function () {
+    var inp = document.getElementById("search-input");
+    var clr = document.getElementById("clear-search-btn");
+    if (inp) {
+      inp.value = "";
+      inp.focus();
+    }
+    if (clr) clr.classList.add("hidden");
+    window.applyAllFilters();
+  };
+
+  window.resetAllFilters = function () {
+    var inp = document.getElementById("search-input");
+    var clr = document.getElementById("clear-search-btn");
+    if (inp) inp.value = "";
+    if (clr) clr.classList.add("hidden");
+    window.currentCategory = "All";
+    window.switchAppTab("shop");
+    window.applyAllFilters();
+  };
+
+  window.sortProducts = function (mode) {
+    window.currentSort = mode || "default";
+    var grid = document.getElementById("product-grid");
+    if (!grid) return;
+    var cards = Array.from(grid.querySelectorAll(".product-card"));
+
+    cards.sort(function (a, b) {
+      var idxA = parseInt(a.getAttribute("data-index") || "0", 10) || 0;
+      var idxB = parseInt(b.getAttribute("data-index") || "0", 10) || 0;
+      var pA = parseFloat(a.getAttribute("data-price") || "0") || 0;
+      var pB = parseFloat(b.getAttribute("data-price") || "0") || 0;
+      var sA = parseFloat(a.getAttribute("data-savings") || "0") || 0;
+      var sB = parseFloat(b.getAttribute("data-savings") || "0") || 0;
+
+      if (window.currentSort === "price_asc") return pA - pB || idxA - idxB;
+      if (window.currentSort === "price_desc") return pB - pA || idxA - idxB;
+      if (window.currentSort === "savings_desc") return sB - sA || idxA - idxB;
+      return idxA - idxB;
+    });
+
+    var frag = document.createDocumentFragment();
+    cards.forEach(function (c) { frag.appendChild(c); });
+    grid.appendChild(frag);
+    window.applyAllFilters();
+  };
+
+  // Direct event delegation for .cat-btn pills so tapping always filters & highlights
+  document.addEventListener("click", function (e) {
+    var pill = e.target && e.target.closest ? e.target.closest(".cat-btn") : null;
+    if (!pill) return;
+    var catAttr = pill.getAttribute("data-cat") || pill.textContent || "All";
+    window.filterCategory(catAttr, pill);
+  }, true);
+
+  function initWiring() {
+    syncCategoryPillStyles(window.currentCategory);
+    window.applyAllFilters();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initWiring, { once: true });
+  } else {
+    initWiring();
+  }
+})();
+</script>
 </body>
 </html>
