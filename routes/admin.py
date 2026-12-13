@@ -2903,17 +2903,21 @@ def admin_login():
     next_url = request.args.get("next") or request.form.get("next") or ""
 
     if request.method == "DELETE":
+        from flask import jsonify
         payload = request.get_json(silent=True) or request.form or {}
         v_name = str(payload.get("vendor_name") or request.args.get("vendor_name") or "").strip()
         if not v_name:
-            conn.close()
             return jsonify({"ok": False, "error": "Vendor name required"}), 400
-        cur.execute("CREATE TABLE IF NOT EXISTS deleted_default_vendors (vendor_name TEXT PRIMARY KEY)")
-        cur.execute("INSERT OR IGNORE INTO deleted_default_vendors (vendor_name) VALUES (?)", (v_name.lower(),))
-        cur.execute("DELETE FROM vendor_master WHERE LOWER(TRIM(vendor_name)) = LOWER(TRIM(?))", (v_name,))
-        deleted_count = cur.rowcount or 0
-        conn.commit()
-        conn.close()
+        conn_del = _connect_db(row_factory=False)
+        try:
+            cur_del = conn_del.cursor()
+            cur_del.execute("CREATE TABLE IF NOT EXISTS deleted_default_vendors (vendor_name TEXT PRIMARY KEY)")
+            cur_del.execute("INSERT OR IGNORE INTO deleted_default_vendors (vendor_name) VALUES (?)", (v_name.lower(),))
+            cur_del.execute("DELETE FROM vendor_master WHERE LOWER(TRIM(vendor_name)) = LOWER(TRIM(?))", (v_name,))
+            deleted_count = cur_del.rowcount or 0
+            conn_del.commit()
+        finally:
+            conn_del.close()
         return jsonify({"ok": True, "deleted": deleted_count, "vendor_name": v_name})
 
     if request.method == "POST":
