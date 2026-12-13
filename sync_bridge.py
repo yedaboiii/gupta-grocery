@@ -1,5 +1,5 @@
-import time
 import sqlite3
+import time
 from firebase_admin import credentials, firestore, initialize_app
 
 # Initialize Firebase Admin SDK using your local credential key
@@ -13,12 +13,22 @@ except ValueError:
 db = firestore.client()
 
 
+def _connect_sqlite():
+  conn = sqlite3.connect("store_pos.db", timeout=30)
+  cur = conn.cursor()
+  try:
+    cur.execute("PRAGMA busy_timeout=30000;")
+  except sqlite3.OperationalError:
+    pass
+  return conn
+
+
 def sync_inventory_to_cloud():
   print("\n🔄 [Sync Bridge] Starting local-to-cloud inventory sync...")
 
   # Connect to local SQLite store POS database
   try:
-    conn = sqlite3.connect("store_pos.db")
+    conn = _connect_sqlite()
     cursor = conn.cursor()
     cursor.execute(
         "SELECT id, barcode, name, price, stock, gst_rate FROM products"
@@ -56,7 +66,7 @@ def sync_inventory_to_cloud():
 
 if __name__ == "__main__":
   print("==================================================")
-  print("🚀 Shree Super Mart Hybrid Sync Bridge Active")
+  print("🚀 Nabira's Shree Super Market Hybrid Sync Bridge Active")
   print("Bridging Local SQLite POS ⇄ Cloud Firebase Firestore")
   print("==================================================")
 
