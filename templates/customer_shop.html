@@ -886,10 +886,6 @@
                         <span class="text-slate-500 font-bold">Katol</span>
                     </span>
                 </div>
-                <div class="pb-3 px-4 flex flex-col items-center gap-2 hidden">
-                    <div id="detail-gallery-dots" class="flex items-center justify-center gap-1.5"></div>
-                    <div id="detail-gallery-thumbs" class="flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar max-w-full"></div>
-                </div>
             </div>
 
             <div class="p-4 sm:p-5 space-y-3.5">
@@ -1965,11 +1961,13 @@
             if (backdrop) {
                 backdrop.classList.remove('hidden');
                 backdrop.style.display = 'block';
+                backdrop.style.zIndex = '60';
             }
             if (sheet) {
                 sheet.classList.remove('hidden', 'translate-y-full');
                 sheet.style.display = 'flex';
-                sheet.style.transform = '';
+                sheet.style.zIndex = '70';
+                sheet.style.transform = 'translateY(0px)';
                 requestAnimationFrame(function () {
                     sheet.classList.remove('translate-y-full');
                     sheet.style.transform = 'translateY(0px)';
@@ -3810,8 +3808,6 @@
         <div class="order-splash-bar-track">
             <div class="order-splash-bar-fill"></div>
         </div>
-    </div>
-    </div>
     </div>
 
 
