@@ -167,6 +167,7 @@
             });
 
             let visibleCount = 0;
+            const frag = document.createDocumentFragment();
             rows.forEach(function (row) {
                 const name = (row.querySelector('input[name="name"]')?.value || '').toLowerCase();
                 const iconVal = (row.querySelector('input[name="emoji"]')?.value || '').toLowerCase();
@@ -180,17 +181,19 @@
                 const show = textOk && filterOk;
                 row.style.display = show ? '' : 'none';
                 if (show) visibleCount++;
-                tbody.appendChild(row);
+                frag.appendChild(row);
             });
-
-            const countLabel = document.getElementById('cat-visible-badge');
-            if (countLabel) {
-                countLabel.innerText = visibleCount + ' / ' + rows.length + ' shown';
-            }
 
             const noMatchRow = document.getElementById('cat-no-match-row');
             if (noMatchRow) {
                 noMatchRow.classList.toggle('hidden', rows.length === 0 || visibleCount > 0);
+                frag.appendChild(noMatchRow);
+            }
+            tbody.appendChild(frag);
+
+            const countLabel = document.getElementById('cat-visible-badge');
+            if (countLabel) {
+                countLabel.innerText = visibleCount + ' / ' + rows.length + ' shown';
             }
         }
 
@@ -337,38 +340,40 @@
                         <tbody id="categories-tbody" class="divide-y divide-slate-200/80 bg-white">
                             {% for c in categories %}
                             {% set c_items = (c.item_count or 0)|int %}
+                            {% set edit_form_id = 'cat-edit-form-' ~ c.id %}
                             <tr data-index="{{ loop.index0 }}" data-items="{{ c_items }}" class="category-row hover:bg-teal-50/30 transition align-middle">
-                                <form action="/categories/edit/{{ c.id }}" method="POST" class="contents">
-                                    <td class="py-3 px-4">
-                                        <input type="number" name="sort_order" value="{{ c.sort_order }}" onchange="filterAndSortCategories()" class="w-20 p-2 border border-slate-300 rounded-xl text-xs font-mono font-extrabold text-center bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
-                                    </td>
-                                    <td class="py-3 px-4">
-                                        <div class="flex items-center gap-2">
-                                            <span class="row-icon-preview cat-icon-slot w-8 h-8 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 inline-flex items-center justify-center shrink-0"></span>
-                                            <input type="text" name="emoji" value="{{ c.emoji }}" oninput="syncRowIcons(); filterAndSortCategories();" class="w-24 p-2 border border-slate-300 rounded-xl text-[11px] font-mono font-bold bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
-                                        </div>
-                                    </td>
-                                    <td class="py-3 px-4">
-                                        <input type="text" name="name" value="{{ c.name }}" oninput="filterAndSortCategories()" required class="w-full min-w-[200px] p-2 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-950 bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
-                                    </td>
-                                    <td class="py-3 px-4 text-center font-mono font-black text-slate-800 tabular-nums">
-                                        <span class="{% if c_items > 0 %}bg-emerald-50 text-emerald-900 border-emerald-200{% else %}bg-slate-100 text-slate-600 border-slate-200{% endif %} border px-2.5 py-1 rounded-lg inline-block">
-                                            {{ c_items }}
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
-                                        <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer inline-flex items-center gap-1">
+                                <td class="py-3 px-4">
+                                    <form id="{{ edit_form_id }}" action="/categories/edit/{{ c.id }}" method="POST" class="hidden"></form>
+                                    <input type="number" form="{{ edit_form_id }}" name="sort_order" value="{{ c.sort_order }}" onchange="filterAndSortCategories()" class="w-20 p-2 border border-slate-300 rounded-xl text-xs font-mono font-extrabold text-center bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                                </td>
+                                <td class="py-3 px-4">
+                                    <div class="flex items-center gap-2">
+                                        <span class="row-icon-preview cat-icon-slot w-8 h-8 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 inline-flex items-center justify-center shrink-0"></span>
+                                        <input type="text" form="{{ edit_form_id }}" name="emoji" value="{{ c.emoji }}" oninput="syncRowIcons(); filterAndSortCategories();" class="w-24 p-2 border border-slate-300 rounded-xl text-[11px] font-mono font-bold bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                                    </div>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <input type="text" form="{{ edit_form_id }}" name="name" value="{{ c.name }}" oninput="filterAndSortCategories()" required class="w-full min-w-[200px] p-2 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-950 bg-slate-50 focus:bg-white focus:border-teal-600 outline-none">
+                                </td>
+                                <td class="py-3 px-4 text-center font-mono font-black text-slate-800 tabular-nums">
+                                    <span class="{% if c_items > 0 %}bg-emerald-50 text-emerald-900 border-emerald-200{% else %}bg-slate-100 text-slate-600 border-slate-200{% endif %} border px-2.5 py-1 rounded-lg inline-block">
+                                        {{ c_items }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-end gap-2">
+                                        <button type="submit" form="{{ edit_form_id }}" class="bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer inline-flex items-center gap-1">
                                             <span class="cat-btn-icon"><i data-lucide="save"></i></span>
                                             <span>Save</span>
                                         </button>
-                                </form>
                                         <form action="/categories/delete/{{ c.id }}" method="POST" class="inline" onsubmit="return confirm('Delete category {{ c.name | e }}? Linked items move to Essentials.');">
                                             <button type="submit" class="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-extrabold px-3 py-2 rounded-xl transition cursor-pointer inline-flex items-center gap-1">
                                                 <span class="cat-btn-icon"><i data-lucide="trash-2"></i></span>
                                                 <span>Delete</span>
                                             </button>
                                         </form>
-                                    </td>
+                                    </div>
+                                </td>
                             </tr>
                             {% else %}
                             <tr>
