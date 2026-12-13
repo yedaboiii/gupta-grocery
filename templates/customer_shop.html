@@ -646,6 +646,30 @@
   }
 </style>
 
+
+<style id="nabira-orders-isolation-v4">
+  body.nabira-view-shop [id*="my-orders"],
+  body.nabira-view-shop [id*="orders-panel"],
+  body.nabira-view-shop [id*="orders-section"],
+  body.nabira-view-shop [id*="order-history"],
+  body.nabira-view-shop [data-view="orders"],
+  body.nabira-view-shop [data-tab-content="orders"] {
+    display: none !important;
+  }
+  body.nabira-view-orders [id*="my-orders"],
+  body.nabira-view-orders [id*="orders-panel"],
+  body.nabira-view-orders [id*="orders-section"],
+  body.nabira-view-orders [id*="order-history"],
+  body.nabira-view-orders [data-view="orders"],
+  body.nabira-view-orders [data-tab-content="orders"] {
+    display: block !important;
+  }
+  body.nabira-scrolled-chrome header > div:not(:has(#search-input)) {
+    display: none !important;
+    visibility: hidden !important;
+  }
+</style>
+
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -4603,6 +4627,85 @@ document.addEventListener('DOMContentLoaded', function () {
     initActiveTabMarker();
   }
   setTimeout(initActiveTabMarker, 350);
+})();
+</script>
+
+
+<script id="nabira-orders-isolation-v4">
+(function () {
+  function setViewMode(mode) {
+    var clean = String(mode || "shop").toLowerCase();
+    document.body.classList.remove(
+      "nabira-view-shop",
+      "nabira-view-categories",
+      "nabira-view-orders",
+      "nabira-view-account"
+    );
+    if (clean.indexOf("order") !== -1) {
+      document.body.classList.add("nabira-view-orders");
+    } else if (clean.indexOf("categ") !== -1) {
+      document.body.classList.add("nabira-view-categories");
+    } else if (clean.indexOf("account") !== -1 || clean.indexOf("profile") !== -1) {
+      document.body.classList.add("nabira-view-account");
+    } else {
+      document.body.classList.add("nabira-view-shop");
+    }
+
+    // Explicitly hide "My Orders" containers when not on the Orders view
+    var ordersHeading = Array.from(document.querySelectorAll("h1, h2, h3, div, p")).find(function (el) {
+      return el.children.length === 0 && (el.innerText || "").trim() === "My Orders";
+    });
+    if (ordersHeading) {
+      var ordersBlock = ordersHeading.closest("section, [id*='order'], [data-tab], div.space-y-4, div.space-y-5, div.space-y-6");
+      // Walk up until we find a container that holds "My Orders" and "+ New Order" without wrapping the whole page
+      var cur = ordersHeading.parentElement;
+      var chosen = null;
+      while (cur && cur !== document.body && cur.tagName !== "MAIN") {
+        var txt = cur.innerText || "";
+        var hasProducts = /explore products|shop by category/i.test(txt);
+        if (!hasProducts && /my orders/i.test(txt) && txt.length < 3500) {
+          chosen = cur;
+        }
+        if (hasProducts) break;
+        cur = cur.parentElement;
+      }
+      if (chosen) {
+        chosen.style.display = (clean.indexOf("order") !== -1) ? "" : "none";
+      }
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    var dockItem = e.target.closest("nav.smooth-dock button, nav.smooth-dock a, nav.smooth-dock [role='tab']");
+    if (dockItem) {
+      var lbl = (dockItem.getAttribute("data-tab") || dockItem.id || dockItem.innerText || "").toLowerCase();
+      if (lbl.indexOf("order") !== -1) setViewMode("orders");
+      else if (lbl.indexOf("categ") !== -1) setViewMode("categories");
+      else if (lbl.indexOf("account") !== -1) setViewMode("account");
+      else setViewMode("shop");
+      return;
+    }
+
+    // Clicking any category card on Categories tab switches into isolated Shop view
+    var heading = Array.from(document.querySelectorAll("h1, h2, h3, div, p")).find(function (el) {
+      return el.children.length === 0 && (el.innerText || "").trim() === "Shop by Category";
+    });
+    if (heading) {
+      var sectionRoot = heading.closest("section, div.space-y-4, div.space-y-5, div.space-y-6, main") || document.body;
+      var card = e.target.closest("div, button, a");
+      if (card && sectionRoot.contains(card) && !card.closest("nav, header")) {
+        if (/browse\s+|complete store catalog|discounted mrp items|your saved groceries/i.test(card.innerText || "")) {
+          setViewMode("shop");
+        }
+      }
+    }
+  }, false);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setViewMode("shop"); });
+  } else {
+    setViewMode("shop");
+  }
 })();
 </script>
 
