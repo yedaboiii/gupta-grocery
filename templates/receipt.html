@@ -239,8 +239,8 @@
 
         <!-- Custom Footer Notes -->
         <div class="text-center text-[10px] text-slate-500 space-y-1 mb-6 whitespace-pre-line font-sans">
-            <p class="font-bold text-slate-700">{{ settings.get('receipt_header', 'Thank you for shopping at Nabira's Shree Super Market | Mob: 7350983323!') }}</p>
-            <p class="text-slate-500 font-bold">{{ settings.get('receipt_footer', 'Goods once sold will be replaced within 3 days.') }}</p>
+            <p class="font-bold text-slate-700">{{ settings.get('receipt_header', "Thank you for shopping at Nabira's Shree Super Market | Mob: 7350983323!") if settings is mapping else "Thank you for shopping at Nabira's Shree Super Market | Mob: 7350983323!" }}</p>
+            <p class="text-slate-500 font-bold">{{ settings.get('receipt_footer', 'Goods once sold will be replaced within 3 days.') if settings is mapping else 'Goods once sold will be replaced within 3 days.' }}</p>
         </div>
 
         <!-- Print, Save to Device & Navigation Actions -->
