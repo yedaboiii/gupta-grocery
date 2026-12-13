@@ -1322,103 +1322,116 @@ def online_checkout():
 
 @customer_bp.route("/customer_receipt/<int:bill_id>")
 def customer_receipt(bill_id):
-  conn = _connect_db(row_factory=True)
-  cursor = conn.cursor()
-  _ensure_storefront_columns(cursor, conn)
-
-  cursor.execute("""
-      SELECT
-          id, bill_no, customer_name, customer_phone, items_summary,
-          subtotal, discount, gst_amount, total_amount,
-          payment_mode, cash_tendered, change_returned, khata_status,
-          timestamp, delivery_address, order_status
-      FROM bills
-      WHERE id = ?
-  """, (bill_id,))
-  raw_bill = cursor.fetchone()
-
-  if not raw_bill:
-    conn.close()
-    flash("❌ Invoice not found or order not placed yet!")
-    return redirect(url_for("customer.customer_shop"))
-
-  def _f(val):
-    if val is None:
-      return 0.0
     try:
-      return float(val)
-    except (ValueError, TypeError):
-      return 0.0
 
-  real_bill_no = (str(raw_bill["bill_no"] or "").strip()) or f"ONL-{int(raw_bill['id']):06d}"
-  delivery_address = (str(raw_bill["delivery_address"] or "").strip())
-  order_status = (str(raw_bill["order_status"] or "Unpacked").strip())
+      conn = _connect_db(row_factory=True)
+      cursor = conn.cursor()
+      _ensure_storefront_columns(cursor, conn)
 
-  bill = [
-      raw_bill["id"],
-      raw_bill["customer_name"] or "Online Customer",
-      raw_bill["customer_phone"] or "",
-      raw_bill["items_summary"] or "",
-      _f(raw_bill["subtotal"]),
-      _f(raw_bill["discount"]),
-      _f(raw_bill["gst_amount"]),
-      _f(raw_bill["total_amount"]),
-      raw_bill["payment_mode"] or "Online UPI",
-      _f(raw_bill["cash_tendered"]),
-      _f(raw_bill["change_returned"]),
-      raw_bill["khata_status"] or "Paid",
-      raw_bill["timestamp"] or "",
-      real_bill_no,
-      order_status,
-  ]
+      cursor.execute("""
+          SELECT
+              id, bill_no, customer_name, customer_phone, items_summary,
+              subtotal, discount, gst_amount, total_amount,
+              payment_mode, cash_tendered, change_returned, khata_status,
+              timestamp, delivery_address, order_status
+          FROM bills
+          WHERE id = ?
+      """, (bill_id,))
+      raw_bill = cursor.fetchone()
 
-  cursor.execute(
-      "SELECT item_name, price, qty, gst_rate, total FROM bill_items WHERE bill_id = ?",
-      (bill_id,),
-  )
-  raw_items = cursor.fetchall()
+      if not raw_bill:
+        conn.close()
+        flash("❌ Invoice not found or order not placed yet!")
+        return redirect(url_for("customer.customer_shop"))
 
-  items = []
-  for item in raw_items:
-    items.append((
-        item["item_name"],
-        _f(item["price"]),
-        int(_f(item["qty"]) or 1),
-        _f(item["gst_rate"]) if item["gst_rate"] is not None else 5.0,
-        _f(item["total"]),
-    ))
+      def _f(val):
+        if val is None:
+          return 0.0
+        try:
+          return float(val)
+        except (ValueError, TypeError):
+          return 0.0
 
-  settings_dict = {
-      "store_name": STORE_BRAND_NAME,
-      "store_address": "Main Road, Katol, Nagpur, Maharashtra",
-      "gstin": "27AAAAA0000A1Z5",
-      "phone": "7350983323",
-      "receipt_header": f"Thank you for shopping at {STORE_BRAND_NAME}!",
-      "receipt_footer": "Goods once sold will be replaced within 3 days.",
-  }
+      real_bill_no = (str(raw_bill["bill_no"] or "").strip()) or f"ONL-{int(raw_bill['id']):06d}"
+      delivery_address = (str(raw_bill["delivery_address"] or "").strip())
+      order_status = (str(raw_bill["order_status"] or "Unpacked").strip())
 
-  try:
-    cursor.execute("CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT)")
-    cursor.execute("SELECT key, value FROM store_settings")
-    rows = cursor.fetchall()
-    for r in rows:
-      if r["key"] and r["value"]:
-        settings_dict[r["key"]] = r["value"]
-  except Exception:
-    pass
+      bill = [
+          raw_bill["id"],
+          raw_bill["customer_name"] or "Online Customer",
+          raw_bill["customer_phone"] or "",
+          raw_bill["items_summary"] or "",
+          _f(raw_bill["subtotal"]),
+          _f(raw_bill["discount"]),
+          _f(raw_bill["gst_amount"]),
+          _f(raw_bill["total_amount"]),
+          raw_bill["payment_mode"] or "Online UPI",
+          _f(raw_bill["cash_tendered"]),
+          _f(raw_bill["change_returned"]),
+          raw_bill["khata_status"] or "Paid",
+          raw_bill["timestamp"] or "",
+          real_bill_no,
+          order_status,
+      ]
 
-  conn.close()
-  order_placed = request.args.get("placed") == "1"
-  return render_template(
-      "receipt.html",
-      bill=bill,
-      bill_no=real_bill_no,
-      items=items,
-      settings=settings_dict,
-      delivery_address=delivery_address,
-      order_placed=order_placed,
-  )
+      cursor.execute(
+          "SELECT item_name, price, qty, gst_rate, total FROM bill_items WHERE bill_id = ?",
+          (bill_id,),
+      )
+      raw_items = cursor.fetchall()
 
+      items = []
+      for item in raw_items:
+        items.append((
+            item["item_name"],
+            _f(item["price"]),
+            int(_f(item["qty"]) or 1),
+            _f(item["gst_rate"]) if item["gst_rate"] is not None else 5.0,
+            _f(item["total"]),
+        ))
+
+      settings_dict = {
+          "store_name": STORE_BRAND_NAME,
+          "store_address": "Main Road, Katol, Nagpur, Maharashtra",
+          "gstin": "27AAAAA0000A1Z5",
+          "phone": "7350983323",
+          "receipt_header": f"Thank you for shopping at {STORE_BRAND_NAME}!",
+          "receipt_footer": "Goods once sold will be replaced within 3 days.",
+      }
+
+      try:
+        cursor.execute("CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT)")
+        cursor.execute("SELECT key, value FROM store_settings")
+        rows = cursor.fetchall()
+        for r in rows:
+          if r["key"] and r["value"]:
+            settings_dict[r["key"]] = r["value"]
+      except Exception:
+        pass
+
+      conn.close()
+      order_placed = request.args.get("placed") == "1"
+      return render_template(
+          "receipt.html",
+          bill=bill,
+          bill_no=real_bill_no,
+          items=items,
+          settings=settings_dict,
+          delivery_address=delivery_address,
+          order_placed=order_placed,
+      )
+
+    except Exception as exc:
+        try:
+            conn.close()
+        except Exception:
+            pass
+        return (
+            "<h3>Receipt Render Fallback</h3>"
+            f"<p>Order #" + str(bill_id) + " was saved. Details: " + str(exc) + "</p>"
+            "<p><a href='/'>Return to Store</a></p>",
+            200,
+        )
 
 @customer_bp.route("/api/customer_wallet")
 def api_customer_wallet():
