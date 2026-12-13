@@ -627,19 +627,24 @@
 
 
 
-<style id="nabira-smooth-cart-v7">
+
+<style id="nabira-clean-all-v9">
   :root {
     --nabira-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --nabira-glide: 0.45s;
   }
+
+  /* 1. Clean header: keep brand row + search row, hide duplicate secondary rows */
   header {
     position: sticky;
     top: 0;
     z-index: 45;
     padding: 10px 12px;
-    transition: background-color 0.35s var(--nabira-ease), box-shadow 0.35s var(--nabira-ease), padding 0.35s var(--nabira-ease);
+    transition: background-color 0.25s var(--nabira-ease), box-shadow 0.25s var(--nabira-ease);
   }
-  header .nabira-top-row {
+  header > div.nabira-extra-header-row {
+    display: none !important;
+  }
+  header > div.nabira-brand-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -649,8 +654,10 @@
     opacity: 1;
     overflow: hidden;
     transform: translate3d(0, 0, 0);
-    transition: max-height var(--nabira-glide) var(--nabira-ease), opacity 0.32s ease, transform var(--nabira-glide) var(--nabira-ease), margin var(--nabira-glide) var(--nabira-ease);
+    transition: max-height 0.32s var(--nabira-ease), opacity 0.24s ease, transform 0.32s var(--nabira-ease);
   }
+
+  /* Scroll-down state: collapse brand row & dock, keep search bar clean at top */
   body.nabira-scrolled-chrome header {
     background-color: #FFFFFF;
     background-image: none;
@@ -659,56 +666,61 @@
     padding-top: 8px;
     padding-bottom: 8px;
   }
-  body.nabira-scrolled-chrome header .nabira-top-row {
+  body.nabira-scrolled-chrome header > div.nabira-brand-row {
     max-height: 0px;
     opacity: 0;
-    margin-bottom: 0px;
-    transform: translate3d(0, -14px, 0);
+    transform: translate3d(0, -10px, 0);
     pointer-events: none;
   }
-  #search-input {
-    position: relative;
-    z-index: 50;
-    pointer-events: auto;
-  }
 
-  /* Bottom dock smooth slide */
+  /* 2. Bottom dock: smooth hide on scroll down, guaranteed return on scroll up */
   nav.smooth-dock {
     bottom: 10px;
     left: 12px;
     right: 12px;
     border-radius: 22px;
     z-index: 44;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 1px);
     opacity: 1;
-    transition: transform var(--nabira-glide) var(--nabira-ease), opacity 0.32s ease;
+    pointer-events: auto;
+    transition: transform 0.3s var(--nabira-ease), opacity 0.24s ease;
   }
   body.nabira-scrolled-chrome nav.smooth-dock {
-    transform: translate3d(0, 130%, 0);
+    transform: translate3d(0, 135%, 1px);
     opacity: 0;
     pointer-events: none;
   }
 
-  /* Lower cart symbol / bar cleanly positioned */
+  /* Floating cart bar spacing */
   main,
   #shop-products-grid,
   .products-grid {
-    padding-bottom: 140px;
+    padding-bottom: 145px;
   }
   #floating-cart-bar,
   #floating-cart-bar.nabira-bar-visible {
-    position: fixed;
     bottom: 78px;
     left: 12px;
     right: 12px;
     border-radius: 18px;
     z-index: 42;
-    transform: translate3d(0, 0, 0);
-    transition: bottom var(--nabira-glide) var(--nabira-ease), transform var(--nabira-glide) var(--nabira-ease), box-shadow 0.3s ease;
+    transition: bottom 0.3s var(--nabira-ease);
   }
   body.nabira-scrolled-chrome #floating-cart-bar,
   body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 3. Strict view separation between Categories and My Orders */
+  body.nabira-active-view-categories [data-nabira-orders-box="1"],
+  body.nabira-active-view-shop [data-nabira-orders-box="1"] {
+    display: none !important;
+  }
+  body.nabira-active-view-orders [data-nabira-orders-box="1"] {
+    display: block !important;
+  }
+  body.nabira-active-view-orders [data-nabira-catgrid-box="1"] {
+    display: none !important;
   }
 </style>
 
@@ -4381,37 +4393,133 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-<script id="nabira-smooth-cart-v7">
+
+<script id="nabira-clean-all-v9">
 (function () {
   var headerEl = document.querySelector("header");
   var searchEl = document.getElementById("search-input");
-  if (headerEl && searchEl) {
-    Array.prototype.forEach.call(headerEl.children, function (child) {
-      if (!child.contains(searchEl)) {
-        child.classList.add("nabira-top-row");
+
+  function tagHeaderRows() {
+    if (!headerEl) return;
+    var rows = Array.prototype.slice.call(headerEl.children);
+    var searchRow = null;
+    var primaryRow = null;
+
+    rows.forEach(function (row) {
+      if (searchEl && row.contains(searchEl)) {
+        searchRow = row;
+      } else if (!primaryRow && /nabira/i.test(row.innerText || "")) {
+        primaryRow = row;
+      }
+    });
+
+    rows.forEach(function (row) {
+      if (row === searchRow) return;
+      if (row === primaryRow) {
+        row.classList.add("nabira-brand-row");
+        row.classList.remove("nabira-extra-header-row");
+      } else {
+        row.classList.add("nabira-extra-header-row");
       }
     });
   }
 
-  var isScrolled = false;
-  var ticking = false;
-
-  function updateChrome() {
-    ticking = false;
-    var y = window.scrollY || window.pageYOffset || 0;
-    var nextScrolled = y > 96;
-    if (nextScrolled !== isScrolled) {
-      isScrolled = nextScrolled;
-      document.body.classList.toggle("nabira-scrolled-chrome", isScrolled);
+  function tagViewContainers() {
+    var allEls = document.querySelectorAll("section, div, main");
+    for (var i = 0; i < allEls.length; i++) {
+      var el = allEls[i];
+      if (el === document.body || el.tagName === "MAIN") continue;
+      var txt = el.innerText || "";
+      if (
+        txt.indexOf("My Orders") !== -1 &&
+        txt.indexOf("Recent orders placed from this phone") !== -1 &&
+        txt.indexOf("Shop by Category") === -1 &&
+        txt.indexOf("Explore Products") === -1 &&
+        txt.length < 4000
+      ) {
+        el.setAttribute("data-nabira-orders-box", "1");
+      }
+      if (
+        txt.indexOf("Shop by Category") !== -1 &&
+        txt.indexOf("Tap a section to browse daily essentials") !== -1 &&
+        txt.indexOf("My Orders") === -1 &&
+        txt.length < 4500
+      ) {
+        el.setAttribute("data-nabira-catgrid-box", "1");
+      }
     }
   }
 
+  function applyActiveView(viewName) {
+    var v = String(viewName || "shop").toLowerCase();
+    document.body.classList.remove(
+      "nabira-active-view-shop",
+      "nabira-active-view-categories",
+      "nabira-active-view-orders",
+      "nabira-active-view-account"
+    );
+    if (v.indexOf("order") !== -1) {
+      document.body.classList.add("nabira-active-view-orders");
+    } else if (v.indexOf("categ") !== -1) {
+      document.body.classList.add("nabira-active-view-categories");
+    } else if (v.indexOf("account") !== -1 || v.indexOf("profile") !== -1) {
+      document.body.classList.add("nabira-active-view-account");
+    } else {
+      document.body.classList.add("nabira-active-view-shop");
+    }
+    tagViewContainers();
+  }
+
+  // Track tab clicks from bottom dock
+  document.addEventListener("click", function (e) {
+    var dockBtn = e.target.closest("nav.smooth-dock button, nav.smooth-dock a, nav.smooth-dock [role='tab']");
+    if (dockBtn) {
+      var lbl = (dockBtn.getAttribute("data-tab") || dockBtn.id || dockBtn.innerText || "").toLowerCase();
+      if (lbl.indexOf("order") !== -1) applyActiveView("orders");
+      else if (lbl.indexOf("categ") !== -1) applyActiveView("categories");
+      else if (lbl.indexOf("account") !== -1) applyActiveView("account");
+      else applyActiveView("shop");
+    }
+  }, false);
+
+  // Scroll up / down handler: restores header and footer reliably when scrolling up
+  var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+  var isHidden = false;
+  var rafId = null;
+
+  function onScroll() {
+    rafId = null;
+    var curY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    var delta = curY - lastY;
+    lastY = curY;
+
+    if (curY <= 36 || delta < -6) {
+      isHidden = false;
+    } else if (delta > 10 && curY > 95) {
+      isHidden = true;
+    }
+
+    document.body.classList.toggle("nabira-scrolled-chrome", isHidden);
+  }
+
   window.addEventListener("scroll", function () {
-    if (!ticking) {
-      ticking = true;
-      window.requestAnimationFrame(updateChrome);
+    if (!rafId) {
+      rafId = window.requestAnimationFrame(onScroll);
     }
   }, { passive: true });
+
+  function initAll() {
+    tagHeaderRows();
+    tagViewContainers();
+    applyActiveView("shop");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAll);
+  } else {
+    initAll();
+  }
+  setTimeout(initAll, 300);
 })();
 </script>
 
