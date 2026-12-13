@@ -1,4 +1,4 @@
-const CACHE_NAME = 'swaraj-grocery-v11';
+const CACHE_NAME = 'swaraj-grocery-v12';
 const STATIC_ASSETS = [
   '/',
   '/static/manifest.json',
