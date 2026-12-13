@@ -4149,5 +4149,116 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
+
+<script id="nabira-basket-badge-sync">
+(function () {
+  var CART_KEY = "swaraj_grocery_cart_v1";
+
+  function readCartMap() {
+    try {
+      var raw = localStorage.getItem(CART_KEY);
+      var parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === "object") ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function computeCartMetrics(c) {
+    var qtySum = 0;
+    var subtotal = 0;
+    Object.keys(c || {}).forEach(function (k) {
+      var it = c[k];
+      if (!it || typeof it !== "object" || it.is_free_offer) return;
+      var q = parseInt(it.qty, 10);
+      if (Number.isNaN(q) || q <= 0) q = parseFloat(it.qty) || 0;
+      if (q <= 0) return;
+      var p = parseFloat(it.price);
+      if (Number.isNaN(p) || p < 0) p = 0;
+      qtySum += Math.round(q);
+      subtotal += (p * q);
+    });
+    return { qtySum: qtySum, subtotal: subtotal };
+  }
+
+  window.syncAllBasketBadges = function () {
+    var c = readCartMap();
+    window.cart = c;
+    var m = computeCartMetrics(c);
+    var totalQty = m.qtySum;
+    var sub = m.subtotal;
+
+    var headerBadge = document.getElementById("basket-count");
+    if (headerBadge) {
+      headerBadge.textContent = totalQty + " Items";
+    }
+
+    var navBadge = document.getElementById("nav-basket-badge");
+    if (navBadge) {
+      navBadge.textContent = String(totalQty);
+      if (totalQty > 0) {
+        navBadge.classList.remove("hidden");
+        navBadge.style.display = "";
+      } else {
+        navBadge.classList.add("hidden");
+      }
+    }
+
+    var detailBadge = document.getElementById("detail-basket-count");
+    if (detailBadge) {
+      detailBadge.textContent = String(totalQty);
+    }
+
+    var floatCount = document.getElementById("floating-item-count");
+    if (floatCount) {
+      floatCount.textContent = totalQty + (totalQty === 1 ? " item" : " items");
+    }
+
+    var floatAmt = document.getElementById("floating-total-amt");
+    if (floatAmt && totalQty > 0) {
+      floatAmt.textContent = "₹" + sub.toFixed(2);
+    }
+
+    var bar = document.getElementById("floating-cart-bar");
+    if (bar) {
+      if (totalQty > 0) {
+        bar.classList.remove("translate-y-36", "opacity-0", "pointer-events-none", "hidden", "nabira-bar-hidden");
+        bar.classList.add("nabira-bar-visible");
+        bar.style.display = "flex";
+      } else {
+        bar.classList.remove("nabira-bar-visible");
+        bar.classList.add("nabira-bar-hidden");
+      }
+    }
+  };
+
+  var prevUpdateUI = window.updateUI;
+  window.updateUI = function () {
+    if (typeof prevUpdateUI === "function") {
+      try { prevUpdateUI(); } catch (e) {}
+    }
+    window.syncAllBasketBadges();
+  };
+
+  document.addEventListener("click", function (ev) {
+    var target = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+    if (!target) return;
+    if (target.closest(".product-action-container") || target.id === "detail-add-basket-btn" || target.closest("#cart-drawer")) {
+      setTimeout(window.syncAllBasketBadges, 0);
+      setTimeout(window.syncAllBasketBadges, 60);
+    }
+  }, true);
+
+  window.addEventListener("storage", function (ev) {
+    if (!ev || ev.key === CART_KEY) {
+      window.syncAllBasketBadges();
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", window.syncAllBasketBadges);
+  window.addEventListener("load", window.syncAllBasketBadges);
+})();
+</script>
+
 </body>
 </html>
