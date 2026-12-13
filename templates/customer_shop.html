@@ -4482,5 +4482,150 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
+
+<script id="nabira-5-image-direct-trigger">
+(function () {
+  function parseFiveUrls(group, variant) {
+    var pool = [];
+    function pushVal(v) {
+      if (!v) return;
+      if (Array.isArray(v)) {
+        v.forEach(pushVal);
+      } else if (typeof v === "string") {
+        v.split(/[|,]/).forEach(function (part) {
+          var s = part.trim();
+          if (s) pool.push(s);
+        });
+      } else if (typeof v === "object") {
+        pushVal(v.url || v.image_url || v.src || "");
+      }
+    }
+    if (variant) {
+      pushVal(variant.images);
+      pushVal(variant.image_urls);
+      pushVal(variant.gallery);
+      pushVal(variant.image_url);
+    }
+    if (group) {
+      pushVal(group.images);
+      pushVal(group.image_urls);
+      pushVal(group.gallery);
+      pushVal(group.image_url);
+    }
+    var uniq = [];
+    pool.forEach(function (u) {
+      if (uniq.indexOf(u) < 0) uniq.push(u);
+    });
+    return uniq.slice(0, 5);
+  }
+
+  function paintGalleryForIndex(groupIdx, varIdx) {
+    var list = window.GROUPED_PRODUCTS_DATA;
+    if (!Array.isArray(list) || !list[groupIdx]) return;
+    var group = list[groupIdx];
+    var vars = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
+    var v = vars[varIdx] || vars[0] || group;
+    var urls = parseFiveUrls(group, v);
+
+    var track = document.getElementById("detail-gallery-track");
+    var dots = document.getElementById("detail-gallery-dots");
+    var mono = document.getElementById("detail-product-monogram");
+    var counter = document.getElementById("detail-photo-counter");
+    var prevBtn = document.getElementById("detail-prev-slide-btn");
+    var nextBtn = document.getElementById("detail-next-slide-btn");
+    if (!track) return;
+
+    var thumbs = document.getElementById("detail-gallery-thumbs");
+    if (!thumbs && dots && dots.parentElement && dots.parentElement.parentElement) {
+      thumbs = document.createElement("div");
+      thumbs.id = "detail-gallery-thumbs";
+      thumbs.className = "flex items-center gap-2 px-4 pb-3 overflow-x-auto no-scrollbar";
+      dots.parentElement.parentElement.appendChild(thumbs);
+    }
+
+    if (!urls.length) {
+      track.innerHTML = "";
+      if (dots) dots.innerHTML = "";
+      if (thumbs) thumbs.innerHTML = "";
+      if (counter) counter.classList.add("hidden");
+      if (prevBtn) { prevBtn.classList.add("hidden"); prevBtn.classList.remove("flex"); }
+      if (nextBtn) { nextBtn.classList.add("hidden"); nextBtn.classList.remove("flex"); }
+      if (mono) { mono.classList.remove("hidden"); mono.classList.add("flex"); }
+      return;
+    }
+
+    if (mono) { mono.classList.add("hidden"); mono.classList.remove("flex"); }
+
+    var curSlide = 0;
+    function showSlide(n) {
+      curSlide = ((n % urls.length) + urls.length) % urls.length;
+      track.style.display = "flex";
+      track.style.transform = "translate3d(-" + (curSlide * 100) + "%, 0, 0)";
+      if (counter) {
+        counter.textContent = (curSlide + 1) + " / " + urls.length;
+        counter.classList.toggle("hidden", urls.length <= 1);
+      }
+      if (dots) {
+        Array.from(dots.children).forEach(function (d, i) {
+          d.className = "h-2 rounded-full transition-all duration-200 " + (i === curSlide ? "w-5 bg-emerald-700" : "w-2 bg-stone-300");
+        });
+      }
+      if (thumbs) {
+        Array.from(thumbs.children).forEach(function (t, i) {
+          t.className = "shrink-0 w-12 h-12 rounded-xl border bg-white overflow-hidden p-0.5 flex items-center justify-center transition " +
+            (i === curSlide ? "border-emerald-700 ring-2 ring-emerald-700" : "border-stone-200");
+        });
+      }
+    }
+
+    track.innerHTML = urls.map(function (u, i) {
+      return '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 bg-white flex items-center justify-center overflow-hidden">' +
+        '<img src="' + u + '" alt="' + (group.name || "Product") + ' ' + (i + 1) + '" class="w-full h-full object-contain">' +
+        '</div>';
+    }).join("");
+
+    var hasMulti = urls.length > 1;
+    if (prevBtn) { prevBtn.classList.toggle("hidden", !hasMulti); prevBtn.classList.toggle("flex", hasMulti); prevBtn.onclick = function () { showSlide(curSlide - 1); }; }
+    if (nextBtn) { nextBtn.classList.toggle("hidden", !hasMulti); nextBtn.classList.toggle("flex", hasMulti); nextBtn.onclick = function () { showSlide(curSlide + 1); }; }
+    if (dots) {
+      dots.innerHTML = hasMulti ? urls.map(function (_, i) {
+        return '<button type="button" aria-label="Photo ' + (i + 1) + '" class="h-2 w-2 rounded-full bg-stone-300"></button>';
+      }).join("") : "";
+      Array.from(dots.children).forEach(function (btn, i) { btn.onclick = function () { showSlide(i); }; });
+    }
+    if (thumbs) {
+      thumbs.innerHTML = hasMulti ? urls.map(function (u, i) {
+        return '<button type="button" class="shrink-0 w-12 h-12 rounded-xl border border-stone-200 bg-white overflow-hidden p-0.5 flex items-center justify-center">' +
+          '<img src="' + u + '" alt="Thumb ' + (i + 1) + '" class="w-full h-full object-contain rounded-lg">' +
+          '</button>';
+      }).join("") : "";
+      Array.from(thumbs.children).forEach(function (btn, i) { btn.onclick = function () { showSlide(i); }; });
+    }
+
+    showSlide(0);
+  }
+
+  function installHook() {
+    if (typeof window.openProductDetail === "function" && !window.__nabira5ImgDirectInstalled) {
+      window.__nabira5ImgDirectInstalled = true;
+      var origOpen = window.openProductDetail;
+      window.openProductDetail = function (gIdx) {
+        origOpen(gIdx);
+        var vIdx = (typeof window.activeDetailVariantIndex === "number") ? window.activeDetailVariantIndex : 0;
+        paintGalleryForIndex(gIdx, vIdx);
+        setTimeout(function () {
+          var vNow = (typeof window.activeDetailVariantIndex === "number") ? window.activeDetailVariantIndex : 0;
+          paintGalleryForIndex(gIdx, vNow);
+        }, 60);
+      };
+    }
+  }
+
+  installHook();
+  document.addEventListener("DOMContentLoaded", installHook);
+  window.addEventListener("load", installHook);
+})();
+</script>
+
 </body>
 </html>
