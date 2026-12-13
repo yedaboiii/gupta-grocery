@@ -1,12 +1,16 @@
 import os
-from database import init_db
 from flask import Flask, send_from_directory
+from database import init_db
 from routes.admin import admin_bp
 from routes.customer import customer_bp
 from routes.pos import pos_bp
 
 app = Flask(__name__)
-app.secret_key = "swaraj_grocery_secure_admin_secret_key"
+app.secret_key = (
+    os.environ.get("FLASK_SECRET_KEY")
+    or os.environ.get("SECRET_KEY")
+    or "swaraj_grocery_secure_admin_secret_key"
+)
 
 # Initialize SQLite database on startup
 init_db()

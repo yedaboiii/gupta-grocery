@@ -15,6 +15,9 @@ if os.path.exists(cred_path) and not firebase_admin._apps:
 
 db = firestore.client() if firebase_admin._apps else None
 
+DB_PATH = "store_pos.db"
+STORE_BRAND_NAME = "Nabira's Shree Super Market"
+
 DEFAULT_CATEGORIES = [
     ("Grains & Flour", "🌾", 1),
     ("Essentials", "🧂", 2),
@@ -23,6 +26,21 @@ DEFAULT_CATEGORIES = [
     ("Beverages", "☕", 5),
     ("Cosmetics", "💄", 6),
 ]
+
+
+def _connect_db(row_factory=False):
+  conn = sqlite3.connect(DB_PATH, timeout=30)
+  if row_factory:
+    conn.row_factory = sqlite3.Row
+  cur = conn.cursor()
+  try:
+    cur.execute("PRAGMA journal_mode=WAL;")
+    cur.execute("PRAGMA synchronous=NORMAL;")
+    cur.execute("PRAGMA busy_timeout=30000;")
+    cur.execute("PRAGMA foreign_keys=ON;")
+  except sqlite3.OperationalError:
+    pass
+  return conn
 
 
 def clean_phone_10(raw_phone):
@@ -137,7 +155,7 @@ def sync_category_name(cursor, conn, *, old_name, new_name, new_emoji=None):
 
 # Initialize Local SQLite Database for Marg ERP Suite
 def init_db():
-  conn = sqlite3.connect("store_pos.db")
+  conn = _connect_db(row_factory=False)
   cursor = conn.cursor()
 
   cursor.execute("""
@@ -291,13 +309,27 @@ def init_db():
         INSERT INTO store_settings (store_name, address, gstin, phone, footer_note, return_policy)
         VALUES (?, ?, ?, ?, ?, ?)
     """, (
-        "Shree Super Mart",
+        STORE_BRAND_NAME,
         "Main Road, Katol, Nagpur, Maharashtra",
         "27AAAAA0000A1Z5",
         "9876543210",
-        "Thank you for shopping at Shree Super Mart!",
-        "Goods once sold will be replaced within 3 days."
+        f"Thank you for shopping at {STORE_BRAND_NAME}!",
+        "Goods once sold will be replaced within 3 days.",
     ))
+  else:
+    cursor.execute(
+        """
+        UPDATE store_settings
+        SET store_name = ?,
+            footer_note = CASE
+                WHEN LOWER(TRIM(COALESCE(footer_note, ''))) LIKE '%swaraj grocery%'
+                THEN ?
+                ELSE footer_note
+            END
+        WHERE LOWER(TRIM(COALESCE(store_name, ''))) IN ('swaraj grocery', 'shree super mart')
+        """,
+        (STORE_BRAND_NAME, f"Thank you for shopping at {STORE_BRAND_NAME}!"),
+    )
 
   conn.commit()
 
