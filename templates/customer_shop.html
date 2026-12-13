@@ -3746,5 +3746,260 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
+
+<script id="nabira-basket-and-blinkit-bar-fix">
+(function () {
+  var CART_KEY = "swaraj_grocery_cart_v1";
+
+  function readStoredCart() {
+    try {
+      var raw = localStorage.getItem(CART_KEY);
+      var parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === "object") ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeStoredCart(obj) {
+    window.cart = obj;
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(obj));
+    } catch (e) {}
+  }
+
+  function ensureBarStyles() {
+    if (document.getElementById("nabira-blinkit-bar-style")) return;
+    var st = document.createElement("style");
+    st.id = "nabira-blinkit-bar-style";
+    st.textContent = [
+      "#floating-cart-bar.nabira-bar-visible {",
+      "  transform: translateY(0) !important;",
+      "  opacity: 1 !important;",
+      "  pointer-events: auto !important;",
+      "  visibility: visible !important;",
+      "  z-index: 48 !important;",
+      "}",
+      "#floating-cart-bar.nabira-bar-hidden {",
+      "  transform: translateY(150%) !important;",
+      "  opacity: 0 !important;",
+      "  pointer-events: none !important;",
+      "}"
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+
+  window.updateUI = function () {
+    ensureBarStyles();
+    var c = readStoredCart();
+    window.cart = c;
+
+    var subtotal = 0;
+    var gstTotal = 0;
+    var savingsTotal = 0;
+    var totalCount = 0;
+
+    document.querySelectorAll(".product-action-container").forEach(function (container) {
+      var prodId = container.getAttribute("data-id");
+      if (!prodId) return;
+      var card = container.closest(".product-card");
+      var item = c[prodId];
+      var qty = (item && !item.is_free_offer) ? (parseInt(item.qty, 10) || 0) : 0;
+      var inCart = qty > 0;
+      var maxStock = (typeof window.getKnownStockForId === "function")
+        ? window.getKnownStockForId(prodId, container.getAttribute("data-stock"))
+        : null;
+      var atMax = (maxStock !== null && qty >= maxStock);
+
+      if (card) card.classList.toggle("border-teal-500", inCart);
+
+      if (inCart) {
+        container.innerHTML =
+          '<div class="flex items-center justify-between bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white rounded-xl px-1.5 py-1 w-full">' +
+            '<button type="button" onclick="decrementCart(\'' + String(prodId).replace(/'/g, "\\'") + '\')" class="w-6 h-6 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs leading-none">-</button>' +
+            '<span class="font-black text-xs px-1 tabular-nums">' + qty + '</span>' +
+            '<button type="button" onclick="incProdFromEl(this)" class="w-6 h-6 flex items-center justify-center font-black ' + (atMax ? 'bg-white/5 text-white/45' : 'bg-white/15') + ' rounded-lg text-xs leading-none">+</button>' +
+          '</div>';
+      } else {
+        container.innerHTML =
+          '<button type="button" onclick="addProdFromEl(this)" class="mint-add-btn w-full border py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-black transition-colors tracking-wider">+ ADD</button>';
+      }
+    });
+
+    var listEl = document.getElementById("cart-items");
+    if (listEl) listEl.innerHTML = "";
+
+    Object.keys(c).forEach(function (id) {
+      var item = c[id];
+      if (!item || typeof item !== "object" || item.is_free_offer) return;
+      var unitPrice = parseFloat(item.price);
+      if (Number.isNaN(unitPrice) || unitPrice < 0) unitPrice = 0;
+      var unitMrp = parseFloat(item.mrp);
+      if (Number.isNaN(unitMrp) || unitMrp < unitPrice) unitMrp = unitPrice;
+      var qtyNum = parseInt(item.qty, 10);
+      if (Number.isNaN(qtyNum) || qtyNum <= 0) return;
+
+      var maxStock = (typeof window.getKnownStockForId === "function") ? window.getKnownStockForId(id, item.stock) : null;
+      var atMax = (maxStock !== null && qtyNum >= maxStock);
+      var lineTotal = unitPrice * qtyNum;
+      var lineSavings = unitMrp > unitPrice ? (unitMrp - unitPrice) * qtyNum : 0;
+      var rate = parseFloat(item.gst);
+      if (Number.isNaN(rate) || rate < 0) rate = 0;
+      var lineGst = rate > 0 ? (lineTotal * rate) / (100 + rate) : 0;
+
+      subtotal += lineTotal;
+      gstTotal += lineGst;
+      savingsTotal += lineSavings;
+      totalCount += qtyNum;
+
+      if (!listEl) return;
+
+      var row = document.createElement("div");
+      row.className = "flex justify-between items-center bg-[#F7F5EE] p-3 rounded-2xl border border-stone-200/80 text-xs mb-2";
+
+      var info = document.createElement("div");
+      info.className = "pr-2";
+      var title = document.createElement("span");
+      title.className = "font-bold text-slate-900 block";
+      title.innerText = (typeof window.getLocalizedProductName === "function")
+        ? window.getLocalizedProductName(item.name || "Item")
+        : (item.name || "Item");
+      var sub = document.createElement("span");
+      sub.className = "text-[10px] text-slate-500 font-medium tabular-nums";
+      sub.innerText = "₹" + unitPrice.toFixed(2) + " × " + qtyNum + " • ₹" + lineTotal.toFixed(2);
+      info.appendChild(title);
+      info.appendChild(sub);
+
+      var ctrl = document.createElement("div");
+      ctrl.className = "flex items-center space-x-1.5 bg-gradient-to-r from-teal-700 to-emerald-600 text-white rounded-xl px-2 py-1 shrink-0";
+
+      var decBtn = document.createElement("button");
+      decBtn.type = "button";
+      decBtn.className = "w-5 h-5 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs";
+      decBtn.innerText = "-";
+      decBtn.onclick = function () {
+        var cur = readStoredCart();
+        if (cur[id]) {
+          cur[id].qty = (parseInt(cur[id].qty, 10) || 1) - 1;
+          if (cur[id].qty <= 0) delete cur[id];
+          writeStoredCart(cur);
+          window.updateUI();
+        }
+      };
+
+      var qtySpan = document.createElement("span");
+      qtySpan.className = "font-black text-xs px-0.5 tabular-nums";
+      qtySpan.innerText = qtyNum;
+
+      var incBtn = document.createElement("button");
+      incBtn.type = "button";
+      incBtn.className = "w-5 h-5 flex items-center justify-center font-black " + (atMax ? "bg-white/5 text-white/45" : "bg-white/15") + " rounded-lg text-xs";
+      incBtn.innerText = "+";
+      incBtn.onclick = function () {
+        window.addToCart(id, item.name, unitPrice, rate, unitMrp, true, maxStock);
+      };
+
+      ctrl.appendChild(decBtn);
+      ctrl.appendChild(qtySpan);
+      ctrl.appendChild(incBtn);
+      row.appendChild(info);
+      row.appendChild(ctrl);
+      listEl.appendChild(row);
+    });
+
+    if (listEl && totalCount === 0) {
+      listEl.innerHTML = '<p class="text-slate-400 text-center text-xs py-6 font-medium">Your basket is empty.</p>';
+    }
+
+    var subEl = document.getElementById("subtotal-display");
+    var gstEl = document.getElementById("gst-display");
+    var totEl = document.getElementById("grand-total-display");
+    var cntEl = document.getElementById("basket-count");
+    var dataInp = document.getElementById("cart_data_input");
+    var navBadge = document.getElementById("nav-basket-badge");
+    var bar = document.getElementById("floating-cart-bar");
+    var floatCnt = document.getElementById("floating-item-count");
+    var floatAmt = document.getElementById("floating-total-amt");
+
+    if (subEl) subEl.innerText = "₹" + subtotal.toFixed(2);
+    if (gstEl) gstEl.innerText = "₹" + gstTotal.toFixed(2);
+    if (totEl) totEl.innerText = "₹" + subtotal.toFixed(2);
+    if (cntEl) cntEl.innerText = totalCount + " Items";
+    if (dataInp) {
+      dataInp.value = JSON.stringify(
+        (typeof window.buildCheckoutCartPayload === "function") ? window.buildCheckoutCartPayload() : c
+      );
+    }
+
+    if (navBadge) {
+      navBadge.innerText = String(totalCount);
+      navBadge.classList.toggle("hidden", totalCount <= 0);
+    }
+
+    if (bar) {
+      if (totalCount > 0) {
+        bar.classList.remove("translate-y-36", "opacity-0", "pointer-events-none", "hidden", "nabira-bar-hidden");
+        bar.classList.add("nabira-bar-visible");
+        bar.style.display = "flex";
+        if (floatCnt) floatCnt.innerText = totalCount + (totalCount === 1 ? " item" : " items");
+        if (floatAmt) floatAmt.innerText = "₹" + subtotal.toFixed(2);
+      } else {
+        bar.classList.remove("nabira-bar-visible");
+        bar.classList.add("nabira-bar-hidden");
+      }
+    }
+  };
+
+  var origSetDrawer = window.setCartDrawerOpen;
+  window.setCartDrawerOpen = function (openFlag) {
+    var shouldOpen = Boolean(openFlag);
+    var drawer = document.getElementById("cart-drawer");
+    var backdrop = document.getElementById("drawer-backdrop");
+    if (shouldOpen) {
+      window.cart = readStoredCart();
+      window.updateUI();
+      if (typeof window.loadSavedCustomerProfile === "function") {
+        try { window.loadSavedCustomerProfile(); } catch (e) {}
+      }
+    }
+    if (typeof origSetDrawer === "function") {
+      try { origSetDrawer(shouldOpen); } catch (e) {}
+    }
+    if (drawer) {
+      if (shouldOpen) {
+        drawer.classList.remove("hidden", "translate-x-full");
+        drawer.style.display = "flex";
+        drawer.style.transform = "translateX(0)";
+        if (backdrop) {
+          backdrop.classList.remove("hidden");
+          backdrop.style.display = "block";
+        }
+      } else {
+        drawer.classList.add("translate-x-full");
+        drawer.style.transform = "translateX(100%)";
+        if (backdrop) {
+          backdrop.classList.add("hidden");
+          backdrop.style.display = "none";
+        }
+      }
+    }
+  };
+
+  window.toggleCartDrawer = function () {
+    var drawer = document.getElementById("cart-drawer");
+    if (!drawer) return;
+    var isClosed = drawer.classList.contains("translate-x-full") || drawer.classList.contains("hidden") || drawer.style.transform === "translateX(100%)";
+    window.setCartDrawerOpen(isClosed);
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    window.updateUI();
+  });
+  window.addEventListener("load", function () {
+    window.updateUI();
+  });
+})();
+</script>
+
 </body>
 </html>
