@@ -2120,5 +2120,152 @@
 })();
 </script>
 
+
+<script id="nabira-step3-button-fix">
+(function() {
+  function getStep3Container() {
+    return document.getElementById('step-signup');
+  }
+
+  function getStep3SubmitButton(step) {
+    if (!step) return null;
+    var btns = Array.prototype.slice.call(step.querySelectorAll('button, input[type="submit"]'));
+    return btns.find(function(b) {
+      var t = ((b.textContent || b.value || '') + ' ' + (b.id || '')).toLowerCase();
+      return t.indexOf('complete') !== -1 || t.indexOf('signup') !== -1 || t.indexOf('start shopping') !== -1 || t.indexOf('submit') !== -1 || t.indexOf('save') !== -1;
+    }) || btns[btns.length - 1] || null;
+  }
+
+  function readField(step, selectors) {
+    for (var i = 0; i < selectors.length; i++) {
+      var el = document.getElementById(selectors[i]) || step.querySelector(selectors[i]);
+      if (el && typeof el.value === 'string') return el.value.trim();
+    }
+    return '';
+  }
+
+  function showStep3Message(step, msg, isError) {
+    var box = document.getElementById('nabira-step3-feedback');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'nabira-step3-feedback';
+      box.style.cssText = 'margin-top:10px;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;';
+      var btn = getStep3SubmitButton(step);
+      if (btn && btn.parentElement) {
+        btn.parentElement.appendChild(box);
+      } else {
+        step.appendChild(box);
+      }
+    }
+    box.style.background = isError ? '#FEF2F2' : '#EFF6FF';
+    box.style.color = isError ? '#B91C1C' : '#1452C8';
+    box.style.border = isError ? '1px solid #FECACA' : '1px solid #BFDBFE';
+    box.textContent = msg;
+  }
+
+  async function handleStep3Submit(e) {
+    if (e) e.preventDefault();
+    var step = getStep3Container();
+    if (!step) return;
+
+    var fullName = readField(step, ['signup-name', 'full_name', 'name', 'input[name*="name" i]', 'input[id*="name" i]']);
+    var phone = readField(step, ['signup-phone', 'phone', 'mobile', 'input[name*="phone" i]', 'input[name*="mobile" i]', 'input[type="tel"]']);
+    var area = readField(step, ['signup-area', 'area', 'input[name*="area" i]', 'input[id*="area" i]']);
+    var house = readField(step, ['signup-house', 'house_no', 'landmark', 'input[name*="house" i]', 'input[id*="house" i]']);
+    var town = readField(step, ['signup-town', 'town', 'city', 'input[name*="town" i]', 'input[id*="town" i]']) || 'Katol';
+
+    if (!fullName) {
+      showStep3Message(step, 'Please enter your Full Name.', true);
+      return;
+    }
+    if (!/^\d{10}$/.test(phone.replace(/\D/g, ''))) {
+      showStep3Message(step, 'Please enter a valid 10-digit Mobile / WhatsApp Number.', true);
+      return;
+    }
+    if (!area) {
+      showStep3Message(step, 'Please enter your Area / Chowk in Katol.', true);
+      return;
+    }
+
+    var cleanPhone = phone.replace(/\D/g, '').slice(-10);
+    var btn = getStep3SubmitButton(step);
+    var origText = btn ? (btn.textContent || btn.value) : '';
+    if (btn) {
+      btn.disabled = true;
+      if ('value' in btn && btn.tagName === 'INPUT') btn.value = 'Saving Profile...';
+      else btn.textContent = 'Saving Profile...';
+    }
+    showStep3Message(step, 'Saving your profile...', false);
+
+    try {
+      var payload = {
+        full_name: fullName,
+        name: fullName,
+        phone: cleanPhone,
+        mobile: cleanPhone,
+        area: area,
+        house_no: house,
+        landmark: house,
+        locality_town: town,
+        town: town
+      };
+
+      var endpoint = '/api/customer/complete_profile';
+      var resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      });
+
+      var data = {};
+      try { data = await resp.json(); } catch (_) {}
+
+      if (resp.ok && (data.ok !== false)) {
+        try {
+          localStorage.setItem('nabira_customer_profile_json', JSON.stringify(payload));
+          localStorage.setItem('nabira_customer_logged_in', '1');
+        } catch (_) {}
+        var nextUrl = data.redirect_url || data.redirect || '/customer/shop' || '/shop';
+        window.location.href = nextUrl;
+        return;
+      }
+
+      showStep3Message(step, (data && (data.error || data.message)) || 'Could not save profile. Please check all fields.', true);
+    } catch (err) {
+      showStep3Message(step, 'Network error while saving profile. Please try again.', true);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        if ('value' in btn && btn.tagName === 'INPUT') btn.value = origText || 'Complete Signup & Start Shopping';
+        else btn.textContent = origText || 'Complete Signup & Start Shopping';
+      }
+    }
+  }
+
+  function wireStep3Button() {
+    var step = getStep3Container();
+    if (!step) return;
+    var btn = getStep3SubmitButton(step);
+    if (!btn || btn.dataset.nabiraStep3Wired === '1') return;
+    btn.dataset.nabiraStep3Wired = '1';
+    btn.type = 'button';
+    btn.addEventListener('click', handleStep3Submit);
+
+    var form = step.tagName === 'FORM' ? step : step.querySelector('form');
+    if (form && form.dataset.nabiraStep3FormWired !== '1') {
+      form.dataset.nabiraStep3FormWired = '1';
+      form.addEventListener('submit', handleStep3Submit);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    wireStep3Button();
+    setTimeout(wireStep3Button, 300);
+  });
+  window.addEventListener('load', wireStep3Button);
+})();
+</script>
+
 </body>
 </html>
