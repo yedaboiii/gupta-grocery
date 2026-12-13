@@ -125,9 +125,9 @@
         }
         .splash-brand-heading {
             margin: 0;
-            font-size: 36px;
+            font-size: 32px;
             font-weight: 900;
-            line-height: 1.08;
+            line-height: 1.1;
             letter-spacing: -0.02em;
             color: #FFFFFF;
             text-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
@@ -240,7 +240,6 @@
         .product-img-well {
             background-color: #F4F1E8;
         }
-    
         #order-processing-splash {
             position: fixed;
             inset: 0;
@@ -337,13 +336,6 @@
             opacity: 0;
         }
         #order-processing-splash.is-moving .order-exhaust-puff {
-            animation: orderExhaustPuff 0.6s ease-out infinite;
-        }
-        @keyframes orderExhaustPuff {
-            0% { opacity: 0.85; transform: translate(0px, 0px) scale(0.6); }
-            100% { opacity: 0; transform: translate(-22px, -8px) scale(1.45); }
-        }
-        #order-processing-splash.is-moving .order-exhaust-puff {
             animation: orderExhaustPuff 0.65s ease-out infinite;
         }
         @keyframes orderExhaustPuff {
@@ -368,8 +360,6 @@
         #order-processing-splash.is-active .order-splash-bar-fill {
             width: 100%;
         }
-
-    
         @keyframes basketPop {
             0% { transform: scale(1); }
             35% { transform: scale(1.14); }
@@ -380,7 +370,6 @@
             animation: basketPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
         }
-
     </style>
 <style id="storefront-rgb-banner-css">
 @keyframes storefrontBannerRgb {
@@ -427,7 +416,7 @@
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
-    <script type="application/json" id="grouped-products-json">{{ (grouped_products or []) | tojson }}</script>
+<script type="application/json" id="grouped-products-json">{{ (grouped_products or []) | tojson }}</script>
 
     <div id="apk-transition-curtain" aria-hidden="true">
         <div class="splash-glow-orb splash-orb-top"></div>
@@ -448,7 +437,7 @@
                 </div>
             </div>
 
-            <h1 class="splash-brand-heading">Swaraj<br>Grocery</h1>
+            <h1 class="splash-brand-heading">Nabira's<br>Shree Super Market</h1>
             <p class="splash-brand-tagline">Fresh Groceries, Best Prices — Delivered Fast!</p>
         </div>
 
@@ -681,7 +670,7 @@
                     {% set has_deal0 = (group.is_best_deal or v0.is_best_deal or v0.savings > 0) %}
                     {% set badge0_text = (pct0 ~ '% OFF') if (v0.savings > 0 and pct0 > 0) else (('Save ₹' ~ ('%.0f'|format(v0.savings))) if v0.savings > 0 else 'DEAL') %}
                     {% set wish_key = (group.name ~ '|' ~ group.category) | e %}
-                    {% set initials = ((group.name or 'SG').split()[0][:2]) | upper %}
+                    {% set initials = ((group.name or 'NS').split()[0][:2]) | upper %}
                     <div class="product-card bg-[#FFFDF9] p-3 sm:p-3.5 md:p-4 rounded-2xl sm:rounded-3xl border border-stone-200/90 flex flex-col justify-between min-w-0"
                          data-index="{{ loop.index0 }}"
                          data-category="{{ group.category }}"
@@ -840,7 +829,6 @@
         </footer>
     </main>
 
-    <!-- Mobile / Responsive Product Detail Sheet -->
     <div id="detail-backdrop" onclick="closeProductDetail()" class="hidden fixed inset-0 bg-slate-950/55 z-50"></div>
     <div id="product-detail-sheet" class="hidden fixed inset-0 md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-lg md:max-h-[88dvh] md:rounded-3xl bg-[#FFFDF9] z-50 flex flex-col justify-between overflow-hidden translate-y-full transition-transform duration-200 ease-out shadow-2xl">
         <div class="overflow-y-auto flex-1 pb-24">
@@ -870,7 +858,7 @@
                 <div id="detail-gallery-track" class="flex w-full transition-transform duration-250 ease-out" style="will-change: transform;"></div>
 
                 <div id="detail-product-monogram" class="hidden h-72 sm:h-80 w-full flex-col items-center justify-center text-center p-6 pt-14">
-                    <span id="detail-monogram-initials" class="w-20 h-20 rounded-3xl bg-white border border-teal-800/15 text-teal-900 font-black text-2xl flex items-center justify-center shadow-xs">SG</span>
+                    <span id="detail-monogram-initials" class="w-20 h-20 rounded-3xl bg-white border border-teal-800/15 text-teal-900 font-black text-2xl flex items-center justify-center shadow-xs">NS</span>
                     <span id="detail-monogram-cat" class="text-xs font-extrabold text-teal-900/75 mt-2">Essentials</span>
                 </div>
 
@@ -903,7 +891,7 @@
 
                 <div>
                     <button type="button" id="detail-brand-pill" onclick="closeProductDetail()" class="inline-flex items-center gap-1 px-2.5 py-0.5 mb-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 text-[11px] font-extrabold text-emerald-900 transition">
-                        <span id="detail-brand-text">Swaraj Select</span>
+                        <span id="detail-brand-text">Nabira's Shree Super Market</span>
                         <span class="text-emerald-700">&rsaquo;</span>
                     </button>
                     <h2 id="detail-product-title" class="text-lg sm:text-xl font-black text-slate-950 leading-snug">Product Name</h2>
@@ -955,6 +943,7 @@
             </button>
         </div>
     </div>
+
     <div id="drawer-backdrop" onclick="setCartDrawerOpen(false)" class="hidden fixed inset-0 bg-slate-900/50 z-50"></div>
     <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FFFDF9] shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col justify-between p-5 pb-8 border-l border-stone-200 overflow-y-auto">
         <div>
@@ -994,7 +983,7 @@
                 <span id="gst-label">GST Included (in prices):</span>
                 <span id="gst-display" class="font-bold text-slate-800 tabular-nums">₹0.00</span>
             </div>
-                        <div id="wallet-credit-row" class="hidden flex justify-between text-emerald-800 text-xs font-extrabold bg-emerald-50 border border-emerald-200/80 px-2.5 py-1.5 rounded-xl">
+            <div id="wallet-credit-row" class="hidden flex justify-between text-emerald-800 text-xs font-extrabold bg-emerald-50 border border-emerald-200/80 px-2.5 py-1.5 rounded-xl">
                 <span id="wallet-credit-label">Account Credit Applied:</span>
                 <span id="wallet-credit-display" class="tabular-nums">-₹0.00</span>
             </div>
@@ -1069,6 +1058,7 @@
             </form>
         </div>
     </div>
+
     <div id="floating-cart-bar" style="background: linear-gradient(135deg, #0F172A 0%, #0F295A 65%, #1452C8 100%); border-color: rgba(251, 191, 36, 0.55); bottom: calc(80px + env(safe-area-inset-bottom, 0px));" class="md:!bottom-6 translate-y-36 opacity-0 pointer-events-none fixed left-3.5 right-3.5 md:left-auto md:right-8 md:w-96 text-white px-4 py-3 z-40 flex justify-between items-center rounded-2xl border shadow-xl transition-transform duration-200 ease-out">
         <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 bg-amber-300/20 border border-amber-200/35 text-amber-300 rounded-xl flex items-center justify-center shrink-0">
@@ -1569,7 +1559,7 @@
                 const ph = (localStorage.getItem(VERIFIED_PHONE_KEY) || prof.phone || '').trim();
                 if (!em && !ph) return;
 
-                fetch('/api/sync_customer', {
+                fetch('/api/customer_signup', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1688,7 +1678,6 @@
             startHeroAutoSlide();
         }
 
-        
         function triggerBasketPop(prodId) {
             const pulseEl = function (el) {
                 if (!el) return;
@@ -1986,8 +1975,8 @@
             const backdrop = safeEl('detail-backdrop');
             const sheet = safeEl('product-detail-sheet');
             if (backdrop) { backdrop.classList.add('hidden'); backdrop.style.display = 'none'; }
-    var _sh = safeEl('product-detail-sheet');
-    if (_sh) { _sh.classList.add('hidden'); _sh.style.display = 'none'; }
+            var _sh = safeEl('product-detail-sheet');
+            if (_sh) { _sh.classList.add('hidden'); _sh.style.display = 'none'; }
             if (sheet) {
                 sheet.classList.add('translate-y-full');
                 setTimeout(function () {
@@ -2046,7 +2035,7 @@
         function shareCurrentProduct() {
             if (activeDetailGroupIndex === null) return;
             const group = GROUPED_PRODUCTS_DATA[activeDetailGroupIndex];
-            const shareText = (group.name || "Nabira's Shree Super Market") + ' — available at Nabira's Shree Super Market, Katol (' + window.location.origin + ')';
+            const shareText = (group.name || "Nabira's Shree Super Market") + " — available at Nabira's Shree Super Market, Katol (" + window.location.origin + ')';
             if (navigator.share) {
                 navigator.share({
                     title: group.name || "Nabira's Shree Super Market",
@@ -2078,7 +2067,7 @@
             const localizedName = getLocalizedProductName(group);
             const localizedCategory = getLocalizedProductName(category);
             const localizedPack = getLocalizedProductName(packLabel);
-            const initials = ((name.trim().split(/\s+/)[0] || 'SG').slice(0, 2)).toUpperCase();
+            const initials = ((name.trim().split(/\s+/)[0] || 'NS').slice(0, 2)).toUpperCase();
             const rawStock = (v.stock !== undefined && v.stock !== null && v.stock !== '') ? Number(v.stock) : null;
             const stock = (rawStock !== null && !Number.isNaN(rawStock)) ? rawStock : null;
 
@@ -2103,7 +2092,7 @@
             if (catEl) catEl.innerText = localizedCategory;
             const brandTextEl = safeEl('detail-brand-text');
             if (brandTextEl) {
-                const bName = (v.brand || group.brand || 'Swaraj Select').trim();
+                const bName = (v.brand || group.brand || "Nabira's Shree Super Market").trim();
                 brandTextEl.innerText = bName;
             }
             if (titleEl) titleEl.innerText = localizedName;
@@ -2217,7 +2206,7 @@
             if (descEl) {
                 const customDesc = (v.description || group.description || '').trim();
                 descEl.innerText = customDesc || (
-                    localizedName + ' (' + localizedPack + ') stocked for daily Katol home delivery by Nabira's Shree Super Market.'
+                    localizedName + " (" + localizedPack + ") stocked for daily Katol home delivery by Nabira's Shree Super Market."
                 );
             }
 
@@ -2664,8 +2653,8 @@
             const backdrop = safeEl('sort-backdrop');
             if (sheet) sheet.classList.add('hidden');
             if (backdrop) { backdrop.classList.add('hidden'); backdrop.style.display = 'none'; }
-    var _sh = safeEl('product-detail-sheet');
-    if (_sh) { _sh.classList.add('hidden'); _sh.style.display = 'none'; }
+            var _sh = safeEl('product-detail-sheet');
+            if (_sh) { _sh.classList.add('hidden'); _sh.style.display = 'none'; }
         }
 
         function syncSortSheetUI(mode, labelText) {
@@ -3137,21 +3126,17 @@
             } catch (e) {}
         }
 
-        function renderOrderHistory() {
+        function renderOrderListCards(orders, fromServer) {
             const listEl = safeEl('order-history-list');
             if (!listEl) return;
-            let orders = [];
-            try {
-                orders = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '[]');
-            } catch (e) {}
 
-            if (!orders.length) {
+            if (!Array.isArray(orders) || !orders.length) {
                 listEl.innerHTML =
                     '<div class="bg-white rounded-3xl p-8 text-center border border-stone-200/90">' +
                     '<div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-teal-50 flex items-center justify-center text-teal-800">' +
                     '<svg viewBox="0 0 24 24" class="w-7 h-7 fill-none stroke-current stroke-[2]"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>' +
                     '</div>' +
-                    '<h3 class="text-sm font-black text-slate-900">No recent orders on this device</h3>' +
+                    '<h3 class="text-sm font-black text-slate-900">No recent orders found</h3>' +
                     '<p class="text-xs text-slate-500 mt-1">Place your first order from the Shop tab and track it here anytime.</p>' +
                     '<button type="button" onclick="switchAppTab(\'shop\')" class="mt-4 bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-5 py-2.5 rounded-2xl text-xs font-black">Start Shopping</button>' +
                     '</div>';
@@ -3159,640 +3144,121 @@
             }
 
             listEl.innerHTML = orders.map(function (o, idx) {
-                const canReorder = Array.isArray(o.rawItems) && o.rawItems.length > 0;
-                let itemRowsHtml = '';
+                const billLabel = o.bill_no ? ('Bill #' + o.bill_no) : ('Order #' + (orders.length - idx));
+                const statusBadge = o.order_status ? (' • ' + o.order_status) : '';
+                const summaryText = o.items_summary || o.items || 'Grocery Order';
+                const parts = String(summaryText).split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+                const totalLines = Array.isArray(o.rawItems) && o.rawItems.length ? o.rawItems.length : parts.length;
+                const totalNum = parseFloat(o.total_amount ?? o.total ?? 0) || 0;
+                const payMode = o.payment_mode || o.payment || 'Online UPI';
+                const addrText = o.delivery_address || o.address || 'Katol';
+                const dateText = o.timestamp || o.date || '';
+                const canReorder = !fromServer && Array.isArray(o.rawItems) && o.rawItems.length > 0;
+                const receiptLink = o.receipt_url || (o.id ? ('/customer_receipt/' + o.id) : '');
 
-                if (canReorder) {
-                    itemRowsHtml =
-                        '<div class="bg-[#F7F5EE] border border-stone-200/80 rounded-2xl divide-y divide-stone-200/70 overflow-hidden">' +
-                        o.rawItems.map(function (it) {
-                            const qty = parseFloat(it.qty || 1);
-                            const isFree = Boolean(it.is_free_offer);
-                            const unitPrice = isFree ? 0 : parseFloat(it.price || 0);
-                            const lineTotal = (unitPrice * qty).toFixed(2);
-                            return (
-                                '<div class="flex items-center justify-between gap-3 px-3.5 py-2 text-xs">' +
-                                '<span class="font-bold text-slate-800 leading-snug">' + it.name + '</span>' +
-                                '<div class="flex items-center gap-2.5 shrink-0 tabular-nums">' +
-                                '<span class="text-[11px] font-extrabold text-teal-800 bg-teal-50 border border-teal-200/80 px-2 py-0.5 rounded-lg">x' + qty + '</span>' +
-                                '<span class="font-extrabold text-slate-900 min-w-[54px] text-right">' + (isFree ? 'FREE' : ('₹' + lineTotal)) + '</span>' +
-                                '</div>' +
-                                '</div>'
-                            );
-                        }).join('') +
-                        '</div>';
-                } else {
-                    const parts = String(o.items || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-                    itemRowsHtml =
-                        '<div class="bg-[#F7F5EE] border border-stone-200/80 rounded-2xl divide-y divide-stone-200/70 overflow-hidden">' +
-                        parts.map(function (line) {
-                            return '<div class="px-3.5 py-2 text-xs font-bold text-slate-800">' + line + '</div>';
-                        }).join('') +
-                        '</div>';
-                }
-
-                const totalLines = canReorder
-                    ? o.rawItems.length
-                    : String(o.items || '').split(',').filter(function (s) { return s.trim(); }).length;
+                const itemRowsHtml =
+                    '<div class="bg-[#F7F5EE] border border-stone-200/80 rounded-2xl divide-y divide-stone-200/70 overflow-hidden">' +
+                    parts.map(function (line) {
+                        return '<div class="px-3.5 py-2 text-xs font-bold text-slate-800">' + line + '</div>';
+                    }).join('') +
+                    '</div>';
 
                 return (
                     '<div class="bg-white rounded-3xl p-4 border border-stone-200/90 space-y-3">' +
                     '<div class="flex flex-wrap justify-between items-center gap-2">' +
-                    '<div class="flex items-center gap-2">' +
-                    '<span class="text-[10px] font-extrabold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200/80 px-2.5 py-1 rounded-full">Order #' + (orders.length - idx) + ' • ' + o.payment + '</span>' +
+                    '<div class="flex items-center gap-2 flex-wrap">' +
+                    '<span class="text-[10px] font-extrabold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200/80 px-2.5 py-1 rounded-full">' + billLabel + ' • ' + payMode + statusBadge + '</span>' +
                     '<span class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">' + totalLines + (totalLines === 1 ? ' item' : ' items') + '</span>' +
                     '</div>' +
-                    '<span class="text-[11px] font-semibold text-slate-400">' + o.date + '</span>' +
+                    '<span class="text-[11px] font-semibold text-slate-400">' + dateText + '</span>' +
                     '</div>' +
                     itemRowsHtml +
                     '<div class="flex justify-between items-center pt-2.5 border-t border-slate-100 gap-3">' +
                     '<div class="min-w-0 space-y-0.5">' +
-                    '<span class="text-[11px] text-slate-500 truncate block">' + (o.address || 'Katol') + '</span>' +
+                    '<span class="text-[11px] text-slate-500 truncate block">' + addrText + '</span>' +
                     '<div class="flex items-baseline gap-1.5">' +
                     '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total</span>' +
-                    '<span class="font-black text-teal-800 text-base tabular-nums">₹' + o.total + '</span>' +
+                    '<span class="font-black text-teal-800 text-base tabular-nums">₹' + totalNum.toFixed(2) + '</span>' +
                     '</div>' +
                     '</div>' +
-                    (canReorder
-                        ? '<button type="button" onclick="reorderPastOrder(' + idx + ')" class="shrink-0 bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-3.5 py-2 rounded-2xl text-[11px] font-black">Reorder</button>'
-                        : '') +
+                    '<div class="flex items-center gap-2 shrink-0">' +
+                    (receiptLink ? '<a href="' + receiptLink + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-2xl text-[11px] font-black">Receipt</a>' : '') +
+                    (canReorder ? '<button type="button" onclick="reorderPastOrder(' + idx + ')" class="bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-3.5 py-2 rounded-2xl text-[11px] font-black">Reorder</button>' : '') +
+                    '</div>' +
                     '</div>' +
                     '</div>'
                 );
             }).join('');
         }
 
-        function updateDeliveryProgress(subtotal, totalCount) {
-            const box = safeEl('delivery-progress-box');
-            const msg = safeEl('delivery-progress-text');
-            const bar = safeEl('delivery-progress-bar');
-            const detailPromo = safeEl('detail-delivery-promo');
-            if (detailPromo) {
-                const remDetail = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
-                detailPromo.innerText = remDetail === 0
-                    ? 'Free / Priority Katol delivery unlocked!'
-                    : ('Shop for ₹' + remDetail.toFixed(0) + ' more for ₹' + FREE_DELIVERY_THRESHOLD + ' super-saver basket');
-            }
-            if (!box || !msg || !bar) return;
+        function renderOrderHistory() {
+            let localOrders = [];
+            try {
+                localOrders = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '[]');
+            } catch (e) {}
 
-            if (totalCount === 0) {
-                box.classList.add('hidden');
-                return;
-            }
-            box.classList.remove('hidden');
+            renderOrderListCards(localOrders, false);
 
-            const remaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
-            const pct = Math.min(100, Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100));
-            bar.style.width = pct + '%';
-
-            if (remaining === 0) {
-                msg.innerText = 'Priority Katol doorstep delivery unlocked!';
-                bar.classList.remove('from-amber-500', 'to-yellow-400');
-                bar.classList.add('from-teal-700', 'to-emerald-500');
-            } else {
-                msg.innerText = 'Add ₹' + remaining.toFixed(0) + ' more for ₹' + FREE_DELIVERY_THRESHOLD + ' super-saver basket';
-                bar.classList.remove('from-teal-700', 'to-emerald-500');
-                bar.classList.add('from-amber-500', 'to-yellow-400');
-            }
-        }
-
-        
-        let customerWalletState = { balance: 0, min_order: 500, eligible: false, applicable: 0, remaining_for_min: 500 };
-        let walletFetchTimer = null;
-
-        function refreshCustomerWallet(subtotalVal) {
-            const sub = typeof subtotalVal === 'number' ? subtotalVal : 0;
-            const phoneDigits = (safeEl('customer_phone_input')?.value || localStorage.getItem(VERIFIED_PHONE_KEY) || '').replace(/\D/g, '').slice(-10);
-            const emailVal = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim().toLowerCase();
-            if (!phoneDigits && !emailVal) {
-                customerWalletState = { balance: 0, min_order: 500, eligible: false, applicable: 0, remaining_for_min: Math.max(0, 500 - sub) };
-                renderWalletCreditRow(sub);
-                return;
-            }
-            if (walletFetchTimer) clearTimeout(walletFetchTimer);
-            walletFetchTimer = setTimeout(function () {
-                const qs = 'phone=' + encodeURIComponent(phoneDigits) + '&email=' + encodeURIComponent(emailVal) + '&subtotal=' + encodeURIComponent(sub.toFixed(2));
-                fetch('/api/customer_wallet?' + qs)
-                    .then(function (r) { return r.ok ? r.json() : null; })
-                    .then(function (data) {
-                        if (data && data.ok) {
-                            customerWalletState = data;
-                            renderWalletCreditRow(sub);
-                        }
-                    })
-                    .catch(function () {});
-            }, 150);
-        }
-
-        function renderWalletCreditRow(subtotal) {
-            const row = safeEl('wallet-credit-row');
-            const lbl = safeEl('wallet-credit-label');
-            const disp = safeEl('wallet-credit-display');
-            const grandEl = safeEl('grand-total-display');
-            const floatAmtEl = safeEl('floating-total-amt');
-            if (!row || !lbl || !disp) return;
-
-            const bal = parseFloat(customerWalletState.balance || 0) || 0;
-            const appAmt = parseFloat(customerWalletState.applicable || 0) || 0;
-            const remMin = parseFloat(customerWalletState.remaining_for_min || 0) || 0;
-
-            if (subtotal > 0 && bal > 0) {
-                row.classList.remove('hidden');
-                if (appAmt > 0) {
-                    lbl.innerText = 'Account Credit Applied:';
-                    disp.innerText = '-₹' + appAmt.toFixed(2);
-                } else {
-                    lbl.innerText = '₹' + bal.toFixed(0) + ' credit (add ₹' + remMin.toFixed(0) + ' more for ₹500 min):';
-                    disp.innerText = '₹0.00';
+            let phone = '';
+            let email = '';
+            try {
+                phone = (localStorage.getItem(VERIFIED_PHONE_KEY) || '').replace(/\D/g, '').slice(-10);
+                email = (localStorage.getItem(VERIFIED_EMAIL_KEY) || '').trim().toLowerCase();
+                if (!phone) {
+                    const prof = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || '{}') || {};
+                    phone = String(prof.phone || '').replace(/\D/g, '').slice(-10);
+                    if (!email) email = String(prof.email || '').trim().toLowerCase();
                 }
-            } else {
-                row.classList.add('hidden');
-            }
+            } catch (e) {}
 
-            const netTotal = Math.max(0, subtotal - appAmt);
-            if (grandEl) grandEl.innerText = '₹' + netTotal.toFixed(2);
-            if (floatAmtEl && subtotal > 0) floatAmtEl.innerText = '₹' + netTotal.toFixed(2);
-        }
+            if (!phone && !email) return;
 
-        function updateUI() {
-            let subtotal = 0;
-            let gstTotal = 0;
-            let savingsTotal = 0;
-            let totalCount = 0;
-
-            if (!cart || typeof cart !== 'object') {
-                cart = loadCartFromStorage();
-            }
-
-            const addButtons = document.querySelectorAll('.product-action-container');
-            addButtons.forEach(function (container) {
-                const prodId = container.getAttribute('data-id');
-                if (!prodId) return;
-                const card = container.closest('.product-card');
-                const cartItem = cart[prodId];
-                const inCart = Boolean(cartItem && !cartItem.is_free_offer && (Number(cartItem.qty) || 0) > 0);
-                const maxStock = getKnownStockForId(prodId, container.getAttribute('data-stock'));
-                const currQty = inCart ? (parseInt(cartItem.qty, 10) || 0) : 0;
-                const atMaxStock = (maxStock !== null && currQty >= maxStock);
-
-                if (card) {
-                    card.classList.toggle('border-teal-500', inCart);
-                }
-
-                if (inCart) {
-                    container.innerHTML =
-                        '<div class="flex items-center justify-between bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white rounded-xl px-1.5 py-1 w-full">' +
-                        '<button type="button" onclick="decrementCart(\'' + prodId + '\')" class="w-6 h-6 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs leading-none">-</button>' +
-                        '<span class="font-black text-xs px-1 tabular-nums">' + currQty + '</span>' +
-                        '<button type="button" onclick="incProdFromEl(this)" class="w-6 h-6 flex items-center justify-center font-black ' + (atMaxStock ? 'bg-white/5 text-white/45' : 'bg-white/15') + ' rounded-lg text-xs leading-none">+</button>' +
-                        '</div>';
-                } else {
-                    container.innerHTML =
-                        '<button type="button" onclick="addProdFromEl(this)" class="mint-add-btn w-full border py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-black tracking-wider">' +
-                        '+ ADD' +
-                        '</button>';
-                }
-            });
-
-            const container = safeEl('cart-items');
-            const floatingBar = safeEl('floating-cart-bar');
-            const navBadge = safeEl('nav-basket-badge');
-            if (container) container.innerHTML = '';
-
-            for (let id in cart) {
-                let item = cart[id];
-                if (!item || typeof item !== 'object' || item.is_free_offer) continue;
-
-                let unitPrice = parseFloat(item.price);
-                if (Number.isNaN(unitPrice) || unitPrice < 0) unitPrice = 0;
-
-                let unitMrp = parseFloat(item.mrp);
-                if (Number.isNaN(unitMrp) || unitMrp < unitPrice) unitMrp = unitPrice;
-
-                let qtyNum = parseInt(item.qty, 10);
-                if (Number.isNaN(qtyNum) || qtyNum <= 0) continue;
-
-                const maxStock = getKnownStockForId(id, item.stock);
-                const atMaxStock = (maxStock !== null && qtyNum >= maxStock);
-
-                let itemTotal = unitPrice * qtyNum;
-                let itemSavings = unitMrp > unitPrice ? (unitMrp - unitPrice) * qtyNum : 0;
-                let rate = parseFloat(item.gst);
-                if (Number.isNaN(rate) || rate < 0) rate = 0;
-                let itemGst = rate > 0 ? (itemTotal * rate) / (100 + rate) : 0;
-
-                subtotal += itemTotal;
-                gstTotal += itemGst;
-                savingsTotal += itemSavings;
-                totalCount += qtyNum;
-
-                if (!container) continue;
-
-                const rowEl = document.createElement('div');
-                rowEl.className = 'flex justify-between items-center bg-[#F7F5EE] p-3 rounded-2xl border border-stone-200/80 text-xs mb-2';
-
-                const infoDiv = document.createElement('div');
-                infoDiv.className = 'pr-2';
-                const titleSpan = document.createElement('span');
-                titleSpan.className = 'font-bold text-slate-900 block';
-                titleSpan.innerText = getLocalizedProductName(item.name || 'Item');
-                const subSpan = document.createElement('span');
-                subSpan.className = 'text-[10px] text-slate-500 font-medium tabular-nums';
-                subSpan.innerText = '₹' + unitPrice.toFixed(2) + ' × ' + qtyNum + ' • ₹' + itemTotal.toFixed(2) + (maxStock !== null ? (' • Stock: ' + maxStock) : '');
-                infoDiv.appendChild(titleSpan);
-                infoDiv.appendChild(subSpan);
-
-                const ctrlDiv = document.createElement('div');
-                ctrlDiv.className = 'flex items-center space-x-1.5 bg-gradient-to-r from-teal-700 to-emerald-600 text-white rounded-xl px-2 py-1 shrink-0';
-                const decBtn = document.createElement('button');
-                decBtn.type = 'button';
-                decBtn.className = 'w-5 h-5 flex items-center justify-center font-black bg-white/15 rounded-lg text-xs';
-                decBtn.innerText = '-';
-                decBtn.onclick = function () { decrementCart(id); };
-
-                const qtySpan = document.createElement('span');
-                qtySpan.className = 'font-black text-xs px-0.5 tabular-nums';
-                qtySpan.innerText = qtyNum;
-
-                const incBtn = document.createElement('button');
-                incBtn.type = 'button';
-                incBtn.className = 'w-5 h-5 flex items-center justify-center font-black ' + (atMaxStock ? 'bg-white/5 text-white/45' : 'bg-white/15') + ' rounded-lg text-xs';
-                incBtn.innerText = '+';
-                incBtn.onclick = function () { addToCart(id, item.name, unitPrice, rate, unitMrp, true, maxStock); };
-
-                ctrlDiv.appendChild(decBtn);
-                ctrlDiv.appendChild(qtySpan);
-                ctrlDiv.appendChild(incBtn);
-
-                rowEl.appendChild(infoDiv);
-                rowEl.appendChild(ctrlDiv);
-                container.appendChild(rowEl);
-            }
-
-            const freeLines = getApplicableFreeOfferLines(cart);
-            freeLines.forEach(function (fl) {
-                if (!container) return;
-                const freeRow = document.createElement('div');
-                freeRow.className = 'flex justify-between items-center bg-emerald-50 p-3 rounded-2xl border border-emerald-200 text-xs mb-2';
-
-                const fInfo = document.createElement('div');
-                fInfo.className = 'pr-2';
-                const fTitle = document.createElement('span');
-                fTitle.className = 'font-extrabold text-emerald-950 block';
-                fTitle.innerText = getLocalizedProductName(fl.name);
-                const fSub = document.createElement('span');
-                fSub.className = 'text-[10px] text-emerald-800 font-bold tabular-nums';
-                fSub.innerText = 'Qty ×' + fl.qty + ' • Promotional Offer';
-                fInfo.appendChild(fTitle);
-                fInfo.appendChild(fSub);
-
-                const fBadge = document.createElement('span');
-                fBadge.className = 'shrink-0 bg-emerald-700 text-white text-[10px] font-black px-2.5 py-1 rounded-xl uppercase tracking-wider';
-                fBadge.innerText = 'FREE • ₹0.00';
-
-                freeRow.appendChild(fInfo);
-                freeRow.appendChild(fBadge);
-                container.appendChild(freeRow);
-            });
-
-            if (container && totalCount === 0 && freeLines.length === 0) {
-                container.innerHTML = '<p class="text-slate-400 text-center text-xs py-6 font-medium">Your basket is empty.</p>';
-            }
-
-            let grandTotal = subtotal;
-            if (safeEl('subtotal-display')) safeEl('subtotal-display').innerText = '₹' + subtotal.toFixed(2);
-            if (safeEl('gst-display')) safeEl('gst-display').innerText = '₹' + gstTotal.toFixed(2);
-            if (safeEl('grand-total-display')) safeEl('grand-total-display').innerText = '₹' + grandTotal.toFixed(2);
-            refreshCustomerWallet(subtotal);
-            if (safeEl('basket-count')) safeEl('basket-count').innerText = totalCount + ' Items';
-            if (safeEl('cart_data_input')) safeEl('cart_data_input').value = JSON.stringify(buildCheckoutCartPayload());
-
-            const detailBasketCountEl = safeEl('detail-basket-count');
-            if (detailBasketCountEl) {
-                detailBasketCountEl.innerText = totalCount;
-            }
-
-            updateDeliveryProgress(subtotal, totalCount);
-
-            const savingsBanner = safeEl('cart-savings-banner');
-            const savingsVal = safeEl('basket-savings-amount');
-            if (savingsBanner && savingsVal) {
-                if (savingsTotal > 0) {
-                    savingsVal.innerText = '₹' + savingsTotal.toFixed(2);
-                    savingsBanner.classList.remove('hidden');
-                } else {
-                    savingsBanner.classList.add('hidden');
-                }
-            }
-
-            if (navBadge) {
-                if (totalCount > 0) {
-                    navBadge.innerText = totalCount;
-                    navBadge.classList.remove('hidden');
-                } else {
-                    navBadge.classList.add('hidden');
-                }
-            }
-
-            if (floatingBar) {
-                if (totalCount === 0) {
-                    floatingBar.classList.add('translate-y-36', 'opacity-0', 'pointer-events-none');
-                } else {
-                    floatingBar.classList.remove('translate-y-36', 'opacity-0', 'pointer-events-none');
-                    if (safeEl('floating-item-count')) {
-                        safeEl('floating-item-count').innerText = totalCount + (totalCount === 1 ? ' item' : ' items');
+            const qs = 'phone=' + encodeURIComponent(phone) + '&email=' + encodeURIComponent(email);
+            fetch('/api/mobile/orders?' + qs, { credentials: 'same-origin' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (data && data.ok && Array.isArray(data.orders) && data.orders.length > 0) {
+                        renderOrderListCards(data.orders, true);
                     }
-                    if (safeEl('floating-total-amt')) {
-                        safeEl('floating-total-amt').innerText = '₹' + grandTotal.toFixed(2);
-                    }
-                }
-            }
+                })
+                .catch(function () {});
         }
-
-        function filterCategory(cat, btn) {
-            currentCategory = cat;
-
-            document.querySelectorAll('.cat-btn').forEach(function (b) {
-                const matches = b.getAttribute('data-cat') === cat;
-                b.classList.toggle('bg-gradient-to-r', matches);
-                b.classList.toggle('from-teal-700', matches);
-                b.classList.toggle('to-emerald-600', matches);
-                b.classList.toggle('text-white', matches);
-                b.classList.toggle('border-teal-700', matches);
-                b.classList.toggle('bg-white', !matches);
-                b.classList.toggle('border-stone-200', !matches);
-                b.classList.toggle('text-slate-700', !matches);
-            });
-
-            const heading = safeEl('products-heading');
-            if (heading) {
-                if (cat === 'All') heading.innerText = tStr('exploreProducts');
-                else if (cat === 'Deals') heading.innerText = tStr('latestDeals');
-                else if (cat === 'Saved') heading.innerText = tStr('wishlist');
-                else heading.innerText = getLocalizedProductName(cat);
-            }
-            applyAllFilters();
-        }
-
-        function pickCategoryFromGrid(cat) {
-            switchAppTab('shop');
-            filterCategory(cat, null);
-        }
-
-        function clearSearchQuery() {
-            const input = safeEl('search-input');
-            if (!input) return;
-            input.value = '';
-            applyAllFilters();
-            input.focus();
-        }
-
-        function resetAllFilters() {
-            const input = safeEl('search-input');
-            if (input) input.value = '';
-            currentSort = 'default';
-            syncSortSheetUI('default', tStr('sortFeatured'));
-            sortProducts('default');
-            filterCategory('All', null);
-        }
-
-        function searchProducts() {
-            if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
-            searchDebounceTimer = setTimeout(function () {
-                applyAllFilters();
-            }, 60);
-        }
-
-        function sortProducts(mode) {
-            currentSort = mode || 'default';
-            const grid = safeEl('product-grid');
-            if (!grid) return;
-            const cards = Array.from(grid.getElementsByClassName('product-card'));
-            cards.sort(function (a, b) {
-                const idxA = parseInt(a.getAttribute('data-index') || '0');
-                const idxB = parseInt(b.getAttribute('data-index') || '0');
-                const priceA = parseFloat(a.getAttribute('data-price') || '0');
-                const priceB = parseFloat(b.getAttribute('data-price') || '0');
-                const saveA = parseFloat(a.getAttribute('data-savings') || '0');
-                const saveB = parseFloat(b.getAttribute('data-savings') || '0');
-
-                if (mode === 'price_asc') return priceA - priceB;
-                if (mode === 'price_desc') return priceB - priceA;
-                if (mode === 'savings_desc') return saveB - saveA;
-                return idxA - idxB;
-            });
-            const frag = document.createDocumentFragment();
-            cards.forEach(function (card) {
-                frag.appendChild(card);
-            });
-            grid.appendChild(frag);
-        }
-
-        function applyAllFilters() {
-            const inputEl = safeEl('search-input');
-            const clearBtn = safeEl('clear-search-btn');
-            const rawQuery = inputEl?.value || '';
-            const query = rawQuery.toLowerCase().trim();
-
-            if (clearBtn) {
-                clearBtn.classList.toggle('hidden', rawQuery.length === 0);
-            }
-
-            const cards = document.getElementsByClassName('product-card');
-            let visibleCount = 0;
-
-            for (let card of cards) {
-                const origName = (card.getAttribute('data-name') || '').toLowerCase();
-                const shownName = (card.querySelector('h3')?.innerText || '').toLowerCase();
-                const cat = card.getAttribute('data-category') || '';
-                const wishKey = card.getAttribute('data-wish-key') || '';
-                const savings = parseFloat(card.getAttribute('data-savings') || '0');
-                const isDeal = card.getAttribute('data-best-deal') === '1' || savings > 0;
-
-                const matchesSearch = !query || origName.includes(query) || shownName.includes(query) || cat.toLowerCase().includes(query);
-                const matchesCat =
-                    currentCategory === 'All' ||
-                    (currentCategory === 'Deals' && isDeal) ||
-                    (currentCategory === 'Saved' && wishlist.indexOf(wishKey) >= 0) ||
-                    cat === currentCategory;
-
-                if (matchesSearch && matchesCat) {
-                    card.style.display = 'flex';
-                    visibleCount++;
-                } else {
-                    card.style.display = 'none';
-                }
-            }
-
-            const countPill = safeEl('live-count-pill');
-            if (countPill) {
-                countPill.innerText = visibleCount + (visibleCount === 1 ? ' item' : ' items');
-            }
-
-            const activeFilterBar = safeEl('active-filter-bar');
-            const activeFilterLabel = safeEl('active-filter-label');
-            const hasActiveFilter = currentCategory !== 'All' || query.length > 0;
-            if (activeFilterBar && activeFilterLabel) {
-                activeFilterBar.classList.toggle('hidden', !hasActiveFilter);
-                const parts = [];
-                if (currentCategory !== 'All') {
-                    parts.push(currentCategory === 'Deals' ? tStr('latestDeals') : (currentCategory === 'Saved' ? tStr('wishlist') : getLocalizedProductName(currentCategory)));
-                }
-                if (query) {
-                    parts.push('"' + rawQuery.trim() + '"');
-                }
-                activeFilterLabel.innerText = 'Filtered by: ' + parts.join(' • ');
-            }
-
-            const emptyState = safeEl('empty-search-state');
-            if (emptyState) {
-                emptyState.classList.toggle('hidden', visibleCount > 0);
-            }
-        }
-
-        document.addEventListener('pointerdown', function (e) {
-            const dock = e.target.closest('.smooth-dock');
-            if (!dock) return;
-            const rect = dock.getBoundingClientRect();
-            const size = Math.max(rect.width, rect.height) * 0.45;
-            const wave = document.createElement('span');
-            wave.className = 'glass-ripple';
-            wave.style.width = size + 'px';
-            wave.style.height = size + 'px';
-            wave.style.left = (e.clientX - rect.left) + 'px';
-            wave.style.top = (e.clientY - rect.top) + 'px';
-            dock.appendChild(wave);
-            wave.addEventListener('animationend', function () {
-                wave.remove();
-            }, { once: true });
-        }, { passive: true });
-
-        window.addEventListener('online', updateNetworkStatusBanner);
-        window.addEventListener('offline', updateNetworkStatusBanner);
-        window.addEventListener('popstate', function () {
-            const detailSheet = document.getElementById('product-detail-sheet');
-            if (detailSheet && !detailSheet.classList.contains('hidden')) {
-                window.__sgDetailHistoryPushed = false;
-                closeProductDetail(true);
-                return;
-            }
-            if (typeof syncActiveAdminTab === 'function') {
-                syncActiveAdminTab();
-            }
-        });
-        window.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') {
-                setCartDrawerOpen(false);
-                closeSortSheet();
-                closeProductDetail();
-            }
-        });
-
-        window.addEventListener('DOMContentLoaded', function () {
-            const curtain = safeEl('apk-transition-curtain');
-            let curtainDismissed = false;
-            const hideCurtain = function () {
-                if (!curtain || curtainDismissed) return;
-                curtainDismissed = true;
-                requestAnimationFrame(function () {
-                    curtain.classList.add('curtain-hide');
-                    setTimeout(function () {
-                        if (curtain && curtain.parentNode) {
-                            curtain.parentNode.removeChild(curtain);
-                        }
-                    }, 480);
-                });
-            };
-
-            lockKatolDefault();
-            cart = loadCartFromStorage();
-            updateNetworkStatusBanner();
-            initHeroSlider();
-            initDetailGallerySwipe();
-            loadSavedCustomerProfile();
-            renderCustomerAuthBadges();
-            syncSignedInCustomerToBackend();
-            consumePendingCartItemAfterSignup();
-            syncWishlistButtons();
-            syncSortSheetUI('default', 'Sort: Featured');
-            updateUI();
-            initLanguageSupport();
-            applyAllFilters();
-
-            const urlParams = new URLSearchParams(window.location.search);
-            const tabParam = urlParams.get('tab');
-            if (tabParam === 'orders' || tabParam === 'categories') {
-                switchAppTab(tabParam);
-            }
-            if (urlParams.get('open') === 'cart') {
-                setCartDrawerOpen(true);
-            }
-
-            if (document.readyState === 'complete') {
-                hideCurtain();
-            } else {
-                window.addEventListener('load', hideCurtain, { once: true });
-                setTimeout(hideCurtain, 1000);
-            }
-        });
     </script>
-
     <div id="order-processing-splash" role="status" aria-live="polite">
         <div class="order-splash-stage">
             <svg viewBox="0 0 240 120" class="w-full h-full">
-                <!-- Road -->
                 <line x1="12" y1="98" x2="228" y2="98" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
                 <line x1="18" y1="104" x2="222" y2="104" stroke="#0B6E4F" stroke-width="2.5" stroke-linecap="round" class="order-road-line"/>
-
-                <!-- Shopkeeper handing parcel to delivery rider -->
                 <g class="order-shopkeeper-arm">
                     <circle cx="30" cy="48" r="6.5" fill="#0F172A"/>
                     <path d="M21 88 v-21 a8 8 0 0 1 8 -8 h5 a8 8 0 0 1 8 8 v21" fill="#0B6E4F"/>
                     <path d="M39 63 L60 56" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
                 </g>
-
-                <!-- Parcel loading onto bike rack -->
                 <g class="order-parcel-box">
                     <rect x="74" y="42" width="22" height="18" rx="3.5" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
                     <line x1="74" y1="50" x2="96" y2="50" stroke="#FEF3C7" stroke-width="1.8"/>
                     <line x1="85" y1="42" x2="85" y2="60" stroke="#FEF3C7" stroke-width="1.8"/>
                 </g>
-
-                <!-- Delivery Man on Bike -->
                 <g class="order-bike-group">
-                    <!-- Exhaust puffs -->
                     <circle cx="56" cy="84" r="3.5" fill="#94A3B8" class="order-exhaust-puff"/>
                     <circle cx="48" cy="80" r="2.5" fill="#CBD5E1" class="order-exhaust-puff" style="animation-delay:0.2s"/>
-
-                    <!-- Rear Delivery Box on Bike Carrier -->
                     <rect x="64" y="54" width="24" height="18" rx="3.5" fill="#0B6E4F"/>
-                    <text x="76" y="65" text-anchor="middle" fill="#FEF08A" font-size="6.5" font-weight="900" font-family="sans-serif">SG</text>
-
-                    <!-- Delivery Rider (Man on Bike) -->
+                    <text x="76" y="65" text-anchor="middle" fill="#FEF08A" font-size="6.5" font-weight="900" font-family="sans-serif">NS</text>
                     <circle cx="114" cy="41" r="7" fill="#0F172A"/>
-                    <!-- Helmet -->
                     <path d="M106 40 a8 8 0 0 1 16 0 z" fill="#0B6E4F"/>
-                    <!-- Torso & Arm holding handlebar -->
                     <path d="M105 68 L112 49 h8 l5 19 z" fill="#3B82F6"/>
                     <path d="M118 52 L134 60" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/>
-                    <!-- Leg on footpeg -->
                     <path d="M113 67 L106 79 L116 80" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-
-                    <!-- Motorcycle Frame & Seat -->
                     <path d="M88 74 h38 l10 -14" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
                     <rect x="94" y="68" width="22" height="5" rx="2.5" fill="#0F172A"/>
                     <line x1="136" y1="60" x2="144" y2="88" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
                     <line x1="88" y1="74" x2="80" y2="88" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
-
-                    <!-- Rear Wheel -->
                     <g class="order-wheel-spin">
                         <circle cx="80" cy="88" r="9.5" fill="none" stroke="#0F172A" stroke-width="3.5"/>
                         <circle cx="80" cy="88" r="2.5" fill="#0F172A"/>
                         <line x1="80" y1="79" x2="80" y2="97" stroke="#64748B" stroke-width="1.2"/>
                         <line x1="71" y1="88" x2="89" y2="88" stroke="#64748B" stroke-width="1.2"/>
                     </g>
-
-                    <!-- Front Wheel -->
                     <g class="order-wheel-spin">
                         <circle cx="144" cy="88" r="9.5" fill="none" stroke="#0F172A" stroke-width="3.5"/>
                         <circle cx="144" cy="88" r="2.5" fill="#0F172A"/>
@@ -3809,7 +3275,6 @@
             <div class="order-splash-bar-fill"></div>
         </div>
     </div>
-
 
 <script>
 (function () {
@@ -3870,7 +3335,6 @@
         if (!Array.isArray(banners) || !banners.length) return;
         const valid = banners.slice(0, 4);
 
-        // Prefer the latest customized non-default banner first, or banner 0 if unchanged
         const chosen = valid.slice().reverse().find(function (b) {
             return (b.title && b.title.indexOf('Save more on today') === -1 && b.title.indexOf('Farm-Fresh Grains') === -1 && b.title.indexOf('Pure Cooking Oils') === -1 && b.title.indexOf('Value Combos') === -1)
                 || (b.cta_text && b.cta_text !== 'View Latest Deals' && b.cta_text !== 'Shop Essentials' && b.cta_text !== 'Explore Offers' && b.cta_text !== 'Browse Catalog');
@@ -3908,7 +3372,6 @@
             }
         }
 
-        // Prevent brand title / delivery tag overlap in top navbar
         const brandEl = Array.from(document.querySelectorAll('a, span, div')).find(function (el) {
             return (el.textContent || '').indexOf("Nabira's Shree Super Market") !== -1 && (el.textContent || '').indexOf('HOME DELIVERY') !== -1;
         });
@@ -3930,6 +3393,7 @@
     });
 })();
 </script>
+
 <script id="storefront-rgb-banner-activator">
 document.addEventListener('DOMContentLoaded', function () {
     const heroBox = Array.from(document.querySelectorAll('section, div')).find(function (el) {
@@ -4015,7 +3479,6 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
-
 <script>
 (function() {
   function enableAllShopButtons() {
@@ -4037,7 +3500,6 @@ document.addEventListener('DOMContentLoaded', function () {
   window.addEventListener('load', enableAllShopButtons);
 })();
 </script>
-
 
 <script id="nabira-10km-delivery-guard">
 (function() {
@@ -4076,7 +3538,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  // Block order placement API calls if customer's address is beyond 10 km
   var origFetch = window.fetch;
   if (typeof origFetch === 'function' && !origFetch._nabiraRadiusWrapped) {
     var wrapped = async function(url, opts) {
