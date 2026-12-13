@@ -4001,5 +4001,153 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
+
+<script id="nabira-category-tabs-fix">
+(function () {
+  function normCat(val) {
+    return String(val || "").trim().toLowerCase();
+  }
+
+  function showSection(sectionId, visible) {
+    var el = document.getElementById(sectionId);
+    if (!el) return;
+    if (visible) {
+      el.classList.remove("hidden");
+      el.style.display = (sectionId === "tab-view-shop") ? "block" : "";
+    } else {
+      el.classList.add("hidden");
+      el.style.display = "none";
+    }
+  }
+
+  window.switchAppTab = function (tabName) {
+    var target = String(tabName || "shop").trim().toLowerCase();
+    if (target === "basket" || target === "cart") {
+      if (typeof window.setCartDrawerOpen === "function") {
+        window.setCartDrawerOpen(true);
+      }
+      return;
+    }
+    if (target !== "shop" && target !== "categories" && target !== "orders") {
+      target = "shop";
+    }
+
+    showSection("tab-view-shop", target === "shop");
+    showSection("tab-view-categories", target === "categories");
+    showSection("tab-view-orders", target === "orders");
+
+    document.querySelectorAll(".app-nav-btn").forEach(function (btn) {
+      var isActive = normCat(btn.getAttribute("data-tab")) === target;
+      var pill = btn.querySelector(".nav-icon-pill");
+      var label = btn.querySelector(".nav-label");
+
+      btn.classList.toggle("text-teal-900", isActive);
+      btn.classList.toggle("text-slate-500", !isActive);
+
+      if (pill) {
+        pill.classList.toggle("bg-gradient-to-br", isActive);
+        pill.classList.toggle("from-teal-700", isActive);
+        pill.classList.toggle("to-emerald-600", isActive);
+        pill.classList.toggle("text-white", isActive);
+        pill.classList.toggle("bg-transparent", !isActive);
+        pill.classList.toggle("text-slate-500", !isActive);
+      }
+      if (label) {
+        label.classList.toggle("font-black", isActive);
+        label.classList.toggle("font-semibold", !isActive);
+      }
+    });
+
+    if (target === "orders" && typeof window.renderOrderHistory === "function") {
+      try { window.renderOrderHistory(); } catch (e) {}
+    }
+    if (target === "shop" && typeof window.applyAllFilters === "function") {
+      try { window.applyAllFilters(); } catch (e) {}
+    }
+    try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e) {}
+  };
+
+  window.filterCategory = function (cat, btnEl) {
+    var chosen = (cat && String(cat).trim()) ? String(cat).trim() : "All";
+    window.currentCategory = chosen;
+
+    showSection("tab-view-shop", true);
+    showSection("tab-view-categories", false);
+    showSection("tab-view-orders", false);
+
+    var targetNorm = normCat(chosen);
+    document.querySelectorAll(".cat-btn").forEach(function (b) {
+      var bCat = b.getAttribute("data-cat") || b.textContent || "";
+      var matches = normCat(bCat) === targetNorm || (btnEl && b === btnEl);
+      b.classList.toggle("bg-gradient-to-r", matches);
+      b.classList.toggle("from-teal-700", matches);
+      b.classList.toggle("to-emerald-600", matches);
+      b.classList.toggle("text-white", matches);
+      b.classList.toggle("border-teal-700", matches);
+      b.classList.toggle("bg-white", !matches);
+      b.classList.toggle("border-stone-200", !matches);
+      b.classList.toggle("text-slate-700", !matches);
+    });
+
+    var heading = document.getElementById("products-heading");
+    if (heading) {
+      var tFn = (typeof window.tStr === "function") ? window.tStr : function (k) { return k; };
+      var locFn = (typeof window.getLocalizedProductName === "function") ? window.getLocalizedProductName : function (x) { return x; };
+      if (targetNorm === "all") heading.innerText = tFn("exploreProducts") || "Explore Products";
+      else if (targetNorm === "deals") heading.innerText = tFn("latestDeals") || "Latest Deals";
+      else if (targetNorm === "saved" || targetNorm === "wishlist") heading.innerText = tFn("wishlist") || "Wishlist";
+      else heading.innerText = locFn(chosen);
+    }
+
+    if (typeof window.applyAllFilters === "function") {
+      window.applyAllFilters();
+    } else {
+      var cards = document.querySelectorAll(".product-card");
+      cards.forEach(function (card) {
+        var cNorm = normCat(card.getAttribute("data-category"));
+        var isDeal = card.getAttribute("data-best-deal") === "1" || (parseFloat(card.getAttribute("data-savings") || "0") > 0);
+        var show = (targetNorm === "all") || (targetNorm === "deals" && isDeal) || (cNorm === targetNorm);
+        card.style.display = show ? "flex" : "none";
+      });
+    }
+  };
+
+  window.pickCategoryFromGrid = function (cat) {
+    window.switchAppTab("shop");
+    window.filterCategory(cat || "All", null);
+  };
+
+  function bindCategoryButtons() {
+    document.querySelectorAll(".cat-btn").forEach(function (btn) {
+      if (btn.dataset.nabiraCatBound === "1") return;
+      btn.dataset.nabiraCatBound = "1";
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var cat = btn.getAttribute("data-cat") || btn.textContent || "All";
+        window.filterCategory(cat, btn);
+      });
+    });
+
+    var catSec = document.getElementById("tab-view-categories");
+    if (catSec && catSec.dataset.nabiraCatSecBound !== "1") {
+      catSec.dataset.nabiraCatSecBound = "1";
+      catSec.addEventListener("click", function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+        if (!btn || !catSec.contains(btn)) return;
+        var onclickAttr = btn.getAttribute("onclick") || "";
+        var match = onclickAttr.match(/pickCategoryFromGrid\(\s*['"]([^'"]+)['"]\s*\)/);
+        if (match && match[1]) {
+          ev.preventDefault();
+          window.pickCategoryFromGrid(match[1]);
+        }
+      });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", bindCategoryButtons);
+  window.addEventListener("load", bindCategoryButtons);
+})();
+</script>
+
 </body>
 </html>
