@@ -569,6 +569,20 @@
 
 
 
+<style id="nabira-tab-isolation-v1">
+  body.nabira-active-tab-categories [id*="orders-section"],
+  body.nabira-active-tab-categories [id*="order-history"],
+  body.nabira-active-tab-categories [data-tab-panel="orders"] {
+    display: none !important;
+  }
+  body.nabira-active-tab-orders [id*="categories-grid"],
+  body.nabira-active-tab-orders [id*="category-cards"],
+  body.nabira-active-tab-orders [data-tab-panel="categories"] {
+    display: none !important;
+  }
+</style>
+
+
 <style id="nabira-scroll-chrome-v1">
   :root {
     --chrome-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -577,6 +591,7 @@
   header {
     position: sticky !important;
     top: 0 !important;
+    z-index: 45 !important;
     transform: none !important;
     opacity: 1 !important;
     padding-top: 12px !important;
@@ -590,19 +605,20 @@
     transition: max-height var(--chrome-dur) var(--chrome-ease), opacity 0.28s ease, margin var(--chrome-dur) var(--chrome-ease), transform var(--chrome-dur) var(--chrome-ease) !important;
   }
   header > div:has(#search-input) {
-    max-height: 72px !important;
+    max-height: 64px !important;
     opacity: 1 !important;
     overflow: visible !important;
     margin: 0 !important;
     transform: none !important;
   }
   body.nabira-scrolled-chrome header {
-    background: transparent !important;
-    background-image: none !important;
+    background: linear-gradient(180deg, rgba(248, 250, 252, 0.96) 0%, rgba(248, 250, 252, 0.82) 72%, rgba(248, 250, 252, 0) 100%) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
     border-color: transparent !important;
     box-shadow: none !important;
-    padding-top: 10px !important;
-    padding-bottom: 6px !important;
+    padding-top: 6px !important;
+    padding-bottom: 10px !important;
     gap: 0px !important;
     pointer-events: none !important;
   }
@@ -610,7 +626,7 @@
     max-height: 0px !important;
     opacity: 0 !important;
     margin: 0 !important;
-    transform: translate3d(0, -12px, 0) !important;
+    transform: translate3d(0, -10px, 0) !important;
     pointer-events: none !important;
   }
   body.nabira-scrolled-chrome header > div:has(#search-input) {
@@ -620,8 +636,10 @@
   }
   body.nabira-scrolled-chrome #search-input {
     background: #FFFFFF !important;
-    border: 1px solid #E2E8F0 !important;
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16) !important;
+    border: 1px solid #CBD5E1 !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12) !important;
   }
   nav.smooth-dock {
     transition: transform var(--chrome-dur) var(--chrome-ease), opacity 0.28s ease !important;
@@ -641,20 +659,6 @@
   }
   body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
     bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
-  }
-</style>
-
-
-<style id="nabira-tab-isolation-v1">
-  body.nabira-active-tab-categories [id*="orders-section"],
-  body.nabira-active-tab-categories [id*="order-history"],
-  body.nabira-active-tab-categories [data-tab-panel="orders"] {
-    display: none !important;
-  }
-  body.nabira-active-tab-orders [id*="categories-grid"],
-  body.nabira-active-tab-orders [id*="category-cards"],
-  body.nabira-active-tab-orders [data-tab-panel="categories"] {
-    display: none !important;
   }
 </style>
 
@@ -4311,50 +4315,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-<script id="nabira-scroll-chrome-v1">
-(function () {
-  var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
-  var accumDown = 0;
-  var accumUp = 0;
-  var rafId = null;
-
-  function syncChrome() {
-    rafId = null;
-    var curY = Math.max(0, window.scrollY || window.pageYOffset || 0);
-    var delta = curY - lastY;
-    lastY = curY;
-
-    if (curY <= 24) {
-      accumDown = 0;
-      accumUp = 0;
-      document.body.classList.remove("nabira-scrolled-chrome");
-      return;
-    }
-
-    if (delta > 0) {
-      accumDown += delta;
-      accumUp = 0;
-      if (accumDown > 20 && curY > 76) {
-        document.body.classList.add("nabira-scrolled-chrome");
-      }
-    } else if (delta < 0) {
-      accumUp += Math.abs(delta);
-      accumDown = 0;
-      if (accumUp > 16) {
-        document.body.classList.remove("nabira-scrolled-chrome");
-      }
-    }
-  }
-
-  window.addEventListener("scroll", function () {
-    if (!rafId) {
-      rafId = window.requestAnimationFrame(syncChrome);
-    }
-  }, { passive: true });
-})();
-</script>
-
-
 <script id="nabira-tab-isolation-v1">
 (function () {
   function syncActiveTabClass(tabName) {
@@ -4398,6 +4358,50 @@ document.addEventListener('DOMContentLoaded', function () {
     var lbl = activeBtn ? (activeBtn.innerText || "") : "shop";
     syncActiveTabClass(lbl);
   });
+})();
+</script>
+
+
+<script id="nabira-scroll-chrome-v1">
+(function () {
+  var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+  var accumDown = 0;
+  var accumUp = 0;
+  var rafId = null;
+
+  function syncChrome() {
+    rafId = null;
+    var curY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    var delta = curY - lastY;
+    lastY = curY;
+
+    if (curY <= 24) {
+      accumDown = 0;
+      accumUp = 0;
+      document.body.classList.remove("nabira-scrolled-chrome");
+      return;
+    }
+
+    if (delta > 0) {
+      accumDown += delta;
+      accumUp = 0;
+      if (accumDown > 20 && curY > 76) {
+        document.body.classList.add("nabira-scrolled-chrome");
+      }
+    } else if (delta < 0) {
+      accumUp += Math.abs(delta);
+      accumDown = 0;
+      if (accumUp > 16) {
+        document.body.classList.remove("nabira-scrolled-chrome");
+      }
+    }
+  }
+
+  window.addEventListener("scroll", function () {
+    if (!rafId) {
+      rafId = window.requestAnimationFrame(syncChrome);
+    }
+  }, { passive: true });
 })();
 </script>
 
