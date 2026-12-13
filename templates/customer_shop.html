@@ -437,10 +437,12 @@
       backdrop.style.setProperty('z-index', '2147483645', 'important');
     }
     if (sheet) {
-      sheet.classList.remove('hidden');
+      sheet.classList.remove('hidden', 'translate-y-full');
+      sheet.classList.add('translate-y-0');
       sheet.style.setProperty('display', 'flex', 'important');
       sheet.style.setProperty('visibility', 'visible', 'important');
       sheet.style.setProperty('opacity', '1', 'important');
+      sheet.style.setProperty('transform', 'translateY(0)', 'important');
       sheet.style.setProperty('z-index', '2147483646', 'important');
     }
   }
@@ -453,7 +455,9 @@
       backdrop.style.setProperty('display', 'none', 'important');
     }
     if (sheet) {
-      sheet.classList.add('hidden');
+      sheet.classList.remove('translate-y-0');
+      sheet.classList.add('translate-y-full', 'hidden');
+      sheet.style.setProperty('transform', 'translateY(100%)', 'important');
       sheet.style.setProperty('display', 'none', 'important');
     }
   }
@@ -497,18 +501,15 @@
     showSheetNow();
   }
 
-  // Capture phase so product cards always open the detail sheet cleanly
   document.addEventListener('click', function(e) {
     var t = e.target;
     if (!t || !t.closest) return;
 
-    // Close button / backdrop click closes the sheet
     if (t.id === 'detail-backdrop' || t.closest('[onclick*="closeProductDetail"]')) {
       hideSheetNow();
       return;
     }
 
-    // Do not hijack direct + / - / + ADD buttons on the card
     var btn = t.closest('button');
     if (btn && !btn.closest('#product-detail-sheet')) {
       var btxt = (btn.textContent || '').trim().toLowerCase();
