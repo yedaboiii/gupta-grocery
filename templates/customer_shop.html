@@ -613,6 +613,39 @@
   }
 </style>
 
+
+<style id="nabira-tab-and-catcards-v3">
+  nav.smooth-dock [data-nabira-active-tab="1"] .nav-icon-pill,
+  nav.smooth-dock [data-nabira-active-tab="1"] > span:first-child,
+  nav.smooth-dock [data-nabira-active-tab="1"] .rounded-full,
+  nav.smooth-dock [data-nabira-active-tab="1"] .rounded-2xl {
+    background: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
+    color: #FFFFFF !important;
+    border-color: #15803D !important;
+    box-shadow: 0 4px 10px rgba(21, 128, 61, 0.25) !important;
+  }
+  nav.smooth-dock [data-nabira-active-tab="1"] svg,
+  nav.smooth-dock [data-nabira-active-tab="1"] i {
+    color: #FFFFFF !important;
+    stroke: #FFFFFF !important;
+  }
+  nav.smooth-dock [data-nabira-active-tab="1"] span:last-child {
+    color: #15803D !important;
+    font-weight: 900 !important;
+  }
+  nav.smooth-dock [data-nabira-active-tab="0"] .nav-icon-pill,
+  nav.smooth-dock [data-nabira-active-tab="0"] > span:first-child {
+    background: #ECFDF5 !important;
+    color: #15803D !important;
+    border-color: #D1FAE5 !important;
+    box-shadow: none !important;
+  }
+  nav.smooth-dock [data-nabira-active-tab="0"] span:last-child {
+    color: #64748B !important;
+    font-weight: 700 !important;
+  }
+</style>
+
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -4397,6 +4430,179 @@ document.addEventListener('DOMContentLoaded', function () {
       activateCategory(catName);
     }
   }, false);
+})();
+</script>
+
+
+<script id="nabira-tab-and-catcards-v3">
+(function () {
+  function getDockItems() {
+    var dock = document.querySelector("nav.smooth-dock");
+    if (!dock) return [];
+    return Array.from(dock.querySelectorAll("button, a, [role='tab']"));
+  }
+
+  function setActiveDockItem(clickedItem) {
+    var items = getDockItems();
+    if (!items.length || !clickedItem) return;
+    items.forEach(function (item) {
+      var isMatch = (item === clickedItem);
+      item.setAttribute("data-nabira-active-tab", isMatch ? "1" : "0");
+      item.classList.toggle("active", isMatch);
+      item.setAttribute("aria-selected", isMatch ? "true" : "false");
+    });
+  }
+
+  function detectDockKey(item) {
+    var raw = (
+      item.getAttribute("data-tab") ||
+      item.getAttribute("data-nav-tab") ||
+      item.id ||
+      item.innerText ||
+      ""
+    ).toLowerCase().trim();
+    if (raw.indexOf("categ") !== -1) return "categories";
+    if (raw.indexOf("order") !== -1) return "orders";
+    if (raw.indexOf("account") !== -1 || raw.indexOf("profile") !== -1) return "account";
+    if (raw.indexOf("basket") !== -1 || raw.indexOf("cart") !== -1) return "basket";
+    return "shop";
+  }
+
+  function switchToTabKey(tabKey) {
+    var items = getDockItems();
+    for (var i = 0; i < items.length; i++) {
+      if (detectDockKey(items[i]) === tabKey) {
+        setActiveDockItem(items[i]);
+        break;
+      }
+    }
+    var fnNames = ["switchAppTab", "setActiveTab", "openTab", "showTab", "selectTab", "navigateTab"];
+    for (var j = 0; j < fnNames.length; j++) {
+      if (typeof window[fnNames[j]] === "function") {
+        try { window[fnNames[j]](tabKey); } catch (e) {}
+      }
+    }
+  }
+
+  function parseCategoryCardTitle(card) {
+    var attr =
+      card.getAttribute("data-category") ||
+      card.getAttribute("data-cat") ||
+      card.getAttribute("data-value") ||
+      "";
+    if (attr.trim()) return attr.trim();
+
+    var lines = (card.innerText || "")
+      .split("\n")
+      .map(function (s) { return s.trim(); })
+      .filter(function (s) {
+        if (!s) return false;
+        if (/^browse\s+/i.test(s)) return false;
+        if (/^(complete store catalog|discounted mrp items|your saved groceries)$/i.test(s)) return false;
+        return true;
+      });
+    return lines.length ? lines[0] : "";
+  }
+
+  function triggerCategoryFromCard(card) {
+    var title = parseCategoryCardTitle(card);
+    if (!title) return;
+    var low = title.toLowerCase();
+
+    if (low === "wishlist" || low.indexOf("saved") !== -1) {
+      var wishEl = document.querySelector('[data-filter="wishlist"], [onclick*="wish" i], #wishlist-btn');
+      if (wishEl && typeof wishEl.click === "function") {
+        switchToTabKey("shop");
+        wishEl.click();
+        return;
+      }
+    }
+
+    if (low === "latest deals" || low === "deals") {
+      var dealEl = document.querySelector('[data-filter="deals"], [onclick*="deal" i], #deals-btn');
+      if (dealEl && typeof dealEl.click === "function") {
+        switchToTabKey("shop");
+        dealEl.click();
+        return;
+      }
+    }
+
+    var mappedCat = (low === "all groceries" || low === "all items") ? "All" : title;
+
+    switchToTabKey("shop");
+
+    var catFns = ["pickCategoryFromGrid", "selectCategory", "filterByCategory", "setCategoryFilter", "applyCategory"];
+    var called = false;
+    for (var i = 0; i < catFns.length; i++) {
+      if (typeof window[catFns[i]] === "function") {
+        try {
+          window[catFns[i]](mappedCat);
+          called = true;
+        } catch (e) {}
+      }
+    }
+
+    // Also click matching .cat-btn if present so pill state stays in sync
+    document.querySelectorAll(".cat-btn").forEach(function (btn) {
+      var bText = (btn.innerText || "").trim().toLowerCase();
+      if (bText === low || (mappedCat === "All" && bText.indexOf("all") !== -1)) {
+        if (!btn.dataset.nabiraSyncClick) {
+          btn.dataset.nabiraSyncClick = "1";
+          try { btn.click(); } catch (e) {}
+          setTimeout(function () { delete btn.dataset.nabiraSyncClick; }, 60);
+        }
+      }
+    });
+
+    if (called) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    var dockBtn = e.target.closest("nav.smooth-dock button, nav.smooth-dock a, nav.smooth-dock [role='tab']");
+    if (dockBtn) {
+      setActiveDockItem(dockBtn);
+      return;
+    }
+
+    // Detect "Shop by Category" grid cards on the Categories screen
+    var heading = Array.from(document.querySelectorAll("h1, h2, h3, div, p")).find(function (el) {
+      return el.children.length === 0 && (el.innerText || "").trim() === "Shop by Category";
+    });
+    if (heading) {
+      var sectionRoot = heading.closest("section, div.space-y-4, div.space-y-5, div.space-y-6, main") || document.body;
+      var cardCandidate = e.target.closest("div, button, a");
+      if (cardCandidate && sectionRoot.contains(cardCandidate) && !cardCandidate.closest("nav, header")) {
+        var title = parseCategoryCardTitle(cardCandidate);
+        var hasDesc = /browse|catalog|items|saved/i.test(cardCandidate.innerText || "");
+        if (title && (hasDesc || cardCandidate.tagName === "BUTTON" || cardCandidate.hasAttribute("onclick"))) {
+          // Avoid triggering on outer grid container
+          if (cardCandidate.querySelectorAll("h1, h2, h3").length <= 1) {
+            triggerCategoryFromCard(cardCandidate);
+          }
+        }
+      }
+    }
+  }, false);
+
+  function initActiveTabMarker() {
+    var items = getDockItems();
+    if (!items.length) return;
+    var active = items.find(function (it) {
+      return it.classList.contains("active") ||
+             it.getAttribute("aria-selected") === "true" ||
+             it.getAttribute("data-nabira-active-tab") === "1";
+    }) || items[1] || items[0];
+    setActiveDockItem(active);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initActiveTabMarker);
+  } else {
+    initActiveTabMarker();
+  }
+  setTimeout(initActiveTabMarker, 350);
 })();
 </script>
 
