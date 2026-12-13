@@ -371,21 +371,6 @@
             will-change: transform;
         }
     </style>
-<style id="storefront-rgb-banner-css">
-@keyframes storefrontBannerRgb {
-  0% { background-position: 0% 50%; filter: drop-shadow(0 8px 22px rgba(255, 42, 109, 0.28)); }
-  25% { background-position: 50% 50%; filter: drop-shadow(0 8px 22px rgba(0, 245, 212, 0.28)); }
-  50% { background-position: 100% 50%; filter: drop-shadow(0 8px 22px rgba(58, 134, 255, 0.30)); }
-  75% { background-position: 50% 100%; filter: drop-shadow(0 8px 22px rgba(181, 23, 158, 0.28)); }
-  100% { background-position: 0% 50%; filter: drop-shadow(0 8px 22px rgba(255, 158, 0, 0.28)); }
-}
-.storefront-rgb-active {
-  background: linear-gradient(125deg, #0b1f3a, #1d2671, #1452C8, #6d28d9, #be123c, #0b1f3a) !important;
-  background-size: 300% 300% !important;
-  animation: storefrontBannerRgb 8s ease infinite !important;
-}
-</style>
-
 <style id="kill-curtain-freeze">
 #apk-transition-curtain, .splash-curtain-blocking {
   display: none !important;
@@ -396,250 +381,19 @@
 }
 </style>
 
-<style id="nabira-logo-blue-theme">
-  :root {
-    --nabira-blue: #1452C8;
-    --nabira-blue-bright: #2563EB;
-    --nabira-sky: #60A5FA;
-    --nabira-bg-white: #FFFFFF;
-  }
-  .nabira-brand-header, header, .top-header {
-    background: linear-gradient(135deg, #1452C8 0%, #2563EB 65%, #3B82F6 100%) !important;
-    color: #FFFFFF !important;
-  }
-  #nabira-clean-gps-btn {
-    border-color: #1452C8 !important;
-    background: #EFF6FF !important;
-    color: #1452C8 !important;
-  }
-</style>
-
-
-
-
-
-<style id="nabira-bigbasket-look-theme">
-  :root {
-    --bb-green-dark: #0C522B;
-    --bb-green: #16803C;
-    --bb-green-bright: #22C55E;
-    --bb-mint-tint: #ECFDF5;
-    --bb-cream-offer: #FEF3C7;
-    --bb-surface: #F7F8F7;
-  }
-  body, .bg-slate-100 {
-    background-color: #F7F8F7 !important;
-    color: #111827 !important;
-  }
-  header, .nabira-brand-header, .top-header {
-    background: linear-gradient(180deg, #0E5A30 0%, #15733E 100%) !important;
-    color: #FFFFFF !important;
-    border-color: rgba(255, 255, 255, 0.14) !important;
-  }
-  #brand-shine-title, .brand-shine-text {
-    color: #FFFFFF !important;
-  }
-  #search-input {
-    background-color: #FFFFFF !important;
-    color: #111827 !important;
-    border-radius: 14px !important;
-  }
-  .cat-btn {
-    border-radius: 14px !important;
-    font-weight: 800 !important;
-  }
-  .cat-btn.bg-gradient-to-r {
-    background-image: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
-    border-color: #15803D !important;
-    color: #FFFFFF !important;
-    box-shadow: inset 0 -3px 0 #14532D !important;
-  }
-  .catalog-surface {
-    background-color: #FFFFFF !important;
-    border-color: #E5E7EB !important;
-  }
-  .product-card, .bg-white, .bg-\[\#FFFDF9\] {
-    background-color: #FFFFFF !important;
-    border-color: #E5E7EB !important;
-  }
-  .product-img-well {
-    background-color: #F3F6F4 !important;
-  }
-  .mint-add-btn {
-    background-color: #FFFFFF !important;
-    border: 1.5px solid #16A34A !important;
-    color: #15803D !important;
-    font-weight: 900 !important;
-  }
-  .mint-add-btn:hover,
-  #detail-add-basket-btn,
-  #place-order-btn {
-    background-image: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
-    border-color: #15803D !important;
-    color: #FFFFFF !important;
-  }
-  .app-nav-btn .nav-icon-pill.bg-gradient-to-br {
-    background-image: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
-    color: #FFFFFF !important;
-  }
-  #floating-cart-bar {
-    background: #FFFFFF !important;
-    border: 1px solid #D1FAE5 !important;
-    color: #111827 !important;
-    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14) !important;
-  }
-  #floating-cart-bar span {
-    color: #111827 !important;
-  }
-  #floating-view-cart-btn {
-    background: #15803D !important;
-    background-image: none !important;
-    color: #FFFFFF !important;
-  }
-  .card-price, .text-teal-800, .text-teal-900, .text-emerald-700, .text-emerald-800 {
-    color: #15803D !important;
-  }
-  #nav-basket-badge, #detail-basket-count {
-    background-color: #15803D !important;
-    background-image: none !important;
-    color: #FFFFFF !important;
-  }
-  nav.smooth-dock {
-    background: #FFFFFF !important;
-    border-color: #E5E7EB !important;
-  }
-</style>
-
-
-<style id="nabira-header-lockup-css">
-  header {
-    padding-top: 14px !important;
-    padding-bottom: 14px !important;
-    min-height: 76px !important;
-  }
-  @media (min-width: 768px) {
-    header {
-      padding-top: 16px !important;
-      padding-bottom: 16px !important;
-      min-height: 82px !important;
-    }
-  }
-</style>
-
-
-<style id="nabira-dynamic-search-css">
-  #search-input {
-    background: rgba(255, 255, 255, 0.96) !important;
-    color: #0F172A !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.55) !important;
-    border-radius: 9999px !important;
-    padding-top: 10px !important;
-    padding-bottom: 10px !important;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14) !important;
-    transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease !important;
-  }
-  #search-input:focus {
-    background: #FFFFFF !important;
-    border-color: #93C5FD !important;
-    box-shadow: 0 0 0 4px rgba(147, 197, 253, 0.35), 0 10px 24px rgba(15, 23, 42, 0.18) !important;
-    transform: translateY(-1px);
-  }
-  #search-input.search-hint-tick {
-    opacity: 0.72;
-  }
-</style>
-
-
-<style id="nabira-header-badge-css">
-  header {
-    padding-top: 14px !important;
-    padding-bottom: 14px !important;
-    min-height: 80px !important;
-  }
-  @media (min-width: 768px) {
-    header {
-      padding-top: 16px !important;
-      padding-bottom: 16px !important;
-      min-height: 86px !important;
-    }
-  }
-</style>
-
-
-
-
-
-
-<style id="nabira-account-polish-v1">
-  body {
-    background: #F7F8F7 !important;
-    color: #111827 !important;
-  }
-  header {
-    background: linear-gradient(180deg, #0E5A30 0%, #15733E 100%) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
-    padding-top: 12px !important;
-    padding-bottom: 12px !important;
-  }
-  header a, header button {
-    color: #FFFFFF !important;
-  }
-  /* Remove excessive blank top spacing above MY PROFILE card */
-  main, .max-w-md, .max-w-lg, .max-w-xl, body > div:not(header):not(nav) {
-    margin-top: 0 !important;
-  }
-  main {
-    padding-top: 14px !important;
-  }
-  /* Crisp card borders instead of yellow tint */
-  .border-amber-200, .border-yellow-200, .bg-amber-50\/40, .bg-yellow-50\/40 {
-    border-color: #E2E8F0 !important;
-    background-color: #FFFFFF !important;
-  }
-  /* Restore crisp bottom dock icons & green active Account pill */
-  nav {
-    background: #FFFFFF !important;
-    border: 1px solid #E2E8F0 !important;
-    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.10) !important;
-  }
-  nav a, nav button {
-    display: inline-flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 4px !important;
-    color: #64748B !important;
-  }
-  nav svg, nav i {
-    display: inline-block !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-    width: 18px !important;
-    height: 18px !important;
-  }
-  /* Replace yellow 'Me' circle with green active Account pill */
-  nav .bg-amber-400, nav .bg-yellow-400, nav .bg-amber-500, nav [class*="bg-yellow"], nav [class*="bg-amber"] {
-    background: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
-    color: #FFFFFF !important;
-    box-shadow: 0 4px 10px rgba(21, 128, 61, 0.25) !important;
-  }
-</style>
-
-
-
-
-<style id="nabira-clean-all-v9">
+<style id="nabira-lean-chrome-css">
   :root {
     --nabira-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
-
-  /* 1. Clean header: keep brand row + search row, hide duplicate secondary rows */
   header {
     position: sticky;
     top: 0;
     z-index: 45;
+    background: linear-gradient(180deg, #0E5A30 0%, #15733E 100%);
+    color: #FFFFFF;
     padding: 10px 12px;
-    transition: background-color 0.25s var(--nabira-ease), box-shadow 0.25s var(--nabira-ease);
+    transform: translate3d(0, 0, 0);
+    transition: background-color 0.24s var(--nabira-ease), box-shadow 0.24s var(--nabira-ease);
   }
   header > div.nabira-extra-header-row {
     display: none !important;
@@ -654,26 +408,37 @@
     opacity: 1;
     overflow: hidden;
     transform: translate3d(0, 0, 0);
-    transition: max-height 0.32s var(--nabira-ease), opacity 0.24s ease, transform 0.32s var(--nabira-ease);
+    transition: max-height 0.3s var(--nabira-ease), opacity 0.22s ease, transform 0.3s var(--nabira-ease);
   }
-
-  /* Scroll-down state: collapse brand row & dock, keep search bar clean at top */
   body.nabira-scrolled-chrome header {
-    background-color: #FFFFFF;
+    background: #FFFFFF;
     background-image: none;
+    color: #0F172A;
     border-bottom: 1px solid #E2E8F0;
     box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
     padding-top: 8px;
     padding-bottom: 8px;
   }
   body.nabira-scrolled-chrome header > div.nabira-brand-row {
-    max-height: 0px;
+    max-height: 0;
     opacity: 0;
     transform: translate3d(0, -10px, 0);
     pointer-events: none;
   }
-
-  /* 2. Bottom dock: smooth hide on scroll down, guaranteed return on scroll up */
+  #search-input {
+    background: rgba(255, 255, 255, 0.97);
+    color: #0F172A;
+    border-radius: 9999px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  #search-input:focus {
+    background: #FFFFFF;
+    border-color: #93C5FD;
+    box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.35), 0 8px 20px rgba(15, 23, 42, 0.16);
+  }
   nav.smooth-dock {
     bottom: 10px;
     left: 12px;
@@ -682,16 +447,13 @@
     z-index: 44;
     transform: translate3d(0, 0, 1px);
     opacity: 1;
-    pointer-events: auto;
-    transition: transform 0.3s var(--nabira-ease), opacity 0.24s ease;
+    transition: transform 0.28s var(--nabira-ease), opacity 0.22s ease;
   }
   body.nabira-scrolled-chrome nav.smooth-dock {
     transform: translate3d(0, 135%, 1px);
     opacity: 0;
     pointer-events: none;
   }
-
-  /* Floating cart bar spacing */
   main,
   #shop-products-grid,
   .products-grid {
@@ -704,26 +466,21 @@
     right: 12px;
     border-radius: 18px;
     z-index: 42;
-    transition: bottom 0.3s var(--nabira-ease);
+    transition: bottom 0.28s var(--nabira-ease);
   }
   body.nabira-scrolled-chrome #floating-cart-bar,
   body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   }
-
-  /* 3. Strict view separation between Categories and My Orders */
   body.nabira-active-view-categories [data-nabira-orders-box="1"],
-  body.nabira-active-view-shop [data-nabira-orders-box="1"] {
+  body.nabira-active-view-shop [data-nabira-orders-box="1"],
+  body.nabira-active-view-orders [data-nabira-catgrid-box="1"] {
     display: none !important;
   }
   body.nabira-active-view-orders [data-nabira-orders-box="1"] {
     display: block !important;
   }
-  body.nabira-active-view-orders [data-nabira-catgrid-box="1"] {
-    display: none !important;
-  }
 </style>
-
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -3658,91 +3415,6 @@
 })();
 </script>
 
-<script id="live-apk-banners-sync">
-(function () {
-    function findHeroContainer() {
-        const candidates = Array.from(document.querySelectorAll('section, div'));
-        return candidates.find(function (el) {
-            const t = el.innerText || '';
-            return t.indexOf('Explore Oils') !== -1 || t.indexOf('View Latest Deals') !== -1 || t.indexOf('Pure Oils, Ghee') !== -1;
-        }) || null;
-    }
-
-    function applyBannersToStorefront(banners) {
-        if (!Array.isArray(banners) || !banners.length) return;
-        const valid = banners.slice(0, 4);
-
-        const chosen = valid.slice().reverse().find(function (b) {
-            return (b.title && b.title.indexOf('Save more on today') === -1 && b.title.indexOf('Farm-Fresh Grains') === -1 && b.title.indexOf('Pure Cooking Oils') === -1 && b.title.indexOf('Value Combos') === -1)
-                || (b.cta_text && b.cta_text !== 'View Latest Deals' && b.cta_text !== 'Shop Essentials' && b.cta_text !== 'Explore Offers' && b.cta_text !== 'Browse Catalog');
-        }) || valid[0];
-
-        const hero = findHeroContainer();
-        if (hero && chosen) {
-            const hEl = hero.querySelector('h1, h2');
-            if (hEl && chosen.title) hEl.textContent = chosen.title;
-
-            const badgeCandidates = Array.from(hero.querySelectorAll('span, div, p')).filter(function (el) {
-                return el.children.length === 0 && (el.textContent || '').trim().length > 0 && (el.textContent || '').trim().length <= 36;
-            });
-            if (badgeCandidates.length > 0 && chosen.badge) {
-                const topBadge = badgeCandidates.find(function (el) {
-                    const tx = (el.textContent || '').trim().toUpperCase();
-                    return tx === tx && el !== hEl && (el.textContent || '').trim().split(' ').length <= 4;
-                });
-                if (topBadge) topBadge.textContent = chosen.badge;
-            }
-
-            const pCandidates = Array.from(hero.querySelectorAll('p')).filter(function (el) {
-                return el !== hEl;
-            });
-            if (pCandidates.length > 0 && chosen.subtitle) {
-                pCandidates[0].textContent = chosen.subtitle;
-            }
-
-            const ctaEl = Array.from(hero.querySelectorAll('a, button')).find(function (el) {
-                const tx = ((el.textContent || '') + (el.getAttribute('aria-label') || '')).toLowerCase();
-                return tx.indexOf('explore') !== -1 || tx.indexOf('deal') !== -1 || tx.indexOf('shop') !== -1 || tx.indexOf('offer') !== -1 || tx.indexOf('catalog') !== -1;
-            });
-            if (ctaEl && chosen.cta_text) {
-                ctaEl.textContent = chosen.cta_text;
-            }
-        }
-
-        const brandEl = Array.from(document.querySelectorAll('a, span, div')).find(function (el) {
-            return (el.textContent || '').indexOf("Nabira's Shree Super Market") !== -1 && (el.textContent || '').indexOf('HOME DELIVERY') !== -1;
-        });
-        if (brandEl) {
-            brandEl.style.gap = '10px';
-            brandEl.style.flexWrap = 'wrap';
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        fetch('/api/promo_banners', { credentials: 'same-origin' })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (data) {
-                if (data && data.ok && Array.isArray(data.banners)) {
-                    applyBannersToStorefront(data.banners);
-                }
-            })
-            .catch(function () {});
-    });
-})();
-</script>
-
-<script id="storefront-rgb-banner-activator">
-document.addEventListener('DOMContentLoaded', function () {
-    const heroBox = Array.from(document.querySelectorAll('section, div')).find(function (el) {
-        const t = el.innerText || '';
-        return (t.indexOf('Explore Oils') !== -1 || t.indexOf('View Latest Deals') !== -1 || t.indexOf('Pure Oils, Ghee') !== -1) && el.offsetHeight > 120 && el.offsetHeight < 520;
-    });
-    if (heroBox) {
-        heroBox.classList.add('storefront-rgb-active');
-    }
-});
-</script>
-
 <script>
 (function() {
   function showOrdersTab() {
@@ -3896,58 +3568,6 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 })();
 </script>
-
-<script id="nabira-product-detail-proper-fix">
-(function() {
-  function syncSheetIfEmpty(groupIndex) {
-    var group = Array.isArray(window.GROUPED_PRODUCTS_DATA) ? window.GROUPED_PRODUCTS_DATA[groupIndex] : null;
-    if (!group) return;
-    var titleEl = document.getElementById('detail-product-title');
-    var priceEl = document.getElementById('detail-price-display');
-    var mrpEl = document.getElementById('detail-mrp-display');
-    var offEl = document.getElementById('detail-discount-badge');
-    var variants = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
-    var v0 = variants[0] || group;
-    var price = parseFloat((v0 && v0.price != null ? v0.price : group.price) || 0) || 0;
-    var mrp = parseFloat((v0 && v0.mrp != null ? v0.mrp : group.mrp) || price) || price;
-
-    if (titleEl && (!titleEl.textContent || titleEl.textContent.trim() === 'Product Name')) {
-      titleEl.textContent = (typeof getLocalizedProductName === 'function') ? getLocalizedProductName(group) : (group.name || 'Product');
-    }
-    if (priceEl && price > 0 && (!priceEl.textContent || priceEl.textContent.trim() === '₹0')) {
-      priceEl.textContent = Number.isInteger(price) ? ('₹' + price.toFixed(0)) : ('₹' + price.toFixed(2));
-    }
-    if (mrpEl) {
-      if (mrp > price) {
-        mrpEl.textContent = Number.isInteger(mrp) ? ('₹' + mrp.toFixed(0)) : ('₹' + mrp.toFixed(2));
-        mrpEl.classList.remove('hidden');
-        mrpEl.style.display = '';
-        if (offEl) {
-          var pct = Math.round(((mrp - price) / mrp) * 100);
-          offEl.textContent = pct + '% OFF';
-          offEl.classList.remove('hidden');
-          offEl.style.display = '';
-        }
-      } else {
-        mrpEl.classList.add('hidden');
-        if (offEl) offEl.classList.add('hidden');
-      }
-    }
-  }
-
-  window.addEventListener('DOMContentLoaded', function() {
-    if (typeof window.openProductDetail === 'function' && !window.__nabiraProperDetailWrapped) {
-      window.__nabiraProperDetailWrapped = true;
-      var origOpen = window.openProductDetail;
-      window.openProductDetail = function(idx) {
-        origOpen(idx);
-        syncSheetIfEmpty(idx);
-      };
-    }
-  });
-})();
-</script>
-
 
 <style id="nabira-optimized-core-v1">
   #floating-cart-bar.nabira-bar-visible {
@@ -4357,7 +3977,6 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
-
 <script id="nabira-dynamic-search-js">
 (function () {
   var hints = [
@@ -4382,146 +4001,123 @@ document.addEventListener('DOMContentLoaded', function () {
     }, 140);
   }
 
-  setInterval(cycleSearchPlaceholder, 2600);
+  var searchHintTimer = setInterval(function () {
+    if (!document.hidden) cycleSearchPlaceholder();
+  }, 2800);
+  window.addEventListener("beforeunload", function () { clearInterval(searchHintTimer); }, { once: true });
 })();
 </script>
 
-
-
-
-
-
-
-
-
-<script id="nabira-clean-all-v9">
+<script id="nabira-lean-chrome-js">
 (function () {
+  var cachedOrdersBox = null;
+  var cachedCatBox = null;
   var headerEl = document.querySelector("header");
   var searchEl = document.getElementById("search-input");
 
-  function tagHeaderRows() {
+  function indexHeaderRowsOnce() {
     if (!headerEl) return;
     var rows = Array.prototype.slice.call(headerEl.children);
     var searchRow = null;
     var primaryRow = null;
 
-    rows.forEach(function (row) {
-      if (searchEl && row.contains(searchEl)) {
-        searchRow = row;
-      } else if (!primaryRow && /nabira/i.test(row.innerText || "")) {
-        primaryRow = row;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (searchEl && r.contains(searchEl)) {
+        searchRow = r;
+      } else if (!primaryRow && /nabira/i.test(r.innerText || "")) {
+        primaryRow = r;
       }
-    });
+    }
 
-    rows.forEach(function (row) {
-      if (row === searchRow) return;
+    for (var j = 0; j < rows.length; j++) {
+      var row = rows[j];
+      if (row === searchRow) continue;
       if (row === primaryRow) {
         row.classList.add("nabira-brand-row");
         row.classList.remove("nabira-extra-header-row");
       } else {
         row.classList.add("nabira-extra-header-row");
       }
-    });
+    }
   }
 
-  function tagViewContainers() {
-    var allEls = document.querySelectorAll("section, div, main");
-    for (var i = 0; i < allEls.length; i++) {
-      var el = allEls[i];
-      if (el === document.body || el.tagName === "MAIN") continue;
+  function indexViewBoxesOnce() {
+    if (cachedOrdersBox && cachedCatBox) return;
+    var candidates = document.querySelectorAll("section, div");
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
       var txt = el.innerText || "";
-      if (
-        txt.indexOf("My Orders") !== -1 &&
-        txt.indexOf("Recent orders placed from this phone") !== -1 &&
-        txt.indexOf("Shop by Category") === -1 &&
-        txt.indexOf("Explore Products") === -1 &&
-        txt.length < 4000
-      ) {
+      if (!cachedOrdersBox && txt.indexOf("My Orders") !== -1 && txt.indexOf("Recent orders placed from this phone") !== -1 && txt.length < 4000) {
         el.setAttribute("data-nabira-orders-box", "1");
+        cachedOrdersBox = el;
       }
-      if (
-        txt.indexOf("Shop by Category") !== -1 &&
-        txt.indexOf("Tap a section to browse daily essentials") !== -1 &&
-        txt.indexOf("My Orders") === -1 &&
-        txt.length < 4500
-      ) {
+      if (!cachedCatBox && txt.indexOf("Shop by Category") !== -1 && txt.indexOf("Tap a section to browse daily essentials") !== -1 && txt.length < 4500) {
         el.setAttribute("data-nabira-catgrid-box", "1");
+        cachedCatBox = el;
       }
+      if (cachedOrdersBox && cachedCatBox) break;
     }
   }
 
   function applyActiveView(viewName) {
     var v = String(viewName || "shop").toLowerCase();
+    var cls = "nabira-active-view-shop";
+    if (v.indexOf("order") !== -1) cls = "nabira-active-view-orders";
+    else if (v.indexOf("categ") !== -1) cls = "nabira-active-view-categories";
+    else if (v.indexOf("account") !== -1 || v.indexOf("profile") !== -1) cls = "nabira-active-view-account";
+
     document.body.classList.remove(
       "nabira-active-view-shop",
       "nabira-active-view-categories",
       "nabira-active-view-orders",
       "nabira-active-view-account"
     );
-    if (v.indexOf("order") !== -1) {
-      document.body.classList.add("nabira-active-view-orders");
-    } else if (v.indexOf("categ") !== -1) {
-      document.body.classList.add("nabira-active-view-categories");
-    } else if (v.indexOf("account") !== -1 || v.indexOf("profile") !== -1) {
-      document.body.classList.add("nabira-active-view-account");
-    } else {
-      document.body.classList.add("nabira-active-view-shop");
-    }
-    tagViewContainers();
+    document.body.classList.add(cls);
   }
 
-  // Track tab clicks from bottom dock
   document.addEventListener("click", function (e) {
-    var dockBtn = e.target.closest("nav.smooth-dock button, nav.smooth-dock a, nav.smooth-dock [role='tab']");
-    if (dockBtn) {
-      var lbl = (dockBtn.getAttribute("data-tab") || dockBtn.id || dockBtn.innerText || "").toLowerCase();
-      if (lbl.indexOf("order") !== -1) applyActiveView("orders");
-      else if (lbl.indexOf("categ") !== -1) applyActiveView("categories");
-      else if (lbl.indexOf("account") !== -1) applyActiveView("account");
-      else applyActiveView("shop");
-    }
-  }, false);
+    var dockBtn = e.target.closest ? e.target.closest("nav.smooth-dock button, nav.smooth-dock a, nav.smooth-dock [role='tab']") : null;
+    if (!dockBtn) return;
+    var lbl = (dockBtn.getAttribute("data-tab") || dockBtn.id || dockBtn.innerText || "").toLowerCase();
+    if (lbl.indexOf("order") !== -1) applyActiveView("orders");
+    else if (lbl.indexOf("categ") !== -1) applyActiveView("categories");
+    else if (lbl.indexOf("account") !== -1) applyActiveView("account");
+    else applyActiveView("shop");
+  });
 
-  // Scroll up / down handler: restores header and footer reliably when scrolling up
   var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
   var isHidden = false;
   var rafId = null;
 
-  function onScroll() {
+  function onScrollFrame() {
     rafId = null;
     var curY = Math.max(0, window.scrollY || window.pageYOffset || 0);
     var delta = curY - lastY;
     lastY = curY;
 
-    if (curY <= 36 || delta < -6) {
-      isHidden = false;
-    } else if (delta > 10 && curY > 95) {
-      isHidden = true;
-    }
+    var nextHidden = isHidden;
+    if (curY <= 36 || delta < -6) nextHidden = false;
+    else if (delta > 10 && curY > 95) nextHidden = true;
 
-    document.body.classList.toggle("nabira-scrolled-chrome", isHidden);
+    if (nextHidden !== isHidden) {
+      isHidden = nextHidden;
+      document.body.classList.toggle("nabira-scrolled-chrome", isHidden);
+    }
   }
 
   window.addEventListener("scroll", function () {
     if (!rafId) {
-      rafId = window.requestAnimationFrame(onScroll);
+      rafId = window.requestAnimationFrame(onScrollFrame);
     }
   }, { passive: true });
 
-  function initAll() {
-    tagHeaderRows();
-    tagViewContainers();
+  document.addEventListener("DOMContentLoaded", function () {
+    indexHeaderRowsOnce();
+    indexViewBoxesOnce();
     applyActiveView("shop");
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initAll);
-  } else {
-    initAll();
-  }
-  setTimeout(initAll, 300);
+  }, { once: true });
 })();
 </script>
-
 </body>
 </html>
