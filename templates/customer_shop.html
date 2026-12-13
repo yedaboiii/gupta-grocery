@@ -444,9 +444,7 @@
   }
 
   function saveCartItems(key, items) {
-    try {
-      localStorage.setItem(key, JSON.stringify(items));
-    } catch (_) {}
+    try { localStorage.setItem(key, JSON.stringify(items)); } catch (_) {}
   }
 
   function updateBasketBadgeUI() {
@@ -456,8 +454,8 @@
     }, 0);
     var sheet = document.getElementById('product-detail-sheet');
     if (!sheet) return;
-    var badges = sheet.querySelectorAll('span, div');
-    badges.forEach(function(el) {
+    var els = sheet.querySelectorAll('span, div');
+    els.forEach(function(el) {
       var prev = el.previousElementSibling;
       if (prev && (prev.textContent || '').trim().toLowerCase() === 'basket' && el.children.length === 0) {
         el.textContent = String(totalQty);
@@ -485,7 +483,7 @@
       sheet.style.setProperty('visibility', 'visible', 'important');
       sheet.style.setProperty('opacity', '1', 'important');
       sheet.style.setProperty('transform', 'translateY(0)', 'important');
-      sheet.style.setProperty('background', '#FFFFFF', 'important');
+      sheet.style.setProperty('background', '#FAF9F5', 'important');
       sheet.style.setProperty('z-index', '2147483646', 'important');
     }
     updateBasketBadgeUI();
@@ -575,7 +573,7 @@
     return '₹' + (Number.isInteger(num) ? num : num.toFixed(2));
   }
 
-  function renderSs2Layout(card, found) {
+  function renderClassicDetailView(card, found) {
     var sheet = document.getElementById('product-detail-sheet');
     if (!sheet) return;
 
@@ -585,6 +583,72 @@
     var gName = (group.name || group.product_name || group.title) || cardTitle || 'Product';
     var variants = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
     var activeIdx = 0;
+    var gallerySlideIdx = 0;
+
+    var baseImg = '';
+    if (card) {
+      var cImg = card.querySelector('img[src]');
+      if (cImg && cImg.getAttribute('src')) baseImg = cImg.getAttribute('src');
+    }
+    if (!baseImg && group) {
+      baseImg = group.image || group.image_url || group.img || group.photo || '';
+    }
+
+    var slides = [];
+    variants.forEach(function(v, i) {
+      var u = (v && (v.image || v.image_url || v.img)) || baseImg || '';
+      slides.push({
+        src: u,
+        label: (v && (v.pack_size || v.variant_name || v.name)) || (i === 0 ? 'Pack Close-up' : 'View ' + (i + 1))
+      });
+    });
+    if (!slides.length) {
+      slides.push({ src: baseImg, label: 'Pack Close-up' });
+    }
+    while (slides.length < 5) {
+      slides.push({
+        src: slides[0].src,
+        label: slides.length === 1 ? 'Pack Close-up' : 'View ' + (slides.length + 1)
+      });
+    }
+
+    var initials = (gName.trim().split(/\s+/).map(function(w){ return w[0] || ''; }).join('').slice(0, 2) || 'SG').toUpperCase();
+
+    function renderMediaVisual(src, labelText, big) {
+      if (src) {
+        return '<img src="' + src + '" alt="' + labelText.replace(/"/g, '&quot;') + '" style="width:100%;height:100%;object-fit:contain;border-radius:' + (big ? '12px' : '8px') + ';" />';
+      }
+      return '<div style="width:' + (big ? '84px' : '100%') + ';height:' + (big ? '84px' : '100%') + ';border-radius:' + (big ? '20px' : '8px') + ';background:#ECFDF5;border:1px solid #A7F3D0;color:#047857;font-weight:800;font-size:' + (big ? '28px' : '13px') + ';display:flex;align-items:center;justify-content:center;">' + initials + '</div>';
+    }
+
+    function syncGalleryUi() {
+      var counterEl = document.getElementById('detail-photo-counter');
+      if (counterEl) {
+        counterEl.textContent = (gallerySlideIdx + 1) + ' / ' + slides.length;
+      }
+      var heroBox = document.getElementById('nabira-classic-hero-card');
+      var curSlide = slides[gallerySlideIdx] || slides[0];
+      if (heroBox) {
+        heroBox.innerHTML =
+          renderMediaVisual(curSlide.src, curSlide.label, true) +
+          (!curSlide.src ? '<div style="margin-top:8px;font-size:13px;font-weight:700;color:#334155;">' + gName + '</div>' : '') +
+          '<span style="position:absolute;left:12px;bottom:12px;background:#0F766E;color:#FFFFFF;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;">' + curSlide.label + '</span>';
+      }
+      var dotsWrap = document.getElementById('nabira-classic-dots');
+      if (dotsWrap) {
+        dotsWrap.innerHTML = slides.map(function(_, idx) {
+          var active = idx === gallerySlideIdx;
+          return '<span style="width:' + (active ? '16px' : '7px') + ';height:7px;border-radius:999px;background:' + (active ? '#059669' : '#CBD5E1') + ';display:inline-block;"></span>';
+        }).join('');
+      }
+      var thumbStrip = document.getElementById('nabira-classic-thumbs');
+      if (thumbStrip) {
+        thumbStrip.querySelectorAll('[data-nabira-thumb-idx]').forEach(function(th) {
+          var tIdx = parseInt(th.getAttribute('data-nabira-thumb-idx'), 10);
+          th.style.border = (tIdx === gallerySlideIdx) ? '2px solid #059669' : '1px solid #E2E8F0';
+        });
+      }
+    }
 
     function applyVariantSelection(vIdx) {
       activeIdx = vIdx;
@@ -595,6 +659,7 @@
         if (mRs) priceVal = parseFloat(mRs[1]) || 0;
       }
       var mrpVal = parseFloat((v && v.mrp) || group.mrp || 0) || 0;
+      var packName = (v && (v.pack_size || v.pack || v.unit)) || group.pack_size || (vIdx === 0 ? 'Standard Pack' : 'Pack ' + (vIdx + 1));
 
       var titleEl = document.getElementById('detail-product-title');
       var priceEl = document.getElementById('detail-price-display');
@@ -613,7 +678,6 @@
         priceEl.textContent = formatRs(priceVal);
         priceEl.style.cssText = 'font-size:22px;font-weight:800;color:#0F172A;';
       }
-
       if (mrpVal > priceVal) {
         var pct = Math.round(((mrpVal - priceVal) / mrpVal) * 100);
         if (mrpEl) {
@@ -624,78 +688,101 @@
         if (offEl) {
           offEl.textContent = pct + '% OFF';
           offEl.classList.remove('hidden');
-          offEl.style.cssText = 'font-size:12px;font-weight:800;color:#059669;margin-left:8px;';
+          offEl.style.cssText = 'font-size:12px;font-weight:800;color:#059669;background:#ECFDF5;padding:2px 8px;border-radius:6px;margin-left:8px;';
         }
       } else {
         if (mrpEl) { mrpEl.classList.add('hidden'); mrpEl.style.display = 'none'; }
         if (offEl) { offEl.classList.add('hidden'); offEl.style.display = 'none'; }
       }
 
-      // Highlight active pack & variant cards
-      var packCards = sheet.querySelectorAll('[data-nabira-pack-idx]');
-      packCards.forEach(function(pc) {
+      // Update Pack sizes heading suffix like "Pack sizes - 100 g"
+      var nodes = sheet.querySelectorAll('*');
+      for (var i = 0; i < nodes.length; i++) {
+        var nEl = nodes[i];
+        var rawT = (nEl.textContent || '').replace(/\s+/g, ' ').trim();
+        if (rawT.toLowerCase().indexOf('pack sizes') === 0 && nEl.children.length === 0) {
+          nEl.textContent = 'Pack sizes - ' + packName;
+          break;
+        }
+      }
+
+      sheet.querySelectorAll('[data-nabira-pack-idx]').forEach(function(pc) {
         var isSel = parseInt(pc.getAttribute('data-nabira-pack-idx'), 10) === vIdx;
         pc.style.border = isSel ? '1.5px solid #059669' : '1px solid #E2E8F0';
-        pc.style.background = isSel ? '#F0FDF4' : '#F8FAFC';
+        pc.style.background = isSel ? '#F0FDF4' : '#FFFFFF';
       });
 
-      var varTiles = sheet.querySelectorAll('[data-nabira-var-idx]');
-      varTiles.forEach(function(vt) {
+      sheet.querySelectorAll('[data-nabira-var-idx]').forEach(function(vt) {
         var isSel = parseInt(vt.getAttribute('data-nabira-var-idx'), 10) === vIdx;
-        vt.style.border = isSel ? '2px solid #059669' : '1px solid #CBD5E1';
+        vt.style.border = isSel ? '2px solid #059669' : '1px solid #E2E8F0';
       });
     }
 
-    // Top gallery stage styling like second screenshot
+    // Top gallery stage matching image_d41bca.png
     var galleryStage = document.getElementById('detail-gallery-stage');
-    var imgSrc = '';
-    if (card) {
-      var imgEl = card.querySelector('img[src]');
-      if (imgEl && imgEl.getAttribute('src')) imgSrc = imgEl.getAttribute('src');
-    }
-    if (!imgSrc && group) {
-      imgSrc = group.image || group.image_url || group.img || group.photo || '';
-    }
-    var initials = (gName.trim().split(/\s+/).map(function(w){ return w[0] || ''; }).join('').slice(0, 2) || 'SG').toUpperCase();
-
     if (galleryStage) {
-      galleryStage.style.cssText = 'position:relative;width:100%;min-height:240px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 16px 24px;';
-      var mediaHtml = imgSrc
-        ? '<img src="' + imgSrc + '" alt="' + gName.replace(/"/g, '&quot;') + '" style="max-height:175px;max-width:220px;object-fit:contain;border-radius:12px;" />'
-        : '<div style="width:76px;height:76px;border-radius:20px;background:#ECFDF5;border:1.5px solid #A7F3D0;color:#047857;font-size:26px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(5,150,105,0.08);">' + initials + '</div>' +
-          '<div style="margin-top:10px;font-size:14px;font-weight:700;color:#334155;">' + gName + '</div>';
+      galleryStage.style.cssText = 'position:relative;width:100%;background:#F5F4EE;border-bottom:1px solid #E5E7EB;padding:54px 16px 14px;display:flex;flex-direction:column;align-items:center;';
 
-      // Keep top-left back button and top-right search/share buttons clean
-      var topBar = galleryStage.firstElementChild;
-      var existingPreview = galleryStage.querySelector('#nabira-ss2-hero-preview');
-      if (!existingPreview) {
-        existingPreview = document.createElement('div');
-        existingPreview.id = 'nabira-ss2-hero-preview';
-        existingPreview.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:6px;';
-        galleryStage.appendChild(existingPreview);
+      var heroCard = galleryStage.querySelector('#nabira-classic-hero-card');
+      if (!heroCard) {
+        heroCard = document.createElement('div');
+        heroCard.id = 'nabira-classic-hero-card';
+        galleryStage.appendChild(heroCard);
       }
-      existingPreview.innerHTML = mediaHtml;
+      heroCard.style.cssText = 'position:relative;width:100%;max-width:340px;height:210px;background:#FFFFFF;border-radius:18px;border:1px solid #DCFCE7;box-shadow:0 4px 14px rgba(15,23,42,0.05);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;overflow:hidden;';
 
-      var dotsId = 'nabira-ss2-dots';
-      var dotsEl = galleryStage.querySelector('#' + dotsId);
-      if (!dotsEl) {
-        dotsEl = document.createElement('div');
-        dotsEl.id = dotsId;
-        dotsEl.style.cssText = 'display:flex;gap:6px;margin-top:14px;align-items:center;';
-        galleryStage.appendChild(dotsEl);
+      var prevBtn = document.getElementById('detail-prev-slide-btn');
+      var nextBtn = document.getElementById('detail-next-slide-btn');
+      if (prevBtn) {
+        prevBtn.classList.remove('hidden');
+        prevBtn.style.cssText = 'position:absolute;left:22px;top:148px;z-index:15;width:32px;height:32px;border-radius:999px;background:#FFFFFF;border:1px solid #E2E8F0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.08);cursor:pointer;';
+        prevBtn.onclick = function(ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          gallerySlideIdx = (gallerySlideIdx - 1 + slides.length) % slides.length;
+          syncGalleryUi();
+        };
       }
-      var dotCount = Math.max(variants.length, 3);
-      var dotsHtml = '';
-      for (var d = 0; d < dotCount; d++) {
-        dotsHtml += '<span style="width:' + (d === 0 ? '14px' : '7px') + ';height:7px;border-radius:999px;background:' + (d === 0 ? '#94A3B8' : '#E2E8F0') + ';display:inline-block;"></span>';
+      if (nextBtn) {
+        nextBtn.classList.remove('hidden');
+        nextBtn.style.cssText = 'position:absolute;right:22px;top:148px;z-index:15;width:32px;height:32px;border-radius:999px;background:#FFFFFF;border:1px solid #E2E8F0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.08);cursor:pointer;';
+        nextBtn.onclick = function(ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          gallerySlideIdx = (gallerySlideIdx + 1) % slides.length;
+          syncGalleryUi();
+        };
       }
-      dotsEl.innerHTML = dotsHtml;
-      if (topBar) {
-        topBar.style.zIndex = '10';
+
+      var dotsWrap = galleryStage.querySelector('#nabira-classic-dots');
+      if (!dotsWrap) {
+        dotsWrap = document.createElement('div');
+        dotsWrap.id = 'nabira-classic-dots';
+        galleryStage.appendChild(dotsWrap);
       }
+      dotsWrap.style.cssText = 'display:flex;gap:6px;align-items:center;justify-content:center;margin-top:12px;';
+
+      var thumbStrip = galleryStage.querySelector('#nabira-classic-thumbs');
+      if (!thumbStrip) {
+        thumbStrip = document.createElement('div');
+        thumbStrip.id = 'nabira-classic-thumbs';
+        galleryStage.appendChild(thumbStrip);
+      }
+      thumbStrip.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;width:100%;overflow-x:auto;';
+      thumbStrip.innerHTML = slides.map(function(sl, idx) {
+        return '<div data-nabira-thumb-idx="' + idx + '" style="width:52px;height:52px;flex:0 0 auto;border-radius:10px;background:#FFFFFF;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;border:1px solid #E2E8F0;">' +
+          renderMediaVisual(sl.src, sl.label, false) +
+        '</div>';
+      }).join('');
+      thumbStrip.querySelectorAll('[data-nabira-thumb-idx]').forEach(function(th) {
+        th.onclick = function() {
+          gallerySlideIdx = parseInt(th.getAttribute('data-nabira-thumb-idx'), 10) || 0;
+          syncGalleryUi();
+        };
+      });
+
+      syncGalleryUi();
     }
 
-    // Pack sizes horizontal option cards (like second screenshot)
+    // Pack sizes horizontal option cards matching image_d41bca.png
     var packRow = findSectionRowAfterLabel(sheet, 'Pack sizes');
     if (packRow) {
       var packList = variants.map(function(v, idx) {
@@ -711,22 +798,21 @@
       packRow.innerHTML = packList.map(function(pk) {
         var isFirst = pk.idx === 0;
         return (
-          '<div data-nabira-pack-idx="' + pk.idx + '" style="min-width:136px;flex:0 0 auto;border-radius:12px;padding:10px 12px;cursor:pointer;border:' +
-          (isFirst ? '1.5px solid #059669;background:#F0FDF4;' : '1px solid #E2E8F0;background:#F8FAFC;') + '">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:800;color:#0F172A;">' +
+          '<div data-nabira-pack-idx="' + pk.idx + '" style="min-width:148px;flex:0 0 auto;border-radius:14px;padding:10px 12px;cursor:pointer;background:#FFFFFF;border:' +
+          (isFirst ? '1.5px solid #059669;' : '1px solid #E2E8F0;') + '">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;color:#0F172A;">' +
               '<span>' + pk.label + '</span>' +
               (pk.pctOff > 0 ? '<span style="color:#059669;font-size:11px;font-weight:800;">' + pk.pctOff + '% OFF</span>' : '') +
             '</div>' +
-            '<div style="margin-top:6px;display:flex;align-items:baseline;gap:6px;">' +
-              (pk.pVal > 0 ? '<span style="font-size:13px;font-weight:800;color:#0F172A;">' + formatRs(pk.pVal) + '</span>' : '') +
-              (pk.mVal > pk.pVal ? '<span style="font-size:11px;color:#94A3B8;text-decoration:line-through;">' + formatRs(pk.mVal) + '</span>' : '') +
+            '<div style="margin-top:8px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;">' +
+              (pk.pVal > 0 ? '<span style="font-size:14px;font-weight:800;color:#0F172A;">' + formatRs(pk.pVal) + '</span>' : '') +
+              (pk.mVal > pk.pVal ? '<span style="font-size:12px;color:#94A3B8;text-decoration:line-through;">' + formatRs(pk.mVal) + '</span>' : '') +
             '</div>' +
             (pk.soldOut ? '<div style="margin-top:4px;font-size:11px;font-weight:700;color:#DC2626;">Sold out</div>' : '') +
           '</div>'
         );
       }).join('');
-      packRow.style.cssText = 'display:flex;flex-direction:row;gap:10px;overflow-x:auto;padding:8px 2px 4px;';
-
+      packRow.style.cssText = 'display:flex;flex-direction:row;gap:10px;overflow-x:auto;padding:8px 2px 6px;';
       packRow.querySelectorAll('[data-nabira-pack-idx]').forEach(function(el) {
         el.onclick = function() {
           applyVariantSelection(parseInt(el.getAttribute('data-nabira-pack-idx'), 10) || 0);
@@ -734,30 +820,28 @@
       });
     }
 
-    // Variants horizontal square tile cards (like second screenshot)
+    // Variants thumbnail + label cards matching image_d41bca.png
     var varRow = findSectionRowAfterLabel(sheet, 'Variants:');
     if (varRow) {
       var varList = variants.map(function(v, idx) {
-        var vLabel = v.variant_name || v.variant || v.name || group.variant_name || gName;
-        var vImg = v.image || v.image_url || imgSrc || '';
-        var vInit = (vLabel.trim().split(/\s+/).map(function(w){ return w[0] || ''; }).join('').slice(0, 2) || initials).toUpperCase();
-        return { idx: idx, label: vLabel, img: vImg, init: vInit };
+        var vLabel = v.variant_name || v.variant || v.pack_size || v.name || group.variant_name || gName;
+        var vImg = v.image || v.image_url || baseImg || '';
+        return { idx: idx, label: vLabel, img: vImg };
       });
 
       varRow.innerHTML = varList.map(function(vr) {
         var isFirst = vr.idx === 0;
-        var innerVisual = vr.img
-          ? '<img src="' + vr.img + '" alt="' + vr.label.replace(/"/g, '&quot;') + '" style="width:100%;height:100%;object-fit:contain;border-radius:8px;" />'
-          : '<span style="font-size:15px;font-weight:800;color:#047857;">' + vr.init + '</span>';
         return (
-          '<div data-nabira-var-idx="' + vr.idx + '" title="' + vr.label.replace(/"/g, '&quot;') + '" style="width:64px;height:64px;flex:0 0 auto;border-radius:12px;padding:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:#FFFFFF;border:' +
-          (isFirst ? '2px solid #059669;' : '1px solid #CBD5E1;') + '">' +
-            innerVisual +
+          '<div data-nabira-var-idx="' + vr.idx + '" style="width:74px;flex:0 0 auto;border-radius:12px;padding:6px;cursor:pointer;background:#FFFFFF;display:flex;flex-direction:column;align-items:center;gap:4px;border:' +
+          (isFirst ? '2px solid #059669;' : '1px solid #E2E8F0;') + '">' +
+            '<div style="width:46px;height:46px;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;">' +
+              renderMediaVisual(vr.img, vr.label, false) +
+            '</div>' +
+            '<span style="font-size:11px;font-weight:700;color:#334155;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:66px;">' + vr.label + '</span>' +
           '</div>'
         );
       }).join('');
-      varRow.style.cssText = 'display:flex;flex-direction:row;gap:10px;overflow-x:auto;padding:8px 2px 4px;';
-
+      varRow.style.cssText = 'display:flex;flex-direction:row;gap:8px;overflow-x:auto;padding:8px 2px 6px;';
       varRow.querySelectorAll('[data-nabira-var-idx]').forEach(function(el) {
         el.onclick = function() {
           applyVariantSelection(parseInt(el.getAttribute('data-nabira-var-idx'), 10) || 0);
@@ -765,9 +849,8 @@
       });
     }
 
-    // Wire Add to Basket button inside sheet so it adds active item & increments Basket badge
-    var buttons = sheet.querySelectorAll('button');
-    buttons.forEach(function(b) {
+    // Wire Add to Basket button inside sheet
+    sheet.querySelectorAll('button').forEach(function(b) {
       var btxt = (b.textContent || '').trim().toLowerCase();
       if (btxt === 'add to basket') {
         b.style.cssText = 'background:#059669;color:#FFFFFF;font-weight:800;border-radius:14px;padding:12px 18px;cursor:pointer;';
@@ -818,7 +901,7 @@
     } catch (err) {
       console.error('Detail sheet render error:', err);
     }
-    renderSs2Layout(card, found);
+    renderClassicDetailView(card, found);
     showSheetNow();
   }
 
