@@ -417,101 +417,96 @@
 
 
 
-<style id="nabira-azure-white-theme">
+
+<style id="nabira-bigbasket-look-theme">
   :root {
-    --azure-deep: #1565C0;
-    --azure-main: #2589F5;
-    --azure-bright: #48A3FF;
-    --ice-tint: #EAF4FE;
-    --mist-bg: #F3F7FC;
-    --card-white: #FFFFFF;
+    --bb-green-dark: #0C522B;
+    --bb-green: #16803C;
+    --bb-green-bright: #22C55E;
+    --bb-mint-tint: #ECFDF5;
+    --bb-cream-offer: #FEF3C7;
+    --bb-surface: #F7F8F7;
   }
   body, .bg-slate-100 {
-    background: linear-gradient(180deg, #DCEEFF 0%, #F3F7FC 42%, #F8FAFC 100%) !important;
-    color: #0F172A !important;
+    background-color: #F7F8F7 !important;
+    color: #111827 !important;
   }
   header, .nabira-brand-header, .top-header {
-    background: linear-gradient(135deg, #1668C7 0%, #2B8FF7 65%, #4CA6FF 100%) !important;
+    background: linear-gradient(180deg, #0E5A30 0%, #15733E 100%) !important;
     color: #FFFFFF !important;
-    border-color: rgba(255, 255, 255, 0.2) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
   }
   #brand-shine-title, .brand-shine-text {
     color: #FFFFFF !important;
   }
-  #hero-slider-wrapper > div > div,
-  #hero-slider-wrapper .from-teal-900,
-  #hero-slider-wrapper .from-slate-900,
-  #hero-slider-wrapper .from-teal-950,
-  #hero-slider-wrapper .from-amber-700 {
-    background-image: linear-gradient(135deg, #1668C7 0%, #2C90F8 62%, #67B6FF 100%) !important;
-    color: #FFFFFF !important;
-  }
-  #hero-slider-wrapper h1,
-  #hero-slider-wrapper h2,
-  #hero-slider-wrapper p,
-  #hero-slider-wrapper span {
-    color: #FFFFFF !important;
-  }
-  #hero-slider-wrapper button {
+  #search-input {
     background-color: #FFFFFF !important;
-    color: #1565C0 !important;
-    border: 1px solid #BAE6FD !important;
-    font-weight: 900 !important;
+    color: #111827 !important;
+    border-radius: 14px !important;
+  }
+  .cat-btn {
+    border-radius: 14px !important;
+    font-weight: 800 !important;
+  }
+  .cat-btn.bg-gradient-to-r {
+    background-image: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
+    border-color: #15803D !important;
+    color: #FFFFFF !important;
+    box-shadow: inset 0 -3px 0 #14532D !important;
   }
   .catalog-surface {
-    background: linear-gradient(180deg, #EBF4FE 0%, #F5F9FF 100%) !important;
-    border-color: #BFDBFE !important;
+    background-color: #FFFFFF !important;
+    border-color: #E5E7EB !important;
   }
   .product-card, .bg-white, .bg-\[\#FFFDF9\] {
     background-color: #FFFFFF !important;
-    border-color: #DBEAFE !important;
+    border-color: #E5E7EB !important;
   }
   .product-img-well {
-    background: linear-gradient(145deg, #EBF4FE 0%, #F7FAFF 100%) !important;
+    background-color: #F3F6F4 !important;
   }
   .mint-add-btn {
-    background-color: #EBF4FE !important;
-    border-color: #93C5FD !important;
-    color: #1565C0 !important;
+    background-color: #FFFFFF !important;
+    border: 1.5px solid #16A34A !important;
+    color: #15803D !important;
+    font-weight: 900 !important;
   }
   .mint-add-btn:hover,
-  .cat-btn.bg-gradient-to-r,
-  .app-nav-btn .nav-icon-pill.bg-gradient-to-br,
   #detail-add-basket-btn,
-  #place-order-btn,
-  #floating-view-cart-btn {
-    background-image: linear-gradient(135deg, #1D7CE0 0%, #3B9BFF 100%) !important;
-    border-color: #2589F5 !important;
+  #place-order-btn {
+    background-image: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
+    border-color: #15803D !important;
+    color: #FFFFFF !important;
+  }
+  .app-nav-btn .nav-icon-pill.bg-gradient-to-br {
+    background-image: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
     color: #FFFFFF !important;
   }
   #floating-cart-bar {
-    background: linear-gradient(135deg, #1668C7 0%, #2B8FF7 70%, #56ADFF 100%) !important;
-    border-color: #93C5FD !important;
-    color: #FFFFFF !important;
+    background: #FFFFFF !important;
+    border: 1px solid #D1FAE5 !important;
+    color: #111827 !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14) !important;
   }
   #floating-cart-bar span {
+    color: #111827 !important;
+  }
+  #floating-view-cart-btn {
+    background: #15803D !important;
+    background-image: none !important;
     color: #FFFFFF !important;
   }
-  #floating-item-count {
-    color: #E0F2FE !important;
-  }
   .card-price, .text-teal-800, .text-teal-900, .text-emerald-700, .text-emerald-800 {
-    color: #1565C0 !important;
-  }
-  .bg-teal-50, .bg-emerald-50, .bg-emerald-50\/60, .bg-emerald-50\/75 {
-    background-color: #EAF4FE !important;
-  }
-  .border-teal-200, .border-teal-200\/80, .border-emerald-200, .border-emerald-200\/80, .border-emerald-700 {
-    border-color: #BFDBFE !important;
+    color: #15803D !important;
   }
   #nav-basket-badge, #detail-basket-count {
-    background-color: #1565C0 !important;
+    background-color: #15803D !important;
     background-image: none !important;
     color: #FFFFFF !important;
   }
   nav.smooth-dock {
     background: #FFFFFF !important;
-    border-color: #BFDBFE !important;
+    border-color: #E5E7EB !important;
   }
 </style>
 
