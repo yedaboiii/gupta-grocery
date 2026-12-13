@@ -570,107 +570,6 @@
 
 
 
-<style id="nabira-smooth-perf-v2">
-  header {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 45 !important;
-    transform: translate3d(0, 0, 0) !important;
-    opacity: 1 !important;
-    backface-visibility: hidden !important;
-    transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1), background-color 0.2s ease, box-shadow 0.2s ease !important;
-  }
-  header > div:has(#search-input),
-  header > div:has(#search-input) * {
-    pointer-events: auto !important;
-  }
-  body.nabira-scrolled-chrome header {
-    background-color: #FFFFFF !important;
-    background-image: none !important;
-    border-bottom: 1px solid #E2E8F0 !important;
-    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08) !important;
-  }
-  body.nabira-scrolled-chrome header > div:not(:has(#search-input)) {
-    display: none !important;
-  }
-  nav.smooth-dock {
-    transform: translate3d(0, 0, 0) !important;
-    opacity: 1 !important;
-    backface-visibility: hidden !important;
-    transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
-  }
-  body.nabira-scrolled-chrome nav.smooth-dock {
-    transform: translate3d(0, 120%, 0) !important;
-    pointer-events: none !important;
-  }
-  body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
-    transition: bottom 0.22s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
-  }
-  .cat-btn, .cat-btn *, .app-nav-btn, .app-nav-btn * {
-    pointer-events: auto !important;
-    touch-action: manipulation;
-  }
-</style>
-
-
-<style id="nabira-tab-and-catcards-v3">
-  nav.smooth-dock [data-nabira-active-tab="1"] .nav-icon-pill,
-  nav.smooth-dock [data-nabira-active-tab="1"] > span:first-child,
-  nav.smooth-dock [data-nabira-active-tab="1"] .rounded-full,
-  nav.smooth-dock [data-nabira-active-tab="1"] .rounded-2xl {
-    background: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
-    color: #FFFFFF !important;
-    border-color: #15803D !important;
-    box-shadow: 0 4px 10px rgba(21, 128, 61, 0.25) !important;
-  }
-  nav.smooth-dock [data-nabira-active-tab="1"] svg,
-  nav.smooth-dock [data-nabira-active-tab="1"] i {
-    color: #FFFFFF !important;
-    stroke: #FFFFFF !important;
-  }
-  nav.smooth-dock [data-nabira-active-tab="1"] span:last-child {
-    color: #15803D !important;
-    font-weight: 900 !important;
-  }
-  nav.smooth-dock [data-nabira-active-tab="0"] .nav-icon-pill,
-  nav.smooth-dock [data-nabira-active-tab="0"] > span:first-child {
-    background: #ECFDF5 !important;
-    color: #15803D !important;
-    border-color: #D1FAE5 !important;
-    box-shadow: none !important;
-  }
-  nav.smooth-dock [data-nabira-active-tab="0"] span:last-child {
-    color: #64748B !important;
-    font-weight: 700 !important;
-  }
-</style>
-
-
-<style id="nabira-orders-isolation-v4">
-  body.nabira-view-shop [id*="my-orders"],
-  body.nabira-view-shop [id*="orders-panel"],
-  body.nabira-view-shop [id*="orders-section"],
-  body.nabira-view-shop [id*="order-history"],
-  body.nabira-view-shop [data-view="orders"],
-  body.nabira-view-shop [data-tab-content="orders"] {
-    display: none !important;
-  }
-  body.nabira-view-orders [id*="my-orders"],
-  body.nabira-view-orders [id*="orders-panel"],
-  body.nabira-view-orders [id*="orders-section"],
-  body.nabira-view-orders [id*="order-history"],
-  body.nabira-view-orders [data-view="orders"],
-  body.nabira-view-orders [data-tab-content="orders"] {
-    display: block !important;
-  }
-  body.nabira-scrolled-chrome header > div:not(:has(#search-input)) {
-    display: none !important;
-    visibility: hidden !important;
-  }
-</style>
-
-
 <style id="nabira-account-polish-v1">
   body {
     background: #F7F8F7 !important;
@@ -723,6 +622,49 @@
     background: linear-gradient(135deg, #15803D 0%, #16A34A 100%) !important;
     color: #FFFFFF !important;
     box-shadow: 0 4px 10px rgba(21, 128, 61, 0.25) !important;
+  }
+</style>
+
+
+<style id="nabira-fast-perf-v5">
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+  }
+  header a, header button, header select {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #search-input {
+    pointer-events: auto;
+    position: relative;
+    z-index: 50;
+  }
+  body.nabira-scrolled-chrome header {
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+  body.nabira-scrolled-chrome header .nabira-top-row {
+    display: none !important;
+  }
+  nav.smooth-dock {
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+    transition: transform 0.2s ease-out;
+  }
+  body.nabira-scrolled-chrome nav.smooth-dock {
+    transform: translate3d(0, 120%, 0);
+    pointer-events: none;
+  }
+  .cat-btn, .app-nav-btn, nav.smooth-dock button, nav.smooth-dock a {
+    touch-action: manipulation;
   }
 </style>
 
@@ -4393,388 +4335,40 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-<script id="nabira-smooth-perf-v2">
-(function () {
-  var CAT_FN_NAMES = ['getLocalizedProductName', 'renderCustomerAuthBadges', 'renderGalleryTrack', 'openProductDetailFromCard', 'openProductDetail', 'closeProductDetail', 'shareCurrentProduct', 'renderProductDetailSheet', 'syncHeaderLocation', 'renderOrderListCards', 'renderOrderHistory', 'enableAllShopButtons', 'renderFiveSlides'];
-  var TAB_FN_NAMES = ['switchAppTab', 'showOrdersTab'];
 
-  // 1. Low-overhead GPU scroll handler (no layout thrashing)
-  var lastY = window.scrollY || window.pageYOffset || 0;
+<script id="nabira-fast-perf-v5">
+(function () {
+  // Tag the top row inside <header> once on load so scroll never queries DOM
+  var headerEl = document.querySelector("header");
+  var searchEl = document.getElementById("search-input");
+  if (headerEl && searchEl) {
+    Array.prototype.forEach.call(headerEl.children, function (child) {
+      if (!child.contains(searchEl)) {
+        child.classList.add("nabira-top-row");
+      }
+    });
+  }
+
+  // Lightweight scroll handler (only toggles class when threshold crosses)
+  var isScrolled = false;
   var ticking = false;
 
-  function onScrollFrame() {
+  function updateScrollState() {
     ticking = false;
     var y = window.scrollY || window.pageYOffset || 0;
-    var diff = y - lastY;
-    lastY = y;
-
-    if (y <= 20) {
-      document.body.classList.remove("nabira-scrolled-chrome");
-    } else if (diff > 10 && y > 80) {
-      document.body.classList.add("nabira-scrolled-chrome");
-    } else if (diff < -10) {
-      document.body.classList.remove("nabira-scrolled-chrome");
+    var nextScrolled = y > 90;
+    if (nextScrolled !== isScrolled) {
+      isScrolled = nextScrolled;
+      document.body.classList.toggle("nabira-scrolled-chrome", isScrolled);
     }
   }
 
   window.addEventListener("scroll", function () {
     if (!ticking) {
       ticking = true;
-      window.requestAnimationFrame(onScrollFrame);
+      window.requestAnimationFrame(updateScrollState);
     }
   }, { passive: true });
-
-  // 2. Category selection helper using detected template functions
-  function extractCategoryName(el) {
-    if (!el) return "";
-    var attr =
-      el.getAttribute("data-category") ||
-      el.getAttribute("data-cat") ||
-      el.getAttribute("data-value") ||
-      "";
-    if (attr.trim()) return attr.trim();
-
-    var heading = el.querySelector("h1, h2, h3, h4, .cat-label, span");
-    var raw = (heading ? heading.innerText : el.innerText) || "";
-    raw = raw.replace(/browse\s+/i, "").split("\n")[0].trim();
-    return raw;
-  }
-
-  function ensureShopTabVisible() {
-    for (var i = 0; i < TAB_FN_NAMES.length; i++) {
-      var fn = window[TAB_FN_NAMES[i]];
-      if (typeof fn === "function") {
-        try {
-          fn("shop");
-          return;
-        } catch (e) {}
-      }
-    }
-    var shopBtn = document.querySelector('[data-tab="shop"], [data-nav-tab="shop"], #nav-shop, .app-nav-btn');
-    if (shopBtn && typeof shopBtn.click === "function" && !shopBtn.dataset.nabiraClicking) {
-      shopBtn.dataset.nabiraClicking = "1";
-      try { shopBtn.click(); } catch (e) {}
-      setTimeout(function () { delete shopBtn.dataset.nabiraClicking; }, 50);
-    }
-  }
-
-  function activateCategory(catName) {
-    if (!catName) return;
-    if (catName.toLowerCase() === "wishlist") {
-      var wishBtn = document.querySelector('[onclick*="wish" i], [data-filter="wishlist"], #wishlist-btn');
-      if (wishBtn && !wishBtn.dataset.nabiraClicking) {
-        wishBtn.dataset.nabiraClicking = "1";
-        try { wishBtn.click(); } catch (e) {}
-        setTimeout(function () { delete wishBtn.dataset.nabiraClicking; }, 50);
-        return;
-      }
-    }
-
-    ensureShopTabVisible();
-
-    var invoked = false;
-    for (var i = 0; i < CAT_FN_NAMES.length; i++) {
-      var name = CAT_FN_NAMES[i];
-      var fn = window[name];
-      if (typeof fn === "function" && /cat|filter|pick|select/i.test(name)) {
-        try {
-          fn(catName);
-          invoked = true;
-        } catch (e) {}
-      }
-    }
-
-    // Fallback DOM filter if cards exist directly in DOM
-    var cards = document.querySelectorAll(".product-card, [data-product-category], [data-category]");
-    if (cards.length) {
-      var target = catName.toLowerCase();
-      var isAll = target === "all" || target === "all items";
-      cards.forEach(function (card) {
-        if (card.closest(".cat-btn, [data-category-card]")) return;
-        var cVal = (
-          card.getAttribute("data-product-category") ||
-          card.getAttribute("data-category") ||
-          card.innerText ||
-          ""
-        ).toLowerCase();
-        card.style.display = (isAll || cVal.indexOf(target) !== -1) ? "" : "none";
-      });
-    }
-
-    // Highlight matching .cat-btn if present
-    document.querySelectorAll(".cat-btn").forEach(function (b) {
-      var bText = extractCategoryName(b).toLowerCase();
-      var active = bText === catName.toLowerCase();
-      b.classList.toggle("active", active);
-    });
-
-    if (invoked) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }
-
-  document.addEventListener("click", function (e) {
-    var targetEl = e.target.closest(".cat-btn, [data-category], [data-cat]");
-    if (!targetEl) return;
-    // Ignore product cards that merely carry data-category
-    if (targetEl.classList.contains("product-card")) return;
-    var catName = extractCategoryName(targetEl);
-    if (catName) {
-      activateCategory(catName);
-    }
-  }, false);
-})();
-</script>
-
-
-<script id="nabira-tab-and-catcards-v3">
-(function () {
-  function getDockItems() {
-    var dock = document.querySelector("nav.smooth-dock");
-    if (!dock) return [];
-    return Array.from(dock.querySelectorAll("button, a, [role='tab']"));
-  }
-
-  function setActiveDockItem(clickedItem) {
-    var items = getDockItems();
-    if (!items.length || !clickedItem) return;
-    items.forEach(function (item) {
-      var isMatch = (item === clickedItem);
-      item.setAttribute("data-nabira-active-tab", isMatch ? "1" : "0");
-      item.classList.toggle("active", isMatch);
-      item.setAttribute("aria-selected", isMatch ? "true" : "false");
-    });
-  }
-
-  function detectDockKey(item) {
-    var raw = (
-      item.getAttribute("data-tab") ||
-      item.getAttribute("data-nav-tab") ||
-      item.id ||
-      item.innerText ||
-      ""
-    ).toLowerCase().trim();
-    if (raw.indexOf("categ") !== -1) return "categories";
-    if (raw.indexOf("order") !== -1) return "orders";
-    if (raw.indexOf("account") !== -1 || raw.indexOf("profile") !== -1) return "account";
-    if (raw.indexOf("basket") !== -1 || raw.indexOf("cart") !== -1) return "basket";
-    return "shop";
-  }
-
-  function switchToTabKey(tabKey) {
-    var items = getDockItems();
-    for (var i = 0; i < items.length; i++) {
-      if (detectDockKey(items[i]) === tabKey) {
-        setActiveDockItem(items[i]);
-        break;
-      }
-    }
-    var fnNames = ["switchAppTab", "setActiveTab", "openTab", "showTab", "selectTab", "navigateTab"];
-    for (var j = 0; j < fnNames.length; j++) {
-      if (typeof window[fnNames[j]] === "function") {
-        try { window[fnNames[j]](tabKey); } catch (e) {}
-      }
-    }
-  }
-
-  function parseCategoryCardTitle(card) {
-    var attr =
-      card.getAttribute("data-category") ||
-      card.getAttribute("data-cat") ||
-      card.getAttribute("data-value") ||
-      "";
-    if (attr.trim()) return attr.trim();
-
-    var lines = (card.innerText || "")
-      .split("\n")
-      .map(function (s) { return s.trim(); })
-      .filter(function (s) {
-        if (!s) return false;
-        if (/^browse\s+/i.test(s)) return false;
-        if (/^(complete store catalog|discounted mrp items|your saved groceries)$/i.test(s)) return false;
-        return true;
-      });
-    return lines.length ? lines[0] : "";
-  }
-
-  function triggerCategoryFromCard(card) {
-    var title = parseCategoryCardTitle(card);
-    if (!title) return;
-    var low = title.toLowerCase();
-
-    if (low === "wishlist" || low.indexOf("saved") !== -1) {
-      var wishEl = document.querySelector('[data-filter="wishlist"], [onclick*="wish" i], #wishlist-btn');
-      if (wishEl && typeof wishEl.click === "function") {
-        switchToTabKey("shop");
-        wishEl.click();
-        return;
-      }
-    }
-
-    if (low === "latest deals" || low === "deals") {
-      var dealEl = document.querySelector('[data-filter="deals"], [onclick*="deal" i], #deals-btn');
-      if (dealEl && typeof dealEl.click === "function") {
-        switchToTabKey("shop");
-        dealEl.click();
-        return;
-      }
-    }
-
-    var mappedCat = (low === "all groceries" || low === "all items") ? "All" : title;
-
-    switchToTabKey("shop");
-
-    var catFns = ["pickCategoryFromGrid", "selectCategory", "filterByCategory", "setCategoryFilter", "applyCategory"];
-    var called = false;
-    for (var i = 0; i < catFns.length; i++) {
-      if (typeof window[catFns[i]] === "function") {
-        try {
-          window[catFns[i]](mappedCat);
-          called = true;
-        } catch (e) {}
-      }
-    }
-
-    // Also click matching .cat-btn if present so pill state stays in sync
-    document.querySelectorAll(".cat-btn").forEach(function (btn) {
-      var bText = (btn.innerText || "").trim().toLowerCase();
-      if (bText === low || (mappedCat === "All" && bText.indexOf("all") !== -1)) {
-        if (!btn.dataset.nabiraSyncClick) {
-          btn.dataset.nabiraSyncClick = "1";
-          try { btn.click(); } catch (e) {}
-          setTimeout(function () { delete btn.dataset.nabiraSyncClick; }, 60);
-        }
-      }
-    });
-
-    if (called) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }
-
-  document.addEventListener("click", function (e) {
-    var dockBtn = e.target.closest("nav.smooth-dock button, nav.smooth-dock a, nav.smooth-dock [role='tab']");
-    if (dockBtn) {
-      setActiveDockItem(dockBtn);
-      return;
-    }
-
-    // Detect "Shop by Category" grid cards on the Categories screen
-    var heading = Array.from(document.querySelectorAll("h1, h2, h3, div, p")).find(function (el) {
-      return el.children.length === 0 && (el.innerText || "").trim() === "Shop by Category";
-    });
-    if (heading) {
-      var sectionRoot = heading.closest("section, div.space-y-4, div.space-y-5, div.space-y-6, main") || document.body;
-      var cardCandidate = e.target.closest("div, button, a");
-      if (cardCandidate && sectionRoot.contains(cardCandidate) && !cardCandidate.closest("nav, header")) {
-        var title = parseCategoryCardTitle(cardCandidate);
-        var hasDesc = /browse|catalog|items|saved/i.test(cardCandidate.innerText || "");
-        if (title && (hasDesc || cardCandidate.tagName === "BUTTON" || cardCandidate.hasAttribute("onclick"))) {
-          // Avoid triggering on outer grid container
-          if (cardCandidate.querySelectorAll("h1, h2, h3").length <= 1) {
-            triggerCategoryFromCard(cardCandidate);
-          }
-        }
-      }
-    }
-  }, false);
-
-  function initActiveTabMarker() {
-    var items = getDockItems();
-    if (!items.length) return;
-    var active = items.find(function (it) {
-      return it.classList.contains("active") ||
-             it.getAttribute("aria-selected") === "true" ||
-             it.getAttribute("data-nabira-active-tab") === "1";
-    }) || items[1] || items[0];
-    setActiveDockItem(active);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initActiveTabMarker);
-  } else {
-    initActiveTabMarker();
-  }
-  setTimeout(initActiveTabMarker, 350);
-})();
-</script>
-
-
-<script id="nabira-orders-isolation-v4">
-(function () {
-  function setViewMode(mode) {
-    var clean = String(mode || "shop").toLowerCase();
-    document.body.classList.remove(
-      "nabira-view-shop",
-      "nabira-view-categories",
-      "nabira-view-orders",
-      "nabira-view-account"
-    );
-    if (clean.indexOf("order") !== -1) {
-      document.body.classList.add("nabira-view-orders");
-    } else if (clean.indexOf("categ") !== -1) {
-      document.body.classList.add("nabira-view-categories");
-    } else if (clean.indexOf("account") !== -1 || clean.indexOf("profile") !== -1) {
-      document.body.classList.add("nabira-view-account");
-    } else {
-      document.body.classList.add("nabira-view-shop");
-    }
-
-    // Explicitly hide "My Orders" containers when not on the Orders view
-    var ordersHeading = Array.from(document.querySelectorAll("h1, h2, h3, div, p")).find(function (el) {
-      return el.children.length === 0 && (el.innerText || "").trim() === "My Orders";
-    });
-    if (ordersHeading) {
-      var ordersBlock = ordersHeading.closest("section, [id*='order'], [data-tab], div.space-y-4, div.space-y-5, div.space-y-6");
-      // Walk up until we find a container that holds "My Orders" and "+ New Order" without wrapping the whole page
-      var cur = ordersHeading.parentElement;
-      var chosen = null;
-      while (cur && cur !== document.body && cur.tagName !== "MAIN") {
-        var txt = cur.innerText || "";
-        var hasProducts = /explore products|shop by category/i.test(txt);
-        if (!hasProducts && /my orders/i.test(txt) && txt.length < 3500) {
-          chosen = cur;
-        }
-        if (hasProducts) break;
-        cur = cur.parentElement;
-      }
-      if (chosen) {
-        chosen.style.display = (clean.indexOf("order") !== -1) ? "" : "none";
-      }
-    }
-  }
-
-  document.addEventListener("click", function (e) {
-    var dockItem = e.target.closest("nav.smooth-dock button, nav.smooth-dock a, nav.smooth-dock [role='tab']");
-    if (dockItem) {
-      var lbl = (dockItem.getAttribute("data-tab") || dockItem.id || dockItem.innerText || "").toLowerCase();
-      if (lbl.indexOf("order") !== -1) setViewMode("orders");
-      else if (lbl.indexOf("categ") !== -1) setViewMode("categories");
-      else if (lbl.indexOf("account") !== -1) setViewMode("account");
-      else setViewMode("shop");
-      return;
-    }
-
-    // Clicking any category card on Categories tab switches into isolated Shop view
-    var heading = Array.from(document.querySelectorAll("h1, h2, h3, div, p")).find(function (el) {
-      return el.children.length === 0 && (el.innerText || "").trim() === "Shop by Category";
-    });
-    if (heading) {
-      var sectionRoot = heading.closest("section, div.space-y-4, div.space-y-5, div.space-y-6, main") || document.body;
-      var card = e.target.closest("div, button, a");
-      if (card && sectionRoot.contains(card) && !card.closest("nav, header")) {
-        if (/browse\s+|complete store catalog|discounted mrp items|your saved groceries/i.test(card.innerText || "")) {
-          setViewMode("shop");
-        }
-      }
-    }
-  }, false);
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { setViewMode("shop"); });
-  } else {
-    setViewMode("shop");
-  }
 })();
 </script>
 
