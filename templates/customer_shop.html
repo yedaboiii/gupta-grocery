@@ -549,6 +549,22 @@
   }
 </style>
 
+
+<style id="nabira-header-badge-css">
+  header {
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+    min-height: 80px !important;
+  }
+  @media (min-width: 768px) {
+    header {
+      padding-top: 16px !important;
+      padding-bottom: 16px !important;
+      min-height: 86px !important;
+    }
+  }
+</style>
+
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -611,17 +627,19 @@
         <div class="flex justify-between items-center w-full md:w-auto gap-1.5 min-w-0">
             <div class="flex items-center gap-1.5 min-w-0">
                 <a href="/" onclick="pickCategoryFromGrid('All'); return false;" id="brand-shine-title" class="brand-shine-text inline-flex items-center gap-2.5 leading-none select-none shrink-0">
-  <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/95 shadow-sm flex items-center justify-center shrink-0">
-    <svg viewBox="0 0 64 64" class="w-7 h-7 sm:w-8 sm:h-8" fill="none" aria-hidden="true">
-      <path d="M14 24h20l-3 24H11l3-24Z" fill="#1452C8"/>
-      <path d="M18 24c0-5 3-8 6-8s6 3 6 8" stroke="#60A5FA" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M29 28h22l3 23H32l-3-23Z" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.6"/>
-      <path d="M34 28c0-5.5 3-8.5 6-8.5s6 3 6 8.5" stroke="#93C5FD" stroke-width="3.2" stroke-linecap="round"/>
+  <span class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white shadow-md border border-blue-100 px-1.5 py-1 flex flex-col items-center justify-center shrink-0">
+    <svg viewBox="0 0 64 42" class="w-8 h-5 sm:w-9 sm:h-6" fill="none" aria-hidden="true">
+      <path d="M13 11h17l-2.5 23H10.5L13 11Z" fill="#1452C8"/>
+      <path d="M16.5 11c0-4.5 2.3-7.2 4.8-7.2s4.8 2.7 4.8 7.2" stroke="#60A5FA" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M27 14h18l2.5 23h-18L27 14Z" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/>
+      <path d="M31.2 14c0-4.8 2.3-7.5 4.8-7.5s4.8 2.7 4.8 7.5" stroke="#93C5FD" stroke-width="2.8" stroke-linecap="round"/>
     </svg>
+    <span class="text-[8px] sm:text-[9px] font-black tracking-tight uppercase leading-none text-[#1452C8] mt-0.5">NABIRA'S</span>
+    <span class="text-[5.5px] sm:text-[6.2px] font-extrabold tracking-tight uppercase leading-none text-[#1D4ED8] mt-0.5 whitespace-nowrap">SHREE SUPER MART</span>
   </span>
   <span class="flex flex-col text-left">
-    <span class="text-lg sm:text-xl lg:text-2xl font-black tracking-tight uppercase leading-none text-white">NABIRAS</span>
-    <span class="text-[9px] sm:text-[10px] font-extrabold tracking-wider uppercase leading-tight mt-1 text-white/90 whitespace-nowrap">SHREE SUPER MART</span>
+    <span class="text-lg sm:text-xl lg:text-2xl font-black tracking-tight uppercase leading-none text-white">NABIRA'S</span>
+    <span class="text-[9px] sm:text-[10px] font-extrabold tracking-wider uppercase leading-tight mt-1 text-white/95 whitespace-nowrap">SHREE SUPER MART</span>
   </span>
 </a>
             </div>
