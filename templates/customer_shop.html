@@ -644,6 +644,20 @@
   }
 </style>
 
+
+<style id="nabira-tab-isolation-v1">
+  body.nabira-active-tab-categories [id*="orders-section"],
+  body.nabira-active-tab-categories [id*="order-history"],
+  body.nabira-active-tab-categories [data-tab-panel="orders"] {
+    display: none !important;
+  }
+  body.nabira-active-tab-orders [id*="categories-grid"],
+  body.nabira-active-tab-orders [id*="category-cards"],
+  body.nabira-active-tab-orders [data-tab-panel="categories"] {
+    display: none !important;
+  }
+</style>
+
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -4337,6 +4351,53 @@ document.addEventListener('DOMContentLoaded', function () {
       rafId = window.requestAnimationFrame(syncChrome);
     }
   }, { passive: true });
+})();
+</script>
+
+
+<script id="nabira-tab-isolation-v1">
+(function () {
+  function syncActiveTabClass(tabName) {
+    var clean = String(tabName || "").toLowerCase();
+    document.body.classList.remove(
+      "nabira-active-tab-shop",
+      "nabira-active-tab-categories",
+      "nabira-active-tab-orders",
+      "nabira-active-tab-account"
+    );
+    if (clean.indexOf("categ") !== -1) {
+      document.body.classList.add("nabira-active-tab-categories");
+    } else if (clean.indexOf("order") !== -1) {
+      document.body.classList.add("nabira-active-tab-orders");
+    } else if (clean.indexOf("account") !== -1 || clean.indexOf("profile") !== -1) {
+      document.body.classList.add("nabira-active-tab-account");
+    } else {
+      document.body.classList.add("nabira-active-tab-shop");
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("button, a, [role='tab']");
+    if (!btn) return;
+    var txt = (btn.innerText || btn.getAttribute("data-tab") || btn.id || "").trim().toLowerCase();
+    if (txt === "categories" || txt.indexOf("categories") === 0) {
+      syncActiveTabClass("categories");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (txt === "orders" || txt.indexOf("my orders") !== -1) {
+      syncActiveTabClass("orders");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (txt === "shop" || txt === "home") {
+      syncActiveTabClass("shop");
+    } else if (txt === "account") {
+      syncActiveTabClass("account");
+    }
+  }, true);
+
+  window.addEventListener("DOMContentLoaded", function () {
+    var activeBtn = document.querySelector(".app-nav-btn.active, [aria-selected='true']");
+    var lbl = activeBtn ? (activeBtn.innerText || "") : "shop";
+    syncActiveTabClass(lbl);
+  });
 })();
 </script>
 
