@@ -1,5 +1,9 @@
 {
-  "files.encoding": "utf8",
-  "html.validate.scripts": true,
-  "javascript.validate.enable": true
+    "files.encoding": "utf8",
+    "html.validate.scripts": true,
+    "javascript.validate.enable": true,
+    "python.defaultInterpreterPath": "C:\\Users\\swara\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "python.analysis.extraPaths": [
+        "C:\\Users\\swara\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages"
+    ]
 }
