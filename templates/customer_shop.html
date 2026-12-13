@@ -4260,5 +4260,227 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
+
+<script id="nabira-5-image-gallery-restore">
+(function () {
+  var galleryImages = [];
+  var galleryIdx = 0;
+  var touchStartX = 0;
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function extractFiveImages(group, variant) {
+    var raw = [];
+    function collect(val) {
+      if (!val) return;
+      if (Array.isArray(val)) {
+        val.forEach(collect);
+      } else if (typeof val === "string") {
+        val.split(/[|,]/).forEach(function (part) {
+          var s = part.trim();
+          if (s) raw.push(s);
+        });
+      } else if (typeof val === "object") {
+        if (val.url) collect(val.url);
+        if (val.image_url) collect(val.image_url);
+        if (val.src) collect(val.src);
+      }
+    }
+
+    if (variant) {
+      collect(variant.images);
+      collect(variant.image_urls);
+      collect(variant.gallery);
+      collect(variant.image_url);
+    }
+    if (group) {
+      collect(group.images);
+      collect(group.image_urls);
+      collect(group.gallery);
+      collect(group.image_url);
+    }
+
+    var unique = [];
+    raw.forEach(function (u) {
+      if (unique.indexOf(u) < 0) unique.push(u);
+    });
+
+    return unique.slice(0, 5).map(function (url, i) {
+      return {
+        src: url,
+        thumb: url,
+        label: i === 0 ? "Main View" : ("Image " + (i + 1))
+      };
+    });
+  }
+
+  window.goToGallerySlide = function (nextIdx) {
+    var total = galleryImages.length;
+    if (!total) return;
+    galleryIdx = ((nextIdx % total) + total) % total;
+
+    var track = byId("detail-gallery-track");
+    if (track) {
+      track.style.display = "flex";
+      track.style.transform = "translate3d(-" + (galleryIdx * 100) + "%, 0, 0)";
+    }
+
+    var counter = byId("detail-photo-counter");
+    if (counter) {
+      counter.textContent = (galleryIdx + 1) + " / " + total;
+      counter.classList.toggle("hidden", total <= 1);
+    }
+
+    document.querySelectorAll(".detail-gallery-dot").forEach(function (dot, i) {
+      var active = i === galleryIdx;
+      dot.classList.toggle("w-5", active);
+      dot.classList.toggle("bg-emerald-700", active);
+      dot.classList.toggle("w-2", !active);
+      dot.classList.toggle("bg-stone-300", !active);
+    });
+
+    document.querySelectorAll(".detail-gallery-thumb").forEach(function (thumb, i) {
+      var active = i === galleryIdx;
+      thumb.classList.toggle("border-emerald-700", active);
+      thumb.classList.toggle("ring-2", active);
+      thumb.classList.toggle("ring-emerald-700", active);
+      thumb.classList.toggle("border-stone-200", !active);
+    });
+  };
+
+  function ensureThumbsContainer() {
+    var dots = byId("detail-gallery-dots");
+    if (!dots || !dots.parentNode) return null;
+    var thumbs = byId("detail-gallery-thumbs");
+    if (!thumbs) {
+      thumbs = document.createElement("div");
+      thumbs.id = "detail-gallery-thumbs";
+      thumbs.className = "flex items-center gap-2 px-4 pb-3 overflow-x-auto no-scrollbar";
+      dots.parentNode.parentNode.appendChild(thumbs);
+    }
+    return thumbs;
+  }
+
+  function renderFiveImageGallery(group, variant) {
+    galleryImages = extractFiveImages(group, variant);
+    galleryIdx = 0;
+
+    var track = byId("detail-gallery-track");
+    var dotsEl = byId("detail-gallery-dots");
+    var thumbsEl = ensureThumbsContainer();
+    var monoEl = byId("detail-product-monogram");
+    var prevBtn = byId("detail-prev-slide-btn");
+    var nextBtn = byId("detail-next-slide-btn");
+    var counterEl = byId("detail-photo-counter");
+
+    if (!track) return;
+
+    if (!galleryImages.length) {
+      track.innerHTML = "";
+      if (dotsEl) dotsEl.innerHTML = "";
+      if (thumbsEl) thumbsEl.innerHTML = "";
+      if (counterEl) counterEl.classList.add("hidden");
+      if (prevBtn) { prevBtn.classList.add("hidden"); prevBtn.classList.remove("flex"); }
+      if (nextBtn) { nextBtn.classList.add("hidden"); nextBtn.classList.remove("flex"); }
+      if (monoEl) {
+        monoEl.classList.remove("hidden");
+        monoEl.classList.add("flex");
+      }
+      return;
+    }
+
+    if (monoEl) {
+      monoEl.classList.add("hidden");
+      monoEl.classList.remove("flex");
+    }
+
+    var prodTitle = (group && group.name) || "Product";
+    track.innerHTML = galleryImages.map(function (item, idx) {
+      return (
+        '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 bg-white flex items-center justify-center overflow-hidden">' +
+        '<img src="' + item.src + '" alt="' + prodTitle + ' ' + (idx + 1) + '" ' +
+        'onerror="this.closest(\'.shrink-0\').remove(); if (!document.querySelector(\'#detail-gallery-track > div\')) { renderFiveImageGallery({}, {}); }" ' +
+        'class="w-full h-full object-contain">' +
+        '</div>'
+      );
+    }).join("");
+
+    var multi = galleryImages.length > 1;
+    if (counterEl) {
+      counterEl.textContent = "1 / " + galleryImages.length;
+      counterEl.classList.toggle("hidden", !multi);
+    }
+    if (prevBtn) {
+      prevBtn.classList.toggle("hidden", !multi);
+      prevBtn.classList.toggle("flex", multi);
+    }
+    if (nextBtn) {
+      nextBtn.classList.toggle("hidden", !multi);
+      nextBtn.classList.toggle("flex", multi);
+    }
+
+    if (dotsEl) {
+      dotsEl.innerHTML = multi
+        ? galleryImages.map(function (_, idx) {
+            return '<button type="button" onclick="goToGallerySlide(' + idx + ')" aria-label="Image ' + (idx + 1) + '" class="detail-gallery-dot h-2 w-2 rounded-full bg-stone-300 transition-all duration-200"></button>';
+          }).join("")
+        : "";
+    }
+
+    if (thumbsEl) {
+      thumbsEl.innerHTML = multi
+        ? galleryImages.map(function (item, idx) {
+            return (
+              '<button type="button" onclick="goToGallerySlide(' + idx + ')" class="detail-gallery-thumb shrink-0 w-12 h-12 rounded-xl border border-stone-200 bg-white overflow-hidden p-0.5 flex items-center justify-center transition">' +
+              '<img src="' + item.thumb + '" alt="' + item.label + '" class="w-full h-full object-contain rounded-lg">' +
+              '</button>'
+            );
+          }).join("")
+        : "";
+    }
+
+    window.goToGallerySlide(0);
+  }
+
+  function hookDetailGallery() {
+    var stage = byId("detail-gallery-stage");
+    if (stage && stage.dataset.nabiraSwipeBound !== "1") {
+      stage.dataset.nabiraSwipeBound = "1";
+      stage.addEventListener("touchstart", function (e) {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      stage.addEventListener("touchend", function (e) {
+        var dx = touchStartX - e.changedTouches[0].screenX;
+        if (Math.abs(dx) > 30 && galleryImages.length > 1) {
+          window.goToGallerySlide(galleryIdx + (dx > 0 ? 1 : -1));
+        }
+      }, { passive: true });
+    }
+
+    if (typeof window.renderProductDetailSheet === "function" && !window.__nabiraGallerySheetHooked) {
+      window.__nabiraGallerySheetHooked = true;
+      var origRender = window.renderProductDetailSheet;
+      window.renderProductDetailSheet = function () {
+        origRender();
+        var dataList = window.GROUPED_PRODUCTS_DATA || [];
+        var gIdx = (typeof window.activeDetailGroupIndex === "number") ? window.activeDetailGroupIndex : 0;
+        var vIdx = (typeof window.activeDetailVariantIndex === "number") ? window.activeDetailVariantIndex : 0;
+        var group = dataList[gIdx] || null;
+        if (group) {
+          var vars = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
+          var v = vars[vIdx] || vars[0] || group;
+          renderFiveImageGallery(group, v);
+        }
+      };
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", hookDetailGallery);
+  window.addEventListener("load", hookDetailGallery);
+})();
+</script>
+
 </body>
 </html>
