@@ -426,327 +426,6 @@
 </style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
-<script id="nabira-product-detail-populated">
-(function() {
-  var CART_KEYS = ['nabira_cart', 'swaraj_cart', 'customer_cart', 'cart_items', 'basket_items'];
-
-  function readCart() {
-    for (var i = 0; i < CART_KEYS.length; i++) {
-      try {
-        var raw = localStorage.getItem(CART_KEYS[i]);
-        if (!raw) continue;
-        var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return { key: CART_KEYS[i], items: parsed };
-        if (parsed && Array.isArray(parsed.items)) return { key: CART_KEYS[i], items: parsed.items };
-      } catch (_) {}
-    }
-    return { key: 'nabira_cart', items: [] };
-  }
-
-  function writeCart(key, items) {
-    try { localStorage.setItem(key, JSON.stringify(items)); } catch (_) {}
-  }
-
-  function refreshBasketBadge() {
-    var cart = readCart();
-    var qty = cart.items.reduce(function(acc, item) {
-      return acc + (parseInt(item.qty || item.quantity || 1, 10) || 1);
-    }, 0);
-    var sheet = document.getElementById('product-detail-sheet');
-    if (!sheet) return;
-    sheet.querySelectorAll('span, div').forEach(function(el) {
-      var prev = el.previousElementSibling;
-      if (prev && (prev.textContent || '').trim().toLowerCase() === 'basket' && el.children.length === 0) {
-        el.textContent = String(qty);
-      }
-    });
-  }
-
-  function fmtRs(val) {
-    var n = parseFloat(val) || 0;
-    return '₹' + (Number.isInteger(n) ? n : n.toFixed(2));
-  }
-
-  function getCatalog() {
-    if (Array.isArray(window.GROUPED_PRODUCTS_DATA) && window.GROUPED_PRODUCTS_DATA.length) {
-      return window.GROUPED_PRODUCTS_DATA;
-    }
-    try {
-      if (typeof GROUPED_PRODUCTS_DATA !== 'undefined' && Array.isArray(GROUPED_PRODUCTS_DATA)) {
-        return GROUPED_PRODUCTS_DATA;
-      }
-    } catch (_) {}
-    try {
-      var el = document.getElementById('grouped-products-json');
-      if (el && el.textContent) {
-        var parsed = JSON.parse(el.textContent);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (_) {}
-    return [];
-  }
-
-  function resolveProduct(card) {
-    var catalog = getCatalog();
-    var heading = card && card.querySelector ? card.querySelector('h3, h2, [class*="font-bold"], [class*="font-semibold"]') : null;
-    var cardTitle = heading ? (heading.textContent || '').replace(/\s+/g, ' ').trim() : '';
-
-    var rawIdx = card ? (card.getAttribute('data-index') || card.getAttribute('data-group-index') || (card.dataset && (card.dataset.index || card.dataset.groupIndex))) : null;
-    if (rawIdx !== null && rawIdx !== undefined && String(rawIdx).trim() !== '') {
-      var idx = parseInt(rawIdx, 10);
-      if (!isNaN(idx) && idx >= 0 && idx < catalog.length) {
-        return { idx: idx, group: catalog[idx], cardTitle: cardTitle };
-      }
-    }
-
-    if (cardTitle && catalog.length) {
-      var needle = cardTitle.toLowerCase();
-      for (var i = 0; i < catalog.length; i++) {
-        var g = catalog[i] || {};
-        var gName = String(g.name || g.product_name || g.title || '').replace(/\s+/g, ' ').trim().toLowerCase();
-        if (gName && (gName === needle || gName.indexOf(needle) !== -1 || needle.indexOf(gName) !== -1)) {
-          return { idx: i, group: g, cardTitle: cardTitle };
-        }
-      }
-    }
-
-    var cards = Array.prototype.slice.call(document.querySelectorAll('.product-card'));
-    var pos = cards.indexOf(card);
-    if (pos >= 0 && pos < catalog.length) {
-      return { idx: pos, group: catalog[pos], cardTitle: cardTitle };
-    }
-    return { idx: 0, group: catalog[0] || null, cardTitle: cardTitle };
-  }
-
-  function findContainerAfter(sheet, labelText) {
-    if (!sheet) return null;
-    var nodes = sheet.querySelectorAll('*');
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
-      var t = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-      if (t.indexOf(labelText.toLowerCase()) === 0 && el.children.length <= 2 && t.length <= 45) {
-        if (el.nextElementSibling) return el.nextElementSibling;
-        if (el.parentElement && el.parentElement.nextElementSibling) return el.parentElement.nextElementSibling;
-      }
-    }
-    return null;
-  }
-
-  function populateSheet(card, resolved) {
-    var sheet = document.getElementById('product-detail-sheet');
-    if (!sheet) return;
-
-    var group = resolved.group || {};
-    var name = (group.name || group.product_name || group.title) || resolved.cardTitle || 'Product';
-    var variants = (Array.isArray(group.variants) && group.variants.length) ? group.variants : [group];
-    var activeIdx = 0;
-
-    var cardImg = card && card.querySelector ? card.querySelector('img[src]') : null;
-    var baseImg = (cardImg && cardImg.getAttribute('src')) || group.image || group.image_url || group.img || group.photo || '';
-    var initials = (name.trim().split(/\s+/).map(function(w) { return w[0] || ''; }).join('').slice(0, 2) || 'SG').toUpperCase();
-
-    function selectItem(vIdx) {
-      activeIdx = vIdx;
-      var v = variants[vIdx] || group;
-      var price = parseFloat((v && v.price) || group.price || 0) || 0;
-      if (price <= 0 && card && card.textContent) {
-        var m = card.textContent.match(/₹\s*([0-9]+(?:\.[0-9]+)?)/);
-        if (m) price = parseFloat(m[1]) || 0;
-      }
-      var mrp = parseFloat((v && v.mrp) || group.mrp || 0) || 0;
-
-      var titleEl = document.getElementById('detail-product-title');
-      var priceEl = document.getElementById('detail-price-display');
-      var mrpEl = document.getElementById('detail-mrp-display');
-      var offEl = document.getElementById('detail-discount-badge');
-      var catEl = document.getElementById('detail-category-badge');
-
-      if (titleEl) titleEl.textContent = name;
-      if (catEl && group.category) catEl.textContent = group.category;
-      if (priceEl && price > 0) priceEl.textContent = fmtRs(price);
-
-      if (mrp > price && price > 0) {
-        var pct = Math.round(((mrp - price) / mrp) * 100);
-        if (mrpEl) {
-          mrpEl.textContent = fmtRs(mrp);
-          mrpEl.classList.remove('hidden');
-          mrpEl.style.display = '';
-        }
-        if (offEl) {
-          offEl.textContent = pct + '% OFF';
-          offEl.classList.remove('hidden');
-          offEl.style.display = '';
-        }
-      } else {
-        if (mrpEl) { mrpEl.classList.add('hidden'); mrpEl.style.display = 'none'; }
-        if (offEl) { offEl.classList.add('hidden'); offEl.style.display = 'none'; }
-      }
-
-      sheet.querySelectorAll('[data-pack-pill]').forEach(function(el) {
-        var sel = parseInt(el.getAttribute('data-pack-pill'), 10) === vIdx;
-        el.style.borderColor = sel ? '#059669' : '#CBD5E1';
-        el.style.background = sel ? '#ECFDF5' : '#FFFFFF';
-        el.style.color = sel ? '#047857' : '#334155';
-      });
-
-      sheet.querySelectorAll('[data-var-tile]').forEach(function(el) {
-        var sel = parseInt(el.getAttribute('data-var-tile'), 10) === vIdx;
-        el.style.borderColor = sel ? '#059669' : '#CBD5E1';
-        el.style.background = sel ? '#ECFDF5' : '#FFFFFF';
-      });
-    }
-
-    // Clean gallery visual if image exists or monogram is empty
-    var stage = document.getElementById('detail-gallery-stage');
-    if (stage && baseImg) {
-      var heroImg = stage.querySelector('#nabira-clean-hero-img');
-      if (!heroImg) {
-        heroImg = document.createElement('img');
-        heroImg.id = 'nabira-clean-hero-img';
-        heroImg.style.cssText = 'max-height:170px;max-width:100%;object-fit:contain;border-radius:12px;margin:28px auto 8px;display:block;';
-        stage.appendChild(heroImg);
-      }
-      heroImg.src = baseImg;
-      heroImg.alt = name;
-    }
-
-    // Pack sizes pills
-    var packTarget = findContainerAfter(sheet, 'Pack sizes');
-    if (packTarget) {
-      var packs = variants.map(function(v, i) {
-        return v.pack_size || v.pack || v.unit || group.pack_size || (i === 0 ? 'Standard Pack' : 'Pack ' + (i + 1));
-      });
-      packTarget.innerHTML = packs.map(function(p, i) {
-        return '<button type="button" data-pack-pill="' + i + '" style="padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid #CBD5E1;background:#FFFFFF;color:#334155;cursor:pointer;">' + p + '</button>';
-      }).join('');
-      packTarget.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;padding-top:6px;';
-      packTarget.querySelectorAll('[data-pack-pill]').forEach(function(btn) {
-        btn.onclick = function() { selectItem(parseInt(btn.getAttribute('data-pack-pill'), 10) || 0); };
-      });
-    }
-
-    // Variants tiles
-    var varTarget = findContainerAfter(sheet, 'Variants:');
-    if (varTarget) {
-      var vars = variants.map(function(v, i) {
-        return {
-          label: v.variant_name || v.variant || v.name || group.variant_name || (i === 0 ? name : 'Option ' + (i + 1)),
-          img: v.image || v.image_url || baseImg || ''
-        };
-      });
-      varTarget.innerHTML = vars.map(function(vr, i) {
-        var thumb = vr.img
-          ? '<img src="' + vr.img + '" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:6px;" />'
-          : '<span style="font-size:13px;font-weight:800;color:#047857;">' + initials + '</span>';
-        return '<button type="button" data-var-tile="' + i + '" style="display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;font-size:12px;font-weight:700;border:1px solid #CBD5E1;background:#FFFFFF;color:#1E293B;cursor:pointer;">' + thumb + '<span>' + vr.label + '</span></button>';
-      }).join('');
-      varTarget.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;padding-top:6px;';
-      varTarget.querySelectorAll('[data-var-tile]').forEach(function(btn) {
-        btn.onclick = function() { selectItem(parseInt(btn.getAttribute('data-var-tile'), 10) || 0); };
-      });
-    }
-
-    // Wire Add to Basket inside sheet
-    sheet.querySelectorAll('button').forEach(function(btn) {
-      if ((btn.textContent || '').trim().toLowerCase() === 'add to basket') {
-        btn.onclick = function(ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          var v = variants[activeIdx] || group;
-          var price = parseFloat((v && v.price) || group.price || 0) || 0;
-          var cart = readCart();
-          var id = (v && (v.id || v.sku)) || (name + '_' + activeIdx);
-          var existing = cart.items.find(function(x) { return String(x.id) === String(id); });
-          if (existing) {
-            existing.qty = (parseInt(existing.qty || existing.quantity || 1, 10) || 1) + 1;
-          } else {
-            cart.items.push({
-              id: id,
-              name: name,
-              variant: (v && (v.pack_size || v.variant_name || v.name)) || 'Standard',
-              price: price,
-              qty: 1
-            });
-          }
-          writeCart(cart.key, cart.items);
-          refreshBasketBadge();
-          if (typeof window.showAddedToast === 'function') {
-            window.showAddedToast(name + ' added to Basket');
-          }
-        };
-      }
-    });
-
-    selectItem(0);
-    refreshBasketBadge();
-  }
-
-  function openSheet(card) {
-    var resolved = resolveProduct(card);
-    try {
-      if (typeof activeDetailGroupIndex !== 'undefined') activeDetailGroupIndex = resolved.idx;
-      if (typeof window.openProductDetail === 'function') window.openProductDetail(resolved.idx);
-      else if (typeof window.renderProductDetailSheet === 'function') window.renderProductDetailSheet();
-    } catch (_) {}
-
-    var backdrop = document.getElementById('detail-backdrop');
-    var sheet = document.getElementById('product-detail-sheet');
-    if (backdrop) {
-      backdrop.classList.remove('hidden');
-      backdrop.style.display = 'block';
-      backdrop.style.zIndex = '9990';
-    }
-    if (sheet) {
-      sheet.classList.remove('hidden', 'translate-y-full');
-      sheet.classList.add('translate-y-0');
-      sheet.style.display = 'flex';
-      sheet.style.visibility = 'visible';
-      sheet.style.opacity = '1';
-      sheet.style.transform = 'translateY(0)';
-      sheet.style.zIndex = '9999';
-    }
-    populateSheet(card, resolved);
-  }
-
-  function closeSheet() {
-    var backdrop = document.getElementById('detail-backdrop');
-    var sheet = document.getElementById('product-detail-sheet');
-    if (sheet) {
-      sheet.classList.remove('translate-y-0');
-      sheet.classList.add('translate-y-full', 'hidden');
-      sheet.style.transform = 'translateY(100%)';
-      sheet.style.display = 'none';
-    }
-    if (backdrop) {
-      backdrop.classList.add('hidden');
-      backdrop.style.display = 'none';
-    }
-  }
-
-  document.addEventListener('click', function(e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-
-    if (t.id === 'detail-backdrop' || t.closest('[onclick*="closeProductDetail"]')) {
-      closeSheet();
-      return;
-    }
-
-    var btn = t.closest('button');
-    if (btn && !btn.closest('#product-detail-sheet')) {
-      var btxt = (btn.textContent || '').trim().toLowerCase();
-      if (btxt === '+' || btxt === '-' || btxt.indexOf('add') === 0 || btxt.indexOf('out of stock') !== -1) {
-        return;
-      }
-    }
-
-    var card = t.closest('.product-card');
-    if (card) {
-      openSheet(card);
-    }
-  }, true);
-})();
-</script>
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
     <script type="application/json" id="grouped-products-json">{{ (grouped_products or []) | tojson }}</script>
 
@@ -2283,11 +1962,17 @@
                     window.__sgDetailHistoryPushed = true;
                 } catch (e) {}
             }
-            if (backdrop) backdrop.classList.remove('hidden');
+            if (backdrop) {
+                backdrop.classList.remove('hidden');
+                backdrop.style.display = 'block';
+            }
             if (sheet) {
-                sheet.classList.remove('hidden');
+                sheet.classList.remove('hidden', 'translate-y-full');
+                sheet.style.display = 'flex';
+                sheet.style.transform = '';
                 requestAnimationFrame(function () {
                     sheet.classList.remove('translate-y-full');
+                    sheet.style.transform = 'translateY(0px)';
                 });
             }
         }
@@ -4418,5 +4103,55 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
+<script id="nabira-product-detail-proper-fix">
+(function() {
+  function syncSheetIfEmpty(groupIndex) {
+    var group = Array.isArray(window.GROUPED_PRODUCTS_DATA) ? window.GROUPED_PRODUCTS_DATA[groupIndex] : null;
+    if (!group) return;
+    var titleEl = document.getElementById('detail-product-title');
+    var priceEl = document.getElementById('detail-price-display');
+    var mrpEl = document.getElementById('detail-mrp-display');
+    var offEl = document.getElementById('detail-discount-badge');
+    var variants = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
+    var v0 = variants[0] || group;
+    var price = parseFloat((v0 && v0.price != null ? v0.price : group.price) || 0) || 0;
+    var mrp = parseFloat((v0 && v0.mrp != null ? v0.mrp : group.mrp) || price) || price;
+
+    if (titleEl && (!titleEl.textContent || titleEl.textContent.trim() === 'Product Name')) {
+      titleEl.textContent = (typeof getLocalizedProductName === 'function') ? getLocalizedProductName(group) : (group.name || 'Product');
+    }
+    if (priceEl && price > 0 && (!priceEl.textContent || priceEl.textContent.trim() === '₹0')) {
+      priceEl.textContent = Number.isInteger(price) ? ('₹' + price.toFixed(0)) : ('₹' + price.toFixed(2));
+    }
+    if (mrpEl) {
+      if (mrp > price) {
+        mrpEl.textContent = Number.isInteger(mrp) ? ('₹' + mrp.toFixed(0)) : ('₹' + mrp.toFixed(2));
+        mrpEl.classList.remove('hidden');
+        mrpEl.style.display = '';
+        if (offEl) {
+          var pct = Math.round(((mrp - price) / mrp) * 100);
+          offEl.textContent = pct + '% OFF';
+          offEl.classList.remove('hidden');
+          offEl.style.display = '';
+        }
+      } else {
+        mrpEl.classList.add('hidden');
+        if (offEl) offEl.classList.add('hidden');
+      }
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    if (typeof window.openProductDetail === 'function' && !window.__nabiraProperDetailWrapped) {
+      window.__nabiraProperDetailWrapped = true;
+      var origOpen = window.openProductDetail;
+      window.openProductDetail = function(idx) {
+        origOpen(idx);
+        syncSheetIfEmpty(idx);
+      };
+    }
+  });
+})();
+</script>
 </body>
 </html>
