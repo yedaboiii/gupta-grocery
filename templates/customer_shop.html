@@ -660,6 +660,30 @@
   }
 </style>
 
+
+<style id="nabira-search-fix-v1">
+  header,
+  header > div,
+  header > div:has(#search-input),
+  #search-input,
+  #search-input * {
+    pointer-events: auto !important;
+  }
+  header > div:has(#search-input) {
+    position: relative !important;
+    z-index: 50 !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  #search-input {
+    position: relative !important;
+    z-index: 55 !important;
+    pointer-events: auto !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
+</style>
+
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -4401,6 +4425,67 @@ document.addEventListener('DOMContentLoaded', function () {
       rafId = window.requestAnimationFrame(syncChrome);
     }
   }, { passive: true });
+})();
+</script>
+
+
+<script id="nabira-search-fix-v1">
+(function () {
+  function runSearchFilter(term) {
+    var q = String(term || "").trim().toLowerCase();
+
+    if (typeof window.applyShopFilters === "function") {
+      try { window.applyShopFilters(); } catch (e) {}
+    } else if (typeof window.filterProducts === "function") {
+      try { window.filterProducts(q); } catch (e) {}
+    } else if (typeof window.renderProducts === "function") {
+      try { window.renderProducts(); } catch (e) {}
+    }
+
+    var cards = document.querySelectorAll(".product-card, [data-product-name], [data-name]");
+    if (!cards.length) return;
+
+    cards.forEach(function (card) {
+      var hay = (
+        card.getAttribute("data-product-name") ||
+        card.getAttribute("data-name") ||
+        card.innerText ||
+        ""
+      ).toLowerCase();
+      var match = !q || hay.indexOf(q) !== -1;
+      card.style.display = match ? "" : "none";
+    });
+  }
+
+  function bindSearchInput() {
+    var inp = document.getElementById("search-input");
+    if (!inp || inp.dataset.nabiraSearchBound === "1") return;
+    inp.dataset.nabiraSearchBound = "1";
+
+    inp.removeAttribute("disabled");
+    inp.removeAttribute("readonly");
+
+    ["input", "keyup", "change", "search"].forEach(function (evName) {
+      inp.addEventListener(evName, function () {
+        runSearchFilter(inp.value);
+      });
+    });
+
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runSearchFilter(inp.value);
+        inp.blur();
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindSearchInput);
+  } else {
+    bindSearchInput();
+  }
+  setTimeout(bindSearchInput, 400);
 })();
 </script>
 
