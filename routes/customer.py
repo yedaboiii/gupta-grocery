@@ -145,6 +145,20 @@ except ImportError:
     conn.commit()
 
 
+
+def _parse_product_images(raw_val, max_count=5):
+  if not raw_val:
+    return []
+  parts = str(raw_val).replace(",", "|").split("|")
+  out = []
+  for part in parts:
+    u = part.strip()
+    if u and u not in out:
+      out.append(u)
+    if len(out) >= max_count:
+      break
+  return out
+
 customer_bp = Blueprint("customer", __name__)
 
 DB_PATH = "store_pos.db"
@@ -755,6 +769,8 @@ def api_mobile_catalog():
     savings_val = max(0.0, round(mrp_val - sell_val, 2))
     is_deal = bool(int(p["is_best_deal"] or 0) == 1 or savings_val > 0)
     display_name = f"{base_name} ({pack_size})" if pack_size else base_name
+    img_list = _parse_product_images(p["image_url"] or "", 5)
+    first_img = img_list[0] if img_list else ""
 
     variant_info = {
         "id": p["id"],
@@ -770,7 +786,8 @@ def api_mobile_catalog():
         "stock": float(p["stock"] or 0),
         "gst": float(p["gst_rate"] if p["gst_rate"] is not None else 5.0),
         "category": p["category"] or "Essentials",
-        "image_url": p["image_url"] or "",
+        "image_url": first_img,
+        "images": img_list,
     }
 
     group_key = base_name.lower()
@@ -779,6 +796,7 @@ def api_mobile_catalog():
           "name": base_name,
           "category": variant_info["category"],
           "image_url": variant_info["image_url"],
+          "images": variant_info.get("images") or ([] if not variant_info["image_url"] else [variant_info["image_url"]]),
           "is_best_deal": is_deal,
           "variants": [variant_info],
       }
@@ -790,6 +808,12 @@ def api_mobile_catalog():
         grouped_map[group_key]["is_best_deal"] = True
       if not grouped_map[group_key]["image_url"] and variant_info["image_url"]:
         grouped_map[group_key]["image_url"] = variant_info["image_url"]
+      if len(grouped_map[group_key].get("images") or []) < 5:
+        merged_imgs = list(grouped_map[group_key].get("images") or [])
+        for u in (variant_info.get("images") or []):
+          if u not in merged_imgs and len(merged_imgs) < 5:
+            merged_imgs.append(u)
+        grouped_map[group_key]["images"] = merged_imgs
 
   return jsonify({
       "ok": True,
@@ -1109,6 +1133,8 @@ def customer_shop():
     savings_val = max(0.0, round(mrp_val - sell_val, 2))
     is_deal = bool(int(p["is_best_deal"] or 0) == 1 or savings_val > 0)
     display_name = f"{base_name} ({pack_size})" if pack_size else base_name
+    img_list = _parse_product_images(p["image_url"] or "", 5)
+    first_img = img_list[0] if img_list else ""
 
     variant_info = {
         "id": p["id"],
@@ -1123,7 +1149,8 @@ def customer_shop():
         "stock": int(p["stock"] or 0),
         "gst": float(p["gst_rate"] if p["gst_rate"] is not None else 5.0),
         "category": p["category"] or "Essentials",
-        "image_url": p["image_url"] or "",
+        "image_url": first_img,
+        "images": img_list,
     }
 
     group_key = base_name.lower()
@@ -1132,6 +1159,7 @@ def customer_shop():
           "name": base_name,
           "category": variant_info["category"],
           "image_url": variant_info["image_url"],
+          "images": variant_info.get("images") or ([] if not variant_info["image_url"] else [variant_info["image_url"]]),
           "is_best_deal": is_deal,
           "variants": [variant_info],
       }
@@ -1143,6 +1171,12 @@ def customer_shop():
         grouped_map[group_key]["is_best_deal"] = True
       if not grouped_map[group_key]["image_url"] and variant_info["image_url"]:
         grouped_map[group_key]["image_url"] = variant_info["image_url"]
+      if len(grouped_map[group_key].get("images") or []) < 5:
+        merged_imgs = list(grouped_map[group_key].get("images") or [])
+        for u in (variant_info.get("images") or []):
+          if u not in merged_imgs and len(merged_imgs) < 5:
+            merged_imgs.append(u)
+        grouped_map[group_key]["images"] = merged_imgs
 
   return render_template(
       "customer_shop.html",
