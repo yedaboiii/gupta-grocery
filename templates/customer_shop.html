@@ -565,6 +565,33 @@
   }
 </style>
 
+
+<style id="nabira-scroll-chrome-v1">
+  header {
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+    will-change: transform;
+  }
+  body.nabira-scrolled-chrome header {
+    transform: translateY(-100%) !important;
+    opacity: 0.96 !important;
+    pointer-events: none !important;
+  }
+  body.nabira-scrolled-chrome nav.smooth-dock {
+    transform: translateY(150%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+  }
+  body:not(.nabira-scrolled-chrome) nav.smooth-dock {
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+  }
+  body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+</style>
+
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -4211,6 +4238,37 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   setInterval(cycleSearchPlaceholder, 2600);
+})();
+</script>
+
+
+<script id="nabira-scroll-chrome-v1">
+(function () {
+  var lastY = window.scrollY || window.pageYOffset || 0;
+  var ticking = false;
+
+  function applyScrollChrome() {
+    var curY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    var delta = curY - lastY;
+
+    if (curY <= 24) {
+      document.body.classList.remove("nabira-scrolled-chrome");
+    } else if (delta > 8 && curY > 72) {
+      document.body.classList.add("nabira-scrolled-chrome");
+    } else if (delta < -8) {
+      document.body.classList.remove("nabira-scrolled-chrome");
+    }
+
+    lastY = curY;
+    ticking = false;
+  }
+
+  window.addEventListener("scroll", function () {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(applyScrollChrome);
+    }
+  }, { passive: true });
 })();
 </script>
 
