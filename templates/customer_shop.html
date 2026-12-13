@@ -512,31 +512,105 @@
     return { idx: 0, group: list[0] || null };
   }
 
-  function applyFallbackCardValues(card, group) {
+  function findSiblingContainerAfterLabel(sheet, labelText) {
+    if (!sheet) return null;
+    var nodes = sheet.querySelectorAll('*');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.children.length === 0 && (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase() === labelText.toLowerCase()) {
+        var parent = el.parentElement;
+        if (parent && parent.nextElementSibling) {
+          return parent.nextElementSibling;
+        }
+        if (el.nextElementSibling) {
+          return el.nextElementSibling;
+        }
+      }
+    }
+    return null;
+  }
+
+  function applyCardValues(card, found) {
+    var group = found.group || {};
     var titleEl = document.getElementById('detail-product-title');
     var priceEl = document.getElementById('detail-price-display');
     var mrpEl = document.getElementById('detail-mrp-display');
+    var offEl = document.getElementById('detail-discount-badge');
     var catEl = document.getElementById('detail-category-badge');
 
     var cardHeading = card && card.querySelector ? card.querySelector('h3, h2') : null;
     var cardTitle = cardHeading ? (cardHeading.textContent || '').trim() : '';
-    var gName = (group && (group.name || group.product_name || group.title)) || cardTitle || 'Product';
-    var v0 = (group && Array.isArray(group.variants) && group.variants[0]) ? group.variants[0] : group;
-    var priceVal = parseFloat((v0 && v0.price) || (group && group.price) || 0) || 0;
-    var mrpVal = parseFloat((v0 && v0.mrp) || (group && group.mrp) || priceVal) || priceVal;
+    var gName = (group.name || group.product_name || group.title) || cardTitle || 'Product';
+    var variants = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
+    var v0 = variants[0] || group;
 
-    if (titleEl && (!titleEl.textContent || titleEl.textContent.trim() === 'Product Name')) {
-      titleEl.textContent = gName;
+    var priceVal = parseFloat((v0 && v0.price) || group.price || 0) || 0;
+    var mrpVal = parseFloat((v0 && v0.mrp) || group.mrp || 0) || 0;
+    if (priceVal <= 0 && card && card.textContent) {
+      var mRs = card.textContent.match(/₹\s*([0-9]+(?:\.[0-9]+)?)/);
+      if (mRs) priceVal = parseFloat(mRs[1]) || 0;
     }
-    if (priceEl && priceVal > 0 && (!priceEl.textContent || priceEl.textContent.trim() === '₹0')) {
+
+    if (titleEl) titleEl.textContent = gName;
+    if (priceEl && priceVal > 0) {
       priceEl.textContent = '₹' + (Number.isInteger(priceVal) ? priceVal : priceVal.toFixed(2));
     }
-    if (mrpEl && mrpVal > priceVal) {
-      mrpEl.textContent = '₹' + (Number.isInteger(mrpVal) ? mrpVal : mrpVal.toFixed(2));
-      mrpEl.classList.remove('hidden');
+    if (mrpEl) {
+      if (mrpVal > priceVal) {
+        mrpEl.textContent = '₹' + (Number.isInteger(mrpVal) ? mrpVal : mrpVal.toFixed(2));
+        mrpEl.classList.remove('hidden');
+        mrpEl.style.display = '';
+        if (offEl) {
+          var pct = Math.round(((mrpVal - priceVal) / mrpVal) * 100);
+          offEl.textContent = pct + '% OFF';
+          offEl.classList.remove('hidden');
+        }
+      } else {
+        mrpEl.classList.add('hidden');
+        mrpEl.style.display = 'none';
+        if (offEl) {
+          offEl.classList.add('hidden');
+          offEl.style.display = 'none';
+        }
+      }
     }
-    if (catEl && group && group.category) {
+    if (catEl && group.category) {
       catEl.textContent = group.category;
+    }
+
+    var sheet = document.getElementById('product-detail-sheet');
+    var packBox = findSiblingContainerAfterLabel(sheet, 'Pack sizes');
+    if (packBox && (!packBox.children.length || !(packBox.textContent || '').trim())) {
+      var packs = variants.map(function(v, i) {
+        return v.pack_size || v.pack || v.unit || group.pack_size || (i === 0 ? 'Standard Pack' : '');
+      }).filter(Boolean);
+      if (packs.length) {
+        packBox.innerHTML = packs.map(function(p, idx) {
+          var active = idx === 0;
+          return '<button type="button" style="padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ' + (active ? '#059669' : '#CBD5E1') + ';background:' + (active ? '#ECFDF5' : '#FFFFFF') + ';color:' + (active ? '#047857' : '#334155') + ';">' + p + '</button>';
+        }).join('');
+        packBox.style.display = 'flex';
+        packBox.style.flexWrap = 'wrap';
+        packBox.style.gap = '8px';
+        packBox.style.paddingTop = '6px';
+      }
+    }
+
+    var varBox = findSiblingContainerAfterLabel(sheet, 'Variants:');
+    if (varBox && (!varBox.children.length || !(varBox.textContent || '').trim())) {
+      var vars = variants.map(function(v, i) {
+        return v.variant_name || v.variant || v.name || group.variant_name || (i === 0 ? gName : '');
+      }).filter(Boolean);
+      if (vars.length) {
+        varBox.innerHTML = vars.map(function(vr, idx) {
+          var active = idx === 0;
+          return '<button type="button" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ' + (active ? '#059669' : '#CBD5E1') + ';background:' + (active ? '#ECFDF5' : '#FFFFFF') + ';color:' + (active ? '#047857' : '#334155') + ';">' + vr + '</button>';
+        }).join('');
+        varBox.style.display = 'flex';
+        varBox.style.flexWrap = 'wrap';
+        varBox.style.gap = '8px';
+        varBox.style.paddingTop = '6px';
+      }
     }
   }
 
@@ -555,7 +629,7 @@
     } catch (err) {
       console.error('Detail sheet render error:', err);
     }
-    applyFallbackCardValues(card, found.group);
+    applyCardValues(card, found);
     showSheetNow();
   }
 
