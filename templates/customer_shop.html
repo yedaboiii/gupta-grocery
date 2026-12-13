@@ -4765,5 +4765,219 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
+
+<script id="nabira-5-slide-always-gallery">
+(function () {
+  function escHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function extractRealUrls(group, variant) {
+    var list = [];
+    function add(v) {
+      if (!v) return;
+      if (Array.isArray(v)) {
+        v.forEach(add);
+      } else if (typeof v === "string") {
+        v.split(/[|,]/).forEach(function (part) {
+          var u = part.trim();
+          if (u && list.indexOf(u) < 0 && list.length < 5) list.push(u);
+        });
+      }
+    }
+    if (variant) {
+      add(variant.images);
+      add(variant.image_urls);
+      add(variant.gallery);
+      add(variant.image_url);
+    }
+    if (group) {
+      add(group.images);
+      add(group.image_urls);
+      add(group.gallery);
+      add(group.image_url);
+    }
+    return list;
+  }
+
+  function buildFiveSlides(group, variant) {
+    var realUrls = extractRealUrls(group, variant);
+    var name = (group && group.name) || "Product";
+    var cat = (variant && variant.category) || (group && group.category) || "Essentials";
+    var pack = (variant && variant.pack_size) || (group && group.pack_size) || "Standard";
+    var priceNum = parseFloat((variant && variant.price != null ? variant.price : (group && group.price)) || 0) || 0;
+    var priceStr = "₹" + (Number.isInteger(priceNum) ? priceNum.toFixed(0) : priceNum.toFixed(2));
+    var initials = ((name.trim().split(/\s+/)[0] || "NS").slice(0, 2)).toUpperCase();
+
+    var angleLabels = [
+      "Front Pack View",
+      "Nutrition & Details",
+      "Pack Size: " + pack,
+      "Katol Fresh Stock",
+      "Price: " + priceStr
+    ];
+
+    var slides = [];
+    for (var i = 0; i < 5; i++) {
+      if (i < realUrls.length) {
+        slides.push({
+          isImage: true,
+          url: realUrls[i],
+          label: "Photo " + (i + 1)
+        });
+      } else {
+        slides.push({
+          isImage: false,
+          initials: initials,
+          name: name,
+          cat: cat,
+          pack: pack,
+          priceStr: priceStr,
+          angle: angleLabels[i] || ("View " + (i + 1)),
+          slot: i + 1
+        });
+      }
+    }
+    return slides;
+  }
+
+  function renderFiveSlideGallery(groupIdx, varIdx) {
+    var dataList = window.GROUPED_PRODUCTS_DATA;
+    if (!Array.isArray(dataList) || !dataList[groupIdx]) return;
+    var group = dataList[groupIdx];
+    var vars = Array.isArray(group.variants) && group.variants.length ? group.variants : [group];
+    var variant = vars[varIdx] || vars[0] || group;
+
+    var slides = buildFiveSlides(group, variant);
+    var track = document.getElementById("detail-gallery-track");
+    var dots = document.getElementById("detail-gallery-dots");
+    var mono = document.getElementById("detail-product-monogram");
+    var counter = document.getElementById("detail-photo-counter");
+    var prevBtn = document.getElementById("detail-prev-slide-btn");
+    var nextBtn = document.getElementById("detail-next-slide-btn");
+    if (!track) return;
+
+    if (mono) {
+      mono.classList.add("hidden");
+      mono.classList.remove("flex");
+    }
+
+    var thumbs = document.getElementById("detail-gallery-thumbs");
+    if (!thumbs && dots && dots.parentElement && dots.parentElement.parentElement) {
+      thumbs = document.createElement("div");
+      thumbs.id = "detail-gallery-thumbs";
+      thumbs.className = "flex items-center gap-2 px-4 pb-3 overflow-x-auto no-scrollbar";
+      dots.parentElement.parentElement.appendChild(thumbs);
+    }
+
+    var activeIdx = 0;
+
+    function go(n) {
+      activeIdx = ((n % slides.length) + slides.length) % slides.length;
+      track.style.display = "flex";
+      track.style.transform = "translate3d(-" + (activeIdx * 100) + "%, 0, 0)";
+      if (counter) {
+        counter.textContent = (activeIdx + 1) + " / " + slides.length;
+        counter.classList.remove("hidden");
+      }
+      if (dots) {
+        Array.from(dots.children).forEach(function (d, i) {
+          d.className = "h-2 rounded-full transition-all duration-200 " + (i === activeIdx ? "w-5 bg-emerald-700" : "w-2 bg-stone-300");
+        });
+      }
+      if (thumbs) {
+        Array.from(thumbs.children).forEach(function (t, i) {
+          t.className = "shrink-0 w-12 h-12 rounded-xl border bg-white overflow-hidden p-0.5 flex items-center justify-center transition " +
+            (i === activeIdx ? "border-emerald-700 ring-2 ring-emerald-700" : "border-stone-200");
+        });
+      }
+    }
+
+    track.innerHTML = slides.map(function (s) {
+      if (s.isImage) {
+        return (
+          '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 bg-white flex items-center justify-center overflow-hidden">' +
+          '<img src="' + escHtml(s.url) + '" alt="' + escHtml(s.label) + '" class="w-full h-full object-contain">' +
+          '</div>'
+        );
+      }
+      return (
+        '<div class="w-full min-w-full shrink-0 h-72 sm:h-80 bg-gradient-to-br from-[#F4F1E8] via-[#FFFDF9] to-emerald-50 flex flex-col items-center justify-center p-6 pt-12 text-center">' +
+        '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase tracking-wider mb-2.5">' + escHtml(s.angle) + '</span>' +
+        '<span class="w-16 h-16 rounded-2xl bg-white border border-teal-800/20 text-teal-900 font-black text-xl flex items-center justify-center shadow-xs">' + escHtml(s.initials) + '</span>' +
+        '<span class="text-sm font-black text-slate-900 mt-2.5 line-clamp-1">' + escHtml(s.name) + '</span>' +
+        '<span class="text-[11px] font-bold text-slate-500 mt-0.5">' + escHtml(s.cat) + ' • ' + escHtml(s.pack) + ' • ' + escHtml(s.priceStr) + '</span>' +
+        '</div>'
+      );
+    }).join("");
+
+    if (prevBtn) {
+      prevBtn.classList.remove("hidden");
+      prevBtn.classList.add("flex");
+      prevBtn.onclick = function () { go(activeIdx - 1); };
+    }
+    if (nextBtn) {
+      nextBtn.classList.remove("hidden");
+      nextBtn.classList.add("flex");
+      nextBtn.onclick = function () { go(activeIdx + 1); };
+    }
+    if (dots) {
+      dots.innerHTML = slides.map(function (_, i) {
+        return '<button type="button" aria-label="Slide ' + (i + 1) + '" class="h-2 w-2 rounded-full bg-stone-300"></button>';
+      }).join("");
+      Array.from(dots.children).forEach(function (b, i) {
+        b.onclick = function () { go(i); };
+      });
+    }
+    if (thumbs) {
+      thumbs.innerHTML = slides.map(function (s, i) {
+        if (s.isImage) {
+          return (
+            '<button type="button" class="shrink-0 w-12 h-12 rounded-xl border border-stone-200 bg-white overflow-hidden p-0.5 flex items-center justify-center">' +
+            '<img src="' + escHtml(s.url) + '" alt="Thumb ' + (i + 1) + '" class="w-full h-full object-contain rounded-lg">' +
+            '</button>'
+          );
+        }
+        return (
+          '<button type="button" class="shrink-0 w-12 h-12 rounded-xl border border-stone-200 bg-white flex flex-col items-center justify-center text-[10px] font-black text-teal-900">' +
+          '<span>' + escHtml(s.initials) + '</span>' +
+          '<span class="text-[8px] text-slate-400">#' + (i + 1) + '</span>' +
+          '</button>'
+        );
+      }).join("");
+      Array.from(thumbs.children).forEach(function (b, i) {
+        b.onclick = function () { go(i); };
+      });
+    }
+
+    go(0);
+  }
+
+  function bindDetailGallery() {
+    if (typeof window.openProductDetail === "function" && !window.__nabira5SlideAlwaysBound) {
+      window.__nabira5SlideAlwaysBound = true;
+      var origOpen = window.openProductDetail;
+      window.openProductDetail = function (gIdx) {
+        origOpen(gIdx);
+        var vIdx = (typeof window.activeDetailVariantIndex === "number") ? window.activeDetailVariantIndex : 0;
+        renderFiveSlideGallery(gIdx, vIdx);
+        setTimeout(function () {
+          var vNow = (typeof window.activeDetailVariantIndex === "number") ? window.activeDetailVariantIndex : 0;
+          renderFiveSlideGallery(gIdx, vNow);
+        }, 70);
+      };
+    }
+  }
+
+  bindDetailGallery();
+  document.addEventListener("DOMContentLoaded", bindDetailGallery);
+  window.addEventListener("load", bindDetailGallery);
+})();
+</script>
+
 </body>
 </html>
