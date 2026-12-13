@@ -414,91 +414,93 @@
   }
 </style>
 
-<style id="nabira-logo-theme-v2">
+
+<style id="nabira-powder-lavender-theme">
   :root {
-    --logo-blue: #1452C8;
-    --logo-blue-bright: #2563EB;
-    --logo-sky: #60A5FA;
-    --logo-tint: #EFF6FF;
-    --logo-surface: #FFFFFF;
+    --powder-blue: #BAE6FD;
+    --powder-blue-soft: #E0F2FE;
+    --powder-blue-accent: #0284C7;
+    --soft-lavender: #E9D5FF;
+    --soft-lavender-soft: #F3E8FF;
+    --soft-lavender-accent: #7E22CE;
   }
-  body {
-    background-color: #F8FAFC !important;
-    color: #0F172A !important;
+  body, .bg-slate-100 {
+    background: linear-gradient(180deg, #F0F9FF 0%, #FAF5FF 55%, #F8FAFC 100%) !important;
+    color: #1E293B !important;
   }
-  header, .nabira-brand-header, .top-header {
-    background: linear-gradient(135deg, #0F295A 0%, #1452C8 55%, #2563EB 100%) !important;
-    color: #FFFFFF !important;
-    border-color: rgba(255, 255, 255, 0.16) !important;
+  header, .nabira-brand-header, .top-header, #floating-cart-bar {
+    background: linear-gradient(135deg, #DBEAFE 0%, #E0F2FE 48%, #F3E8FF 100%) !important;
+    color: #1E293B !important;
+    border-color: #C7D2FE !important;
   }
-  .brand-shine-text, #brand-shine-title {
-    color: #FFFFFF !important;
+  header a, header button, header span, #floating-cart-bar span {
+    color: #1E293B !important;
   }
-  .catalog-surface {
-    background-color: #FFFFFF !important;
-    border-color: rgba(20, 82, 200, 0.16) !important;
+  #brand-shine-title, .brand-shine-text {
+    color: #1D4ED8 !important;
   }
-  .product-card {
-    background-color: #FFFFFF !important;
-    border-color: #E2E8F0 !important;
-  }
-  .product-img-well {
-    background-color: #EFF6FF !important;
-  }
-  .mint-add-btn {
-    background-color: #EFF6FF !important;
-    border-color: #BFDBFE !important;
-    color: #1452C8 !important;
-  }
-  .mint-add-btn:hover {
-    background-image: linear-gradient(135deg, #1452C8 0%, #2563EB 100%) !important;
-    border-color: #1452C8 !important;
-    color: #FFFFFF !important;
-  }
-  .cat-btn.bg-gradient-to-r,
-  .app-nav-btn .nav-icon-pill.bg-gradient-to-br,
-  #detail-add-basket-btn,
-  #place-order-btn {
-    background-image: linear-gradient(135deg, #1452C8 0%, #2563EB 100%) !important;
-    border-color: #1452C8 !important;
-    color: #FFFFFF !important;
-  }
-  .card-price, .text-teal-800, .text-teal-900, .text-emerald-700, .text-emerald-800 {
-    color: #1452C8 !important;
-  }
-  .bg-teal-50, .bg-emerald-50, .bg-emerald-50\/60, .bg-emerald-50\/75 {
-    background-color: #EFF6FF !important;
-  }
-  .border-teal-200, .border-teal-200\/80, .border-emerald-200, .border-emerald-200\/80, .border-emerald-700 {
-    border-color: #BFDBFE !important;
-  }
-  #nav-basket-badge, #detail-basket-count {
-    background-color: #1452C8 !important;
-    background-image: none !important;
-    color: #FFFFFF !important;
-  }
-</style>
-
-
-<style id="nabira-hero-logo-theme">
+  #hero-slider-wrapper > div > div,
   #hero-slider-wrapper .from-teal-900,
   #hero-slider-wrapper .from-slate-900,
   #hero-slider-wrapper .from-teal-950,
   #hero-slider-wrapper .from-amber-700 {
-    background-image: linear-gradient(135deg, #0F295A 0%, #1452C8 55%, #2563EB 100%) !important;
+    background-image: linear-gradient(135deg, #BAE6FD 0%, #E0F2FE 48%, #E9D5FF 100%) !important;
+    color: #1E293B !important;
   }
-  #hero-slider-wrapper .bg-white\/10,
-  #hero-slider-wrapper .bg-white\/15 {
-    background-color: rgba(255, 255, 255, 0.16) !important;
-    border-color: rgba(255, 255, 255, 0.28) !important;
+  #hero-slider-wrapper h1,
+  #hero-slider-wrapper h2,
+  #hero-slider-wrapper p,
+  #hero-slider-wrapper span {
+    color: #1E293B !important;
   }
-  #hero-slider-wrapper .text-teal-950,
-  #hero-slider-wrapper .text-amber-950 {
-    color: #1452C8 !important;
+  #hero-slider-wrapper button {
+    background-color: #FFFFFF !important;
+    color: #1D4ED8 !important;
+    border: 1px solid #93C5FD !important;
   }
-  #hero-slider-wrapper .text-teal-50,
-  #hero-slider-wrapper .text-amber-50 {
-    color: #EFF6FF !important;
+  .catalog-surface {
+    background: linear-gradient(180deg, #F0F9FF 0%, #F5F3FF 100%) !important;
+    border-color: #D8B4FE !important;
+  }
+  .product-card, .bg-white, .bg-\[\#FFFDF9\] {
+    background-color: #FFFFFF !important;
+    border-color: #E2E8F0 !important;
+  }
+  .product-img-well {
+    background: linear-gradient(145deg, #E0F2FE 0%, #F3E8FF 100%) !important;
+  }
+  .mint-add-btn {
+    background-color: #F3E8FF !important;
+    border-color: #D8B4FE !important;
+    color: #6B21A8 !important;
+  }
+  .mint-add-btn:hover,
+  .cat-btn.bg-gradient-to-r,
+  .app-nav-btn .nav-icon-pill.bg-gradient-to-br,
+  #detail-add-basket-btn,
+  #place-order-btn,
+  #floating-view-cart-btn {
+    background-image: linear-gradient(135deg, #7DD3FC 0%, #C4B5FD 100%) !important;
+    border-color: #A78BFA !important;
+    color: #1E1B4B !important;
+  }
+  .card-price, .text-teal-800, .text-teal-900, .text-emerald-700, .text-emerald-800 {
+    color: #1D4ED8 !important;
+  }
+  .bg-teal-50, .bg-emerald-50, .bg-emerald-50\/60, .bg-emerald-50\/75 {
+    background-color: #F3E8FF !important;
+  }
+  .border-teal-200, .border-teal-200\/80, .border-emerald-200, .border-emerald-200\/80, .border-emerald-700 {
+    border-color: #C4B5FD !important;
+  }
+  #nav-basket-badge, #detail-basket-count {
+    background-color: #7E22CE !important;
+    background-image: none !important;
+    color: #FFFFFF !important;
+  }
+  nav.smooth-dock {
+    background: linear-gradient(90deg, #E0F2FE 0%, #F3E8FF 100%) !important;
+    border-color: #C4B5FD !important;
   }
 </style>
 
