@@ -626,138 +626,89 @@
 </style>
 
 
-<style id="nabira-fast-perf-v5">
+
+<style id="nabira-smooth-cart-v7">
+  :root {
+    --nabira-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --nabira-glide: 0.45s;
+  }
   header {
     position: sticky;
     top: 0;
     z-index: 45;
-    transform: translate3d(0, 0, 0);
-    will-change: transform;
-  }
-  header a, header button, header select {
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  #search-input {
-    pointer-events: auto;
-    position: relative;
-    z-index: 50;
-  }
-  body.nabira-scrolled-chrome header {
-    background-color: #FFFFFF !important;
-    background-image: none !important;
-    border-bottom: 1px solid #E2E8F0 !important;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
-    padding-top: 8px !important;
-    padding-bottom: 8px !important;
-  }
-  body.nabira-scrolled-chrome header .nabira-top-row {
-    display: none !important;
-  }
-  nav.smooth-dock {
-    transform: translate3d(0, 0, 0);
-    will-change: transform;
-    transition: transform 0.2s ease-out;
-  }
-  body.nabira-scrolled-chrome nav.smooth-dock {
-    transform: translate3d(0, 120%, 0);
-    pointer-events: none;
-  }
-  .cat-btn, .app-nav-btn, nav.smooth-dock button, nav.smooth-dock a {
-    touch-action: manipulation;
-  }
-</style>
-
-
-<style id="nabira-layout-polish-v6">
-  /* 1. Clean, uncrowded header spacing on mobile */
-  header {
-    padding: 10px 12px !important;
-    gap: 8px !important;
+    padding: 10px 12px;
+    transition: background-color 0.35s var(--nabira-ease), box-shadow 0.35s var(--nabira-ease), padding 0.35s var(--nabira-ease);
   }
   header .nabira-top-row {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 6px !important;
-    width: 100% !important;
-    min-width: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    max-height: 64px;
+    opacity: 1;
+    overflow: hidden;
+    transform: translate3d(0, 0, 0);
+    transition: max-height var(--nabira-glide) var(--nabira-ease), opacity 0.32s ease, transform var(--nabira-glide) var(--nabira-ease), margin var(--nabira-glide) var(--nabira-ease);
   }
-  #brand-shine-title {
-    gap: 8px !important;
-    min-width: 0 !important;
-    flex-shrink: 1 !important;
+  body.nabira-scrolled-chrome header {
+    background-color: #FFFFFF;
+    background-image: none;
+    border-bottom: 1px solid #E2E8F0;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
-  #brand-shine-title > span:first-child {
-    width: 38px !important;
-    height: 38px !important;
-    border-radius: 12px !important;
+  body.nabira-scrolled-chrome header .nabira-top-row {
+    max-height: 0px;
+    opacity: 0;
+    margin-bottom: 0px;
+    transform: translate3d(0, -14px, 0);
+    pointer-events: none;
   }
-  #brand-shine-title > span:first-child svg {
-    width: 24px !important;
-    height: 22px !important;
-  }
-  #brand-shine-title > span:last-child > span:first-child {
-    font-size: 15px !important;
-    line-height: 1.05 !important;
-  }
-  #brand-shine-title > span:last-child > span:last-child {
-    font-size: 7.5px !important;
-    letter-spacing: 0.04em !important;
-    margin-top: 2px !important;
-  }
-  header .nabira-top-row button,
-  header .nabira-top-row select,
-  header .nabira-top-row a:not(#brand-shine-title) {
-    height: 30px !important;
-    padding: 0 8px !important;
-    font-size: 11px !important;
-    border-radius: 10px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 4px !important;
-    overflow: hidden !important;
-    flex-shrink: 0 !important;
-  }
-  header .nabira-top-row svg {
-    width: 13px !important;
-    height: 13px !important;
-    flex-shrink: 0 !important;
+  #search-input {
+    position: relative;
+    z-index: 50;
+    pointer-events: auto;
   }
 
-  /* 2. Clear gap between floating cart bar, bottom dock, and product cards */
+  /* Bottom dock smooth slide */
+  nav.smooth-dock {
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    border-radius: 22px;
+    z-index: 44;
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    transition: transform var(--nabira-glide) var(--nabira-ease), opacity 0.32s ease;
+  }
+  body.nabira-scrolled-chrome nav.smooth-dock {
+    transform: translate3d(0, 130%, 0);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Lower cart symbol / bar cleanly positioned */
   main,
   #shop-products-grid,
   .products-grid {
-    padding-bottom: 148px !important;
+    padding-bottom: 140px;
   }
   #floating-cart-bar,
   #floating-cart-bar.nabira-bar-visible {
-    bottom: 84px !important;
-    left: 12px !important;
-    right: 12px !important;
-    border-radius: 18px !important;
-    z-index: 42 !important;
+    position: fixed;
+    bottom: 78px;
+    left: 12px;
+    right: 12px;
+    border-radius: 18px;
+    z-index: 42;
+    transform: translate3d(0, 0, 0);
+    transition: bottom var(--nabira-glide) var(--nabira-ease), transform var(--nabira-glide) var(--nabira-ease), box-shadow 0.3s ease;
   }
   body.nabira-scrolled-chrome #floating-cart-bar,
   body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
-    bottom: 20px !important;
-  }
-  nav.smooth-dock {
-    bottom: 10px !important;
-    left: 12px !important;
-    right: 12px !important;
-    border-radius: 22px !important;
-    z-index: 44 !important;
-  }
-
-  /* 3. Balanced product card spacing */
-  .product-card,
-  [data-product-card] {
-    padding: 10px !important;
-    border-radius: 16px !important;
-    margin-bottom: 2px !important;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   }
 </style>
 
@@ -4429,9 +4380,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-<script id="nabira-fast-perf-v5">
+
+<script id="nabira-smooth-cart-v7">
 (function () {
-  // Tag the top row inside <header> once on load so scroll never queries DOM
   var headerEl = document.querySelector("header");
   var searchEl = document.getElementById("search-input");
   if (headerEl && searchEl) {
@@ -4442,14 +4393,13 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Lightweight scroll handler (only toggles class when threshold crosses)
   var isScrolled = false;
   var ticking = false;
 
-  function updateScrollState() {
+  function updateChrome() {
     ticking = false;
     var y = window.scrollY || window.pageYOffset || 0;
-    var nextScrolled = y > 90;
+    var nextScrolled = y > 96;
     if (nextScrolled !== isScrolled) {
       isScrolled = nextScrolled;
       document.body.classList.toggle("nabira-scrolled-chrome", isScrolled);
@@ -4459,7 +4409,7 @@ document.addEventListener('DOMContentLoaded', function () {
   window.addEventListener("scroll", function () {
     if (!ticking) {
       ticking = true;
-      window.requestAnimationFrame(updateScrollState);
+      window.requestAnimationFrame(updateChrome);
     }
   }, { passive: true });
 })();
