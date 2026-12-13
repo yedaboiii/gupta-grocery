@@ -2365,5 +2365,180 @@
   });
 })();
 </script>
+<script id="nabira-account-lower-fix">
+(function() {
+  function ensureActionModal() {
+    var modal = document.getElementById('nabira-acct-feature-modal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'nabira-acct-feature-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.55);padding:16px;';
+    modal.innerHTML =
+      '<div style="width:100%;max-width:400px;background:#FFFFFF;border-radius:16px;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,0.25);color:#0F172A;font-family:inherit;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
+          '<h3 id="nabira-acct-modal-title" style="margin:0;font-size:16px;font-weight:700;color:#1452C8;">Details</h3>' +
+          '<button type="button" id="nabira-acct-modal-close" style="border:none;background:#EFF6FF;color:#1452C8;font-weight:700;border-radius:8px;padding:4px 10px;cursor:pointer;">Close</button>' +
+        '</div>' +
+        '<div id="nabira-acct-modal-body" style="font-size:13px;line-height:1.5;color:#334155;"></div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    document.getElementById('nabira-acct-modal-close').addEventListener('click', function() {
+      modal.style.display = 'none';
+    });
+    modal.addEventListener('click', function(e) {
+      if (e.target === modal) modal.style.display = 'none';
+    });
+    return modal;
+  }
+
+  function openFeatureModal(title, htmlBody) {
+    var modal = ensureActionModal();
+    document.getElementById('nabira-acct-modal-title').textContent = title;
+    document.getElementById('nabira-acct-modal-body').innerHTML = htmlBody;
+    modal.style.display = 'flex';
+  }
+
+  function getSavedProfile() {
+    try {
+      var raw = localStorage.getItem('nabira_customer_profile_json') || localStorage.getItem('customer_profile') || '{}';
+      return JSON.parse(raw) || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function handleSavedAddressesClick(e) {
+    if (typeof openAddressModal === 'function') {
+      try {
+        openAddressModal();
+        var addrModal = document.getElementById('address-modal');
+        if (addrModal && !addrModal.classList.contains('hidden')) return;
+      } catch (_) {}
+    }
+    if (e) e.preventDefault();
+    var p = getSavedProfile();
+    var addrText = [p.house_no, p.area, p.locality_town || 'Katol'].filter(Boolean).join(', ') || 'Katol, Maharashtra';
+    openFeatureModal(
+      'Saved Addresses',
+      '<p style="margin:0 0 10px;"><strong>Delivery Address (Katol — 10 km zone):</strong><br>' + addrText + '</p>' +
+      '<p style="margin:0;font-size:12px;color:#64748B;">Store: Nabira's Shree Super Market, Katol (21.270171, 78.583342).</p>'
+    );
+  }
+
+  function handleRecentOrdersClick(e) {
+    if (e) e.preventDefault();
+    var orders = [];
+    try {
+      var keys = Object.keys(localStorage);
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i].toLowerCase().indexOf('order') !== -1) {
+          var parsed = JSON.parse(localStorage.getItem(keys[i]) || 'null');
+          if (Array.isArray(parsed) && parsed.length) {
+            orders = parsed;
+            break;
+          }
+        }
+      }
+    } catch (_) {}
+
+    if (!orders.length) {
+      openFeatureModal(
+        'Recent Orders',
+        '<p style="margin:0 0 12px;">No past orders found on this device yet.</p>' +
+        '<a href="/" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#1452C8;color:#FFFFFF;text-decoration:none;font-weight:700;">Browse Store & Order</a>'
+      );
+      return;
+    }
+
+    var rows = orders.slice(0, 8).map(function(o) {
+      var oid = o.id || o.order_id || o.bill_no || 'Order';
+      var amt = o.total || o.amount || o.grand_total || '';
+      return '<div style="padding:8px 0;border-bottom:1px solid #E2E8F0;"><strong>#' + oid + '</strong>' + (amt ? ' — ₹' + amt : '') + '</div>';
+    }).join('');
+    openFeatureModal('Recent Orders (' + orders.length + ')', rows);
+  }
+
+  function handleCustomerSupportClick(e) {
+    if (e) e.preventDefault();
+    openFeatureModal(
+      'Customer Support',
+      '<p style="margin:0 0 10px;">Need help with your Katol order or account?</p>' +
+      '<p style="margin:0 0 12px;"><strong>Store:</strong> Nabira's Shree Super Market, Katol</p>' +
+      '<a href="/" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#1452C8;color:#FFFFFF;text-decoration:none;font-weight:700;">Go to Storefront</a>'
+    );
+  }
+
+  function handleLogoutClick(e) {
+    if (typeof logoutCustomer === 'function') {
+      try {
+        logoutCustomer();
+        return;
+      } catch (_) {}
+    }
+    if (e) e.preventDefault();
+    try {
+      var keysToClear = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && (k.indexOf('nabira_') === 0 || k.indexOf('customer') !== -1 || k.indexOf('signed_up') !== -1 || k.indexOf('verified_') !== -1 || k.indexOf('awaiting_step3') !== -1 || k.indexOf('otp_passed') !== -1)) {
+          keysToClear.push(k);
+        }
+      }
+      keysToClear.forEach(function(k) { localStorage.removeItem(k); });
+      if (typeof EXPLICIT_LOGOUT_KEY !== 'undefined') {
+        localStorage.setItem(EXPLICIT_LOGOUT_KEY, '1');
+      }
+    } catch (_) {}
+    window.location.reload();
+  }
+
+  function handlePrivacyClick(e) {
+    if (e) e.preventDefault();
+    if (window.location.pathname !== '/privacy') {
+      window.location.href = '/privacy';
+    }
+  }
+
+  function bindAccountLowerFeatures() {
+    var root = document.getElementById('account-profile-view') || document.body;
+    var buttons = Array.prototype.slice.call(root.querySelectorAll('button, a'));
+
+    buttons.forEach(function(btn) {
+      if (btn.dataset.nabiraLowerBound === '1') return;
+      var txt = (btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!txt) return;
+
+      if (txt.indexOf('saved addresses') !== -1) {
+        btn.dataset.nabiraLowerBound = '1';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click', handleSavedAddressesClick);
+      } else if (txt.indexOf('recent orders') !== -1) {
+        btn.dataset.nabiraLowerBound = '1';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click', handleRecentOrdersClick);
+      } else if (txt.indexOf('customer support') !== -1) {
+        btn.dataset.nabiraLowerBound = '1';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click', handleCustomerSupportClick);
+      } else if (txt.indexOf('logout') !== -1) {
+        btn.dataset.nabiraLowerBound = '1';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click', handleLogoutClick);
+      } else if (txt.indexOf('privacy policy') !== -1 || btn.getAttribute('href') === '/privacy') {
+        btn.dataset.nabiraLowerBound = '1';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click', handlePrivacyClick);
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    bindAccountLowerFeatures();
+    setTimeout(bindAccountLowerFeatures, 300);
+    setTimeout(bindAccountLowerFeatures, 900);
+  });
+  window.addEventListener('load', bindAccountLowerFeatures);
+})();
+</script>
 </body>
 </html>
