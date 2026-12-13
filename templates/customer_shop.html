@@ -566,26 +566,40 @@
 </style>
 
 
+
 <style id="nabira-scroll-chrome-v1">
+  :root {
+    --chrome-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --chrome-dur: 0.42s;
+  }
   header {
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
-    will-change: transform;
+    transition: transform var(--chrome-dur) var(--chrome-ease), opacity 0.3s ease !important;
+    will-change: transform, opacity;
+  }
+  nav.smooth-dock {
+    transition: transform var(--chrome-dur) var(--chrome-ease), opacity 0.3s ease !important;
+    will-change: transform, opacity;
   }
   body.nabira-scrolled-chrome header {
-    transform: translateY(-100%) !important;
-    opacity: 0.96 !important;
+    transform: translate3d(0, -100%, 0) !important;
+    opacity: 0 !important;
     pointer-events: none !important;
   }
   body.nabira-scrolled-chrome nav.smooth-dock {
-    transform: translateY(150%) !important;
+    transform: translate3d(0, 140%, 0) !important;
     opacity: 0 !important;
     pointer-events: none !important;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+  }
+  body:not(.nabira-scrolled-chrome) header {
+    transform: translate3d(0, 0, 0) !important;
+    opacity: 1 !important;
   }
   body:not(.nabira-scrolled-chrome) nav.smooth-dock {
-    transform: translateY(0) !important;
+    transform: translate3d(0, 0, 0) !important;
     opacity: 1 !important;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+  }
+  #floating-cart-bar {
+    transition: transform 0.36s var(--chrome-ease), opacity 0.28s ease, bottom 0.38s var(--chrome-ease) !important;
   }
   body.nabira-scrolled-chrome #floating-cart-bar.nabira-bar-visible {
     bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
@@ -4242,31 +4256,45 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 
+
 <script id="nabira-scroll-chrome-v1">
 (function () {
-  var lastY = window.scrollY || window.pageYOffset || 0;
-  var ticking = false;
+  var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+  var accumDown = 0;
+  var accumUp = 0;
+  var rafId = null;
 
-  function applyScrollChrome() {
+  function syncChromeTransition() {
+    rafId = null;
     var curY = Math.max(0, window.scrollY || window.pageYOffset || 0);
     var delta = curY - lastY;
+    lastY = curY;
 
-    if (curY <= 24) {
+    if (curY <= 28) {
+      accumDown = 0;
+      accumUp = 0;
       document.body.classList.remove("nabira-scrolled-chrome");
-    } else if (delta > 8 && curY > 72) {
-      document.body.classList.add("nabira-scrolled-chrome");
-    } else if (delta < -8) {
-      document.body.classList.remove("nabira-scrolled-chrome");
+      return;
     }
 
-    lastY = curY;
-    ticking = false;
+    if (delta > 0) {
+      accumDown += delta;
+      accumUp = 0;
+      if (accumDown > 22 && curY > 84) {
+        document.body.classList.add("nabira-scrolled-chrome");
+      }
+    } else if (delta < 0) {
+      accumUp += Math.abs(delta);
+      accumDown = 0;
+      if (accumUp > 18) {
+        document.body.classList.remove("nabira-scrolled-chrome");
+      }
+    }
   }
 
   window.addEventListener("scroll", function () {
-    if (!ticking) {
-      ticking = true;
-      window.requestAnimationFrame(applyScrollChrome);
+    if (!rafId) {
+      rafId = window.requestAnimationFrame(syncChromeTransition);
     }
   }, { passive: true });
 })();
