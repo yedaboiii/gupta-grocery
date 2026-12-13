@@ -462,42 +462,100 @@
     }
   }
 
-  function findGroupIdx(card) {
-    if (!card) return 0;
-    var attrs = ['data-index', 'data-group-index', 'data-idx'];
-    for (var i = 0; i < attrs.length; i++) {
-      var v = card.getAttribute(attrs[i]) || (card.dataset && card.dataset[attrs[i].replace(/^data-/, '').replace(/-([a-z])/g, function(_, c){ return c.toUpperCase(); })]);
-      if (v !== null && v !== undefined && String(v).trim() !== '') {
-        var n = parseInt(v, 10);
-        if (!isNaN(n) && n >= 0) return n;
+  function getCatalogList() {
+    if (Array.isArray(window.GROUPED_PRODUCTS_DATA) && window.GROUPED_PRODUCTS_DATA.length) {
+      return window.GROUPED_PRODUCTS_DATA;
+    }
+    try {
+      if (typeof GROUPED_PRODUCTS_DATA !== 'undefined' && Array.isArray(GROUPED_PRODUCTS_DATA)) {
+        return GROUPED_PRODUCTS_DATA;
+      }
+    } catch (_) {}
+    try {
+      var jsonEl = document.getElementById('grouped-products-json');
+      if (jsonEl && jsonEl.textContent) {
+        var parsed = JSON.parse(jsonEl.textContent);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function findGroupForCard(card) {
+    var list = getCatalogList();
+    if (!card) return { idx: 0, group: list[0] || null };
+
+    var raw = card.getAttribute('data-index') || card.getAttribute('data-group-index') || (card.dataset ? (card.dataset.index || card.dataset.groupIndex) : '');
+    if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
+      var n = parseInt(raw, 10);
+      if (!isNaN(n) && n >= 0 && n < list.length) {
+        return { idx: n, group: list[n] };
       }
     }
-    var inner = card.querySelector ? card.querySelector('[data-index], [data-group-index], [data-id]') : null;
-    if (inner) {
-      var v2 = inner.getAttribute('data-group-index') || inner.getAttribute('data-index');
-      var n2 = v2 !== null ? parseInt(v2, 10) : NaN;
-      if (!isNaN(n2) && n2 >= 0) return n2;
+
+    var heading = card.querySelector ? card.querySelector('h3, h2, [class*="font-bold"], [class*="font-semibold"]') : null;
+    var titleTxt = heading ? (heading.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase() : '';
+    if (titleTxt && list.length) {
+      for (var i = 0; i < list.length; i++) {
+        var gName = String((list[i] && (list[i].name || list[i].product_name || list[i].title)) || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (gName && (gName === titleTxt || gName.indexOf(titleTxt) !== -1 || titleTxt.indexOf(gName) !== -1)) {
+          return { idx: i, group: list[i] };
+        }
+      }
     }
+
     var cards = Array.prototype.slice.call(document.querySelectorAll('.product-card'));
     var pos = cards.indexOf(card);
-    return pos >= 0 ? pos : 0;
+    if (pos >= 0 && pos < list.length) {
+      return { idx: pos, group: list[pos] };
+    }
+    return { idx: 0, group: list[0] || null };
+  }
+
+  function applyFallbackCardValues(card, group) {
+    var titleEl = document.getElementById('detail-product-title');
+    var priceEl = document.getElementById('detail-price-display');
+    var mrpEl = document.getElementById('detail-mrp-display');
+    var catEl = document.getElementById('detail-category-badge');
+
+    var cardHeading = card && card.querySelector ? card.querySelector('h3, h2') : null;
+    var cardTitle = cardHeading ? (cardHeading.textContent || '').trim() : '';
+    var gName = (group && (group.name || group.product_name || group.title)) || cardTitle || 'Product';
+    var v0 = (group && Array.isArray(group.variants) && group.variants[0]) ? group.variants[0] : group;
+    var priceVal = parseFloat((v0 && v0.price) || (group && group.price) || 0) || 0;
+    var mrpVal = parseFloat((v0 && v0.mrp) || (group && group.mrp) || priceVal) || priceVal;
+
+    if (titleEl && (!titleEl.textContent || titleEl.textContent.trim() === 'Product Name')) {
+      titleEl.textContent = gName;
+    }
+    if (priceEl && priceVal > 0 && (!priceEl.textContent || priceEl.textContent.trim() === '₹0')) {
+      priceEl.textContent = '₹' + (Number.isInteger(priceVal) ? priceVal : priceVal.toFixed(2));
+    }
+    if (mrpEl && mrpVal > priceVal) {
+      mrpEl.textContent = '₹' + (Number.isInteger(mrpVal) ? mrpVal : mrpVal.toFixed(2));
+      mrpEl.classList.remove('hidden');
+    }
+    if (catEl && group && group.category) {
+      catEl.textContent = group.category;
+    }
   }
 
   function openCardDetail(card) {
-    var idx = findGroupIdx(card);
+    var found = findGroupForCard(card);
     try {
       if (typeof activeDetailGroupIndex !== 'undefined') {
-        activeDetailGroupIndex = idx;
+        activeDetailGroupIndex = found.idx;
       }
       if (typeof window.openProductDetail === 'function') {
-        window.openProductDetail(idx);
+        window.openProductDetail(found.idx);
       }
       if (typeof window.renderProductDetailSheet === 'function') {
         window.renderProductDetailSheet();
       }
     } catch (err) {
-      console.error('Detail sheet error:', err);
+      console.error('Detail sheet render error:', err);
     }
+    applyFallbackCardValues(card, found.group);
     showSheetNow();
   }
 
