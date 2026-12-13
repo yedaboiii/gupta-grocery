@@ -460,9 +460,9 @@
     if (m) return m;
     m = document.createElement('div');
     m.id = 'nabira-acct-modal';
-    m.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.58);padding:16px;';
+    m.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.6);padding:16px;';
     m.innerHTML =
-      '<div style="width:100%;max-width:400px;background:#FFFFFF;border-radius:16px;padding:18px;box-shadow:0 20px 45px rgba(0,0,0,0.3);color:#0F172A;font-family:inherit;">' +
+      '<div style="width:100%;max-width:400px;background:#FFFFFF;border-radius:16px;padding:18px;box-shadow:0 20px 45px rgba(0,0,0,0.3);color:#0F172A;font-family:sans-serif;">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
           '<h3 id="nabira-acct-m-title" style="margin:0;font-size:16px;font-weight:800;color:#1452C8;">Account</h3>' +
           '<button type="button" id="nabira-acct-m-close" style="border:none;background:#EFF6FF;color:#1452C8;font-weight:700;border-radius:8px;padding:5px 11px;cursor:pointer;">Close</button>' +
@@ -614,8 +614,7 @@
   }, true);
 })();
 </script>
-
-  <div class="ambient-field" aria-hidden="true">
+<div class="ambient-field" aria-hidden="true">
     <div class="ambient-orb ambient-orb-emerald"></div>
     <div class="ambient-orb ambient-orb-gold"></div>
   </div>
