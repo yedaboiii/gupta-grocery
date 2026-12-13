@@ -526,6 +526,29 @@
   }
 </style>
 
+
+<style id="nabira-dynamic-search-css">
+  #search-input {
+    background: rgba(255, 255, 255, 0.96) !important;
+    color: #0F172A !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.55) !important;
+    border-radius: 9999px !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14) !important;
+    transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease !important;
+  }
+  #search-input:focus {
+    background: #FFFFFF !important;
+    border-color: #93C5FD !important;
+    box-shadow: 0 0 0 4px rgba(147, 197, 253, 0.35), 0 10px 24px rgba(15, 23, 42, 0.18) !important;
+    transform: translateY(-1px);
+  }
+  #search-input.search-hint-tick {
+    opacity: 0.72;
+  }
+</style>
+
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -597,7 +620,7 @@
     </svg>
   </span>
   <span class="flex flex-col text-left">
-    <span class="text-lg sm:text-xl lg:text-2xl font-black tracking-tight uppercase leading-none text-white">NABIRA</span>
+    <span class="text-lg sm:text-xl lg:text-2xl font-black tracking-tight uppercase leading-none text-white">NABIRAS</span>
     <span class="text-[9px] sm:text-[10px] font-extrabold tracking-wider uppercase leading-tight mt-1 text-white/90 whitespace-nowrap">SHREE SUPER MART</span>
   </span>
 </a>
@@ -4143,6 +4166,35 @@ document.addEventListener('DOMContentLoaded', function () {
   } else {
     window.updateUI();
   }
+})();
+</script>
+
+
+<script id="nabira-dynamic-search-js">
+(function () {
+  var hints = [
+    "Search 'atta'...",
+    "Search 'sugar'...",
+    "Search 'oil'...",
+    "Search 'dal'...",
+    "Search 'rice'..."
+  ];
+  var idx = 0;
+
+  function cycleSearchPlaceholder() {
+    var inp = document.getElementById("search-input");
+    if (!inp || document.activeElement === inp || inp.value.trim() !== "") return;
+    inp.classList.add("search-hint-tick");
+    setTimeout(function () {
+      if (document.activeElement !== inp && inp.value.trim() === "") {
+        idx = (idx + 1) % hints.length;
+        inp.setAttribute("placeholder", hints[idx]);
+      }
+      inp.classList.remove("search-hint-tick");
+    }, 140);
+  }
+
+  setInterval(cycleSearchPlaceholder, 2600);
 })();
 </script>
 
