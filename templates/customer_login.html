@@ -1188,13 +1188,22 @@
     var s = stats22();
     var signedIn = Boolean(u.name || u.phone || u.email);
 
+    var authView = document.getElementById("account-auth-view");
     if (!signedIn) {
       var oldShell = document.getElementById("ns22-account-shell");
       if (oldShell) oldShell.remove();
       if (profileView) profileView.style.display = "";
+      if (authView) {
+        authView.classList.remove("hidden");
+        authView.style.display = "";
+      }
       return;
     }
 
+    if (authView) {
+      authView.classList.add("hidden");
+      authView.style.display = "none";
+    }
     if (profileView) {
       profileView.classList.add("hidden");
       profileView.style.display = "none";
