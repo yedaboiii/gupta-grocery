@@ -5944,7 +5944,7 @@ def api_vendor_master():
 
         cur.execute("SELECT id, vendor_name, ref_prefix, skus_json, updated_at FROM vendor_master ORDER BY vendor_name ASC")
         rows = cur.fetchall()
-        cur.execute("SELECT sku, name, COALESCE(cost_price, 0) AS cost_price FROM items ORDER BY name ASC")
+        cur.execute("SELECT COALESCE(NULLIF(TRIM(sku_code), ''), barcode, CAST(id AS TEXT)) AS sku, name, COALESCE(cost_price, 0) AS cost_price FROM products ORDER BY name ASC")
         items = [dict(r) for r in cur.fetchall()]
         cur.execute("SELECT vendor_name FROM deleted_default_vendors")
         deleted_defaults = sorted({str(r[0] or "").strip().lower() for r in cur.fetchall() if r and r[0]})
