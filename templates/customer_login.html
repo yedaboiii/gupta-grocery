@@ -823,6 +823,8 @@
     }
 
     function logoutCustomer() {
+      var sEl = document.getElementById('ns22-account-shell'); if (sEl) sEl.remove();
+      var tEl = document.getElementById('ns24-terms-card'); if (tEl) tEl.remove();
       try {
         [PROFILE_STORAGE_KEY, PROFILE_DATA_KEY, VERIFIED_EMAIL_KEY, VERIFIED_PHONE_KEY, SIGNED_UP_FLAG_KEY, AWAITING_STEP3_KEY, 'nabira_otp_verified_flag'].forEach(function (k) {
           localStorage.removeItem(k);
@@ -1186,7 +1188,8 @@
 
     var u = currentUser22();
     var s = stats22();
-    var signedIn = Boolean(u.name || u.phone || u.email);
+    var explicitOut = localStorage.getItem('nabira_user_clicked_logout') === '1';
+    var signedIn = !explicitOut && Boolean(u.name || u.phone || u.email);
 
     var authView = document.getElementById("account-auth-view");
     if (!signedIn) {
@@ -1382,8 +1385,29 @@
     });
 
     document.getElementById("ns22-btn-logout").addEventListener("click", function () {
-      try { localStorage.removeItem("swaraj_customer_signed_up_v1"); } catch (e) {}
-      window.location.href = "/customer_login";
+      var allSessionKeys = [
+        "swaraj_grocery_profile_v1",
+        "nabira_customer_profile_json",
+        "swaraj_customer_verified_phone_v1",
+        "swaraj_customer_verified_email_v1",
+        "swaraj_customer_signed_up_v1",
+        "nabira_awaiting_step3_profile",
+        "nabira_otp_verified_flag",
+        "swaraj_pending_cart_item_v1"
+      ];
+      allSessionKeys.forEach(function (k) {
+        try { localStorage.removeItem(k); } catch (e) {}
+      });
+      try { localStorage.setItem("nabira_user_clicked_logout", "1"); } catch (e) {}
+      var shell = document.getElementById("ns22-account-shell");
+      if (shell) shell.remove();
+      var termsCard = document.getElementById("ns24-terms-card");
+      if (termsCard) termsCard.remove();
+      if (typeof window.logoutCustomer === "function") {
+        window.logoutCustomer();
+      } else {
+        window.location.replace("/customer_login?logged_out=1");
+      }
     });
 
     document.getElementById("ns22-btn-delete").addEventListener("click", function () {
