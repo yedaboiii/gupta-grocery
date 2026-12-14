@@ -1,12 +1,19 @@
-import 'dart:async';
-import 'notification_service.dart';
-import 'nabiras_theme.dart';
+﻿import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'nabiras_theme.dart';
+import 'notification_service.dart';
+
+const String kDefaultGoogleServerClientId =
+    '749787197361-181o1e48vc7nmdma0u1v3qudvog2tbj8.apps.googleusercontent.com';
 
 Future<void> enableAndroidCameraFilePicker(WebViewController controller) async {
   if (controller.platform is! AndroidWebViewController) return;
@@ -38,7 +45,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Permission.locationWhenInUse.request();
   unawaited(NabiraNotificationService.startPolling());
-runApp(const SwarajGroceryApp());
+  runApp(const SwarajGroceryApp());
 }
 
 class SwarajGroceryApp extends StatelessWidget {
@@ -72,11 +79,109 @@ class _StorefrontWebViewState extends State<StorefrontWebView> {
     _initWebView();
   }
 
+  Future<void> _launchExternalSupport(String rawUrl) async {
+    final normalized = rawUrl.startsWith('whatsapp://')
+        ? 'https://wa.me/917350983323?text=Hello%20Nabira%27s%20Shree%20Super%20Market%2C%20I%20need%20help%20with%20my%20order.'
+        : rawUrl;
+    final uri = Uri.tryParse(normalized);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
+  Future<void> _pushSocialAuthToWebView(String provider, Map<String, dynamic> payload) async {
+    final encoded = jsonEncode(payload);
+    final js = "if (typeof window.onNativeSocialAuth === 'function') { window.onNativeSocialAuth('$provider', $encoded); }";
+    try {
+      await _controller.runJavaScript(js);
+    } catch (_) {}
+  }
+
+  Future<void> _handleNativeGoogleSignIn() async {
+    try {
+      const definedClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID', defaultValue: '');
+      final resolvedClientId =
+          definedClientId.trim().isNotEmpty ? definedClientId.trim() : kDefaultGoogleServerClientId;
+      final signInClient = GoogleSignIn(
+        serverClientId: resolvedClientId,
+        scopes: ['email', 'profile'],
+      );
+      await signInClient.signOut();
+      final acct = await signInClient.signIn();
+      if (acct == null) return;
+      final auth = await acct.authentication;
+      final idToken = auth.idToken ?? '';
+      await _pushSocialAuthToWebView('google', {
+        'id_token': idToken,
+        'email': acct.email,
+        'name': acct.displayName ?? '',
+      });
+    } catch (e) {
+      final safeMsg = jsonEncode('Google Sign-In error: $e');
+      try {
+        await _controller.runJavaScript(
+          "if (typeof window.showAlert === 'function') { window.showAlert($safeMsg, 'err'); }"
+        );
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _handleNativeAppleSignIn() async {
+    try {
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+      );
+      final token = credential.identityToken ?? '';
+      if (token.isEmpty) return;
+      final given = credential.givenName ?? '';
+      final family = credential.familyName ?? '';
+      final fullName = '$given $family'.trim();
+      await _pushSocialAuthToWebView('apple', {
+        'id_token': token,
+        'email': credential.email ?? '',
+        'name': fullName,
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _handleNativeAuthMessage(String rawMessage) async {
+    try {
+      final decoded = jsonDecode(rawMessage);
+      if (decoded is! Map) return;
+      final action = (decoded['action'] ?? '').toString().trim();
+      if (action == 'google_signin') {
+        await _handleNativeGoogleSignIn();
+      } else if (action == 'apple_signin') {
+        await _handleNativeAppleSignIn();
+      }
+    } catch (_) {}
+  }
+
   Future<void> _initWebView() async {
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel(
+        'NabiraNativeAuth',
+        onMessageReceived: (JavaScriptMessage msg) {
+          unawaited(_handleNativeAuthMessage(msg.message));
+        },
+      )
       ..setNavigationDelegate(
         NavigationDelegate(
+          onNavigationRequest: (NavigationRequest request) {
+            final u = request.url;
+            if (u.startsWith('tel:') ||
+                u.startsWith('whatsapp:') ||
+                u.contains('wa.me/')) {
+              _launchExternalSupport(u);
+              return NavigationDecision.prevent;
+            }
+            return NavigationDecision.navigate;
+          },
           onPageStarted: (_) {
             if (mounted) setState(() => _isLoading = true);
           },
@@ -86,9 +191,10 @@ class _StorefrontWebViewState extends State<StorefrontWebView> {
         ),
       );
 
-    controller.loadRequest(Uri.parse('https://swaraj-grocery.onrender.com'));
-    enableAndroidCameraFilePicker(controller);
-    enableAndroidGeolocation(controller);
+    await controller.clearCache();
+    await controller.loadRequest(Uri.parse('https://swaraj-grocery.onrender.com'));
+    await enableAndroidCameraFilePicker(controller);
+    await enableAndroidGeolocation(controller);
 
     if (!mounted) return;
     setState(() {
