@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+import base64
 import hashlib
 import hmac
 import html
@@ -1781,3 +1782,250 @@ def api_customer_delete():
     conn.close()
 
   return jsonify({"ok": True, "message": "Account deleted permanently."})
+
+
+
+def _decode_jwt_unverified_payload(token: str) -> dict:
+  parts = str(token or "").split(".")
+  if len(parts) != 3:
+    return {}
+  try:
+    b64 = parts[1] + "=" * ((4 - len(parts[1]) % 4) % 4)
+    raw = base64.urlsafe_b64decode(b64.encode("ascii"))
+    return json.loads(raw.decode("utf-8", errors="ignore")) or {}
+  except Exception:
+    return {}
+
+
+def _verify_google_id_token(id_token: str) -> tuple[bool, dict, str]:
+  token = (id_token or "").strip()
+  if not token:
+    return False, {}, "Missing Google ID token."
+
+  expected_client_id = (os.environ.get("GOOGLE_CLIENT_ID") or "").strip()
+  try:
+    url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + urllib.parse.quote(token)
+    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+      info = json.loads(resp.read().decode("utf-8", errors="ignore"))
+  except urllib.error.HTTPError as exc:
+    return False, {}, f"Google token rejected ({exc.code})."
+  except Exception as exc:
+    return False, {}, f"Google verification network error: {exc}"
+
+  aud = str(info.get("aud") or "").strip()
+  email = str(info.get("email") or "").strip().lower()
+  email_verified = str(info.get("email_verified") or "").lower() in ("true", "1")
+  if expected_client_id and aud and aud != expected_client_id:
+    return False, {}, "Google Client ID mismatch."
+  if not email or "@" not in email or not email_verified:
+    return False, {}, "Google account email is missing or unverified."
+
+  return True, {
+      "email": email,
+      "name": str(info.get("name") or "").strip(),
+      "sub": str(info.get("sub") or "").strip(),
+  }, ""
+
+
+def _verify_apple_identity_token(id_token: str, fallback_email: str = "", fallback_name: str = "") -> tuple[bool, dict, str]:
+  token = (id_token or "").strip()
+  if not token:
+    return False, {}, "Missing Apple identity token."
+
+  claims = _decode_jwt_unverified_payload(token)
+  if not claims:
+    return False, {}, "Malformed Apple identity token."
+
+  iss = str(claims.get("iss") or "").strip()
+  if iss != "https://appleid.apple.com":
+    return False, {}, "Invalid Apple token issuer."
+
+  expected_apple_id = (os.environ.get("APPLE_CLIENT_ID") or os.environ.get("APPLE_SERVICE_ID") or "").strip()
+  aud = str(claims.get("aud") or "").strip()
+  if expected_apple_id and aud and aud != expected_apple_id:
+    return False, {}, "Apple Service/Bundle ID mismatch."
+
+  try:
+    exp_ts = int(claims.get("exp") or 0)
+    if exp_ts and exp_ts < int(datetime.utcnow().timestamp()) - 60:
+      return False, {}, "Apple sign-in session expired. Please try again."
+  except Exception:
+    pass
+
+  email = str(claims.get("email") or fallback_email or "").strip().lower()
+  sub = str(claims.get("sub") or "").strip()
+  if not email and sub:
+    email = f"apple_{sub[:16]}@privaterelay.appleid.com"
+  if not email:
+    return False, {}, "Apple account email could not be resolved."
+
+  return True, {
+      "email": email,
+      "name": (fallback_name or "").strip(),
+      "sub": sub,
+  }, ""
+
+
+@customer_bp.route("/api/auth/config", methods=["GET"])
+def api_auth_config():
+  return jsonify({
+      "ok": True,
+      "google_client_id": (os.environ.get("GOOGLE_CLIENT_ID") or "").strip(),
+      "apple_client_id": (os.environ.get("APPLE_CLIENT_ID") or os.environ.get("APPLE_SERVICE_ID") or "").strip(),
+      "apple_redirect_uri": (os.environ.get("APPLE_REDIRECT_URI") or url_for("customer.customer_login", _external=True)).strip(),
+  })
+
+
+@customer_bp.route("/api/auth/google", methods=["POST"])
+def api_auth_google():
+  data = request.get_json(silent=True) or {}
+  id_token = str(data.get("credential") or data.get("id_token") or "").strip()
+  marketing_opt_in = 1 if data.get("marketing_opt_in") else 0
+  consented_at = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+
+  ok, profile_data, err_msg = _verify_google_id_token(id_token)
+  if not ok:
+    return jsonify({"ok": False, "error": err_msg}), 401
+
+  email = profile_data["email"]
+  google_name = profile_data.get("name") or ""
+
+  conn = _connect_db(row_factory=True)
+  cursor = conn.cursor()
+  _ensure_storefront_columns(cursor, conn)
+
+  cursor.execute(
+      "SELECT name, phone, email, area, house_no, locality_town FROM customers WHERE LOWER(TRIM(email)) = ? ORDER BY id DESC LIMIT 1",
+      (email,),
+  )
+  cust_row = cursor.fetchone()
+
+  if cust_row and (cust_row["name"] or "").strip() and len(_clean_phone_10(cust_row["phone"])) == 10:
+    _upsert_customer_record(
+        cursor,
+        name=cust_row["name"],
+        phone=cust_row["phone"],
+        email=email,
+        area=cust_row["area"] or "",
+        house_no=cust_row["house_no"] or "",
+        locality_town=cust_row["locality_town"] or "Katol",
+        source="Google One-Tap",
+        marketing_opt_in=marketing_opt_in,
+        privacy_consented_at=consented_at,
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "exists": True,
+        "provider": "google",
+        "customer": {
+            "name": cust_row["name"] or google_name,
+            "phone": _clean_phone_10(cust_row["phone"]),
+            "email": email,
+            "area": cust_row["area"] or "",
+            "house_no": cust_row["house_no"] or "",
+            "locality_town": cust_row["locality_town"] or "Katol",
+        },
+    })
+
+  _upsert_customer_record(
+      cursor,
+      name=google_name,
+      email=email,
+      source="Google One-Tap",
+      marketing_opt_in=marketing_opt_in,
+      privacy_consented_at=consented_at,
+  )
+  conn.commit()
+  conn.close()
+  return jsonify({
+      "ok": True,
+      "exists": False,
+      "provider": "google",
+      "prefill": {
+          "email": email,
+          "name": google_name,
+      },
+  })
+
+
+@customer_bp.route("/api/auth/apple", methods=["POST"])
+def api_auth_apple():
+  data = request.get_json(silent=True) or {}
+  id_token = str(data.get("id_token") or data.get("identityToken") or "").strip()
+  fallback_email = str(data.get("email") or "").strip().lower()
+  fallback_name = str(data.get("name") or "").strip()
+  marketing_opt_in = 1 if data.get("marketing_opt_in") else 0
+  consented_at = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+
+  ok, profile_data, err_msg = _verify_apple_identity_token(
+      id_token,
+      fallback_email=fallback_email,
+      fallback_name=fallback_name,
+  )
+  if not ok:
+    return jsonify({"ok": False, "error": err_msg}), 401
+
+  email = profile_data["email"]
+  apple_name = profile_data.get("name") or fallback_name
+
+  conn = _connect_db(row_factory=True)
+  cursor = conn.cursor()
+  _ensure_storefront_columns(cursor, conn)
+
+  cursor.execute(
+      "SELECT name, phone, email, area, house_no, locality_town FROM customers WHERE LOWER(TRIM(email)) = ? ORDER BY id DESC LIMIT 1",
+      (email,),
+  )
+  cust_row = cursor.fetchone()
+
+  if cust_row and (cust_row["name"] or "").strip() and len(_clean_phone_10(cust_row["phone"])) == 10:
+    _upsert_customer_record(
+        cursor,
+        name=cust_row["name"],
+        phone=cust_row["phone"],
+        email=email,
+        area=cust_row["area"] or "",
+        house_no=cust_row["house_no"] or "",
+        locality_town=cust_row["locality_town"] or "Katol",
+        source="Apple Sign-In",
+        marketing_opt_in=marketing_opt_in,
+        privacy_consented_at=consented_at,
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "exists": True,
+        "provider": "apple",
+        "customer": {
+            "name": cust_row["name"] or apple_name,
+            "phone": _clean_phone_10(cust_row["phone"]),
+            "email": email,
+            "area": cust_row["area"] or "",
+            "house_no": cust_row["house_no"] or "",
+            "locality_town": cust_row["locality_town"] or "Katol",
+        },
+    })
+
+  _upsert_customer_record(
+      cursor,
+      name=apple_name,
+      email=email,
+      source="Apple Sign-In",
+      marketing_opt_in=marketing_opt_in,
+      privacy_consented_at=consented_at,
+  )
+  conn.commit()
+  conn.close()
+  return jsonify({
+      "ok": True,
+      "exists": False,
+      "provider": "apple",
+      "prefill": {
+          "email": email,
+          "name": apple_name,
+      },
+  })
