@@ -1393,5 +1393,54 @@
   }
 })();
 </script>
+<script id="nabira-scheme-guard-v23">
+(function () {
+  if (window.__nabiraSchemeGuardV23) return;
+  window.__nabiraSchemeGuardV23 = true;
+
+  document.addEventListener("click", function (e) {
+    var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!link) return;
+    var href = (link.getAttribute("href") || "").trim();
+    if (!href) return;
+
+    if (href.indexOf("tel:") === 0 || href.indexOf("https://wa.me/") === 0 || href.indexOf("whatsapp://") === 0) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (href.indexOf("tel:") === 0) {
+        var phoneNum = href.replace(/^tel:/i, "").trim() || "7350983323";
+        try {
+          window.location.assign("tel:" + phoneNum);
+        } catch (err) {}
+        setTimeout(function () {
+          if (document.hasFocus() && typeof window.openInfoModal === "function") {
+            window.openInfoModal(
+              "Call Customer Support",
+              "<p style=\"margin:0 0 10px;\">Call <strong>Nabira's Shree Super Market</strong> at <strong>" + phoneNum + "</strong>.</p>" +
+              "<a href=\"tel:" + phoneNum + "\" style=\"display:inline-block;padding:9px 14px;border-radius:10px;background:#059669;color:#fff;text-decoration:none;font-weight:700;\">Dial " + phoneNum + "</a>"
+            );
+          }
+        }, 700);
+        return;
+      }
+
+      var waHref = href.indexOf("whatsapp://") === 0
+        ? "https://wa.me/917350983323?text=" + encodeURIComponent("Hello Nabira's Shree Super Market, I need help with my order.")
+        : href;
+
+      var opened = null;
+      try {
+        opened = window.open(waHref, "_blank", "noopener,noreferrer");
+      } catch (err) {}
+      if (!opened) {
+        try {
+          window.location.href = waHref;
+        } catch (err2) {}
+      }
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
