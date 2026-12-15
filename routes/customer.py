@@ -2268,6 +2268,15 @@ def inject_customer_footer_everywhere(response):
       font-family: inherit;
       cursor: pointer;
     }
+    body.is-account-locked #nabira-global-bottom-nav {
+      position: fixed !important;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+      transform: translate3d(0, 0, 0) !important;
+      transition: none !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      display: flex !important;
+    }
     #nabira-global-bottom-nav {
       position: fixed;
       left: 12px;
@@ -2383,9 +2392,42 @@ def inject_customer_footer_everywhere(response):
       else if (openCart) activeKey = "basket";
       else if (tab === "categories") activeKey = "categories";
       else if (tab === "orders") activeKey = "orders";
+      var navEl = document.getElementById("nabira-global-bottom-nav");
+      var isAccountPage = p.indexOf("/customer_login") === 0;
+      if (isAccountPage) {
+        document.body.classList.add("is-account-locked");
+      } else {
+        document.body.classList.remove("is-account-locked");
+      }
       document.querySelectorAll("#nabira-global-bottom-nav a").forEach(function (a) {
         a.classList.toggle("is-active", a.getAttribute("data-nav") === activeKey);
       });
+      if (navEl && !isAccountPage) {
+        var ticking = false;
+        function syncDynamicDock() {
+          ticking = false;
+          var vv = window.visualViewport;
+          var offset = 0;
+          if (vv && typeof vv.height === "number" && typeof vv.offsetTop === "number") {
+            offset = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
+          }
+          navEl.style.opacity = "1";
+          navEl.style.visibility = "visible";
+          navEl.style.display = "flex";
+          navEl.style.transform = "translate3d(0," + (-offset) + "px,0)";
+        }
+        window.addEventListener("scroll", function () {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(syncDynamicDock);
+          }
+        }, { passive: true });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener("resize", syncDynamicDock, { passive: true });
+          window.visualViewport.addEventListener("scroll", syncDynamicDock, { passive: true });
+        }
+        syncDynamicDock();
+      }
     })();
   </script>
 </div>

@@ -194,6 +194,15 @@
     .ns22-btn-delete { padding: 12px; border-radius: 16px; border: 1px solid #FECDD3; background: #FFF1F2; color: #BE123C; font-size: 12px; font-weight: 800; cursor: pointer; }
     .ns22-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(12px); background: #0F172A; color: #FFFFFF; padding: 8px 16px; border-radius: 9999px; font-size: 11px; font-weight: 700; opacity: 0; pointer-events: none; z-index: 90; transition: opacity 0.2s ease, transform 0.2s ease; }
     .ns22-toast.is-shown { opacity: 1; transform: translateX(-50%) translateY(0); }
+      body.mode-logged-in #account-bottom-dock,
+    body.mode-logged-in #nabira-global-bottom-nav {
+      position: fixed !important;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+      transform: translate3d(0, 0, 0) !important;
+      transition: none !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
   </style>
 </head>
 <body class="mode-auth-only antialiased min-h-dvh flex flex-col justify-between select-none">
