@@ -2277,6 +2277,11 @@ def inject_customer_footer_everywhere(response):
       visibility: visible !important;
       display: flex !important;
     }
+    body.is-account-locked #nabira-global-bottom-nav {
+      transform: translate3d(0, 0, 0) !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
     #nabira-global-bottom-nav {
       position: fixed;
       left: 12px;
@@ -2294,6 +2299,14 @@ def inject_customer_footer_everywhere(response):
       padding: 6px 8px;
       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      will-change: transform;
+    }
+    #nabira-global-bottom-nav.bb-dock-hidden {
+      transform: translate3d(0, 145%, 0);
+      opacity: 0;
+      pointer-events: none;
     }
     @media (min-width: 768px) {
       #nabira-global-bottom-nav {
