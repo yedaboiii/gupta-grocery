@@ -1069,12 +1069,7 @@
 
           const params = new URLSearchParams(window.location.search);
           const nextParam = params.get('next');
-          if (nextParam === 'cart') {
-            window.location.href = '/?open=cart';
-          } else {
-            renderAccountScreen();
-            showAlert('Profile saved! Welcome to Nabira\'s Shree Super Market.', 'ok');
-          }
+          window.location.replace(nextParam === 'cart' ? '/?open=cart' : '/');
         })
         .catch(function () {
           btn.disabled = false;
@@ -1597,14 +1592,22 @@
       if (cb) cb.checked = isAcc;
     }
 
+    function goShopAfterTerms() {
+      var params = new URLSearchParams(window.location.search);
+      var target = params.get("next") === "cart" ? "/?open=cart" : "/";
+      setTimeout(function () { window.location.replace(target); }, 120);
+    }
     if (cb) {
       cb.addEventListener("change", function () {
-        persistAcceptance(Boolean(cb.checked));
+        var checked = Boolean(cb.checked);
+        persistAcceptance(checked);
+        if (checked) goShopAfterTerms();
       });
     }
     if (btn) {
       btn.addEventListener("click", function () {
         persistAcceptance(true);
+        goShopAfterTerms();
       });
     }
   }
@@ -1663,11 +1666,7 @@
       } catch (e) {}
 
       var params = new URLSearchParams(window.location.search);
-      if (params.get("next") === "cart") {
-        window.location.href = "/?open=cart";
-        return;
-      }
-      window.location.reload();
+      window.location.replace(params.get("next") === "cart" ? "/?open=cart" : "/");
       return;
     }
 
