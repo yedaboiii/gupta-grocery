@@ -89,6 +89,44 @@
       box-shadow: 0 0 0 3.5px rgba(11, 110, 79, 0.12);
     }
 
+    .otp-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .otp-digit-box {
+      height: 52px;
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 22px;
+      font-weight: 800;
+      color: #064E3B;
+      outline: none;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .otp-digit-box:focus {
+      border-color: #059669;
+      background: #ECFDF5;
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 3.5px rgba(16, 185, 129, 0.2), 0 8px 18px -6px rgba(5, 150, 105, 0.35);
+    }
+    .otp-digit-box.is-filled {
+      border-color: #0B6E4F;
+      background: #F0FDF4;
+      animation: otpPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .otp-digit-box:nth-child(3) {
+      margin-right: 4px;
+    }
+    @keyframes otpPop {
+      0% { transform: scale(0.92); }
+      65% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
     .smooth-dock {
       position: fixed;
       bottom: calc(10px + env(safe-area-inset-bottom, 0px));
@@ -318,14 +356,15 @@
             <label for="otp-input" class="text-xs font-extrabold text-slate-700">Enter 6-Digit OTP</label>
             <span id="otp-timer" class="font-mono text-xs font-extrabold text-emerald-800">05:00</span>
           </div>
-          <input id="otp-input"
-                 type="text"
-                 maxlength="6"
-                 inputmode="numeric"
-                 placeholder="• • • • • •"
-                 oninput="this.value=this.value.replace(/\D+/g,'').slice(0,6)"
-                 onkeydown="if(event.key==='Enter'){event.preventDefault();verifyEmailOtp();}"
-                 class="field-input w-full px-4 py-3.5 rounded-2xl text-center text-2xl font-mono font-extrabold tracking-[0.38em] text-slate-900 outline-none" />
+          <input id="otp-input" type="hidden" value="" />
+          <div id="otp-boxes" class="otp-grid" role="group" aria-label="6-Digit OTP">
+            <input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Digit 1" class="otp-digit-box" data-idx="0" />
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2" class="otp-digit-box" data-idx="1" />
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3" class="otp-digit-box" data-idx="2" />
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4" class="otp-digit-box" data-idx="3" />
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5" class="otp-digit-box" data-idx="4" />
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6" class="otp-digit-box" data-idx="5" />
+          </div>
         </div>
 
         <div class="flex items-center justify-between text-xs">
@@ -562,8 +601,7 @@
         title.textContent = 'Verify Email OTP';
         sub.textContent = 'Enter the 6-digit code sent to your inbox';
         document.getElementById('otp-email-display').textContent = activeEmail;
-        document.getElementById('otp-input').value = '';
-        document.getElementById('otp-input').focus();
+        document.getElementById('otp-input').value = ''; if (typeof window.resetOtpBoxes === 'function') { window.resetOtpBoxes(true); }
       } else if (step === 'signup') {
         triggerStepAnim(signupStep);
         title.textContent = 'Delivery Details';
@@ -799,6 +837,92 @@
         });
     }
 
+    (function initDynamicOtpBoxes() {
+      var boxes = Array.prototype.slice.call(document.querySelectorAll('.otp-digit-box'));
+      var hiddenInput = document.getElementById('otp-input');
+      if (!boxes.length || !hiddenInput) return;
+
+      function syncHiddenFromBoxes() {
+        var code = boxes.map(function (b) { return (b.value || '').replace(/\D+/g, '').slice(0, 1); }).join('');
+        hiddenInput.value = code;
+        boxes.forEach(function (b) {
+          b.classList.toggle('is-filled', Boolean(b.value));
+        });
+        if (code.length === 6 && typeof window.verifyEmailOtp === 'function') {
+          setTimeout(function () {
+            if ((document.getElementById('otp-input').value || '').length === 6) {
+              window.verifyEmailOtp();
+            }
+          }, 140);
+        }
+      }
+
+      window.resetOtpBoxes = function (focusFirst) {
+        boxes.forEach(function (b) {
+          b.value = '';
+          b.classList.remove('is-filled');
+        });
+        hiddenInput.value = '';
+        if (focusFirst && boxes[0]) {
+          setTimeout(function () { boxes[0].focus(); }, 60);
+        }
+      };
+
+      boxes.forEach(function (box, idx) {
+        box.addEventListener('input', function () {
+          var raw = (box.value || '').replace(/\D+/g, '');
+          if (raw.length > 1) {
+            for (var k = 0; k < boxes.length; k++) {
+              boxes[k].value = raw[k] || '';
+            }
+            syncHiddenFromBoxes();
+            var nextFocus = Math.min(raw.length, boxes.length - 1);
+            if (boxes[nextFocus]) boxes[nextFocus].focus();
+            return;
+          }
+          box.value = raw.slice(0, 1);
+          syncHiddenFromBoxes();
+          if (box.value && idx < boxes.length - 1) {
+            boxes[idx + 1].focus();
+          }
+        });
+
+        box.addEventListener('keydown', function (e) {
+          if (e.key === 'Backspace') {
+            if (!box.value && idx > 0) {
+              e.preventDefault();
+              boxes[idx - 1].value = '';
+              syncHiddenFromBoxes();
+              boxes[idx - 1].focus();
+            } else {
+              setTimeout(syncHiddenFromBoxes, 0);
+            }
+          } else if (e.key === 'ArrowLeft' && idx > 0) {
+            e.preventDefault();
+            boxes[idx - 1].focus();
+          } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
+            e.preventDefault();
+            boxes[idx + 1].focus();
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (typeof window.verifyEmailOtp === 'function') window.verifyEmailOtp();
+          }
+        });
+
+        box.addEventListener('paste', function (e) {
+          var clip = (e.clipboardData && e.clipboardData.getData('text')) || '';
+          var digits = clip.replace(/\D+/g, '').slice(0, 6);
+          if (!digits) return;
+          e.preventDefault();
+          for (var k = 0; k < boxes.length; k++) {
+            boxes[k].value = digits[k] || '';
+          }
+          syncHiddenFromBoxes();
+          var targetIdx = Math.min(digits.length, boxes.length - 1);
+          if (boxes[targetIdx]) boxes[targetIdx].focus();
+        });
+      });
+    })();
     document.addEventListener('DOMContentLoaded', function () {
       renderAccountScreen();
     });
