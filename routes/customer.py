@@ -146,7 +146,6 @@ except ImportError:
     conn.commit()
 
 
-
 def _parse_product_images(raw_val, max_count=5):
   if not raw_val:
     return []
@@ -159,6 +158,7 @@ def _parse_product_images(raw_val, max_count=5):
     if len(out) >= max_count:
       break
   return out
+
 
 customer_bp = Blueprint("customer", __name__)
 
@@ -338,6 +338,8 @@ def _ensure_storefront_columns(cursor, conn):
         " area TEXT DEFAULT '',"
         " house_no TEXT DEFAULT '',"
         " locality_town TEXT DEFAULT 'Katol',"
+        " saved_addresses_json TEXT DEFAULT '[]',"
+        " active_delivery_address TEXT DEFAULT '',"
         " source TEXT DEFAULT 'APK / Web',"
         " loyalty_points REAL DEFAULT 0.0,"
         " marketing_opt_in INTEGER DEFAULT 0,"
@@ -350,6 +352,8 @@ def _ensure_storefront_columns(cursor, conn):
         "ALTER TABLE customers ADD COLUMN area TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN house_no TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN locality_town TEXT DEFAULT 'Katol'",
+        "ALTER TABLE customers ADD COLUMN saved_addresses_json TEXT DEFAULT '[]'",
+        "ALTER TABLE customers ADD COLUMN active_delivery_address TEXT DEFAULT ''",
         "ALTER TABLE customers ADD COLUMN source TEXT DEFAULT 'APK / Web'",
         "ALTER TABLE customers ADD COLUMN loyalty_points REAL DEFAULT 0.0",
         "ALTER TABLE customers ADD COLUMN marketing_opt_in INTEGER DEFAULT 0",
@@ -432,20 +436,24 @@ def _upsert_customer_record(
       digest_num = int(hashlib.sha256(clean_email.encode("utf-8")).hexdigest()[:8], 16) % 100000000
       clean_phone = f"90{digest_num:08d}"
 
+  active_addr_str = ", ".join(p for p in (clean_house, clean_area, clean_town) if p)
+
   try:
     cursor.execute(
         """
         INSERT INTO customers (
             name, phone, email, area, house_no, locality_town,
-            source, loyalty_points, marketing_opt_in, privacy_consented_at, updated_at
+            active_delivery_address, source, loyalty_points, marketing_opt_in,
+            privacy_consented_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(phone) DO UPDATE SET
             name = COALESCE(NULLIF(excluded.name, ''), customers.name),
             email = COALESCE(NULLIF(excluded.email, ''), customers.email),
             area = COALESCE(NULLIF(excluded.area, ''), customers.area),
             house_no = COALESCE(NULLIF(excluded.house_no, ''), customers.house_no),
             locality_town = COALESCE(NULLIF(excluded.locality_town, ''), customers.locality_town),
+            active_delivery_address = COALESCE(NULLIF(excluded.active_delivery_address, ''), customers.active_delivery_address),
             source = COALESCE(NULLIF(excluded.source, ''), customers.source),
             loyalty_points = COALESCE(customers.loyalty_points, 0.0) + excluded.loyalty_points,
             marketing_opt_in = CASE WHEN ? IS NOT NULL THEN excluded.marketing_opt_in ELSE COALESCE(customers.marketing_opt_in, 0) END,
@@ -459,6 +467,7 @@ def _upsert_customer_record(
             clean_area,
             clean_house,
             clean_town,
+            active_addr_str,
             clean_source,
             pts,
             mkt_val,
@@ -479,6 +488,7 @@ def _upsert_customer_record(
               area = CASE WHEN ? != '' THEN ? ELSE area END,
               house_no = CASE WHEN ? != '' THEN ? ELSE house_no END,
               locality_town = CASE WHEN ? != '' THEN ? ELSE locality_town END,
+              active_delivery_address = CASE WHEN ? != '' THEN ? ELSE COALESCE(active_delivery_address, '') END,
               source = CASE WHEN ? != '' THEN ? ELSE COALESCE(source, 'APK / Web') END,
               loyalty_points = ?,
               marketing_opt_in = CASE WHEN ? IS NOT NULL THEN ? ELSE COALESCE(marketing_opt_in, 0) END,
@@ -497,6 +507,8 @@ def _upsert_customer_record(
               clean_house,
               clean_town,
               clean_town,
+              active_addr_str,
+              active_addr_str,
               clean_source,
               clean_source,
               float(existing[1] or 0.0) + pts,
@@ -513,9 +525,10 @@ def _upsert_customer_record(
           """
           INSERT INTO customers (
               name, phone, email, area, house_no, locality_town,
-              source, loyalty_points, marketing_opt_in, privacy_consented_at, updated_at
+              active_delivery_address, source, loyalty_points, marketing_opt_in,
+              privacy_consented_at, updated_at
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           """,
           (
               clean_name,
@@ -524,6 +537,7 @@ def _upsert_customer_record(
               clean_area,
               clean_house,
               clean_town,
+              active_addr_str,
               clean_source,
               pts,
               mkt_val,
@@ -738,6 +752,95 @@ def api_customer_signup():
           "privacy_consented_at": consented_at,
       },
   })
+
+
+@customer_bp.route("/api/customer_delivery_address", methods=["POST"])
+def api_customer_delivery_address():
+  try:
+    data = request.get_json(silent=True) or {}
+    phone = _clean_phone_10(data.get("phone"))
+    email = (data.get("email") or "").strip().lower()
+    name = (data.get("name") or "").strip()
+    area = (data.get("area") or "").strip()
+    house_no = (data.get("house_no") or "").strip()
+    locality_town = (data.get("locality_town") or "Katol").strip() or "Katol"
+    saved_addresses = data.get("saved_addresses")
+    if not isinstance(saved_addresses, list):
+      saved_addresses = []
+
+    if not phone and not email:
+      return jsonify({"ok": False, "error": "Phone or email is required."}), 400
+
+    conn = _connect_db(row_factory=False)
+    cursor = conn.cursor()
+    _ensure_storefront_columns(cursor, conn)
+
+    active_addr_text = ", ".join(p for p in (house_no, area, locality_town) if p)
+    addresses_json_str = json.dumps(saved_addresses[:3], ensure_ascii=False)
+    now_ist = _now_ist_str()
+
+    if phone:
+      cursor.execute(
+          """
+          UPDATE customers
+             SET name = COALESCE(NULLIF(?, ''), name),
+                 email = COALESCE(NULLIF(?, ''), email),
+                 area = ?,
+                 house_no = ?,
+                 locality_town = ?,
+                 active_delivery_address = ?,
+                 saved_addresses_json = ?,
+                 updated_at = ?
+           WHERE phone = ?
+          """,
+          (
+              name,
+              email,
+              area,
+              house_no,
+              locality_town,
+              active_addr_text,
+              addresses_json_str,
+              now_ist,
+              phone,
+          ),
+      )
+    elif email:
+      cursor.execute(
+          """
+          UPDATE customers
+             SET name = COALESCE(NULLIF(?, ''), name),
+                 area = ?,
+                 house_no = ?,
+                 locality_town = ?,
+                 active_delivery_address = ?,
+                 saved_addresses_json = ?,
+                 updated_at = ?
+           WHERE LOWER(TRIM(COALESCE(email, ''))) = ?
+          """,
+          (
+              name,
+              area,
+              house_no,
+              locality_town,
+              active_addr_text,
+              addresses_json_str,
+              now_ist,
+              email,
+          ),
+      )
+
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "active_delivery_address": active_addr_text,
+        "area": area,
+        "house_no": house_no,
+        "locality_town": locality_town,
+    })
+  except Exception as exc:
+    return jsonify({"ok": False, "error": str(exc)}), 500
 
 
 @customer_bp.route("/api/mobile/catalog", methods=["GET"])
@@ -1367,116 +1470,116 @@ def online_checkout():
 
 @customer_bp.route("/customer_receipt/<int:bill_id>")
 def customer_receipt(bill_id):
-    try:
+  try:
+    conn = _connect_db(row_factory=True)
+    cursor = conn.cursor()
+    _ensure_storefront_columns(cursor, conn)
 
-      conn = _connect_db(row_factory=True)
-      cursor = conn.cursor()
-      _ensure_storefront_columns(cursor, conn)
+    cursor.execute("""
+        SELECT
+            id, bill_no, customer_name, customer_phone, items_summary,
+            subtotal, discount, gst_amount, total_amount,
+            payment_mode, cash_tendered, change_returned, khata_status,
+            timestamp, delivery_address, order_status
+        FROM bills
+        WHERE id = ?
+    """, (bill_id,))
+    raw_bill = cursor.fetchone()
 
-      cursor.execute("""
-          SELECT
-              id, bill_no, customer_name, customer_phone, items_summary,
-              subtotal, discount, gst_amount, total_amount,
-              payment_mode, cash_tendered, change_returned, khata_status,
-              timestamp, delivery_address, order_status
-          FROM bills
-          WHERE id = ?
-      """, (bill_id,))
-      raw_bill = cursor.fetchone()
-
-      if not raw_bill:
-        conn.close()
-        flash("❌ Invoice not found or order not placed yet!")
-        return redirect(url_for("customer.customer_shop"))
-
-      def _f(val):
-        if val is None:
-          return 0.0
-        try:
-          return float(val)
-        except (ValueError, TypeError):
-          return 0.0
-
-      real_bill_no = (str(raw_bill["bill_no"] or "").strip()) or f"ONL-{int(raw_bill['id']):06d}"
-      delivery_address = (str(raw_bill["delivery_address"] or "").strip())
-      order_status = (str(raw_bill["order_status"] or "Unpacked").strip())
-
-      bill = [
-          raw_bill["id"],
-          raw_bill["customer_name"] or "Online Customer",
-          raw_bill["customer_phone"] or "",
-          raw_bill["items_summary"] or "",
-          _f(raw_bill["subtotal"]),
-          _f(raw_bill["discount"]),
-          _f(raw_bill["gst_amount"]),
-          _f(raw_bill["total_amount"]),
-          raw_bill["payment_mode"] or "Online UPI",
-          _f(raw_bill["cash_tendered"]),
-          _f(raw_bill["change_returned"]),
-          raw_bill["khata_status"] or "Paid",
-          raw_bill["timestamp"] or "",
-          real_bill_no,
-          order_status,
-      ]
-
-      cursor.execute(
-          "SELECT item_name, price, qty, gst_rate, total FROM bill_items WHERE bill_id = ?",
-          (bill_id,),
-      )
-      raw_items = cursor.fetchall()
-
-      items = []
-      for item in raw_items:
-        items.append((
-            item["item_name"],
-            _f(item["price"]),
-            int(_f(item["qty"]) or 1),
-            _f(item["gst_rate"]) if item["gst_rate"] is not None else 5.0,
-            _f(item["total"]),
-        ))
-
-      settings_dict = {
-          "store_name": STORE_BRAND_NAME,
-          "store_address": "Main Road, Katol, Nagpur, Maharashtra",
-          "gstin": "27AAAAA0000A1Z5",
-          "phone": "7350983323",
-          "receipt_header": f"Thank you for shopping at {STORE_BRAND_NAME}!",
-          "receipt_footer": "Goods once sold will be replaced within 3 days.",
-      }
-
-      try:
-        cursor.execute("CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT)")
-        cursor.execute("SELECT key, value FROM store_settings")
-        rows = cursor.fetchall()
-        for r in rows:
-          if r["key"] and r["value"]:
-            settings_dict[r["key"]] = r["value"]
-      except Exception:
-        pass
-
+    if not raw_bill:
       conn.close()
-      order_placed = request.args.get("placed") == "1"
-      return render_template(
-          "receipt.html",
-          bill=bill,
-          bill_no=real_bill_no,
-          items=items,
-          settings=settings_dict,
-          delivery_address=delivery_address,
-          order_placed=order_placed,
-      )
+      flash("❌ Invoice not found or order not placed yet!")
+      return redirect(url_for("customer.customer_shop"))
 
-    except Exception as exc:
-        try:
-            conn.close()
-        except Exception:
-            pass
-        return (
-            "<h3>Receipt Render Fallback</h3>"
-            f"<p>Order #" + str(bill_id) + " was saved. Details: " + str(exc) + "</p>"
-            "<p><a href='/'>Return to Store</a></p>",
-            200,
-        )
+    def _f(val):
+      if val is None:
+        return 0.0
+      try:
+        return float(val)
+      except (ValueError, TypeError):
+        return 0.0
+
+    real_bill_no = (str(raw_bill["bill_no"] or "").strip()) or f"ONL-{int(raw_bill['id']):06d}"
+    delivery_address = (str(raw_bill["delivery_address"] or "").strip())
+    order_status = (str(raw_bill["order_status"] or "Unpacked").strip())
+
+    bill = [
+        raw_bill["id"],
+        raw_bill["customer_name"] or "Online Customer",
+        raw_bill["customer_phone"] or "",
+        raw_bill["items_summary"] or "",
+        _f(raw_bill["subtotal"]),
+        _f(raw_bill["discount"]),
+        _f(raw_bill["gst_amount"]),
+        _f(raw_bill["total_amount"]),
+        raw_bill["payment_mode"] or "Online UPI",
+        _f(raw_bill["cash_tendered"]),
+        _f(raw_bill["change_returned"]),
+        raw_bill["khata_status"] or "Paid",
+        raw_bill["timestamp"] or "",
+        real_bill_no,
+        order_status,
+    ]
+
+    cursor.execute(
+        "SELECT item_name, price, qty, gst_rate, total FROM bill_items WHERE bill_id = ?",
+        (bill_id,),
+    )
+    raw_items = cursor.fetchall()
+
+    items = []
+    for item in raw_items:
+      items.append((
+          item["item_name"],
+          _f(item["price"]),
+          int(_f(item["qty"]) or 1),
+          _f(item["gst_rate"]) if item["gst_rate"] is not None else 5.0,
+          _f(item["total"]),
+      ))
+
+    settings_dict = {
+        "store_name": STORE_BRAND_NAME,
+        "store_address": "Main Road, Katol, Nagpur, Maharashtra",
+        "gstin": "27AAAAA0000A1Z5",
+        "phone": "7350983323",
+        "receipt_header": f"Thank you for shopping at {STORE_BRAND_NAME}!",
+        "receipt_footer": "Goods once sold will be replaced within 3 days.",
+    }
+
+    try:
+      cursor.execute("CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT)")
+      cursor.execute("SELECT key, value FROM store_settings")
+      rows = cursor.fetchall()
+      for r in rows:
+        if r["key"] and r["value"]:
+          settings_dict[r["key"]] = r["value"]
+    except Exception:
+      pass
+
+    conn.close()
+    order_placed = request.args.get("placed") == "1"
+    return render_template(
+        "receipt.html",
+        bill=bill,
+        bill_no=real_bill_no,
+        items=items,
+        settings=settings_dict,
+        delivery_address=delivery_address,
+        order_placed=order_placed,
+    )
+
+  except Exception as exc:
+    try:
+      conn.close()
+    except Exception:
+      pass
+    return (
+        "<h3>Receipt Render Fallback</h3>"
+        f"<p>Order #" + str(bill_id) + " was saved. Details: " + str(exc) + "</p>"
+        "<p><a href='/'>Return to Store</a></p>",
+        200,
+    )
+
 
 @customer_bp.route("/api/customer_wallet")
 def api_customer_wallet():
@@ -1761,6 +1864,7 @@ def api_check_delivery_radius():
       ),
   })
 
+
 @customer_bp.route("/api/customer_delete", methods=["POST"])
 def api_customer_delete():
   data = request.get_json(silent=True) or {}
@@ -1792,7 +1896,6 @@ def api_customer_delete():
     conn.close()
 
   return jsonify({"ok": True, "message": "Account deleted permanently."})
-
 
 
 def _decode_jwt_unverified_payload(token: str) -> dict:
@@ -2034,79 +2137,77 @@ def api_auth_apple():
 
 @customer_bp.route("/api/auth/google/start", methods=["GET"])
 def api_auth_google_start():
-    import os
-    from urllib.parse import urlencode
+  from urllib.parse import urlencode
 
-    client_id = (
-        os.environ.get("GOOGLE_CLIENT_ID")
-        or os.environ.get("GOOGLE_OAUTH_CLIENT_ID")
-        or "749787197361-18i0le48vc7nmdma0u1v3qudvog2tbj8.apps.googleusercontent.com"
-    ).strip()
-    redirect_uri = "https://swaraj-grocery.onrender.com/api/auth/google/callback"
-    params = urlencode({
-        "client_id": client_id,
-        "redirect_uri": redirect_uri,
-        "response_type": "code",
-        "scope": "openid email profile",
-        "prompt": "select_account",
-        "access_type": "online",
-    })
-    return redirect(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
+  client_id = (
+      os.environ.get("GOOGLE_CLIENT_ID")
+      or os.environ.get("GOOGLE_OAUTH_CLIENT_ID")
+      or "749787197361-18i0le48vc7nmdma0u1v3qudvog2tbj8.apps.googleusercontent.com"
+  ).strip()
+  redirect_uri = "https://swaraj-grocery.onrender.com/api/auth/google/callback"
+  params = urlencode({
+      "client_id": client_id,
+      "redirect_uri": redirect_uri,
+      "response_type": "code",
+      "scope": "openid email profile",
+      "prompt": "select_account",
+      "access_type": "online",
+  })
+  return redirect(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
 
 
 @customer_bp.route("/api/auth/google/callback", methods=["GET"])
 def api_auth_google_callback():
-    import os
-    import requests as http_requests
-    from urllib.parse import urlencode
+  import requests as http_requests
+  from urllib.parse import urlencode
 
-    err = (request.args.get("error") or "").strip()
-    code = (request.args.get("code") or "").strip()
-    if err or not code:
-        q = urlencode({"error": err or "Missing Google authorization code"})
-        return redirect(f"nabiragrocery://auth?{q}")
+  err = (request.args.get("error") or "").strip()
+  code = (request.args.get("code") or "").strip()
+  if err or not code:
+    q = urlencode({"error": err or "Missing Google authorization code"})
+    return redirect(f"nabiragrocery://auth?{q}")
 
-    client_id = (
-        os.environ.get("GOOGLE_CLIENT_ID")
-        or os.environ.get("GOOGLE_OAUTH_CLIENT_ID")
-        or "749787197361-18i0le48vc7nmdma0u1v3qudvog2tbj8.apps.googleusercontent.com"
-    ).strip()
-    client_secret = (
-        os.environ.get("GOOGLE_CLIENT_SECRET")
-        or os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET")
-        or ""
-    ).strip()
-    if not client_secret:
-        q = urlencode({"error": "GOOGLE_CLIENT_SECRET is not configured on Render"})
-        return redirect(f"nabiragrocery://auth?{q}")
+  client_id = (
+      os.environ.get("GOOGLE_CLIENT_ID")
+      or os.environ.get("GOOGLE_OAUTH_CLIENT_ID")
+      or "749787197361-18i0le48vc7nmdma0u1v3qudvog2tbj8.apps.googleusercontent.com"
+  ).strip()
+  client_secret = (
+      os.environ.get("GOOGLE_CLIENT_SECRET")
+      or os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET")
+      or ""
+  ).strip()
+  if not client_secret:
+    q = urlencode({"error": "GOOGLE_CLIENT_SECRET is not configured on Render"})
+    return redirect(f"nabiragrocery://auth?{q}")
 
-    token_res = http_requests.post(
-        "https://oauth2.googleapis.com/token",
-        data={
-            "code": code,
-            "client_id": client_id,
-            "client_secret": client_secret,
-            "redirect_uri": "https://swaraj-grocery.onrender.com/api/auth/google/callback",
-            "grant_type": "authorization_code",
-        },
-        timeout=15,
-    )
-    token_json = token_res.json() if token_res.content else {}
-    id_token_val = (token_json.get("id_token") or "").strip()
-    if not id_token_val:
-        msg = token_json.get("error_description") or token_json.get("error") or "Google did not return id_token"
-        return redirect(f"nabiragrocery://auth?{urlencode({'error': msg})}")
+  token_res = http_requests.post(
+      "https://oauth2.googleapis.com/token",
+      data={
+          "code": code,
+          "client_id": client_id,
+          "client_secret": client_secret,
+          "redirect_uri": "https://swaraj-grocery.onrender.com/api/auth/google/callback",
+          "grant_type": "authorization_code",
+      },
+      timeout=15,
+  )
+  token_json = token_res.json() if token_res.content else {}
+  id_token_val = (token_json.get("id_token") or "").strip()
+  if not id_token_val:
+    msg = token_json.get("error_description") or token_json.get("error") or "Google did not return id_token"
+    return redirect(f"nabiragrocery://auth?{urlencode({'error': msg})}")
 
-    ok, profile_data, verify_err = _verify_google_id_token(id_token_val)
-    if not ok:
-        return redirect(f"nabiragrocery://auth?{urlencode({'error': verify_err or 'Token verification failed'})}")
+  ok, profile_data, verify_err = _verify_google_id_token(id_token_val)
+  if not ok:
+    return redirect(f"nabiragrocery://auth?{urlencode({'error': verify_err or 'Token verification failed'})}")
 
-    q = urlencode({
-        "id_token": id_token_val,
-        "email": profile_data.get("email", ""),
-        "name": profile_data.get("name", ""),
-    })
-    return f"""<!doctype html>
+  q = urlencode({
+      "id_token": id_token_val,
+      "email": profile_data.get("email", ""),
+      "name": profile_data.get("name", ""),
+  })
+  return f"""<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signing in...</title></head>
 <body style="font-family:sans-serif;text-align:center;padding:40px;">
@@ -2114,6 +2215,7 @@ def api_auth_google_callback():
 <script>window.location.replace("nabiragrocery://auth?{q}");</script>
 <p><a href="nabiragrocery://auth?{q}">Tap here if the app does not open automatically</a></p>
 </body></html>"""
+
 
 @customer_bp.after_app_request
 def inject_customer_footer_everywhere(response):

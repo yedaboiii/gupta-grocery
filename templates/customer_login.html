@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -143,7 +143,7 @@
       }
     }
 
-    /* Member Pass Account View */
+    /* Account Details & Multi-Address View */
     #ns22-account-shell {
       width: 100%;
       max-width: 460px;
@@ -179,38 +179,7 @@
       font-weight: 800;
       flex-shrink: 0;
     }
-    .ns22-badge {
-      padding: 5px 10px;
-      border-radius: 9999px;
-      background: rgba(254, 240, 138, 0.18);
-      border: 1px solid rgba(254, 240, 138, 0.45);
-      color: #FEF08A;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      flex-shrink: 0;
-    }
-    .ns22-metrics {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 16px;
-    }
-    .ns22-metric {
-      background: rgba(255, 255, 255, 0.13);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 16px;
-      padding: 10px;
-    }
-    .ns22-metric-val { font-size: 15px; font-weight: 800; line-height: 1.15; }
-    .ns22-metric-lbl { font-size: 10px; font-weight: 700; opacity: 0.86; margin-top: 2px; }
     .ns22-sec-label { margin: 18px 4px 8px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748B; }
-    .ns22-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-    .ns22-tile { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 20px; padding: 13px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04); }
-    .ns22-tile.is-active { border-color: #0B6E4F; background: #ECFDF5; }
-    .ns22-tile-ico { width: 38px; height: 38px; border-radius: 13px; background: #ECFDF5; color: #064E3B; display: flex; align-items: center; justify-content: center; }
-    .ns22-drawer { margin-top: 10px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 22px; padding: 14px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05); }
     .ns22-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 20px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04); }
     .ns22-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
     .ns22-chev { color: #64748B; font-size: 16px; font-weight: 800; transition: transform 0.2s ease; }
@@ -228,7 +197,6 @@
   </style>
 </head>
 <body class="mode-auth-only antialiased min-h-dvh flex flex-col justify-between select-none">
-  <!-- Minimal Top Bar with "Skip login" pill (Blinkit-style + Apple Guideline 5.1.1(v)) -->
   <header class="w-full max-w-md mx-auto px-4 pt-3.5 pb-1 flex items-center justify-between">
     <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-900 bg-emerald-100/80 px-2.5 py-1 rounded-full">
       <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
@@ -244,16 +212,12 @@
 
     <section id="account-profile-view" class="hidden"></section>
 
-    <!-- Clean, Minimalist Sign-In View -->
     <section id="account-auth-view" class="hidden my-auto space-y-5">
-      <!-- Compact Brand Mark & Title -->
       <div class="text-center space-y-2">
-                <div class="w-16 h-16 mx-auto rounded-[20px] bg-white border border-slate-200/90 flex items-center justify-center shadow-md shadow-slate-900/10">
+        <div class="w-16 h-16 mx-auto rounded-[20px] bg-white border border-slate-200/90 flex items-center justify-center shadow-md shadow-slate-900/10">
           <svg viewBox="0 0 64 64" class="w-11 h-11" aria-label="Nabira's Shree Super Market">
-            <!-- Left Bag (Slightly behind, deeper blue) -->
             <path d="M20 23 C20 16.5, 29 16.5, 29 23" fill="none" stroke="#60A5FA" stroke-width="2.6" stroke-linecap="round"/>
-            <polygon points="15,23 34,23 36,45 13,45" fill="#1D4ED8" rx="2"/>
-            <!-- Right Bag (Slightly forward & tilted, bright blue with white cutout gap) -->
+            <polygon points="15,23 34,23 36,45 13,45" fill="#1D4ED8"/>
             <g transform="rotate(-3 41 35)">
               <path d="M35 25.5 C35 19, 44 19, 44 25.5" fill="none" stroke="#93C5FD" stroke-width="2.6" stroke-linecap="round"/>
               <polygon points="30,25.5 49,25.5 51,47.5 28,47.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
@@ -266,9 +230,7 @@
         </div>
       </div>
 
-      <!-- STEP 1: Express Social + Email + Compact DPDP 2023 Disclosure -->
       <div id="step-email" class="step-fade space-y-3.5">
-        <!-- Equal-Weight Social Buttons -->
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" id="ns25-btn-google" class="tap-scale h-11 px-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs font-extrabold flex items-center justify-center gap-2 shadow-2xs cursor-pointer">
             <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0"><path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.77 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.91 6.16-4.91z"/><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.76 2.91c2.2-2.03 3.66-5.02 3.66-8.73z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#34A853" d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.76-2.91c-1.08.72-2.45 1.16-4.17 1.16-2.86 0-5.29-2.31-6.16-4.91H2.18v2.84C3.99 20.53 7.7 23 12 23z"/></svg>
@@ -287,7 +249,6 @@
           <div class="flex-grow border-t border-slate-200"></div>
         </div>
 
-        <!-- Clean Single-Row Email Input -->
         <div>
           <input id="email-input"
                  type="email"
@@ -297,7 +258,6 @@
                  class="field-input w-full px-4 py-3.5 rounded-2xl text-sm font-semibold text-slate-900 outline-none shadow-2xs" />
         </div>
 
-        <!-- Compact Unbundled Consent Checkboxes (DPDP Act 2023 Sec. 6 & 9) -->
         <div class="space-y-2 pt-0.5 text-[11.5px] text-slate-600">
           <label class="flex items-start gap-2.5 cursor-pointer select-none">
             <input id="cb-privacy" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-700 rounded border-slate-300 shrink-0 cursor-pointer" />
@@ -321,7 +281,6 @@
           Continue
         </button>
 
-        <!-- Collapsible DPDP Act Itemized Notice Drawer (Zero visual clutter, 1-tap full legal notice) -->
         <details class="group rounded-2xl bg-slate-100/80 border border-slate-200/80 px-3.5 py-2.5 text-[11px] text-slate-600">
           <summary class="flex items-center justify-between cursor-pointer list-none font-bold text-slate-700">
             <span class="flex items-center gap-1.5">
@@ -339,7 +298,6 @@
         </details>
       </div>
 
-      <!-- STEP 2: 6-Digit OTP Verification -->
       <div id="step-otp" class="hidden space-y-4">
         <div class="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200/80 px-3.5 py-2.5 rounded-2xl text-xs">
           <div class="min-w-0 truncate">
@@ -378,7 +336,6 @@
         </button>
       </div>
 
-      <!-- STEP 3: Quick Delivery Profile -->
       <div id="step-signup" class="hidden space-y-3">
         <div>
           <input id="signup-email" type="email" readonly class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-xs font-bold outline-none" />
@@ -412,12 +369,10 @@
     </section>
   </main>
 
-  <!-- Minimal Bottom Legal Line -->
   <footer class="w-full max-w-md mx-auto px-4 pb-3 text-center text-[11px] text-slate-400">
     By continuing, you agree to our <a href="/privacy" class="underline text-slate-600 font-semibold">Privacy Policy</a> &amp; <button type="button" onclick="openPrivacySummaryModal()" class="underline text-slate-600 font-semibold cursor-pointer">Data Rights</button>
   </footer>
 
-  <!-- DPDP Rights & Info Modal -->
   <div id="nabira-acct-modal" style="position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.62);padding:16px;backdrop-filter:blur(4px);">
     <div style="width:100%;max-width:400px;background:#FFFFFF;border-radius:22px;padding:20px;box-shadow:0 24px 48px rgba(0,0,0,0.28);color:#0F172A;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;">
@@ -428,7 +383,6 @@
     </div>
   </div>
 
-  <!-- Bottom Navigation Dock (Logged In) -->
   <nav id="account-bottom-dock" class="hidden md:hidden fixed inset-x-3 bg-white/95 backdrop-blur-md border border-slate-200/90 z-40 px-1 py-1.5 justify-around items-center smooth-dock rounded-full">
     <a href="/customer_login" class="tap-scale relative z-10 flex flex-col items-center justify-center py-0.5 px-2 text-emerald-950">
       <span class="w-9 h-8 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center leading-none">
@@ -507,7 +461,7 @@
         'DPDP Act 2023 • Data & Rights',
         '<div style="display:flex;flex-direction:column;gap:8px;">' +
           '<p style="margin:0;"><strong>Data Fiduciary:</strong> Nabira\'s Shree Super Market, Main Road, Katol, Nagpur 441302.</p>' +
-          '<p style="margin:0;"><strong>1. Collected Data:</strong> Email, name, 10-digit mobile/WhatsApp, and Katol delivery address.</p>' +
+          '<p style="margin:0;"><strong>1. Collected Data:</strong> Email, full name, 10-digit mobile/WhatsApp, and Katol delivery address.</p>' +
           '<p style="margin:0;"><strong>2. Purpose:</strong> Account login, order packing, doorstep delivery, and GST billing.</p>' +
           '<p style="margin:0;"><strong>3. Erasure &amp; Grievance:</strong> Tap <strong>Delete Account</strong> in the Account tab anytime to permanently remove your app profile. Grievance Officer: <strong>+91 7350983323</strong>.</p>' +
           '<a href="/privacy" style="margin-top:4px;display:block;text-align:center;padding:10px;border-radius:12px;background:#0B6E4F;color:#FFFFFF;font-weight:800;text-decoration:none;">Open Full Privacy Policy</a>' +
@@ -926,7 +880,6 @@
     });
   </script>
 
-  <!-- Nabira Member Pass Account Shell -->
   <script id="nabira-inside-v22">
   (function () {
     if (window.__nabiraInsideV22) return;
@@ -937,12 +890,14 @@
       "Hello Nabira's Shree Super Market, I need help with my order."
     );
     var PROFILE_KEYS = ["swaraj_grocery_profile_v1", "nabira_customer_profile_json"];
+    var ADDR_LIST_KEY = "nabira_saved_addresses_v1";
     var SESSION_KEYS = [
       "swaraj_grocery_profile_v1",
       "nabira_customer_profile_json",
       "swaraj_customer_verified_phone_v1",
       "swaraj_customer_verified_email_v1",
-      "swaraj_customer_signed_up_v1"
+      "swaraj_customer_signed_up_v1",
+      ADDR_LIST_KEY
     ];
 
     function esc(s) {
@@ -996,30 +951,54 @@
       };
     }
 
-    function stats22() {
-      var orders = getJson("swaraj_grocery_orders_v1", []);
-      var wish = getJson("swaraj_grocery_wishlist_v1", []);
-      var cart = getJson("swaraj_grocery_cart_v1", {});
-      var total = 0;
-      Object.keys(cart || {}).forEach(function (k) {
-        var item = cart[k];
-        if (!item || item.is_free_offer) return;
-        var q = parseFloat(item.qty) || 0;
-        var p = parseFloat(item.price) || 0;
-        if (q > 0 && p > 0) total += q * p;
+    function loadAddresses22(u) {
+      var list = getJson(ADDR_LIST_KEY, []);
+      if (!Array.isArray(list)) list = [];
+      if (!list.length && (u.house_no || u.area)) {
+        list = [{
+          id: "addr_default",
+          label: "Home",
+          house_no: u.house_no || "",
+          area: u.area || "",
+          locality_town: u.locality_town || "Katol",
+          selected: true
+        }];
+        setJson(ADDR_LIST_KEY, list);
+      }
+      list = list.slice(0, 3);
+      if (list.length && !list.some(function (x) { return x && x.selected; })) {
+        list[0].selected = true;
+      }
+      return list;
+    }
+
+    function syncActiveAddressToBackend(u, addr, allAddresses) {
+      var nextProf = Object.assign({}, u, {
+        house_no: (addr && addr.house_no) || "",
+        area: (addr && addr.area) || "",
+        locality_town: (addr && addr.locality_town) || "Katol"
       });
-      return {
-        ordersCount: Array.isArray(orders) ? orders.length : 0,
-        wishCount: Array.isArray(wish) ? wish.length : 0,
-        cartTotal: Math.round(total)
-      };
+      PROFILE_KEYS.forEach(function (k) { setJson(k, nextProf); });
+      fetch("/api/customer_delivery_address", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: nextProf.phone,
+          email: nextProf.email,
+          name: nextProf.name,
+          house_no: nextProf.house_no,
+          area: nextProf.area,
+          locality_town: nextProf.locality_town,
+          saved_addresses: (allAddresses || []).slice(0, 3)
+        })
+      }).catch(function () {});
     }
 
     function initials22(name, email) {
-      var base = (name || email || "NS").trim();
+      var base = (name || email || "AD").trim();
       var parts = base.split(/\s+/).filter(Boolean);
       if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-      return base.slice(0, 2).toUpperCase() || "NS";
+      return base.slice(0, 2).toUpperCase() || "AD";
     }
 
     function mountInside22() {
@@ -1028,8 +1007,7 @@
       if (!mainEl) return;
 
       var u = currentUser22();
-      var s = stats22();
-      var explicitOut = localStorage.getItem('nabira_user_clicked_logout') === '1';
+      var explicitOut = localStorage.getItem("nabira_user_clicked_logout") === "1";
       var signedIn = !explicitOut && Boolean(u.name || u.phone || u.email);
 
       var authView = document.getElementById("account-auth-view");
@@ -1056,8 +1034,16 @@
       if (existing) existing.remove();
 
       var phone10 = u.phone.replace(/\D/g, "").slice(-10);
-      var contactStr = [phone10 ? ("+91 " + phone10) : "", u.email].filter(Boolean).join(" • ");
-      var addrStr = [u.house_no, u.area, u.locality_town].filter(Boolean).join(", ") || "Tap Address to set Katol location";
+      var phoneDisplay = phone10 ? ("+91 " + phone10) : "Add mobile number";
+      var emailDisplay = u.email || "Add email address";
+      var addresses = loadAddresses22(u);
+      var activeAddr = addresses.find(function (a) { return a.selected; }) || addresses[0] || {
+        label: "Home",
+        house_no: u.house_no,
+        area: u.area,
+        locality_town: u.locality_town
+      };
+      var activeAddrStr = [activeAddr.house_no, activeAddr.area, activeAddr.locality_town || "Katol"].filter(Boolean).join(", ") || "No delivery address set";
 
       var shell = document.createElement("div");
       shell.id = "ns22-account-shell";
@@ -1067,67 +1053,50 @@
             '<div class="flex items-center gap-3 min-w-0">' +
               '<div class="ns22-avatar">' + esc(initials22(u.name, u.email)) + '</div>' +
               '<div class="min-w-0">' +
-                '<div class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-100">Nabira Member Pass</div>' +
-                '<div class="text-lg font-extrabold truncate leading-tight mt-0.5">' + esc(u.name || "Customer") + '</div>' +
-                '<div class="text-[11px] font-semibold text-emerald-50/90 truncate mt-0.5">' + esc(contactStr) + '</div>' +
+                '<div class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-100">Account Details</div>' +
+                '<div id="ns22-acct-name" class="text-lg font-extrabold truncate leading-tight mt-0.5">' + esc(u.name || "Customer") + '</div>' +
+                '<div id="ns22-acct-phone" class="text-xs font-bold text-emerald-50 truncate mt-0.5">' + esc(phoneDisplay) + '</div>' +
+                '<div id="ns22-acct-email" class="text-[11px] font-semibold text-emerald-100/90 truncate">' + esc(emailDisplay) + '</div>' +
               '</div>' +
             '</div>' +
-            '<span class="ns22-badge">Katol 10km</span>' +
+            '<button type="button" id="ns22-btn-edit-acct" style="padding:7px 12px;border-radius:12px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.35);color:#FFFFFF;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;">Edit</button>' +
           '</div>' +
-          '<div class="ns22-metrics">' +
-            '<div class="ns22-metric"><div class="ns22-metric-val">' + s.ordersCount + '</div><div class="ns22-metric-lbl">Orders</div></div>' +
-            '<div class="ns22-metric"><div class="ns22-metric-val">' + s.wishCount + '</div><div class="ns22-metric-lbl">Saved Items</div></div>' +
-            '<div class="ns22-metric"><div class="ns22-metric-val">₹' + s.cartTotal + '</div><div class="ns22-metric-lbl">Basket</div></div>' +
-          '</div>' +
-        '</div>' +
-
-        '<div class="ns22-sec-label">Quick Controls</div>' +
-        '<div class="ns22-tiles">' +
-          '<button type="button" id="ns22-tile-addr" class="ns22-tile">' +
-            '<span class="ns22-tile-ico"><svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg></span>' +
-            '<span class="text-[11px] font-extrabold text-slate-800">Address</span>' +
-          '</button>' +
-          '<button type="button" id="ns22-tile-orders" class="ns22-tile">' +
-            '<span class="ns22-tile-ico"><svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></span>' +
-            '<span class="text-[11px] font-extrabold text-slate-800">Orders</span>' +
-          '</button>' +
-          '<button type="button" id="ns22-tile-shop" class="ns22-tile">' +
-            '<span class="ns22-tile-ico"><svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current stroke-[2.2]"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg></span>' +
-            '<span class="text-[11px] font-extrabold text-slate-800">Shop Now</span>' +
-          '</button>' +
-        '</div>' +
-
-        '<div id="ns22-addr-drawer" class="ns22-drawer hidden">' +
-          '<div class="text-xs font-extrabold text-slate-900 mb-2">Delivery Address (Katol)</div>' +
-          '<div class="space-y-2">' +
-            '<input id="ns22-in-house" type="text" value="' + esc(u.house_no) + '" placeholder="House No. / Landmark" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">' +
-            '<input id="ns22-in-area" type="text" value="' + esc(u.area) + '" placeholder="Area / Chowk (e.g., Ambedkar Chowk)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">' +
-            '<div class="flex items-center justify-between gap-2 pt-1">' +
-              '<span class="text-[11px] font-bold text-slate-500">Town: Katol</span>' +
-              '<button type="button" id="ns22-save-addr" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">Save Address</button>' +
+          '<div id="ns22-edit-acct-box" class="hidden mt-3 pt-3 border-t border-white/20 space-y-2">' +
+            '<input id="ns22-edit-name" type="text" value="' + esc(u.name) + '" placeholder="Full Name" class="w-full px-3 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold outline-none">' +
+            '<input id="ns22-edit-phone" type="tel" maxlength="10" inputmode="numeric" value="' + esc(phone10) + '" placeholder="10-digit Mobile Number" class="w-full px-3 py-2 rounded-xl bg-white text-slate-900 font-mono text-xs font-bold outline-none">' +
+            '<input id="ns22-edit-email" type="email" value="' + esc(u.email) + '" placeholder="Gmail / Email Address" class="w-full px-3 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold outline-none">' +
+            '<div class="flex justify-end gap-2 pt-1">' +
+              '<button type="button" id="ns22-cancel-edit-acct" style="padding:7px 12px;border-radius:11px;background:rgba(255,255,255,0.14);color:#FFFFFF;font-size:11px;font-weight:700;cursor:pointer;">Cancel</button>' +
+              '<button type="button" id="ns22-save-edit-acct" style="padding:7px 14px;border-radius:11px;background:#FEF08A;color:#064E3B;font-size:11px;font-weight:800;cursor:pointer;">Save Details</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
 
-        '<div id="ns22-orders-drawer" class="ns22-drawer hidden">' +
-          '<div class="flex items-center justify-between mb-2">' +
-            '<span class="text-xs font-extrabold text-slate-900">Recent Orders on Device</span>' +
-            '<span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">' + s.ordersCount + '</span>' +
-          '</div>' +
-          '<div id="ns22-orders-box" class="space-y-2 text-xs"></div>' +
-        '</div>' +
-
-        '<div class="ns22-sec-label">Account &amp; Help</div>' +
-        '<div class="ns22-card">' +
-          '<div id="ns22-addr-row" class="ns22-row">' +
+        '<div class="ns22-sec-label">Saved Addresses (Up to 3 • Synced to POS)</div>' +
+        '<div id="ns22-addr-manager" class="ns22-card space-y-3">' +
+          '<div class="flex items-center justify-between gap-2">' +
             '<div class="min-w-0">' +
-              '<div class="text-xs font-extrabold text-slate-900">Saved Address</div>' +
-              '<div id="ns22-addr-label" class="text-[11px] font-semibold text-slate-500 truncate mt-0.5">' + esc(addrStr) + '</div>' +
+              '<div class="text-xs font-extrabold text-slate-900">Active POS Delivery Address</div>' +
+              '<div id="ns22-active-addr-banner" class="text-[11px] font-bold text-emerald-800 truncate mt-0.5">' + esc(activeAddrStr) + '</div>' +
             '</div>' +
-            '<span class="ns22-chev">&rsaquo;</span>' +
+            '<span id="ns22-addr-count-pill" style="padding:3px 9px;border-radius:9999px;background:#ECFDF5;color:#065F46;font-size:10px;font-weight:800;flex-shrink:0;">' + addresses.length + '/3 Saved</span>' +
+          '</div>' +
+          '<div id="ns22-addr-list" class="space-y-2"></div>' +
+          '<div class="pt-2 border-t border-slate-100 space-y-2">' +
+            '<div class="text-[11px] font-extrabold text-slate-700">Add Address (Max 3)</div>' +
+            '<div class="grid grid-cols-3 gap-2">' +
+              '<input id="ns22-in-label" type="text" value="Home" placeholder="Label" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold outline-none focus:border-emerald-600">' +
+              '<input id="ns22-in-house" type="text" placeholder="House / Plot" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">' +
+              '<input id="ns22-in-area" type="text" placeholder="Area / Chowk" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">' +
+            '</div>' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="text-[11px] font-bold text-slate-500">Town: Katol</span>' +
+              '<button type="button" id="ns22-add-addr-btn" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">Save &amp; Set for Delivery</button>' +
+            '</div>' +
           '</div>' +
         '</div>' +
 
+        '<div class="ns22-sec-label">Help &amp; Privacy</div>' +
         '<div class="ns22-card">' +
           '<div id="ns22-support-row" class="ns22-row">' +
             '<div class="min-w-0">' +
@@ -1149,7 +1118,7 @@
         '</div>' +
 
         '<div class="ns22-card flex items-center justify-between gap-2 text-[11px] text-slate-500">' +
-          "<span class=\"font-bold\">Nabira\'s Shree Super Market • Katol</span>" +
+          '<span class="font-bold">Nabira\'s Shree Super Market • Katol</span>' +
           '<a href="/privacy" class="font-extrabold text-emerald-700 underline">Privacy Policy</a>' +
         '</div>' +
 
@@ -1160,60 +1129,130 @@
 
       mainEl.appendChild(shell);
 
-      var ordersBox = document.getElementById("ns22-orders-box");
-      var orders = getJson("swaraj_grocery_orders_v1", []);
-      if (ordersBox) {
-        if (!Array.isArray(orders) || !orders.length) {
-          ordersBox.innerHTML = '<div class="text-slate-500 py-2">No orders saved on this device yet.</div>';
-        } else {
-          ordersBox.innerHTML = orders.slice(0, 5).map(function (o) {
-            return (
-              '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
-                '<div class="min-w-0">' +
-                  '<div class="font-extrabold text-slate-900 truncate">' + esc(o.items || "Grocery Order") + '</div>' +
-                  '<div class="text-[10px] text-slate-500">' + esc(o.date || "") + '</div>' +
+      function renderAddressList() {
+        var listEl = document.getElementById("ns22-addr-list");
+        var countPill = document.getElementById("ns22-addr-count-pill");
+        var bannerEl = document.getElementById("ns22-active-addr-banner");
+        if (!listEl) return;
+        if (countPill) countPill.textContent = addresses.length + "/3 Saved";
+        var sel = addresses.find(function (a) { return a.selected; }) || addresses[0];
+        if (bannerEl) {
+          bannerEl.textContent = sel
+            ? ([sel.house_no, sel.area, sel.locality_town || "Katol"].filter(Boolean).join(", ") || "Katol")
+            : "No delivery address set";
+        }
+        if (!addresses.length) {
+          listEl.innerHTML = '<div class="text-[11px] text-slate-500 py-1">Add up to 3 Katol addresses below and tap Set Delivery to sync with Admin POS.</div>';
+          return;
+        }
+        listEl.innerHTML = addresses.map(function (addr, idx) {
+          var line = [addr.house_no, addr.area, addr.locality_town || "Katol"].filter(Boolean).join(", ");
+          var isSel = Boolean(addr.selected);
+          return (
+            '<div style="padding:10px 12px;border-radius:14px;border:1.5px solid ' + (isSel ? "#059669" : "#E2E8F0") + ';background:' + (isSel ? "#ECFDF5" : "#F8FAFC") + ';display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+              '<div class="min-w-0">' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<span class="text-xs font-extrabold text-slate-900">' + esc(addr.label || ("Address " + (idx + 1))) + '</span>' +
+                  (isSel ? '<span style="padding:2px 7px;border-radius:9999px;background:#059669;color:#FFFFFF;font-size:9px;font-weight:800;">Set for Delivery (POS)</span>' : '') +
                 '</div>' +
-                '<div class="font-extrabold text-emerald-800 shrink-0">₹' + esc(o.total || "0.00") + '</div>' +
-              '</div>'
-            );
-          }).join("");
-        }
+                '<div class="text-[11px] font-semibold text-slate-600 truncate mt-0.5">' + esc(line) + '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                (!isSel
+                  ? '<button type="button" data-set-idx="' + idx + '" style="padding:5px 9px;border-radius:9px;background:#0B6E4F;color:#FFFFFF;font-size:10px;font-weight:800;cursor:pointer;">Set Delivery</button>'
+                  : '') +
+                '<button type="button" data-del-idx="' + idx + '" style="padding:5px 8px;border-radius:9px;background:#FFF1F2;color:#BE123C;border:1px solid #FECDD3;font-size:10px;font-weight:800;cursor:pointer;">Remove</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        listEl.querySelectorAll("[data-set-idx]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var i = parseInt(btn.getAttribute("data-set-idx"), 10);
+            addresses.forEach(function (item, k) { item.selected = (k === i); });
+            setJson(ADDR_LIST_KEY, addresses);
+            syncActiveAddressToBackend(u, addresses[i], addresses);
+            renderAddressList();
+            notify22("Active delivery address updated for POS");
+          });
+        });
+
+        listEl.querySelectorAll("[data-del-idx]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var i = parseInt(btn.getAttribute("data-del-idx"), 10);
+            var wasSel = Boolean(addresses[i] && addresses[i].selected);
+            addresses.splice(i, 1);
+            if (wasSel && addresses.length) addresses[0].selected = true;
+            setJson(ADDR_LIST_KEY, addresses);
+            var nextSel = addresses.find(function (a) { return a.selected; }) || addresses[0] || { house_no: "", area: "", locality_town: "Katol" };
+            syncActiveAddressToBackend(u, nextSel, addresses);
+            renderAddressList();
+            notify22("Address removed");
+          });
+        });
       }
 
-      var addrDrawer = document.getElementById("ns22-addr-drawer");
-      var ordersDrawer = document.getElementById("ns22-orders-drawer");
-      var addrTile = document.getElementById("ns22-tile-addr");
-      var ordersTile = document.getElementById("ns22-tile-orders");
+      renderAddressList();
 
-      function toggleDrawer(drawerEl, tileEl) {
-        var openNow = drawerEl.classList.contains("hidden");
-        addrDrawer.classList.add("hidden");
-        ordersDrawer.classList.add("hidden");
-        addrTile.classList.remove("is-active");
-        ordersTile.classList.remove("is-active");
-        if (openNow) {
-          drawerEl.classList.remove("hidden");
-          if (tileEl) tileEl.classList.add("is-active");
-        }
-      }
-
-      addrTile.addEventListener("click", function () { toggleDrawer(addrDrawer, addrTile); });
-      document.getElementById("ns22-addr-row").addEventListener("click", function () { toggleDrawer(addrDrawer, addrTile); });
-      ordersTile.addEventListener("click", function () { toggleDrawer(ordersDrawer, ordersTile); });
-      document.getElementById("ns22-tile-shop").addEventListener("click", function () { window.location.href = "/"; });
-
-      document.getElementById("ns22-save-addr").addEventListener("click", function () {
+      document.getElementById("ns22-add-addr-btn").addEventListener("click", function () {
+        var lbl = (document.getElementById("ns22-in-label").value || "Address").trim();
         var h = (document.getElementById("ns22-in-house").value || "").trim();
         var a = (document.getElementById("ns22-in-area").value || "").trim();
-        var nextProf = Object.assign({}, u, { house_no: h, area: a, locality_town: "Katol" });
-        PROFILE_KEYS.forEach(function (k) { setJson(k, nextProf); });
-        document.getElementById("ns22-addr-label").textContent = [h, a, "Katol"].filter(Boolean).join(", ") || "Katol";
-        fetch("/api/customer_signup", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nextProf)
-        }).catch(function () {});
-        notify22("Address saved");
+        if (!h && !a) {
+          notify22("Enter house/plot or area in Katol");
+          return;
+        }
+        if (addresses.length >= 3) {
+          var replaceIdx = addresses.findIndex(function (x) { return !x.selected; });
+          if (replaceIdx < 0) replaceIdx = 0;
+          addresses.splice(replaceIdx, 1);
+        }
+        addresses.forEach(function (x) { x.selected = false; });
+        var newEntry = {
+          id: "addr_" + Date.now(),
+          label: lbl || "Katol Address",
+          house_no: h,
+          area: a,
+          locality_town: "Katol",
+          selected: true
+        };
+        addresses.unshift(newEntry);
+        addresses = addresses.slice(0, 3);
+        setJson(ADDR_LIST_KEY, addresses);
+        syncActiveAddressToBackend(u, newEntry, addresses);
+        document.getElementById("ns22-in-house").value = "";
+        document.getElementById("ns22-in-area").value = "";
+        renderAddressList();
+        notify22("Saved & set for POS delivery");
+      });
+
+      var editBox = document.getElementById("ns22-edit-acct-box");
+      document.getElementById("ns22-btn-edit-acct").addEventListener("click", function () {
+        editBox.classList.toggle("hidden");
+      });
+      document.getElementById("ns22-cancel-edit-acct").addEventListener("click", function () {
+        editBox.classList.add("hidden");
+      });
+      document.getElementById("ns22-save-edit-acct").addEventListener("click", function () {
+        var nextName = (document.getElementById("ns22-edit-name").value || "").trim();
+        var nextPhone = (document.getElementById("ns22-edit-phone").value || "").replace(/\D+/g, "").slice(0, 10);
+        var nextEmail = (document.getElementById("ns22-edit-email").value || "").trim().toLowerCase();
+        u = Object.assign({}, u, {
+          name: nextName || u.name,
+          phone: nextPhone || u.phone,
+          email: nextEmail || u.email
+        });
+        try {
+          if (u.phone) localStorage.setItem("swaraj_customer_verified_phone_v1", u.phone);
+          if (u.email) localStorage.setItem("swaraj_customer_verified_email_v1", u.email);
+        } catch (e) {}
+        PROFILE_KEYS.forEach(function (k) { setJson(k, u); });
+        var selAddr = addresses.find(function (x) { return x.selected; }) || addresses[0] || { house_no: u.house_no, area: u.area, locality_town: u.locality_town };
+        syncActiveAddressToBackend(u, selAddr, addresses);
+        editBox.classList.add("hidden");
+        mountInside22();
+        notify22("Account details updated");
       });
 
       var supRow = document.getElementById("ns22-support-row");
@@ -1225,61 +1264,32 @@
       });
 
       document.getElementById("ns22-btn-logout").addEventListener("click", function () {
-        var allSessionKeys = [
-          "swaraj_grocery_profile_v1",
-          "nabira_customer_profile_json",
-          "swaraj_customer_verified_phone_v1",
-          "swaraj_customer_verified_email_v1",
-          "swaraj_customer_signed_up_v1",
-          "nabira_awaiting_step3_profile",
-          "nabira_otp_verified_flag",
-          "swaraj_pending_cart_item_v1"
-        ];
-        allSessionKeys.forEach(function (k) {
+        ["swaraj_grocery_profile_v1", "nabira_customer_profile_json", "swaraj_customer_verified_phone_v1", "swaraj_customer_verified_email_v1", "swaraj_customer_signed_up_v1", "nabira_awaiting_step3_profile", "nabira_otp_verified_flag", "swaraj_pending_cart_item_v1"].forEach(function (k) {
           try { localStorage.removeItem(k); } catch (e) {}
         });
         try { localStorage.setItem("nabira_user_clicked_logout", "1"); } catch (e) {}
         var shell = document.getElementById("ns22-account-shell");
         if (shell) shell.remove();
-        if (typeof window.logoutCustomer === "function") {
-          window.logoutCustomer();
-        } else {
-          window.location.replace("/customer_login?logged_out=1");
-        }
+        if (typeof window.logoutCustomer === "function") window.logoutCustomer();
+        else window.location.replace("/customer_login?logged_out=1");
       });
 
       document.getElementById("ns22-btn-delete").addEventListener("click", function () {
-        var ok = window.confirm(
-          "Permanently delete your APK login profile and personal details from this app? Store GST billing records required by Indian tax law remain intact."
-        );
-        if (!ok) return;
-        var btn = document.getElementById("ns22-btn-delete");
-        btn.disabled = true;
-        btn.textContent = "Deleting...";
-        fetch("/api/customer_delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone: u.phone, email: u.email })
-        })
+        if (!window.confirm("Permanently delete your APK login profile and personal details from this app? Store GST billing records required by Indian tax law remain intact.")) return;
+        fetch("/api/customer_delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: u.phone, email: u.email }) })
           .catch(function () { return null; })
           .finally(function () {
-            SESSION_KEYS.forEach(function (k) {
-              try { localStorage.removeItem(k); } catch (e) {}
-            });
+            SESSION_KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
             window.location.href = "/customer_login";
           });
       });
     }
 
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", mountInside22, { once: true });
-    } else {
-      mountInside22();
-    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountInside22, { once: true });
+    else mountInside22();
   })();
   </script>
 
-  <!-- Native Tel / WhatsApp Scheme Guard -->
   <script id="nabira-scheme-guard-v23">
   (function () {
     if (window.__nabiraSchemeGuardV23) return;
@@ -1324,7 +1334,6 @@
   })();
   </script>
 
-  <!-- Google & Sign in with Apple SDK + Native APK Bridge -->
   <script id="nabira-social-auth-v25">
   (function () {
     if (window.__nabiraSocialAuthV25) return;
