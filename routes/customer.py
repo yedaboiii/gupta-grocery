@@ -413,6 +413,16 @@ def _upsert_customer_record(
   if not clean_phone and not clean_email:
     return
 
+  if clean_email and len(clean_phone) == 10:
+    cursor.execute(
+        "SELECT id, phone, COALESCE(loyalty_points, 0.0) FROM customers WHERE LOWER(TRIM(email)) = ? AND phone != ?",
+        (clean_email, clean_phone),
+    )
+    for dup_id, dup_phone, dup_pts in cursor.fetchall():
+      if str(dup_phone or "").startswith("90") and len(str(dup_phone or "")) == 10:
+        pts += float(dup_pts or 0.0)
+        cursor.execute("DELETE FROM customers WHERE id = ?", (dup_id,))
+
   if not clean_phone and clean_email:
     cursor.execute("SELECT phone FROM customers WHERE LOWER(TRIM(email)) = ?", (clean_email,))
     existing_by_email = cursor.fetchone()
