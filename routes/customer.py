@@ -2114,6 +2114,7 @@ def api_auth_google_callback():
 <script>window.location.replace("nabiragrocery://auth?{q}");</script>
 <p><a href="nabiragrocery://auth?{q}">Tap here if the app does not open automatically</a></p>
 </body></html>"""
+
 @customer_bp.after_app_request
 def inject_customer_footer_everywhere(response):
   try:
@@ -2122,8 +2123,7 @@ def inject_customer_footer_everywhere(response):
     ctype = (response.content_type or "").lower()
     if "text/html" not in ctype:
       return response
-    path = (request.path or "/").lower()
-    # Skip admin/POS/backoffice routes so ERP tables & navbars stay untouched
+    req_path = (request.path or "/").lower()
     admin_prefixes = (
         "/pos", "/admin", "/online_orders", "/pack_order", "/registered_customers",
         "/categories", "/offers", "/item_master", "/inventory", "/product_images",
@@ -2131,11 +2131,11 @@ def inject_customer_footer_everywhere(response):
         "/gst_report", "/return_bill", "/tally_report", "/expenses", "/profit_loss",
         "/batches", "/settings", "/gstr_export", "/banners", "/api/"
     )
-    if any(path.startswith(p) for p in admin_prefixes):
+    if any(req_path.startswith(p) for p in admin_prefixes):
       return response
 
     body = response.get_data(as_text=True)
-    if "id="nabira-global-footer-dock"" in body or "</body>" not in body:
+    if 'id="nabira-global-footer-dock"' in body or "</body>" not in body:
       return response
 
     footer_block = '''
