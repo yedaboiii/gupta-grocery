@@ -4587,5 +4587,136 @@
   }
 })();
 </script>
+<script id="nabira-tab-router-v1">
+(function () {
+  if (window.__nabiraTabRouterV1) return;
+  window.__nabiraTabRouterV1 = true;
+
+  function ensureOrdersModal() {
+    var modal = document.getElementById("nabira-orders-tab-modal");
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.id = "nabira-orders-tab-modal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:2147483646;display:none;align-items:flex-end;justify-content:center;background:rgba(15,23,42,0.55);backdrop-filter:blur(3px);";
+    modal.innerHTML =
+      '<div style="width:100%;max-width:520px;max-height:82dvh;overflow-y:auto;background:#FFFFFF;border-radius:24px 24px 0 0;padding:18px;box-shadow:0 -12px 32px rgba(15,23,42,0.22);">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">' +
+          '<div><div style="font-size:15px;font-weight:800;color:#064E3B;">My Orders</div><div style="font-size:11px;color:#64748B;">Recent orders &amp; status</div></div>' +
+          '<button type="button" id="nabira-close-orders-modal" style="border:none;background:#F1F5F9;color:#0F172A;font-weight:800;font-size:12px;padding:6px 12px;border-radius:10px;cursor:pointer;">Close</button>' +
+        '</div>' +
+        '<div id="nabira-orders-tab-list" style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:#334155;">Loading orders...</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    modal.addEventListener("click", function (ev) {
+      if (ev.target === modal) modal.style.display = "none";
+    });
+    modal.querySelector("#nabira-close-orders-modal").addEventListener("click", function () {
+      modal.style.display = "none";
+    });
+    return modal;
+  }
+
+  function openOrdersView() {
+    var modal = ensureOrdersModal();
+    var listEl = document.getElementById("nabira-orders-tab-list");
+    modal.style.display = "flex";
+    var localOrders = [];
+    try { localOrders = JSON.parse(localStorage.getItem("swaraj_grocery_orders_v1") || "[]") || []; } catch (e) {}
+    var prof = {};
+    try { prof = JSON.parse(localStorage.getItem("swaraj_grocery_profile_v1") || localStorage.getItem("nabira_customer_profile_json") || "{}") || {}; } catch (e) {}
+    var phone = (prof.phone || localStorage.getItem("swaraj_customer_verified_phone_v1") || "").replace(/\D+/g, "").slice(-10);
+    var email = (prof.email || localStorage.getItem("swaraj_customer_verified_email_v1") || "").trim().toLowerCase();
+
+    function renderList(rows) {
+      if (!listEl) return;
+      if (!Array.isArray(rows) || !rows.length) {
+        listEl.innerHTML = '<div style="padding:16px;text-align:center;color:#64748B;background:#F8FAFC;border-radius:14px;">No orders found yet. Add items to Basket to place an order.</div>';
+        return;
+      }
+      listEl.innerHTML = rows.slice(0, 15).map(function (o) {
+        var title = o.bill_no || o.items_summary || o.items || "Grocery Order";
+        var sub = o.items_summary || o.items || o.timestamp || o.date || "";
+        var amt = o.total_amount != null ? o.total_amount : (o.total || "0.00");
+        var st = o.order_status || o.status || "";
+        return '<div style="padding:12px;border-radius:14px;border:1px solid #E2E8F0;background:#F8FAFC;display:flex;justify-content:space-between;gap:10px;">' +
+          '<div style="min-w:0;"><div style="font-weight:800;color:#0F172A;">' + String(title) + '</div>' +
+          '<div style="font-size:11px;color:#64748B;margin-top:2px;">' + String(sub) + (st ? (' • ' + String(st)) : '') + '</div></div>' +
+          '<div style="font-weight:800;color:#065F46;white-space:nowrap;">₹' + String(amt) + '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    renderList(localOrders);
+    if (phone || email) {
+      var q = phone ? ("phone=" + encodeURIComponent(phone)) : ("email=" + encodeURIComponent(email));
+      fetch("/api/mobile/orders?" + q).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok && Array.isArray(d.orders) && d.orders.length) {
+          renderList(d.orders);
+        }
+      }).catch(function () {});
+    }
+  }
+
+  function focusCategoriesView() {
+    var om = document.getElementById("nabira-orders-tab-modal");
+    if (om) om.style.display = "none";
+    var catBar = document.querySelector("[data-categories-bar], #categories-bar, .categories-strip, [class*='categor']");
+    if (catBar && typeof catBar.scrollIntoView === "function") {
+      catBar.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    var catBtn = document.querySelector("[data-category], .category-pill, .cat-btn");
+    if (catBtn && typeof catBtn.click === "function") {
+      // keep All Items active unless user clicks a category
+    }
+  }
+
+  function openBasketDrawer() {
+    var om = document.getElementById("nabira-orders-tab-modal");
+    if (om) om.style.display = "none";
+    var triggers = ["#open-cart-btn", "#cart-btn", "[data-open-cart]", "[onclick*='openCart']", "[onclick*='toggleCart']"];
+    for (var i = 0; i < triggers.length; i++) {
+      var el = document.querySelector(triggers[i]);
+      if (el) { el.click(); return; }
+    }
+    if (typeof window.openCart === "function") { window.openCart(); return; }
+    if (typeof window.toggleCart === "function") { window.toggleCart(true); }
+  }
+
+  window.nabiraHandleNavTab = function (navKey) {
+    if (navKey === "categories") {
+      focusCategoriesView();
+      return true;
+    }
+    if (navKey === "orders") {
+      openOrdersView();
+      return true;
+    }
+    if (navKey === "basket") {
+      openBasketDrawer();
+      return true;
+    }
+    return false;
+  };
+
+  function applyCurrentQueryState() {
+    var qs = new URLSearchParams(window.location.search || "");
+    var tab = (qs.get("tab") || "").toLowerCase();
+    var openCart = qs.get("open") === "cart";
+    if (openCart) {
+      setTimeout(openBasketDrawer, 120);
+    } else if (tab === "orders") {
+      setTimeout(openOrdersView, 120);
+    } else if (tab === "categories") {
+      setTimeout(focusCategoriesView, 120);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyCurrentQueryState, { once: true });
+  } else {
+    applyCurrentQueryState();
+  }
+})();
+</script>
 </body>
 </html>

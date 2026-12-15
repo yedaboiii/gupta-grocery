@@ -2400,7 +2400,22 @@ def inject_customer_footer_everywhere(response):
         document.body.classList.remove("is-account-locked");
       }
       document.querySelectorAll("#nabira-global-bottom-nav a").forEach(function (a) {
-        a.classList.toggle("is-active", a.getAttribute("data-nav") === activeKey);
+        var navKey = a.getAttribute("data-nav");
+        a.classList.toggle("is-active", navKey === activeKey);
+        a.addEventListener("click", function (ev) {
+          if (navKey === "account") return;
+          if (typeof window.nabiraHandleNavTab === "function") {
+            var handled = window.nabiraHandleNavTab(navKey);
+            if (handled) {
+              ev.preventDefault();
+              var nextUrl = navKey === "basket" ? "/?open=cart" : (navKey === "shop" ? "/" : ("/?tab=" + navKey));
+              try { history.replaceState(null, "", nextUrl); } catch (e) {}
+              document.querySelectorAll("#nabira-global-bottom-nav a").forEach(function (item) {
+                item.classList.toggle("is-active", item.getAttribute("data-nav") === navKey);
+              });
+            }
+          }
+        });
       });
       if (navEl && !isAccountPage) {
         var ticking = false;
