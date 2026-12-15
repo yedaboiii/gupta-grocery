@@ -2114,3 +2114,177 @@ def api_auth_google_callback():
 <script>window.location.replace("nabiragrocery://auth?{q}");</script>
 <p><a href="nabiragrocery://auth?{q}">Tap here if the app does not open automatically</a></p>
 </body></html>"""
+@customer_bp.after_app_request
+def inject_customer_footer_everywhere(response):
+  try:
+    if response.status_code != 200:
+      return response
+    ctype = (response.content_type or "").lower()
+    if "text/html" not in ctype:
+      return response
+    path = (request.path or "/").lower()
+    # Skip admin/POS/backoffice routes so ERP tables & navbars stay untouched
+    admin_prefixes = (
+        "/pos", "/admin", "/online_orders", "/pack_order", "/registered_customers",
+        "/categories", "/offers", "/item_master", "/inventory", "/product_images",
+        "/khata", "/settle_khata", "/low_stock", "/purchase", "/daybook",
+        "/gst_report", "/return_bill", "/tally_report", "/expenses", "/profit_loss",
+        "/batches", "/settings", "/gstr_export", "/banners", "/api/"
+    )
+    if any(path.startswith(p) for p in admin_prefixes):
+      return response
+
+    body = response.get_data(as_text=True)
+    if "id="nabira-global-footer-dock"" in body or "</body>" not in body:
+      return response
+
+    footer_block = '''
+<div id="nabira-global-footer-dock">
+  <style>
+    #nabira-global-legal-line {
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #64748B;
+      padding: 10px 14px 86px;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    #nabira-global-legal-line a,
+    #nabira-global-legal-line button {
+      color: #065F46;
+      font-weight: 700;
+      text-decoration: underline;
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: inherit;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    #nabira-global-bottom-nav {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      z-index: 45;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      border-radius: 9999px;
+      padding: 6px 8px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    @media (min-width: 768px) {
+      #nabira-global-bottom-nav {
+        max-width: 460px;
+        margin: 0 auto;
+      }
+      #nabira-global-legal-line {
+        padding-bottom: 84px;
+      }
+    }
+    #nabira-global-bottom-nav a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      color: #475569;
+      padding: 2px 6px;
+      transition: transform 0.14s ease, color 0.14s ease;
+    }
+    #nabira-global-bottom-nav a:active {
+      transform: scale(0.95);
+    }
+    #nabira-global-bottom-nav a.is-active {
+      color: #064E3B;
+      font-weight: 800;
+    }
+    #nabira-global-bottom-nav .ng-ico {
+      width: 34px;
+      height: 28px;
+      border-radius: 12px;
+      background: #F1F5F9;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #nabira-global-bottom-nav a.is-active .ng-ico {
+      background: #D1FAE5;
+      color: #065F46;
+    }
+    #nabira-global-bottom-nav .ng-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      margin-top: 2px;
+      letter-spacing: 0.01em;
+    }
+  </style>
+
+  <div id="nabira-global-legal-line">
+    By continuing, you agree to our <a href="/privacy">Privacy Policy</a> &amp;
+    <button type="button" onclick="if (typeof window.openPrivacySummaryModal === 'function') { window.openPrivacySummaryModal(); } else { window.location.href = '/privacy'; }">Data Rights</button>
+  </div>
+
+  <nav id="nabira-global-bottom-nav" aria-label="Store Navigation">
+    <a href="/customer_login" data-nav="account">
+      <span class="ng-ico">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+      </span>
+      <span class="ng-lbl">Account</span>
+    </a>
+    <a href="/" data-nav="shop">
+      <span class="ng-ico">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      </span>
+      <span class="ng-lbl">Shop</span>
+    </a>
+    <a href="/?tab=categories" data-nav="categories">
+      <span class="ng-ico">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+      </span>
+      <span class="ng-lbl">Categories</span>
+    </a>
+    <a href="/?tab=orders" data-nav="orders">
+      <span class="ng-ico">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      </span>
+      <span class="ng-lbl">Orders</span>
+    </a>
+    <a href="/?open=cart" data-nav="basket">
+      <span class="ng-ico">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+      </span>
+      <span class="ng-lbl">Basket</span>
+    </a>
+  </nav>
+
+  <script>
+    (function () {
+      var p = (window.location.pathname || "/").toLowerCase();
+      var qs = new URLSearchParams(window.location.search || "");
+      var tab = (qs.get("tab") || "").toLowerCase();
+      var openCart = qs.get("open") === "cart";
+      var activeKey = "shop";
+      if (p.indexOf("/customer_login") === 0) activeKey = "account";
+      else if (openCart) activeKey = "basket";
+      else if (tab === "categories") activeKey = "categories";
+      else if (tab === "orders") activeKey = "orders";
+      document.querySelectorAll("#nabira-global-bottom-nav a").forEach(function (a) {
+        a.classList.toggle("is-active", a.getAttribute("data-nav") === activeKey);
+      });
+    })();
+  </script>
+</div>
+'''
+
+    response.set_data(body.replace("</body>", footer_block + "\n</body>", 1))
+  except Exception:
+    pass
+  return response
