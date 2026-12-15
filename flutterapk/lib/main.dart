@@ -1,4 +1,6 @@
-﻿import 'dart:async';
+import 'dart:async';
+import 'package:app_links/app_links.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -13,7 +15,7 @@ import 'nabiras_theme.dart';
 import 'notification_service.dart';
 
 const String kDefaultGoogleServerClientId =
-    '749787197361-181o1e48vc7nmdma0u1v3qudvog2tbj8.apps.googleusercontent.com';
+    '749787197361-18i0le48vc7nmdma0u1v3qudvog2tbj8.apps.googleusercontent.com';
 
 Future<void> enableAndroidCameraFilePicker(WebViewController controller) async {
   if (controller.platform is! AndroidWebViewController) return;
@@ -76,6 +78,7 @@ class _StorefrontWebViewState extends State<StorefrontWebView> {
   @override
   void initState() {
     super.initState();
+    _initDeepLinkListener();
     _initWebView();
   }
 
@@ -98,32 +101,55 @@ class _StorefrontWebViewState extends State<StorefrontWebView> {
     } catch (_) {}
   }
 
-  Future<void> _handleNativeGoogleSignIn() async {
-    try {
-      const definedClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID', defaultValue: '');
-      final resolvedClientId =
-          definedClientId.trim().isNotEmpty ? definedClientId.trim() : kDefaultGoogleServerClientId;
-      final signInClient = GoogleSignIn(
-        serverClientId: resolvedClientId,
-        scopes: ['email', 'profile'],
-      );
-      await signInClient.signOut();
-      final acct = await signInClient.signIn();
-      if (acct == null) return;
-      final auth = await acct.authentication;
-      final idToken = auth.idToken ?? '';
+  bool _googleSignInInitialized = false;
+
+Future<void> _ensureGoogleSignInInitialized(String serverClientId) async {
+  if (_googleSignInInitialized) return;
+  await GoogleSignIn.instance.initialize(
+    serverClientId: serverClientId,
+  );
+  _googleSignInInitialized = true;
+}
+
+StreamSubscription<Uri>? _authLinkSub;
+
+  void _initDeepLinkListener() {
+    if (_authLinkSub != null) return;
+    final appLinks = AppLinks();
+    _authLinkSub = appLinks.uriLinkStream.listen((uri) async {
+      if (uri.scheme != 'nabiragrocery' || uri.host != 'auth') return;
+      final err = (uri.queryParameters['error'] ?? '').trim();
+      if (err.isNotEmpty) {
+        final safe = jsonEncode(err);
+        await _controller.runJavaScript(
+          "if (typeof window.showAlert === 'function') { window.showAlert($safe, 'err'); }"
+        );
+        return;
+      }
+      final idToken = (uri.queryParameters['id_token'] ?? '').trim();
+      if (idToken.isEmpty) return;
       await _pushSocialAuthToWebView('google', {
         'id_token': idToken,
-        'email': acct.email,
-        'name': acct.displayName ?? '',
+        'email': uri.queryParameters['email'] ?? '',
+        'name': uri.queryParameters['name'] ?? '',
       });
-    } catch (e) {
-      final safeMsg = jsonEncode('Google Sign-In error: $e');
-      try {
+    });
+  }
+
+  Future<void> _handleNativeGoogleSignIn() async {
+    try {
+      final authUri = Uri.parse('https://swaraj-grocery.onrender.com/api/auth/google/start');
+      final launched = await launchUrl(authUri, mode: LaunchMode.externalApplication);
+      if (!launched) {
         await _controller.runJavaScript(
-          "if (typeof window.showAlert === 'function') { window.showAlert($safeMsg, 'err'); }"
+          "if (typeof window.showAlert === 'function') { window.showAlert('Could not open browser for Google Sign-In.', 'err'); }"
         );
-      } catch (_) {}
+      }
+    } catch (e) {
+      final safe = jsonEncode('Google Sign-In launch error: $e');
+      await _controller.runJavaScript(
+        "if (typeof window.showAlert === 'function') { window.showAlert($safe, 'err'); }"
+      );
     }
   }
 
