@@ -2029,3 +2029,87 @@ def api_auth_apple():
           "name": apple_name,
       },
   })
+
+
+@customer_bp.route("/api/auth/google/start", methods=["GET"])
+def api_auth_google_start():
+    import os
+    from urllib.parse import urlencode
+
+    client_id = (
+        os.environ.get("GOOGLE_CLIENT_ID")
+        or os.environ.get("GOOGLE_OAUTH_CLIENT_ID")
+        or "749787197361-18i0le48vc7nmdma0u1v3qudvog2tbj8.apps.googleusercontent.com"
+    ).strip()
+    redirect_uri = "https://swaraj-grocery.onrender.com/api/auth/google/callback"
+    params = urlencode({
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "prompt": "select_account",
+        "access_type": "online",
+    })
+    return redirect(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
+
+
+@customer_bp.route("/api/auth/google/callback", methods=["GET"])
+def api_auth_google_callback():
+    import os
+    import requests as http_requests
+    from urllib.parse import urlencode
+
+    err = (request.args.get("error") or "").strip()
+    code = (request.args.get("code") or "").strip()
+    if err or not code:
+        q = urlencode({"error": err or "Missing Google authorization code"})
+        return redirect(f"nabiragrocery://auth?{q}")
+
+    client_id = (
+        os.environ.get("GOOGLE_CLIENT_ID")
+        or os.environ.get("GOOGLE_OAUTH_CLIENT_ID")
+        or "749787197361-18i0le48vc7nmdma0u1v3qudvog2tbj8.apps.googleusercontent.com"
+    ).strip()
+    client_secret = (
+        os.environ.get("GOOGLE_CLIENT_SECRET")
+        or os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET")
+        or ""
+    ).strip()
+    if not client_secret:
+        q = urlencode({"error": "GOOGLE_CLIENT_SECRET is not configured on Render"})
+        return redirect(f"nabiragrocery://auth?{q}")
+
+    token_res = http_requests.post(
+        "https://oauth2.googleapis.com/token",
+        data={
+            "code": code,
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "redirect_uri": "https://swaraj-grocery.onrender.com/api/auth/google/callback",
+            "grant_type": "authorization_code",
+        },
+        timeout=15,
+    )
+    token_json = token_res.json() if token_res.content else {}
+    id_token_val = (token_json.get("id_token") or "").strip()
+    if not id_token_val:
+        msg = token_json.get("error_description") or token_json.get("error") or "Google did not return id_token"
+        return redirect(f"nabiragrocery://auth?{urlencode({'error': msg})}")
+
+    ok, profile_data, verify_err = _verify_google_id_token(id_token_val)
+    if not ok:
+        return redirect(f"nabiragrocery://auth?{urlencode({'error': verify_err or 'Token verification failed'})}")
+
+    q = urlencode({
+        "id_token": id_token_val,
+        "email": profile_data.get("email", ""),
+        "name": profile_data.get("name", ""),
+    })
+    return f"""<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signing in...</title></head>
+<body style="font-family:sans-serif;text-align:center;padding:40px;">
+<p>Returning to Nabira's Shree Super Market...</p>
+<script>window.location.replace("nabiragrocery://auth?{q}");</script>
+<p><a href="nabiragrocery://auth?{q}">Tap here if the app does not open automatically</a></p>
+</body></html>"""
