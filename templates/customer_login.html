@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1691,28 +1691,35 @@
     }
   }
 
-  function submitGoogleCredential(credential) {
-    if (!credential) return;
+  function submitGoogleCredential(credential, email, fullName) {
+  if (!credential) {
     if (typeof window.showAlert === "function") {
-      window.showAlert("Verifying Google account...", "ok");
+      window.showAlert("Google Sign-In did not return an ID token.", "err");
     }
-    var promoChecked = Boolean(document.getElementById("cb-promo") && document.getElementById("cb-promo").checked);
-    fetch("/api/auth/google", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        credential: credential,
-        marketing_opt_in: promoChecked
-      })
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { finalizeSocialLogin(d, "", ""); })
-      .catch(function () {
-        if (typeof window.showAlert === "function") {
-          window.showAlert("Network error verifying Google sign-in.", "err");
-        }
-      });
+    return;
   }
+  if (typeof window.showAlert === "function") {
+    window.showAlert("Verifying Google account...", "ok");
+  }
+  var promoChecked = Boolean(document.getElementById("cb-promo") && document.getElementById("cb-promo").checked);
+  fetch("/api/auth/google", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      credential: credential,
+      email: email || "",
+      name: fullName || "",
+      marketing_opt_in: promoChecked
+    })
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { finalizeSocialLogin(d, email || "", fullName || ""); })
+    .catch(function () {
+      if (typeof window.showAlert === "function") {
+        window.showAlert("Network error verifying Google sign-in.", "err");
+      }
+    });
+}
 
   function submitAppleToken(idToken, email, fullName) {
     if (!idToken) return;
@@ -1740,14 +1747,18 @@
   }
 
   window.onNativeSocialAuth = function (provider, payload) {
-    var p = String(provider || "").toLowerCase();
-    var data = payload || {};
-    if (p === "google") {
-      submitGoogleCredential(data.credential || data.id_token || data.idToken || "");
-    } else if (p === "apple") {
-      submitAppleToken(data.id_token || data.identityToken || "", data.email || "", data.name || "");
-    }
-  };
+  var p = String(provider || "").toLowerCase();
+  var data = payload || {};
+  if (p === "google") {
+    submitGoogleCredential(
+      data.credential || data.id_token || data.idToken || "",
+      data.email || "",
+      data.name || ""
+    );
+  } else if (p === "apple") {
+    submitAppleToken(data.id_token || data.identityToken || "", data.email || "", data.name || "");
+  }
+};
 
   function ensureRequiredConsentsForSocial() {
     var cbPriv = document.getElementById("cb-privacy");
