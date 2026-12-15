@@ -1940,15 +1940,6 @@ def api_auth_google():
         },
     })
 
-  _upsert_customer_record(
-      cursor,
-      name=google_name,
-      email=email,
-      source="Google One-Tap",
-      marketing_opt_in=marketing_opt_in,
-      privacy_consented_at=consented_at,
-  )
-  conn.commit()
   conn.close()
   return jsonify({
       "ok": True,
