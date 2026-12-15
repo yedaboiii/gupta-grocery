@@ -2226,6 +2226,8 @@ def inject_customer_footer_everywhere(response):
     if "text/html" not in ctype:
       return response
     req_path = (request.path or "/").lower()
+    if req_path.startswith("/customer_login"):
+      return response
     admin_prefixes = (
         "/pos", "/admin", "/online_orders", "/pack_order", "/registered_customers",
         "/categories", "/offers", "/item_master", "/inventory", "/product_images",
@@ -2243,6 +2245,9 @@ def inject_customer_footer_everywhere(response):
     footer_block = '''
 <div id="nabira-global-footer-dock">
   <style>
+    body.is-login-page #nabira-global-footer-dock {
+      display: none !important;
+    }
     #nabira-global-legal-line {
       text-align: center;
       font-size: 11px;

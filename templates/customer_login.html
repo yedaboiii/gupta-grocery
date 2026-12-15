@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -369,11 +369,7 @@
     </section>
   </main>
 
-  <footer class="w-full max-w-md mx-auto px-4 pb-3 text-center text-[11px] text-slate-400">
-    By continuing, you agree to our <a href="/privacy" class="underline text-slate-600 font-semibold">Privacy Policy</a> &amp; <button type="button" onclick="openPrivacySummaryModal()" class="underline text-slate-600 font-semibold cursor-pointer">Data Rights</button>
-  </footer>
-
-  <div id="nabira-acct-modal" style="position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.62);padding:16px;backdrop-filter:blur(4px);">
+<div id="nabira-acct-modal" style="position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.62);padding:16px;backdrop-filter:blur(4px);">
     <div style="width:100%;max-width:400px;background:#FFFFFF;border-radius:22px;padding:20px;box-shadow:0 24px 48px rgba(0,0,0,0.28);color:#0F172A;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;">
         <h3 id="nabira-acct-m-title" style="margin:0;font-size:15px;font-weight:800;color:#064E3B;">Data &amp; Privacy</h3>
@@ -876,6 +872,7 @@
       });
     })();
     document.addEventListener('DOMContentLoaded', function () {
+      document.body.classList.add('is-login-page');
       renderAccountScreen();
     });
   </script>
