@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -369,7 +369,7 @@
     </section>
   </main>
 
-<div id="nabira-acct-modal" style="position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.62);padding:16px;backdrop-filter:blur(4px);">
+  <div id="nabira-acct-modal" style="position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.62);padding:16px;backdrop-filter:blur(4px);">
     <div style="width:100%;max-width:400px;background:#FFFFFF;border-radius:22px;padding:20px;box-shadow:0 24px 48px rgba(0,0,0,0.28);color:#0F172A;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;">
         <h3 id="nabira-acct-m-title" style="margin:0;font-size:15px;font-weight:800;color:#064E3B;">Data &amp; Privacy</h3>
@@ -1079,16 +1079,22 @@
             '<span id="ns22-addr-count-pill" style="padding:3px 9px;border-radius:9999px;background:#ECFDF5;color:#065F46;font-size:10px;font-weight:800;flex-shrink:0;">' + addresses.length + '/3 Saved</span>' +
           '</div>' +
           '<div id="ns22-addr-list" class="space-y-2"></div>' +
-          '<div class="pt-2 border-t border-slate-100 space-y-2">' +
-            '<div class="text-[11px] font-extrabold text-slate-700">Add Address (Max 3)</div>' +
-            '<div class="grid grid-cols-3 gap-2">' +
-              '<input id="ns22-in-label" type="text" value="Home" placeholder="Label" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold outline-none focus:border-emerald-600">' +
-              '<input id="ns22-in-house" type="text" placeholder="House / Plot" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">' +
-              '<input id="ns22-in-area" type="text" placeholder="Area / Chowk" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">' +
-            '</div>' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<span class="text-[11px] font-bold text-slate-500">Town: Katol</span>' +
-              '<button type="button" id="ns22-add-addr-btn" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">Save &amp; Set for Delivery</button>' +
+          '<div class="pt-1">' +
+            '<button type="button" id="ns22-toggle-add-addr" class="w-full py-2.5 px-3 rounded-xl border border-dashed border-emerald-600/60 bg-emerald-50/70 hover:bg-emerald-50 text-emerald-900 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">+ Add New Address</button>' +
+            '<div id="ns22-add-addr-drawer" class="hidden mt-2.5 pt-2.5 border-t border-slate-100 space-y-2">' +
+              '<div class="flex items-center justify-between">' +
+                '<span class="text-[11px] font-extrabold text-slate-700">New Katol Address (Max 3)</span>' +
+                '<button type="button" id="ns22-close-add-addr" class="text-[11px] font-bold text-slate-400 hover:text-slate-600 cursor-pointer">Cancel</button>' +
+              '</div>' +
+              '<div class="grid grid-cols-3 gap-2">' +
+                '<input id="ns22-in-label" type="text" value="Home" placeholder="Label" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold outline-none focus:border-emerald-600">' +
+                '<input id="ns22-in-house" type="text" placeholder="House / Plot" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">' +
+                '<input id="ns22-in-area" type="text" placeholder="Area / Chowk" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">' +
+              '</div>' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-[11px] font-bold text-slate-500">Town: Katol</span>' +
+                '<button type="button" id="ns22-add-addr-btn" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">Save &amp; Set for Delivery</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1139,7 +1145,7 @@
             : "No delivery address set";
         }
         if (!addresses.length) {
-          listEl.innerHTML = '<div class="text-[11px] text-slate-500 py-1">Add up to 3 Katol addresses below and tap Set Delivery to sync with Admin POS.</div>';
+          listEl.innerHTML = '<div class="text-[11px] text-slate-500 py-1">Tap + Add New Address below to add up to 3 Katol addresses for POS delivery.</div>';
           return;
         }
         listEl.innerHTML = addresses.map(function (addr, idx) {
@@ -1220,9 +1226,31 @@
         syncActiveAddressToBackend(u, newEntry, addresses);
         document.getElementById("ns22-in-house").value = "";
         document.getElementById("ns22-in-area").value = "";
+        var drawerEl = document.getElementById("ns22-add-addr-drawer");
+        var toggleEl = document.getElementById("ns22-toggle-add-addr");
+        if (drawerEl) drawerEl.classList.add("hidden");
+        if (toggleEl) toggleEl.classList.remove("hidden");
         renderAddressList();
         notify22("Saved & set for POS delivery");
       });
+
+      var toggleAddrBtn = document.getElementById("ns22-toggle-add-addr");
+      var closeAddrBtn = document.getElementById("ns22-close-add-addr");
+      var addAddrDrawer = document.getElementById("ns22-add-addr-drawer");
+      if (toggleAddrBtn && addAddrDrawer) {
+        toggleAddrBtn.addEventListener("click", function () {
+          addAddrDrawer.classList.remove("hidden");
+          toggleAddrBtn.classList.add("hidden");
+          var hIn = document.getElementById("ns22-in-house");
+          if (hIn) hIn.focus();
+        });
+      }
+      if (closeAddrBtn && addAddrDrawer && toggleAddrBtn) {
+        closeAddrBtn.addEventListener("click", function () {
+          addAddrDrawer.classList.add("hidden");
+          toggleAddrBtn.classList.remove("hidden");
+        });
+      }
 
       var editBox = document.getElementById("ns22-edit-acct-box");
       document.getElementById("ns22-btn-edit-acct").addEventListener("click", function () {
