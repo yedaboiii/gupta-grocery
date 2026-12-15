@@ -2083,21 +2083,21 @@ def _fetch_registered_customers(cursor, conn):
     _ensure_customer_registry_table(cursor, conn)
     _ensure_order_columns(cursor, conn)
     credit_stats = _compute_credit_summary_map(cursor, conn)
-
-        cursor.execute("""
+    cursor.execute("""
         DELETE FROM customers
          WHERE phone LIKE '90%'
            AND length(phone) = 10
            AND LOWER(TRIM(COALESCE(email, ''))) != ''
            AND EXISTS (
                SELECT 1 FROM customers c2
-                WHERE LOWER(TRIM(COALESCE(c2.email, ''))) = LOWER(TRIM(customers.email))
+                WHERE LOWER(TRIM(COALESCE(c2.email, '))) = LOWER(TRIM(customers.email))
                   AND c2.id != customers.id
                   AND NOT (c2.phone LIKE '90%' AND length(c2.phone) = 10)
            )
     """)
     conn.commit()
-    cursor.execute("""        SELECT id, COALESCE(credit_id, '') AS credit_id,
+    cursor.execute("""
+        SELECT id, COALESCE(credit_id, '') AS credit_id,
                COALESCE(name, '') AS name, COALESCE(phone, '') AS phone,
                COALESCE(email, '') AS email, COALESCE(area, '') AS area,
                COALESCE(house_no, '') AS house_no,
@@ -2106,8 +2106,8 @@ def _fetch_registered_customers(cursor, conn):
                COALESCE(credit_limit, 2000.0) AS credit_limit,
                COALESCE(marketing_opt_in, 0) AS marketing_opt_in,
                COALESCE(updated_at, '') AS updated_at
-        FROM customers
-        ORDER BY id DESC
+          FROM customers
+         ORDER BY id DESC
     """)
     raw_rows = [dict(r) for r in cursor.fetchall()]
 
