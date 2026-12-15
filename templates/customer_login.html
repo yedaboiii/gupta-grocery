@@ -720,7 +720,7 @@
       applyShellChromeVisibility(acct.signedUp);
 
       if (acct.signedUp) {
-        profileView.classList.remove('hidden');
+        profileView.classList.add('hidden');
         authView.classList.add('hidden');
         document.getElementById('prof-display-name').textContent = acct.name || "Nabira's Customer";
         document.getElementById('prof-display-phone').textContent = acct.phone ? ('+91 ' + acct.phone) : '+91 —';
@@ -1056,11 +1056,17 @@
             showAlert((res.data && res.data.error) || 'Could not save profile.', 'err');
             return;
           }
-          const savedObj = Object.assign({}, payload, { signedUp: true, completedAllThreeSteps: true });
+          const savedObj = Object.assign({}, payload, {
+            signedUp: true,
+            completedAllThreeSteps: true,
+            store_terms_accepted: true,
+            privacy_accepted: true
+          });
           try {
             localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
             localStorage.removeItem(AWAITING_STEP3_KEY);
             localStorage.setItem(SIGNED_UP_FLAG_KEY, '1');
+            localStorage.setItem('nabira_store_terms_accepted_v1', '1');
             if (email) localStorage.setItem(VERIFIED_EMAIL_KEY, email);
             localStorage.setItem(VERIFIED_PHONE_KEY, phone);
             localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(savedObj));
@@ -1070,6 +1076,7 @@
           const params = new URLSearchParams(window.location.search);
           const nextParam = params.get('next');
           window.location.replace(nextParam === 'cart' ? '/?open=cart' : '/');
+          return;
         })
         .catch(function () {
           btn.disabled = false;
@@ -1482,141 +1489,6 @@
       }
     }
   }, true);
-})();
-</script>
-<script id="nabira-store-terms-v24">
-(function () {
-  if (window.__nabiraStoreTermsV24) return;
-  window.__nabiraStoreTermsV24 = true;
-
-  var TERMS_KEY = "nabira_store_terms_accepted_v1";
-  var TERMS_TS_KEY = "nabira_store_terms_accepted_at_v1";
-
-  function mountStoreTermsCard() {
-    if (document.getElementById("ns24-terms-card")) return;
-
-    var mainEl = document.querySelector("main") || document.body;
-    if (!mainEl) return;
-
-    var accepted = false;
-    var acceptedAt = "";
-    try {
-      accepted = localStorage.getItem(TERMS_KEY) === "1";
-      acceptedAt = localStorage.getItem(TERMS_TS_KEY) || "";
-      if (!accepted) {
-        var profRaw = localStorage.getItem("swaraj_grocery_profile_v1") || localStorage.getItem("nabira_customer_profile_json") || "";
-        if (profRaw) {
-          var prof = JSON.parse(profRaw) || {};
-          if (prof.store_terms_accepted || prof.privacy_accepted) {
-            accepted = true;
-            acceptedAt = prof.store_terms_accepted_at || "Accepted";
-          }
-        }
-      }
-    } catch (e) {}
-
-    var card = document.createElement("div");
-    card.id = "ns24-terms-card";
-    card.className = "mt-3 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs space-y-2.5 text-left";
-    card.innerHTML =
-      '<div class="flex items-center justify-between gap-2">' +
-        '<span class="text-xs font-black text-slate-900">Play Store &amp; APK Store Terms</span>' +
-        '<span id="ns24-terms-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ' +
-          (accepted ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200') +
-        '">' + (accepted ? 'Accepted' : 'Required') + '</span>' +
-      '</div>' +
-      '<div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-[11px] text-slate-600 leading-relaxed space-y-1">' +
-        '<p><strong class="text-slate-800">1. Play Store &amp; APK Terms:</strong> You agree to use Nabira&#39;s Shree Super Market lawfully for personal grocery orders via Google Play or official APK distribution.</p>' +
-        '<p><strong class="text-slate-800">2. Privacy &amp; Account Deletion:</strong> Contact and delivery details are used solely for order fulfillment and GST/store records; you may remove your APK login profile anytime.</p>' +
-        '<p><strong class="text-slate-800">3. Delivery &amp; Returns:</strong> Doorstep delivery covers Katol (10 km zone); eligible items may be replaced within 3 days as per store policy.</p>' +
-      '</div>' +
-      '<label class="flex items-start gap-2.5 cursor-pointer select-none pt-0.5">' +
-        '<input id="ns24-terms-cb" type="checkbox" ' + (accepted ? 'checked' : '') + ' class="mt-0.5 w-4 h-4 accent-emerald-700 rounded border-slate-300 shrink-0 cursor-pointer">' +
-        '<span class="text-[11px] font-bold text-slate-700 leading-snug">' +
-          'I accept all Play Store &amp; APK Store Terms of Service, <a href="/privacy" class="text-emerald-700 underline font-extrabold">Privacy Policy</a>, and Return/Delivery terms.' +
-        '</span>' +
-      '</label>' +
-      '<div class="flex items-center justify-between gap-2">' +
-        '<span id="ns24-terms-status" class="text-[10px] font-semibold text-slate-500">' +
-          (accepted ? ('Accepted' + (acceptedAt ? ' • ' + acceptedAt : '')) : 'Tap checkbox or button to accept terms') +
-        '</span>' +
-        '<button type="button" id="ns24-terms-btn" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-black cursor-pointer">Accept Terms</button>' +
-      '</div>';
-
-    var logoutBtn = Array.from(mainEl.querySelectorAll("button")).find(function (b) {
-      return (b.textContent || "").trim() === "Logout";
-    });
-    if (logoutBtn && logoutBtn.parentElement) {
-      logoutBtn.parentElement.insertBefore(card, logoutBtn);
-    } else {
-      mainEl.appendChild(card);
-    }
-
-    var cb = document.getElementById("ns24-terms-cb");
-    var btn = document.getElementById("ns24-terms-btn");
-    var badge = document.getElementById("ns24-terms-badge");
-    var statusEl = document.getElementById("ns24-terms-status");
-
-    function persistAcceptance(isAcc) {
-      var ts = isAcc ? new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-      try {
-        if (isAcc) {
-          localStorage.setItem(TERMS_KEY, "1");
-          localStorage.setItem(TERMS_TS_KEY, ts);
-          var pKey = localStorage.getItem("swaraj_grocery_profile_v1") ? "swaraj_grocery_profile_v1" : "nabira_customer_profile_json";
-          var curProf = {};
-          try { curProf = JSON.parse(localStorage.getItem(pKey) || "{}") || {}; } catch (e) {}
-          curProf.store_terms_accepted = true;
-          curProf.privacy_accepted = true;
-          curProf.store_terms_accepted_at = ts;
-          localStorage.setItem(pKey, JSON.stringify(curProf));
-          fetch("/api/customer_signup", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(Object.assign({}, curProf, { privacy_accepted: true }))
-          }).catch(function () {});
-        } else {
-          localStorage.removeItem(TERMS_KEY);
-          localStorage.removeItem(TERMS_TS_KEY);
-        }
-      } catch (e) {}
-
-      if (badge) {
-        badge.textContent = isAcc ? "Accepted" : "Required";
-        badge.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-full " +
-          (isAcc ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-amber-50 text-amber-800 border border-amber-200");
-      }
-      if (statusEl) {
-        statusEl.textContent = isAcc ? ("Accepted • " + ts) : "Tap checkbox or button to accept terms";
-      }
-      if (cb) cb.checked = isAcc;
-    }
-
-    function goShopAfterTerms() {
-      var params = new URLSearchParams(window.location.search);
-      var target = params.get("next") === "cart" ? "/?open=cart" : "/";
-      setTimeout(function () { window.location.replace(target); }, 120);
-    }
-    if (cb) {
-      cb.addEventListener("change", function () {
-        var checked = Boolean(cb.checked);
-        persistAcceptance(checked);
-        if (checked) goShopAfterTerms();
-      });
-    }
-    if (btn) {
-      btn.addEventListener("click", function () {
-        persistAcceptance(true);
-        goShopAfterTerms();
-      });
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountStoreTermsCard, { once: true });
-  } else {
-    mountStoreTermsCard();
-  }
 })();
 </script>
 <script id="nabira-social-auth-v25">
