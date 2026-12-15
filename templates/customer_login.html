@@ -200,35 +200,15 @@
     <section id="account-auth-view" class="hidden my-auto space-y-5">
       <!-- Compact Brand Mark & Title -->
       <div class="text-center space-y-2">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-white border border-blue-100 flex items-center justify-center shadow-lg shadow-blue-900/15 p-1.5">
-          <svg viewBox="0 0 64 64" class="w-12 h-12" aria-label="Nabira's Shree Super Market Logo">
-            <defs>
-              <linearGradient id="nabiraBagGradA" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#3B82F6"/>
-                <stop offset="55%" stop-color="#1D4ED8"/>
-                <stop offset="100%" stop-color="#1E3A8A"/>
-              </linearGradient>
-              <linearGradient id="nabiraBagGradB" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#60A5FA"/>
-                <stop offset="55%" stop-color="#2563EB"/>
-                <stop offset="100%" stop-color="#1D4ED8"/>
-              </linearGradient>
-            </defs>
-            <!-- Back / Left Bag -->
-            <g transform="translate(22, 14) rotate(-28)">
-              <path d="M7 5 C7 -2, 17 -2, 17 5" fill="none" stroke="#1E40AF" stroke-width="2.6" stroke-linecap="round"/>
-              <rect x="0" y="4" width="24" height="26" rx="4.5" fill="url(#nabiraBagGradA)"/>
-              <circle cx="6.5" cy="9.5" r="1.7" fill="#EFF6FF"/>
-              <circle cx="17.5" cy="9.5" r="1.7" fill="#EFF6FF"/>
-              <path d="M2 15 L22 9 L22 18 L2 24 Z" fill="#FFFFFF" opacity="0.16"/>
-            </g>
-            <!-- Front / Right Bag -->
-            <g transform="translate(34, 17) rotate(24)">
-              <path d="M7 5 C7 -2, 17 -2, 17 5" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/>
-              <rect x="0" y="4" width="24" height="26" rx="4.5" fill="url(#nabiraBagGradB)" stroke="#FFFFFF" stroke-width="1.2"/>
-              <circle cx="6.5" cy="9.5" r="1.7" fill="#EFF6FF"/>
-              <circle cx="17.5" cy="9.5" r="1.7" fill="#EFF6FF"/>
-              <path d="M2 15 L22 9 L22 18 L2 24 Z" fill="#FFFFFF" opacity="0.22"/>
+                <div class="w-16 h-16 mx-auto rounded-[20px] bg-white border border-slate-200/90 flex items-center justify-center shadow-md shadow-slate-900/10">
+          <svg viewBox="0 0 64 64" class="w-11 h-11" aria-label="Nabira's Shree Super Market">
+            <!-- Left Bag (Slightly behind, deeper blue) -->
+            <path d="M20 23 C20 16.5, 29 16.5, 29 23" fill="none" stroke="#60A5FA" stroke-width="2.6" stroke-linecap="round"/>
+            <polygon points="15,23 34,23 36,45 13,45" fill="#1D4ED8" rx="2"/>
+            <!-- Right Bag (Slightly forward & tilted, bright blue with white cutout gap) -->
+            <g transform="rotate(-3 41 35)">
+              <path d="M35 25.5 C35 19, 44 19, 44 25.5" fill="none" stroke="#93C5FD" stroke-width="2.6" stroke-linecap="round"/>
+              <polygon points="30,25.5 49,25.5 51,47.5 28,47.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
             </g>
           </svg>
         </div>
