@@ -628,19 +628,30 @@
     padding-bottom: 138px !important;
   }
 </style>
-<style id="nabira-header-rearrange-v14">
+<style id="nabira-header-rearrange-v15">
   @media (max-width: 767px) {
     header.nabira-header-rearranged .nabira-brand-row {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
       width: 100% !important;
-      justify-content: flex-start !important;
-      gap: 10px !important;
-    }
-    header.nabira-header-rearranged .nabira-brand-row .nabira-mobile-top-controls {
-      display: none !important;
+      gap: 8px !important;
     }
     header.nabira-header-rearranged .nabira-brand-title-wrap {
       flex: 1 1 auto !important;
       min-width: 0 !important;
+    }
+    header.nabira-header-rearranged .nabira-top-lang-wrap {
+      display: flex !important;
+      align-items: center !important;
+      flex-shrink: 0 !important;
+      margin-left: auto !important;
+    }
+    header.nabira-header-rearranged #lang-switcher-mobile {
+      display: inline-block !important;
+      padding: 5px 8px !important;
+      font-size: 10px !important;
+      border-radius: 10px !important;
     }
     header.nabira-header-rearranged .nabira-search-row {
       display: flex !important;
@@ -648,7 +659,7 @@
       gap: 6px !important;
       width: 100% !important;
     }
-    header.nabira-header-rearranged .nabira-search-row .nabira-search-input-wrap {
+    header.nabira-header-rearranged .nabira-search-input-wrap {
       flex: 1 1 auto !important;
       min-width: 0 !important;
       width: auto !important;
@@ -656,24 +667,12 @@
     header.nabira-header-rearranged .nabira-search-side-tools {
       display: flex !important;
       align-items: center !important;
-      gap: 4px !important;
+      gap: 5px !important;
       flex-shrink: 0 !important;
     }
-    header.nabira-header-rearranged #lang-switcher-mobile {
-      order: 3 !important;
-      padding: 5px 5px !important;
-      font-size: 10px !important;
-      border-radius: 10px !important;
-    }
-    header.nabira-header-rearranged .nabira-deals-pill {
-      order: 1 !important;
-      padding: 6px 7px !important;
-      font-size: 10px !important;
-      border-radius: 10px !important;
-    }
+    header.nabira-header-rearranged .nabira-deals-pill,
     header.nabira-header-rearranged .nabira-saved-pill {
-      order: 2 !important;
-      padding: 6px 7px !important;
+      padding: 6px 8px !important;
       font-size: 10px !important;
       border-radius: 10px !important;
     }
@@ -4748,12 +4747,12 @@
   }, { passive: true });
 })();
 </script>
-<script id="nabira-header-rearrange-v14-js">
+<script id="nabira-header-rearrange-v15-js">
 (function () {
-  if (window.__nabiraHeaderRearrangeV14) return;
-  window.__nabiraHeaderRearrangeV14 = true;
+  if (window.__nabiraHeaderRearrangeV15) return;
+  window.__nabiraHeaderRearrangeV15 = true;
 
-  function applyMobileHeaderLayout() {
+  function applyHeaderUpLang() {
     var hdr = document.querySelector("header");
     var searchInp = document.getElementById("search-input");
     if (!hdr || !searchInp) return;
@@ -4772,15 +4771,26 @@
       }
     }
 
+    var langSel = document.getElementById("lang-switcher-mobile");
+    var dealsBtn = hdr.querySelector("button[onclick*='Deals']");
+    var savedBtn = hdr.querySelector("button[onclick*='Saved']");
+
     if (brandRow) {
       brandRow.classList.add("nabira-brand-row");
       var brandLink = brandRow.querySelector("#brand-shine-title");
       if (brandLink && brandLink.parentElement) {
         brandLink.parentElement.classList.add("nabira-brand-title-wrap");
       }
-      var mobileControls = brandRow.querySelector("div.md\\:hidden");
-      if (mobileControls) {
-        mobileControls.classList.add("nabira-mobile-top-controls");
+      if (langSel) {
+        var topLangWrap = brandRow.querySelector(".nabira-top-lang-wrap");
+        if (!topLangWrap) {
+          topLangWrap = document.createElement("div");
+          topLangWrap.className = "nabira-top-lang-wrap md:hidden";
+          brandRow.appendChild(topLangWrap);
+        }
+        if (langSel.parentElement !== topLangWrap) {
+          topLangWrap.appendChild(langSel);
+        }
       }
     }
 
@@ -4798,47 +4808,21 @@
         searchRow.appendChild(sideBox);
       }
 
-      var dealsBtn = searchRow.querySelector("button[onclick*='Deals']");
-      if (!dealsBtn && brandRow) {
-        var bDeals = brandRow.querySelector("button[onclick*='Deals']");
-        if (bDeals) {
-          dealsBtn = bDeals.cloneNode(true);
-        }
-      }
       if (dealsBtn) {
         dealsBtn.classList.add("nabira-deals-pill");
-        if (!dealsBtn.parentElement || dealsBtn.parentElement !== sideBox) {
-          sideBox.appendChild(dealsBtn);
-        }
-      }
-
-      var savedBtn = searchRow.querySelector("button[onclick*='Saved']");
-      if (!savedBtn && brandRow) {
-        var bSaved = brandRow.querySelector("button[onclick*='Saved']");
-        if (bSaved) {
-          savedBtn = bSaved.cloneNode(true);
-          var clonedSpan = savedBtn.querySelector("#saved-count-pill-mobile");
-          if (clonedSpan) clonedSpan.removeAttribute("id");
-        }
+        if (dealsBtn.parentElement !== sideBox) sideBox.appendChild(dealsBtn);
       }
       if (savedBtn) {
         savedBtn.classList.add("nabira-saved-pill");
-        if (!savedBtn.parentElement || savedBtn.parentElement !== sideBox) {
-          sideBox.appendChild(savedBtn);
-        }
-      }
-
-      var langSel = document.getElementById("lang-switcher-mobile");
-      if (langSel && langSel.parentElement !== sideBox) {
-        sideBox.appendChild(langSel);
+        if (savedBtn.parentElement !== sideBox) sideBox.appendChild(savedBtn);
       }
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", applyMobileHeaderLayout, { once: true });
+    document.addEventListener("DOMContentLoaded", applyHeaderUpLang, { once: true });
   } else {
-    applyMobileHeaderLayout();
+    applyHeaderUpLang();
   }
 })();
 </script>
