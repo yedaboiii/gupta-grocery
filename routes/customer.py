@@ -2226,6 +2226,8 @@ def inject_customer_footer_everywhere(response):
     if "text/html" not in ctype:
       return response
     req_path = (request.path or "/").lower()
+    if req_path == "/" or req_path.startswith("/customer_login"):
+      return response
     if req_path.startswith("/customer_login"):
       return response
     admin_prefixes = (
