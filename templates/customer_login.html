@@ -204,6 +204,7 @@
       visibility: visible !important;
     }
   </style>
+<style id="nabira-skip-splash-google-v22-css">body.nabira-no-splash #apk-transition-curtain,body.nabira-no-splash [id*="splash" i]:not(#order-processing-splash):not(#nabira-support-action-box),body.nabira-no-splash [class*="splash-screen" i],body.nabira-no-splash .splash-overlay{display:none !important;opacity:0 !important;visibility:hidden !important;pointer-events:none !important}</style>
 </head>
 <body class="mode-auth-only antialiased min-h-dvh flex flex-col justify-between select-none">
   <header class="w-full max-w-md mx-auto px-4 pt-3.5 pb-1 flex items-center justify-between">
@@ -1627,5 +1628,6 @@
     }
   })();
   </script>
+<script id="nabira-skip-splash-google-v22">(function(){if(window.__nabiraSkipSplashGoogleV22)return;window.__nabiraSkipSplashGoogleV22=true;function killSplashNow(){document.body.classList.add("nabira-no-splash");["apk-transition-curtain","splash-screen","app-splash","preloader"].forEach(function(id){var el=document.getElementById(id);if(el){el.style.setProperty("display","none","important");el.style.setProperty("opacity","0","important");el.style.setProperty("visibility","hidden","important");el.style.pointerEvents="none"}});document.querySelectorAll("[id*='splash' i],[class*='splash-screen' i],.splash-overlay").forEach(function(el){if(el.id==="order-processing-splash"||el.id==="nabira-support-action-box")return;el.style.setProperty("display","none","important");el.style.setProperty("opacity","0","important");el.style.setProperty("visibility","hidden","important");el.style.pointerEvents="none"})}var q=window.location.search||"";var h=window.location.hash||"";if(/google|auth|code=|id_token=|state=|oauth/i.test(q+h)){killSplashNow();window.addEventListener("DOMContentLoaded",killSplashNow,{once:true});window.addEventListener("load",killSplashNow,{once:true})}document.addEventListener("click",function(ev){var target=ev.target&&ev.target.closest?ev.target.closest("button,a,[role='button']"):null;if(!target)return;var txt=(target.textContent||"").toLowerCase();var id=(target.id||"").toLowerCase();var cls=(target.className||"").toString().toLowerCase();if(txt.indexOf("google")!==-1||id.indexOf("google")!==-1||cls.indexOf("google")!==-1){killSplashNow()}},true);window.addEventListener("pageshow",function(){if(/google|auth|code=|id_token=|state=|oauth/i.test((window.location.search||"")+(window.location.hash||""))){killSplashNow()}})})();</script>
 </body>
 </html>
