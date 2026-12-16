@@ -678,6 +678,7 @@
     }
   }
 </style>
+<style id="nabira-lag-fix-v16-css">body.nabira-typing-fast *{animation-play-state:paused !important}.product-card,.cat-btn,.app-nav-btn{contain:layout style}</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -4826,5 +4827,6 @@
   }
 })();
 </script>
+<script id="nabira-lag-fix-v16">(function(){if(window.__nabiraLagFixV16)return;window.__nabiraLagFixV16=true;var searchTimer=null,origSearch=window.searchProducts;window.searchProducts=function(){var inp=document.getElementById("search-input"),clr=document.getElementById("clear-search-btn");if(clr&&inp){var hasVal=Boolean(inp.value&&inp.value.trim());if(clr.classList.contains("hidden")===hasVal)clr.classList.toggle("hidden",!hasVal)}if(searchTimer)clearTimeout(searchTimer);searchTimer=setTimeout(function(){searchTimer=null;if(typeof origSearch==="function")origSearch();else if(typeof window.applyAllFilters==="function")window.applyAllFilters()},90)};if(typeof window.updateUI==="function"&&!window.updateUI._lagCoalesced){var baseUI=window.updateUI,uiQueued=false;var coalescedUI=function(){if(uiQueued)return;uiQueued=true;window.requestAnimationFrame(function(){uiQueued=false;baseUI.apply(window,arguments)})};coalescedUI._lagCoalesced=true;window.updateUI=coalescedUI}var pauseTimer=null,searchEl=document.getElementById("search-input");if(searchEl){searchEl.addEventListener("input",function(){document.body.classList.add("nabira-typing-fast");if(pauseTimer)clearTimeout(pauseTimer);pauseTimer=setTimeout(function(){document.body.classList.remove("nabira-typing-fast")},220)},{passive:true})}})();</script>
 </body>
 </html>
