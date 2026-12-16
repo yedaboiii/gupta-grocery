@@ -370,6 +370,15 @@
             animation: basketPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
         }
+        nav.smooth-dock {
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    body.nabira-scrolled-chrome nav.smooth-dock {
+      transform: translate3d(0, 115%, 0) !important;
+      pointer-events: none !important;
+    }
     </style>
 <style id="nabira-blinkit-chrome-v11">
   :root {
@@ -4658,6 +4667,34 @@
   } else {
     handleInitialParams();
   }
+})();
+</script>
+<script id="nabira-bb-smoothdock-scroll">
+(function () {
+  if (window.__nabiraBbSmoothdockScroll) return;
+  window.__nabiraBbSmoothdockScroll = true;
+
+  var prevY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+  var rafId = null;
+
+  function syncDockOnScroll() {
+    rafId = null;
+    var curY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    var delta = curY - prevY;
+    prevY = curY;
+
+    if (curY <= 40 || delta < -6) {
+      document.body.classList.remove("nabira-scrolled-chrome");
+    } else if (delta > 8 && curY > 85) {
+      document.body.classList.add("nabira-scrolled-chrome");
+    }
+  }
+
+  window.addEventListener("scroll", function () {
+    if (!rafId) {
+      rafId = window.requestAnimationFrame(syncDockOnScroll);
+    }
+  }, { passive: true });
 })();
 </script>
 </body>
