@@ -1629,5 +1629,85 @@
   })();
   </script>
 <script id="nabira-skip-splash-google-v22">(function(){if(window.__nabiraSkipSplashGoogleV22)return;window.__nabiraSkipSplashGoogleV22=true;function killSplashNow(){document.body.classList.add("nabira-no-splash");["apk-transition-curtain","splash-screen","app-splash","preloader"].forEach(function(id){var el=document.getElementById(id);if(el){el.style.setProperty("display","none","important");el.style.setProperty("opacity","0","important");el.style.setProperty("visibility","hidden","important");el.style.pointerEvents="none"}});document.querySelectorAll("[id*='splash' i],[class*='splash-screen' i],.splash-overlay").forEach(function(el){if(el.id==="order-processing-splash"||el.id==="nabira-support-action-box")return;el.style.setProperty("display","none","important");el.style.setProperty("opacity","0","important");el.style.setProperty("visibility","hidden","important");el.style.pointerEvents="none"})}var q=window.location.search||"";var h=window.location.hash||"";if(/google|auth|code=|id_token=|state=|oauth/i.test(q+h)){killSplashNow();window.addEventListener("DOMContentLoaded",killSplashNow,{once:true});window.addEventListener("load",killSplashNow,{once:true})}document.addEventListener("click",function(ev){var target=ev.target&&ev.target.closest?ev.target.closest("button,a,[role='button']"):null;if(!target)return;var txt=(target.textContent||"").toLowerCase();var id=(target.id||"").toLowerCase();var cls=(target.className||"").toString().toLowerCase();if(txt.indexOf("google")!==-1||id.indexOf("google")!==-1||cls.indexOf("google")!==-1){killSplashNow()}},true);window.addEventListener("pageshow",function(){if(/google|auth|code=|id_token=|state=|oauth/i.test((window.location.search||"")+(window.location.hash||""))){killSplashNow()}})})();</script>
+<script id="nabira-logout-fix-v23">
+(function () {
+  if (window.__nabiraLogoutFixV23) return;
+  window.__nabiraLogoutFixV23 = true;
+
+  function clearCustomerSessionData() {
+    var fixedKeys = [
+      "swaraj_customer_signed_up_v1",
+      "swaraj_customer_verified_phone_v1",
+      "swaraj_customer_verified_email_v1",
+      "swaraj_grocery_profile_v1",
+      "nabira_customer_profile_json",
+      "swaraj_pending_cart_item_v1"
+    ];
+    try {
+      for (var i = 0; i < fixedKeys.length; i++) {
+        localStorage.removeItem(fixedKeys[i]);
+      }
+      var toRemove = [];
+      for (var j = 0; j < localStorage.length; j++) {
+        var k = localStorage.key(j);
+        if (k && (/^(swaraj_customer_|nabira_customer_)/i.test(k))) {
+          toRemove.push(k);
+        }
+      }
+      for (var m = 0; m < toRemove.length; m++) {
+        localStorage.removeItem(toRemove[m]);
+      }
+    } catch (e) {}
+    try { sessionStorage.clear(); } catch (e2) {}
+    window.__sgDetailHistoryPushed = false;
+  }
+
+  function performCustomerLogout(ev) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (typeof ev.stopImmediatePropagation === "function") {
+        ev.stopImmediatePropagation();
+      }
+    }
+    clearCustomerSessionData();
+    var targetUrl = "/customer_login?logout=1";
+    try {
+      window.location.assign(targetUrl);
+    } catch (e) {
+      window.location.href = targetUrl;
+    }
+    setTimeout(function () {
+      if (window.location.href.indexOf("logout=1") === -1) {
+        window.location.href = targetUrl;
+      }
+    }, 150);
+  }
+
+  function isLogoutElement(el) {
+    if (!el) return false;
+    var id = (el.id || "").toLowerCase();
+    var act = (el.getAttribute("data-action") || el.getAttribute("onclick") || "").toLowerCase();
+    var txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+    return (
+      id.indexOf("logout") !== -1 ||
+      act.indexOf("logout") !== -1 ||
+      txt === "logout" ||
+      txt === "log out" ||
+      txt === "sign out"
+    );
+  }
+
+  window.customerLogout = performCustomerLogout;
+  window.logoutCustomer = performCustomerLogout;
+
+  document.addEventListener("click", function (ev) {
+    var node = ev.target && ev.target.closest ? ev.target.closest("button,a,[role='button']") : null;
+    if (node && isLogoutElement(node)) {
+      performCustomerLogout(ev);
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
