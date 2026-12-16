@@ -205,6 +205,7 @@
     }
   </style>
 <style id="nabira-skip-splash-google-v22-css">body.nabira-no-splash #apk-transition-curtain,body.nabira-no-splash [id*="splash" i]:not(#order-processing-splash):not(#nabira-support-action-box),body.nabira-no-splash [class*="splash-screen" i],body.nabira-no-splash .splash-overlay{display:none !important;opacity:0 !important;visibility:hidden !important;pointer-events:none !important}</style>
+<style id="nabira-no-google-splash-v24">body.nabira-suppress-splash #apk-transition-curtain,body.nabira-suppress-splash [id*="splash" i]:not(#order-processing-splash):not(#nabira-support-action-box),body.nabira-suppress-splash [class*="splash" i]:not([id*="order-processing-splash"] i),body.nabira-suppress-splash .splash-overlay,body.nabira-suppress-splash #preloader{display:none !important;opacity:0 !important;visibility:hidden !important;pointer-events:none !important}</style>
 </head>
 <body class="mode-auth-only antialiased min-h-dvh flex flex-col justify-between select-none">
   <header class="w-full max-w-md mx-auto px-4 pt-3.5 pb-1 flex items-center justify-between">
@@ -1707,6 +1708,67 @@
       performCustomerLogout(ev);
     }
   }, true);
+})();
+</script>
+<script id="nabira-no-google-splash-v24-js">
+(function () {
+  if (window.__nabiraNoGoogleSplashV24) return;
+  window.__nabiraNoGoogleSplashV24 = true;
+
+  function hideAllSplashElements() {
+    try { document.body.classList.add("nabira-suppress-splash"); } catch (e) {}
+    var nodes = document.querySelectorAll("#apk-transition-curtain,[id*='splash' i],[class*='splash-screen' i],[class*='splash-curtain' i],.splash-overlay,#preloader");
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el || el.id === "order-processing-splash" || el.id === "nabira-support-action-box") continue;
+      el.style.setProperty("display", "none", "important");
+      el.style.setProperty("opacity", "0", "important");
+      el.style.setProperty("visibility", "hidden", "important");
+      el.style.setProperty("pointer-events", "none", "important");
+    }
+  }
+
+  var hrefAll = (window.location.search || "") + (window.location.hash || "");
+  if (/google|auth|code=|id_token=|state=|oauth|next=cart/i.test(hrefAll)) {
+    hideAllSplashElements();
+  }
+
+  document.addEventListener("pointerdown", function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("button,a,[role='button']") : null;
+    if (!btn) return;
+    var info = ((btn.id || "") + " " + (btn.className || "") + " " + (btn.getAttribute("data-provider") || "") + " " + (btn.textContent || "")).toLowerCase();
+    if (info.indexOf("google") !== -1) {
+      try { sessionStorage.setItem("nabira_google_auth_active", "1"); } catch (e) {}
+      hideAllSplashElements();
+      setTimeout(hideAllSplashElements, 0);
+      setTimeout(hideAllSplashElements, 60);
+    }
+  }, true);
+
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("button,a,[role='button']") : null;
+    if (!btn) return;
+    var info = ((btn.id || "") + " " + (btn.className || "") + " " + (btn.getAttribute("data-provider") || "") + " " + (btn.textContent || "")).toLowerCase();
+    if (info.indexOf("google") !== -1) {
+      try { sessionStorage.setItem("nabira_google_auth_active", "1"); } catch (e) {}
+      hideAllSplashElements();
+    }
+  }, true);
+
+  try {
+    if (sessionStorage.getItem("nabira_google_auth_active") === "1") {
+      hideAllSplashElements();
+      sessionStorage.removeItem("nabira_google_auth_active");
+    }
+  } catch (e2) {}
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      if (/google|auth|code=|id_token=|state=|oauth|next=cart/i.test((window.location.search || "") + (window.location.hash || ""))) {
+        hideAllSplashElements();
+      }
+    }, { once: true });
+  }
 })();
 </script>
 </body>
