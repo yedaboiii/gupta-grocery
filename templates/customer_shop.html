@@ -628,6 +628,57 @@
     padding-bottom: 138px !important;
   }
 </style>
+<style id="nabira-header-rearrange-v14">
+  @media (max-width: 767px) {
+    header.nabira-header-rearranged .nabira-brand-row {
+      width: 100% !important;
+      justify-content: flex-start !important;
+      gap: 10px !important;
+    }
+    header.nabira-header-rearranged .nabira-brand-row .nabira-mobile-top-controls {
+      display: none !important;
+    }
+    header.nabira-header-rearranged .nabira-brand-title-wrap {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+    }
+    header.nabira-header-rearranged .nabira-search-row {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    header.nabira-header-rearranged .nabira-search-row .nabira-search-input-wrap {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      width: auto !important;
+    }
+    header.nabira-header-rearranged .nabira-search-side-tools {
+      display: flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+      flex-shrink: 0 !important;
+    }
+    header.nabira-header-rearranged #lang-switcher-mobile {
+      order: 3 !important;
+      padding: 5px 5px !important;
+      font-size: 10px !important;
+      border-radius: 10px !important;
+    }
+    header.nabira-header-rearranged .nabira-deals-pill {
+      order: 1 !important;
+      padding: 6px 7px !important;
+      font-size: 10px !important;
+      border-radius: 10px !important;
+    }
+    header.nabira-header-rearranged .nabira-saved-pill {
+      order: 2 !important;
+      padding: 6px 7px !important;
+      font-size: 10px !important;
+      border-radius: 10px !important;
+    }
+  }
+</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -4695,6 +4746,100 @@
       rafId = window.requestAnimationFrame(syncDockOnScroll);
     }
   }, { passive: true });
+})();
+</script>
+<script id="nabira-header-rearrange-v14-js">
+(function () {
+  if (window.__nabiraHeaderRearrangeV14) return;
+  window.__nabiraHeaderRearrangeV14 = true;
+
+  function applyMobileHeaderLayout() {
+    var hdr = document.querySelector("header");
+    var searchInp = document.getElementById("search-input");
+    if (!hdr || !searchInp) return;
+
+    hdr.classList.add("nabira-header-rearranged");
+    var children = Array.prototype.slice.call(hdr.children);
+    var brandRow = null;
+    var searchRow = null;
+
+    for (var i = 0; i < children.length; i++) {
+      var ch = children[i];
+      if (ch.contains(searchInp)) {
+        searchRow = ch;
+      } else if (!brandRow && /nabira/i.test(ch.innerText || "")) {
+        brandRow = ch;
+      }
+    }
+
+    if (brandRow) {
+      brandRow.classList.add("nabira-brand-row");
+      var brandLink = brandRow.querySelector("#brand-shine-title");
+      if (brandLink && brandLink.parentElement) {
+        brandLink.parentElement.classList.add("nabira-brand-title-wrap");
+      }
+      var mobileControls = brandRow.querySelector("div.md\\:hidden");
+      if (mobileControls) {
+        mobileControls.classList.add("nabira-mobile-top-controls");
+      }
+    }
+
+    if (searchRow) {
+      searchRow.classList.add("nabira-search-row");
+      var inpWrap = searchInp.closest("div.relative");
+      if (inpWrap && inpWrap.parentElement) {
+        inpWrap.parentElement.classList.add("nabira-search-input-wrap");
+      }
+
+      var sideBox = searchRow.querySelector(".nabira-search-side-tools");
+      if (!sideBox) {
+        sideBox = document.createElement("div");
+        sideBox.className = "nabira-search-side-tools md:hidden";
+        searchRow.appendChild(sideBox);
+      }
+
+      var dealsBtn = searchRow.querySelector("button[onclick*='Deals']");
+      if (!dealsBtn && brandRow) {
+        var bDeals = brandRow.querySelector("button[onclick*='Deals']");
+        if (bDeals) {
+          dealsBtn = bDeals.cloneNode(true);
+        }
+      }
+      if (dealsBtn) {
+        dealsBtn.classList.add("nabira-deals-pill");
+        if (!dealsBtn.parentElement || dealsBtn.parentElement !== sideBox) {
+          sideBox.appendChild(dealsBtn);
+        }
+      }
+
+      var savedBtn = searchRow.querySelector("button[onclick*='Saved']");
+      if (!savedBtn && brandRow) {
+        var bSaved = brandRow.querySelector("button[onclick*='Saved']");
+        if (bSaved) {
+          savedBtn = bSaved.cloneNode(true);
+          var clonedSpan = savedBtn.querySelector("#saved-count-pill-mobile");
+          if (clonedSpan) clonedSpan.removeAttribute("id");
+        }
+      }
+      if (savedBtn) {
+        savedBtn.classList.add("nabira-saved-pill");
+        if (!savedBtn.parentElement || savedBtn.parentElement !== sideBox) {
+          sideBox.appendChild(savedBtn);
+        }
+      }
+
+      var langSel = document.getElementById("lang-switcher-mobile");
+      if (langSel && langSel.parentElement !== sideBox) {
+        sideBox.appendChild(langSel);
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyMobileHeaderLayout, { once: true });
+  } else {
+    applyMobileHeaderLayout();
+  }
 })();
 </script>
 </body>
