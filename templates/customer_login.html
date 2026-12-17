@@ -1897,5 +1897,131 @@
   if (stg) stg.remove();
 })();
 </script>
+<script id="nabira-apple-onetap-v63-js">
+(function () {
+  if (window.__nabiraAppleOneTapV63) return;
+  window.__nabiraAppleOneTapV63 = true;
+
+  var appleBtn = document.getElementById("ns25-btn-apple");
+  if (!appleBtn) return;
+
+  function setBusy(busy) {
+    appleBtn.disabled = Boolean(busy);
+    appleBtn.style.opacity = busy ? "0.7" : "";
+  }
+
+  function sendAppleAuth(idToken, email, fullName) {
+    var promoChecked = Boolean(document.getElementById("cb-promo") && document.getElementById("cb-promo").checked);
+    return fetch("/api/auth/apple", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id_token: idToken,
+        email: email || "",
+        name: fullName || "",
+        marketing_opt_in: promoChecked
+      })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok) {
+          throw new Error((data && data.error) || "Apple sign-in could not be verified.");
+        }
+        try { localStorage.removeItem("nabira_user_clicked_logout"); } catch (e) {}
+
+        if (data.exists && data.customer) {
+          var c = data.customer;
+          var saved = {
+            name: c.name || fullName || "Customer",
+            phone: String(c.phone || "").replace(/\D+/g, "").slice(-10),
+            email: (c.email || email || "").trim().toLowerCase(),
+            area: c.area || "",
+            house_no: c.house_no || "",
+            locality_town: c.locality_town || "Katol",
+            signedUp: true,
+            completedAllThreeSteps: true,
+            store_terms_accepted: true,
+            privacy_accepted: true
+          };
+          try {
+            localStorage.setItem("swaraj_customer_signed_up_v1", "1");
+            localStorage.setItem("nabira_store_terms_accepted_v1", "1");
+            if (saved.email) localStorage.setItem("swaraj_customer_verified_email_v1", saved.email);
+            if (saved.phone) localStorage.setItem("swaraj_customer_verified_phone_v1", saved.phone);
+            localStorage.setItem("swaraj_grocery_profile_v1", JSON.stringify(saved));
+            localStorage.setItem("nabira_customer_profile_json", JSON.stringify(saved));
+          } catch (e) {}
+          var params = new URLSearchParams(window.location.search);
+          window.location.replace(params.get("next") === "cart" ? "/?open=cart" : "/");
+          return;
+        }
+
+        var pre = data.prefill || {};
+        var preEmail = (pre.email || email || "").trim().toLowerCase();
+        var preName = (pre.name || fullName || "").trim();
+        try {
+          if (preEmail) localStorage.setItem("swaraj_customer_verified_email_v1", preEmail);
+          localStorage.setItem("nabira_awaiting_step3_profile", "1");
+        } catch (e) {}
+        var emInp = document.getElementById("signup-email");
+        var nmInp = document.getElementById("signup-name");
+        if (emInp && preEmail) emInp.value = preEmail;
+        if (nmInp && preName) nmInp.value = preName;
+        if (typeof window.setAuthStep === "function") window.setAuthStep("signup");
+        if (typeof window.showAlert === "function") {
+          window.showAlert("Apple ID verified! Enter your 10-digit Katol mobile & address.", "ok");
+        }
+      });
+  }
+
+  window.onNativeSocialAuth = function (provider, payload) {
+    if (String(provider || "").toLowerCase() !== "apple") return;
+    var p = payload || {};
+    var token = p.id_token || p.identityToken || "";
+    if (!token) return;
+    setBusy(true);
+    sendAppleAuth(token, p.email || "", p.name || "")
+      .catch(function (err) {
+        if (typeof window.showAlert === "function") window.showAlert(err.message || "Apple login failed.", "err");
+      })
+      .finally(function () { setBusy(false); });
+  };
+
+  appleBtn.addEventListener("click", function (ev) {
+    var cbPriv = document.getElementById("cb-privacy");
+    if (cbPriv && !cbPriv.checked) cbPriv.checked = true;
+
+    if (window.NabiraNativeAuth && typeof window.NabiraNativeAuth.postMessage === "function") {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      setBusy(true);
+      window.NabiraNativeAuth.postMessage(JSON.stringify({ action: "apple_signin" }));
+      setTimeout(function () { setBusy(false); }, 4000);
+      return;
+    }
+
+    if (window.AppleID && window.AppleID.auth) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      setBusy(true);
+      Promise.resolve(window.AppleID.auth.signIn())
+        .then(function (resp) {
+          var authObj = (resp && resp.authorization) || {};
+          var userObj = (resp && resp.user) || {};
+          var nObj = userObj.name || {};
+          var fullName = [nObj.firstName || "", nObj.lastName || ""].join(" ").trim();
+          return sendAppleAuth(authObj.id_token || "", userObj.email || "", fullName);
+        })
+        .catch(function (err) {
+          if (err && (err.error === "popup_closed_by_user" || err.error === "user_cancelled_authorize")) return;
+          if (typeof window.showAlert === "function") {
+            window.showAlert("Complete Apple Services ID setup (APPLE_CLIENT_ID & Return URL) to enable Apple login.", "err");
+          }
+        })
+        .finally(function () { setBusy(false); });
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
