@@ -839,6 +839,36 @@
     pointer-events: none !important;
   }
 </style>
+<style id="nabira-dock-match-account-v41">
+  nav.smooth-dock .app-nav-btn {
+    background: transparent !important;
+    border-color: transparent !important;
+    color: #64748B !important;
+    box-shadow: none !important;
+  }
+  nav.smooth-dock .app-nav-btn .nav-icon-wrap,
+  nav.smooth-dock .app-nav-btn span,
+  nav.smooth-dock .app-nav-btn svg {
+    background: transparent !important;
+    color: #64748B !important;
+    stroke: currentColor !important;
+  }
+  nav.smooth-dock .app-nav-btn.nabira-active-tab {
+    color: #047857 !important;
+  }
+  nav.smooth-dock .app-nav-btn.nabira-active-tab .nav-icon-wrap {
+    background: #059669 !important;
+    color: #FFFFFF !important;
+  }
+  nav.smooth-dock .app-nav-btn.nabira-active-tab .nav-icon-wrap svg {
+    color: #FFFFFF !important;
+    stroke: #FFFFFF !important;
+  }
+  nav.smooth-dock .app-nav-btn.nabira-active-tab span {
+    color: #047857 !important;
+    font-weight: 700 !important;
+  }
+</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -5304,6 +5334,60 @@
     document.addEventListener("DOMContentLoaded", removeFloatingBars, { once: true });
   } else {
     removeFloatingBars();
+  }
+})();
+</script>
+<script id="nabira-dock-match-account-v41-js">
+(function () {
+  if (window.__nabiraDockMatchAccountV41) return;
+  window.__nabiraDockMatchAccountV41 = true;
+
+  function detectActiveDockTab() {
+    var catSec = document.getElementById("tab-view-categories");
+    var ordSec = document.getElementById("tab-view-orders");
+    var accSec = document.getElementById("tab-view-account");
+    var shopSec = document.getElementById("tab-view-shop");
+
+    var isVis = function (el) {
+      return Boolean(el && !el.classList.contains("hidden") && el.style.display !== "none");
+    };
+
+    if (isVis(catSec) && !isVis(shopSec)) return "categories";
+    if (isVis(ordSec) && !isVis(shopSec)) return "orders";
+    if (isVis(accSec) && !isVis(shopSec)) return "account";
+    return "shop";
+  }
+
+  function syncActiveDockButton(forcedTab) {
+    var activeTab = forcedTab ? String(forcedTab).toLowerCase() : detectActiveDockTab();
+    var btns = document.querySelectorAll("nav.smooth-dock .app-nav-btn");
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      var dt = String(btn.getAttribute("data-tab") || "").toLowerCase();
+      var txt = (btn.textContent || "").trim().toLowerCase();
+      var isMatch = (dt && dt === activeTab) || (!dt && txt.indexOf(activeTab) !== -1);
+      btn.classList.toggle("nabira-active-tab", isMatch);
+    }
+  }
+
+  var prevSwitch = window.switchAppTab;
+  window.switchAppTab = function (tabName) {
+    if (typeof prevSwitch === "function") prevSwitch(tabName);
+    syncActiveDockButton(tabName);
+  };
+
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("nav.smooth-dock .app-nav-btn") : null;
+    if (!btn) return;
+    var dt = String(btn.getAttribute("data-tab") || "").toLowerCase();
+    if (dt) syncActiveDockButton(dt);
+    else setTimeout(syncActiveDockButton, 0);
+  }, true);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { syncActiveDockButton(); }, { once: true });
+  } else {
+    syncActiveDockButton();
   }
 })();
 </script>
