@@ -160,6 +160,30 @@ def _parse_product_images(raw_val, max_count=5):
   return out
 
 
+import time
+
+_RATE_BUCKETS = {}
+
+def _client_ip():
+  xff = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+  return xff or (request.remote_addr or "unknown")
+
+def _is_rate_limited(bucket_key: str, limit: int, window_sec: int) -> bool:
+  now = time.time()
+  hits = [t for t in _RATE_BUCKETS.get(bucket_key, []) if (now - t) < window_sec]
+  if len(hits) >= limit:
+    _RATE_BUCKETS[bucket_key] = hits
+    return True
+  hits.append(now)
+  _RATE_BUCKETS[bucket_key] = hits
+  return False
+
+def _apply_security_headers(resp):
+  resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+  resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+  resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+  resp.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(self)")
+  return resp
 customer_bp = Blueprint("customer", __name__)
 
 DB_PATH = "store_pos.db"
@@ -554,6 +578,8 @@ def customer_login():
 
 @customer_bp.route("/api/send_otp", methods=["POST"])
 def api_send_otp():
+  if _is_rate_limited(f"otp_send:{_client_ip()}", 6, 300):
+    return jsonify({"ok": False, "error": "Too many OTP requests. Please try again in a few minutes."}), 429
   data = request.get_json(silent=True) or {}
   email = (data.get("email") or "").strip().lower()
   if "@" not in email or "." not in email.split("@")[-1]:
@@ -605,6 +631,8 @@ def api_send_otp():
 
 @customer_bp.route("/api/verify_otp", methods=["POST"])
 def api_verify_otp():
+  if _is_rate_limited(f"otp_verify:{_client_ip()}", 12, 300):
+    return jsonify({"ok": False, "error": "Too many verification attempts. Please wait a few minutes."}), 429
   data = request.get_json(silent=True) or {}
   email = (data.get("email") or "").strip().lower()
   otp_code = "".join(ch for ch in str(data.get("otp") or "") if ch.isdigit())
@@ -998,6 +1026,8 @@ def api_mobile_orders():
 
 @customer_bp.route("/api/mobile/checkout", methods=["POST"])
 def api_mobile_checkout():
+  if _is_rate_limited(f"mob_checkout:{_client_ip()}", 20, 300):
+    return jsonify({"ok": False, "error": "Too many checkout attempts. Please wait a moment."}), 429
   data = request.get_json(silent=True) or {}
   customer_name = (data.get("customer_name") or "Online Customer").strip()
   customer_phone = _clean_phone_10(data.get("customer_phone"))
@@ -1172,7 +1202,7 @@ def assetlinks_json():
 def service_worker():
   response = send_from_directory("static", "sw.js", mimetype="application/javascript")
   response.headers["Service-Worker-Allowed"] = "/"
-  return response
+  return _apply_security_headers(response)
 
 
 @customer_bp.route("/privacy")
@@ -1992,6 +2022,8 @@ def api_auth_config():
 
 @customer_bp.route("/api/auth/google", methods=["POST"])
 def api_auth_google():
+  if _is_rate_limited(f"auth_google:{_client_ip()}", 15, 300):
+    return jsonify({"ok": False, "error": "Too many sign-in attempts. Please try again shortly."}), 429
   data = request.get_json(silent=True) or {}
   id_token = str(data.get("credential") or data.get("id_token") or "").strip()
   marketing_opt_in = 1 if data.get("marketing_opt_in") else 0

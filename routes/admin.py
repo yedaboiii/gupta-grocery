@@ -1311,7 +1311,22 @@ except ImportError:
         conn.commit()
 
 
-admin_bp = Blueprint("admin", __name__)
+import time as _time
+_ADMIN_BUCKETS = {}
+
+def _admin_ip():
+  xff = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+  return xff or (request.remote_addr or "unknown")
+
+def _admin_rate_limited(key: str, limit: int, window_sec: int) -> bool:
+  now = _time.time()
+  hits = [t for t in _ADMIN_BUCKETS.get(key, []) if (now - t) < window_sec]
+  if len(hits) >= limit:
+    _ADMIN_BUCKETS[key] = hits
+    return True
+  hits.append(now)
+  _ADMIN_BUCKETS[key] = hits
+  return False`nadmin_bp = Blueprint("admin", __name__)
 
 
 def _wants_json_response():
@@ -2335,7 +2350,7 @@ def api_sync_customer():
             WHERE id = ?
         """, (cid, name, phone, email, area, house_no, locality_town, source, marketing_opt_in, now_str, existing_id))
     else:
-        db_phone = phone if phone else f"EM-{abs(hash(email)) % 100000000:08d}"
+        db_phone = phone if phone else f"EM-{int(hashlib.sha256(email.encode(""utf-8"")).hexdigest()[:8], 16) % 100000000:08d}"
         eff_name = name or "APK Customer"
         cid = _generate_credit_id(eff_name, db_phone)
         cursor.execute("""
@@ -6093,3 +6108,18 @@ def admin_banners_page():
 </body>
 </html>
 """)
+
+@admin_bp.route("/api/admin/backup_db")
+@admin_required
+def api_admin_backup_db():
+    stamp = _nagpur_now().strftime("%Y%m%d_%H%M%S")
+    os.makedirs("backups", exist_ok=True)
+    snap_path = os.path.join("backups", f"store_pos_backup_{stamp}.db")
+    src = sqlite3.connect(DB_PATH, timeout=30)
+    dst = sqlite3.connect(snap_path, timeout=30)
+    try:
+        src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+    return send_file(snap_path, as_attachment=True, download_name=f"store_pos_backup_{stamp}.db", mimetype="application/x-sqlite3")
