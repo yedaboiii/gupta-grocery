@@ -285,29 +285,24 @@
     display: none !important;
   }
 </style>
-<style id="nabira-kirana-logout-v58">
-  .ns58-kirana-bg {
+<style id="nabira-clean-login-bg-v60">
+  .ns60-bg {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    overflow: hidden;
-    background: #E8F3EC;
-  }
-  .ns58-kirana-art {
-    position: absolute;
-    inset: -8px;
-    width: calc(100% + 16px);
-    height: calc(100% + 16px);
-    object-fit: cover;
-    filter: blur(2.5px) saturate(1.08);
-    opacity: 0.78;
-  }
-  .ns58-kirana-veil {
-    position: absolute;
-    inset: 0;
     background:
-      radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.78) 0%, rgba(248, 252, 249, 0.42) 62%, rgba(220, 242, 228, 0.25) 100%);
+      radial-gradient(circle at 50% 18%, rgba(16, 185, 129, 0.16) 0%, rgba(255, 255, 255, 0) 58%),
+      radial-gradient(circle at 15% 85%, rgba(5, 150, 105, 0.12) 0%, rgba(255, 255, 255, 0) 55%),
+      radial-gradient(circle at 88% 82%, rgba(251, 191, 36, 0.12) 0%, rgba(255, 255, 255, 0) 52%),
+      repeating-linear-gradient(
+        0deg,
+        rgba(6, 78, 59, 0.025) 0px,
+        rgba(6, 78, 59, 0.025) 1px,
+        transparent 1px,
+        transparent 88px
+      ),
+      linear-gradient(180deg, #F3FBF7 0%, #F8FAFC 52%, #ECFDF5 100%);
   }
 </style>
 </head>
@@ -1916,137 +1911,29 @@
   }
 })();
 </script>
-<script id="nabira-kirana-logout-v58-js">
+<script id="nabira-clean-login-bg-v60-js">
 (function () {
-  if (window.__nabiraKiranaLogoutV58) return;
-  window.__nabiraKiranaLogoutV58 = true;
+  if (window.__nabiraCleanLoginBgV60) return;
+  window.__nabiraCleanLoginBgV60 = true;
+
+  var oldBg = document.getElementById("ns58-kirana-bg");
+  if (oldBg) oldBg.remove();
 
   var authSec = document.getElementById("account-auth-view");
+  if (!authSec || document.getElementById("ns60-bg")) return;
 
-  function ensureKiranaBackdrop() {
-    if (!authSec || document.getElementById("ns58-kirana-bg")) return;
-    var svgMarkup =
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200" class="ns58-kirana-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-        '<rect width="800" height="1200" fill="#DCECE2"/>' +
-        '<!-- Left Kirana & Grain Racks -->' +
-        '<rect x="0" y="0" width="235" height="1200" fill="#C7DEC9"/>' +
-        '<rect x="10" y="105" width="212" height="14" rx="4" fill="#8FB295"/>' +
-        '<rect x="10" y="265" width="212" height="14" rx="4" fill="#8FB295"/>' +
-        '<rect x="10" y="435" width="212" height="14" rx="4" fill="#8FB295"/>' +
-        '<rect x="10" y="615" width="212" height="14" rx="4" fill="#8FB295"/>' +
-        '<rect x="10" y="805" width="212" height="14" rx="4" fill="#8FB295"/>' +
-        '<rect x="20" y="34" width="48" height="71" rx="8" fill="#D97706"/>' +
-        '<rect x="76" y="42" width="52" height="63" rx="8" fill="#15803D"/>' +
-        '<rect x="136" y="36" width="66" height="69" rx="8" fill="#B45309"/>' +
-        '<rect x="18" y="168" width="58" height="97" rx="10" fill="#EAB308"/>' +
-        '<rect x="84" y="176" width="56" height="89" rx="10" fill="#16A34A"/>' +
-        '<rect x="148" y="164" width="62" height="101" rx="10" fill="#EA580C"/>' +
-        '<rect x="16" y="318" width="66" height="117" rx="12" fill="#F59E0B"/>' +
-        '<rect x="90" y="328" width="60" height="107" rx="12" fill="#15803D"/>' +
-        '<rect x="158" y="332" width="54" height="103" rx="10" fill="#CA8A04"/>' +
-        '<rect x="14" y="675" width="94" height="130" rx="14" fill="#FEF08A" stroke="#D97706" stroke-width="4"/>' +
-        '<rect x="116" y="688" width="96" height="117" rx="14" fill="#FFEDD5" stroke="#C2410C" stroke-width="4"/>' +
-        '<!-- Right Kirana & Oil/Staples Racks -->' +
-        '<rect x="565" y="0" width="235" height="1200" fill="#C7DEC9"/>' +
-        '<rect x="578" y="110" width="210" height="14" rx="4" fill="#8FB295"/>' +
-        '<rect x="578" y="275" width="210" height="14" rx="4" fill="#8FB295"/>' +
-        '<rect x="578" y="450" width="210" height="14" rx="4" fill="#8FB295"/>' +
-        '<rect x="578" y="635" width="210" height="14" rx="4" fill="#8FB295"/>' +
-        '<rect x="578" y="820" width="210" height="14" rx="4" fill="#8FB295"/>' +
-        '<rect x="586" y="38" width="50" height="72" rx="8" fill="#16A34A"/>' +
-        '<rect x="644" y="45" width="52" height="65" rx="8" fill="#EAB308"/>' +
-        '<rect x="704" y="36" width="72" height="74" rx="8" fill="#1D4ED8"/>' +
-        '<rect x="584" y="174" width="54" height="101" rx="10" fill="#F59E0B"/>' +
-        '<rect x="646" y="182" width="58" height="93" rx="10" fill="#15803D"/>' +
-        '<rect x="712" y="168" width="66" height="107" rx="10" fill="#DC2626"/>' +
-        '<rect x="582" y="326" width="62" height="124" rx="12" fill="#FACC15"/>' +
-        '<rect x="652" y="338" width="58" height="112" rx="12" fill="#22C55E"/>' +
-        '<rect x="718" y="334" width="62" height="116" rx="12" fill="#D97706"/>' +
-        '<rect x="580" y="875" width="98" height="150" rx="14" fill="#FEF08A" stroke="#CA8A04" stroke-width="4"/>' +
-        '<rect x="686" y="890" width="96" height="135" rx="14" fill="#DCFCE7" stroke="#15803D" stroke-width="4"/>' +
-      '</svg>';
+  var layer = document.createElement("div");
+  layer.id = "ns60-bg";
+  layer.className = "ns60-bg";
+  layer.setAttribute("aria-hidden", "true");
+  document.body.insertBefore(layer, document.body.firstChild);
 
-    var layer = document.createElement("div");
-    layer.id = "ns58-kirana-bg";
-    layer.className = "ns58-kirana-bg";
-    layer.setAttribute("aria-hidden", "true");
-    layer.innerHTML = svgMarkup + '<div class="ns58-kirana-veil"></div>';
-    document.body.insertBefore(layer, document.body.firstChild);
-  }
-
-  function syncKiranaLayer() {
-    ensureKiranaBackdrop();
-    var layer = document.getElementById("ns58-kirana-bg");
-    if (!layer || !authSec) return;
+  function syncBg() {
     layer.style.opacity = authSec.classList.contains("hidden") ? "0" : "1";
   }
 
-  function handleCleanLogout(ev) {
-    if (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
-    }
-
-    var keys = [
-      "swaraj_grocery_profile_v1",
-      "nabira_customer_profile_json",
-      "swaraj_customer_verified_phone_v1",
-      "swaraj_customer_verified_email_v1",
-      "swaraj_customer_signed_up_v1",
-      "nabira_saved_addresses_v1",
-      "nabira_awaiting_step3_profile",
-      "nabira_otp_verified_flag",
-      "swaraj_pending_cart_item_v1"
-    ];
-
-    try {
-      for (var i = 0; i < keys.length; i++) localStorage.removeItem(keys[i]);
-      localStorage.setItem("nabira_user_clicked_logout", "1");
-      sessionStorage.clear();
-    } catch (e) {}
-
-    var shell = document.getElementById("ns22-account-shell");
-    if (shell) shell.remove();
-
-    document.body.classList.remove("mode-logged-in");
-    document.body.classList.add("mode-auth-only");
-
-    var dock = document.getElementById("account-bottom-dock");
-    if (dock) dock.classList.add("hidden");
-
-    if (typeof window.setAuthStep === "function") {
-      window.setAuthStep("email");
-    }
-    if (authSec) {
-      authSec.classList.remove("hidden");
-      authSec.style.display = "";
-    }
-    syncKiranaLayer();
-  }
-
-  window.logoutCustomer = handleCleanLogout;
-  window.customerLogout = handleCleanLogout;
-
-  document.addEventListener("click", function (ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest("#ns22-btn-logout, button, a") : null;
-    if (!btn) return;
-    var id = (btn.id || "").toLowerCase();
-    var txt = (btn.textContent || "").trim().toLowerCase();
-    if (id === "ns22-btn-logout" || txt === "logout" || txt === "log out") {
-      handleCleanLogout(ev);
-    }
-  }, true);
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
-      syncKiranaLayer();
-      setInterval(syncKiranaLayer, 400);
-    }, { once: true });
-  } else {
-    syncKiranaLayer();
-    setInterval(syncKiranaLayer, 400);
-  }
+  new MutationObserver(syncBg).observe(authSec, { attributes: true, attributeFilter: ["class"] });
+  syncBg();
 })();
 </script>
 </body>
