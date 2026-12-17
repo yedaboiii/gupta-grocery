@@ -2212,7 +2212,7 @@ def api_auth_google_callback():
 <title>Signing in...</title></head>
 <body style="font-family:sans-serif;text-align:center;padding:40px;">
 <p>Returning to Nabira's Shree Super Market...</p>
-<script>window.location.replace("nabiragrocery://auth?{q}");</script>
+<script>window.location.replace("nabiragrocery://auth?{q}");setTimeout(function(){{if(!document.hidden){{window.location.replace("/customer_login?{q}");}}}},1200);</script>
 <p><a href="nabiragrocery://auth?{q}">Tap here if the app does not open automatically</a></p>
 </body></html>"""
 
