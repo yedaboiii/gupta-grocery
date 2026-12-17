@@ -280,6 +280,11 @@
     cursor: pointer;
   }
 </style>
+<style id="nabira-hide-boxed-hints-v53">
+  .ns53-hidden-part {
+    display: none !important;
+  }
+</style>
 </head>
 <body class="mode-auth-only antialiased min-h-dvh flex flex-col justify-between select-none">
   <header class="w-full max-w-md mx-auto px-4 pt-3.5 pb-1 flex items-center justify-between">
@@ -1818,6 +1823,72 @@
 
     openThemedDeleteDialog({ phone: phone, email: email });
   }, true);
+})();
+</script>
+<script id="nabira-hide-boxed-hints-v53-js">
+(function () {
+  if (window.__nabiraHideBoxedHintsV53) return;
+  window.__nabiraHideBoxedHintsV53 = true;
+
+  function hideSpecificAccountHints() {
+    var shell = document.getElementById("ns22-account-shell") || document.body;
+    if (!shell) return;
+
+    // 1. Hide "(UP TO 3 • SYNCED TO POS)" in SAVED ADDRESSES label
+    var secLabels = shell.querySelectorAll(".ns22-sec-label");
+    for (var i = 0; i < secLabels.length; i++) {
+      var lbl = secLabels[i];
+      if (!lbl.dataset.ns53Done && /\(UP TO 3/i.test(lbl.textContent || "")) {
+        lbl.dataset.ns53Done = "1";
+        lbl.innerHTML = lbl.innerHTML.replace(/\s*\(UP TO 3[^<]*\)/i, function (m) {
+          return '<span class="ns53-hidden-part">' + m + '</span>';
+        });
+      }
+    }
+
+    // 2. Hide "(POS)" inside "Set for Delivery (POS)" badge
+    var addrList = document.getElementById("ns22-addr-list");
+    if (addrList) {
+      var spans = addrList.querySelectorAll("span");
+      for (var j = 0; j < spans.length; j++) {
+        var sp = spans[j];
+        if (!sp.dataset.ns53PosDone && /\(POS\)/i.test(sp.textContent || "")) {
+          sp.dataset.ns53PosDone = "1";
+          sp.innerHTML = sp.innerHTML.replace(/\s*\(POS\)/i, '<span class="ns53-hidden-part"> (POS)</span>');
+        }
+      }
+    }
+
+    // 3. Hide "Call or WhatsApp • 7350983323" line under Customer Support
+    var supRow = document.getElementById("ns22-support-row");
+    if (supRow) {
+      var subLines = supRow.querySelectorAll("div");
+      for (var k = 0; k < subLines.length; k++) {
+        var d = subLines[k];
+        if (d.children.length === 0 && /call\s+or\s+whatsapp/i.test(d.textContent || "")) {
+          d.classList.add("ns53-hidden-part");
+        }
+      }
+    }
+  }
+
+  var origMount = window.mountInside22;
+  if (typeof origMount === "function") {
+    window.mountInside22 = function () {
+      origMount.apply(this, arguments);
+      hideSpecificAccountHints();
+    };
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      hideSpecificAccountHints();
+      setTimeout(hideSpecificAccountHints, 120);
+    }, { once: true });
+  } else {
+    hideSpecificAccountHints();
+    setTimeout(hideSpecificAccountHints, 120);
+  }
 })();
 </script>
 </body>
