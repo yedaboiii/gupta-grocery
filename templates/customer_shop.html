@@ -679,10 +679,22 @@
   }
 </style>
 <style id="nabira-no-google-splash-v24">body.nabira-suppress-splash #apk-transition-curtain,body.nabira-suppress-splash [id*="splash" i]:not(#order-processing-splash):not(#nabira-support-action-box),body.nabira-suppress-splash [class*="splash" i]:not([id*="order-processing-splash"] i),body.nabira-suppress-splash .splash-overlay,body.nabira-suppress-splash #preloader{display:none !important;opacity:0 !important;visibility:hidden !important;pointer-events:none !important}</style>
-<style id="nabira-final-smooth-v32">
+<style id="nabira-cat-fix-v33">
   #tab-view-shop .nabira-pinned-catstrip,
   #tab-view-shop .cat-btn {
     display: none !important;
+  }
+  header.nabira-header-rearranged,
+  header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 40 !important;
+  }
+  #tab-view-shop,
+  #tab-view-categories,
+  #tab-view-orders {
+    position: relative !important;
+    z-index: 1 !important;
   }
   @media (max-width: 767px) {
     header.nabira-header-rearranged #brand-shine-title,
@@ -695,11 +707,11 @@
       display: flex !important;
       align-items: center !important;
       justify-content: space-between !important;
-      gap: 8px !important;
+      gap: 10px !important;
       position: fixed !important;
       left: 10px !important;
       right: 10px !important;
-      bottom: 76px !important;
+      bottom: 78px !important;
       z-index: 45 !important;
       pointer-events: none !important;
     }
@@ -713,7 +725,9 @@
     .nabira-bottom-bars-wrap .nabira-free-delivery-pill {
       flex: 1 1 auto !important;
       min-width: 0 !important;
-      max-width: calc(100% - 118px) !important;
+      max-width: calc(100% - 132px) !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
     }
     .nabira-bottom-bars-wrap .nabira-cart-pill-fixed {
       flex: 0 0 auto !important;
@@ -721,13 +735,11 @@
     }
     body.nabira-not-shop .nabira-bottom-bars-wrap,
     body.nabira-not-shop #floating-cart-bar,
-    body.nabira-not-shop .floating-cart-bar {
+    body.nabira-not-shop .floating-cart-bar,
+    body.nabira-categories-locked .nabira-bottom-bars-wrap,
+    body.nabira-orders-active .nabira-bottom-bars-wrap {
       display: none !important;
     }
-  }
-  body.nabira-interacting .hero-dot,
-  body.nabira-interacting [data-banner-dot] {
-    transition: none !important;
   }
   .product-card {
     box-shadow: none !important;
@@ -4942,10 +4954,10 @@
   }
 })();
 </script>
-<script id="nabira-final-smooth-v32-js">
+<script id="nabira-cat-fix-v33-js">
 (function () {
-  if (window.__nabiraFinalSmoothV32) return;
-  window.__nabiraFinalSmoothV32 = true;
+  if (window.__nabiraCatFixV33) return;
+  window.__nabiraCatFixV33 = true;
 
   var interactTimer = null;
   function markInteracting() {
@@ -5007,14 +5019,19 @@
     }
   }
 
-  var bannerIdx = 0;
   if (window.__nabiraBannerTimerV31) {
     clearInterval(window.__nabiraBannerTimerV31);
     window.__nabiraBannerTimerV31 = null;
   }
-  setInterval(function () {
+  if (window.__nabiraBannerTimerV33) {
+    clearInterval(window.__nabiraBannerTimerV33);
+    window.__nabiraBannerTimerV33 = null;
+  }
+
+  var bannerIdx = 0;
+  window.__nabiraBannerTimerV33 = setInterval(function () {
     if (document.body.classList.contains("nabira-interacting")) return;
-    if (document.body.classList.contains("nabira-not-shop")) return;
+    if (document.body.classList.contains("nabira-not-shop") || document.body.classList.contains("nabira-categories-locked") || document.body.classList.contains("nabira-orders-active")) return;
     var shopSec = document.getElementById("tab-view-shop") || document;
     var dots = shopSec.querySelectorAll("[data-banner-dot], [data-slide-to], .banner-dot, .hero-dot");
     if (dots && dots.length > 1) {
@@ -5023,7 +5040,7 @@
     } else if (typeof window.nextHeroBanner === "function") {
       window.nextHeroBanner();
     }
-  }, 1000);
+  }, 2000);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", layoutBottomBars, { once: true });
