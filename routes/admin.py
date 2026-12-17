@@ -2353,7 +2353,7 @@ def api_sync_customer():
             WHERE id = ?
         """, (cid, name, phone, email, area, house_no, locality_town, source, marketing_opt_in, now_str, existing_id))
     else:
-        db_phone = phone if phone else f"EM-{int(hashlib.sha256(email.encode(\x27utf-8\x27)).hexdigest()[:8], 16) % 100000000:08d}"
+        db_phone = phone if phone else f"EM-{int(hashlib.sha256(email.encode('utf-8')).hexdigest()[:8], 16) % 100000000:08d}"
         eff_name = name or "APK Customer"
         cid = _generate_credit_id(eff_name, db_phone)
         cursor.execute("""
