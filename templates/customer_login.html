@@ -285,70 +285,73 @@
     display: none !important;
   }
 </style>
-<style id="nabira-login-bg-motion-v55">
-  .ns55-bg-layer {
+<style id="nabira-login-bg-vivid-v56">
+  .ns56-bg-stage {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
-    background: linear-gradient(155deg, #ECFDF5 0%, #F8FAFC 48%, #E6F7F1 100%);
-    transition: opacity 0.35s ease;
+    background: linear-gradient(135deg, #D1FAE5 0%, #ECFDF5 45%, #FEF3C7 100%);
+    animation: ns56BgSweep 9s ease-in-out infinite alternate;
   }
-  .ns55-orb {
+  @keyframes ns56BgSweep {
+    0% {
+      background: linear-gradient(135deg, #A7F3D0 0%, #ECFDF5 52%, #D1FAE5 100%);
+    }
+    50% {
+      background: linear-gradient(155deg, #6EE7B7 0%, #F0FDF4 50%, #FDE68A 100%);
+    }
+    100% {
+      background: linear-gradient(125deg, #A7F3D0 0%, #ECFDF5 48%, #BBF7D0 100%);
+    }
+  }
+  .ns56-wave {
     position: absolute;
     border-radius: 9999px;
-    filter: blur(26px);
-    opacity: 0.55;
+    opacity: 0.72;
     transform: translate3d(0, 0, 0);
     will-change: transform, opacity;
   }
-  .ns55-orb-a {
-    width: 280px;
-    height: 280px;
-    top: -70px;
-    left: -65px;
-    background: radial-gradient(circle, rgba(16, 185, 129, 0.34) 0%, rgba(16, 185, 129, 0) 72%);
-    animation: ns55DriftA 11s ease-in-out infinite alternate;
-  }
-  .ns55-orb-b {
-    width: 310px;
-    height: 310px;
-    top: 28%;
-    right: -95px;
-    background: radial-gradient(circle, rgba(52, 211, 153, 0.28) 0%, rgba(52, 211, 153, 0) 72%);
-    animation: ns55DriftB 13s ease-in-out infinite alternate;
-  }
-  .ns55-orb-c {
+  .ns56-wave-1 {
     width: 340px;
     height: 340px;
+    top: -80px;
+    left: -70px;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.52) 0%, rgba(16, 185, 129, 0) 70%);
+    animation: ns56Move1 7.5s ease-in-out infinite alternate;
+  }
+  .ns56-wave-2 {
+    width: 360px;
+    height: 360px;
+    top: 24%;
+    right: -110px;
+    background: radial-gradient(circle, rgba(5, 150, 105, 0.42) 0%, rgba(5, 150, 105, 0) 72%);
+    animation: ns56Move2 8.5s ease-in-out infinite alternate;
+  }
+  .ns56-wave-3 {
+    width: 380px;
+    height: 380px;
     bottom: -110px;
-    left: 16%;
-    background: radial-gradient(circle, rgba(11, 110, 79, 0.18) 0%, rgba(11, 110, 79, 0) 75%);
-    animation: ns55DriftC 15s ease-in-out infinite alternate;
+    left: 6%;
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.34) 0%, rgba(245, 158, 11, 0) 72%);
+    animation: ns56Move3 9.5s ease-in-out infinite alternate;
   }
-  @keyframes ns55DriftA {
-    0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.45; }
-    50% { transform: translate3d(38px, 24px, 0) scale(1.12); opacity: 0.68; }
-    100% { transform: translate3d(14px, 46px, 0) scale(0.96); opacity: 0.5; }
+  @keyframes ns56Move1 {
+    0% { transform: translate3d(0px, 0px, 0) scale(0.95); }
+    100% { transform: translate3d(56px, 44px, 0) scale(1.18); }
   }
-  @keyframes ns55DriftB {
-    0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.4; }
-    50% { transform: translate3d(-34px, -28px, 0) scale(1.14); opacity: 0.65; }
-    100% { transform: translate3d(-16px, 24px, 0) scale(0.98); opacity: 0.48; }
+  @keyframes ns56Move2 {
+    0% { transform: translate3d(0px, 0px, 0) scale(1); }
+    100% { transform: translate3d(-52px, -42px, 0) scale(1.16); }
   }
-  @keyframes ns55DriftC {
-    0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.35; }
-    50% { transform: translate3d(28px, -36px, 0) scale(1.1); opacity: 0.58; }
-    100% { transform: translate3d(-24px, -14px, 0) scale(1.02); opacity: 0.42; }
+  @keyframes ns56Move3 {
+    0% { transform: translate3d(0px, 0px, 0) scale(0.96); }
+    100% { transform: translate3d(44px, -48px, 0) scale(1.15); }
   }
-  body.ns55-paused .ns55-orb {
+  body.ns56-paused .ns56-bg-stage,
+  body.ns56-paused .ns56-wave {
     animation-play-state: paused !important;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .ns55-orb {
-      animation: none !important;
-    }
   }
 </style>
 </head>
@@ -1957,36 +1960,39 @@
   }
 })();
 </script>
-<script id="nabira-login-bg-motion-v55-js">
+<script id="nabira-login-bg-vivid-v56-js">
 (function () {
-  if (window.__nabiraLoginBgMotionV55) return;
-  window.__nabiraLoginBgMotionV55 = true;
+  if (window.__nabiraLoginBgVividV56) return;
+  window.__nabiraLoginBgVividV56 = true;
 
   var authSec = document.getElementById("account-auth-view");
   if (!authSec) return;
 
-  var layer = document.getElementById("ns55-bg-layer");
-  if (!layer) {
-    layer = document.createElement("div");
-    layer.id = "ns55-bg-layer";
-    layer.className = "ns55-bg-layer";
-    layer.setAttribute("aria-hidden", "true");
-    layer.innerHTML =
-      '<div class="ns55-orb ns55-orb-a"></div>' +
-      '<div class="ns55-orb ns55-orb-b"></div>' +
-      '<div class="ns55-orb ns55-orb-c"></div>';
-    document.body.insertBefore(layer, document.body.firstChild);
+  var oldStage = document.getElementById("ns55-bg-layer");
+  if (oldStage) oldStage.remove();
+
+  var stage = document.getElementById("ns56-bg-stage");
+  if (!stage) {
+    stage = document.createElement("div");
+    stage.id = "ns56-bg-stage";
+    stage.className = "ns56-bg-stage";
+    stage.setAttribute("aria-hidden", "true");
+    stage.innerHTML =
+      '<div class="ns56-wave ns56-wave-1"></div>' +
+      '<div class="ns56-wave ns56-wave-2"></div>' +
+      '<div class="ns56-wave ns56-wave-3"></div>';
+    document.body.insertBefore(stage, document.body.firstChild);
   }
 
-  function syncBgVisibility() {
-    var isLoginVisible = !authSec.classList.contains("hidden");
-    layer.style.opacity = isLoginVisible ? "1" : "0";
-    document.body.classList.toggle("ns55-paused", document.hidden || !isLoginVisible);
+  function syncStage() {
+    var visible = !authSec.classList.contains("hidden");
+    stage.style.opacity = visible ? "1" : "0";
+    document.body.classList.toggle("ns56-paused", document.hidden || !visible);
   }
 
-  document.addEventListener("visibilitychange", syncBgVisibility);
-  setInterval(syncBgVisibility, 400);
-  syncBgVisibility();
+  document.addEventListener("visibilitychange", syncStage);
+  setInterval(syncStage, 350);
+  syncStage();
 })();
 </script>
 </body>
