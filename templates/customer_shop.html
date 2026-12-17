@@ -844,6 +844,43 @@
     }
   }
 </style>
+<style id="nabira-cat-orders-header-static-v37">
+  body.nabira-static-chrome header,
+  body.nabira-static-chrome header.nabira-header-rearranged,
+  body.nabira-static-chrome .nabira-brand-row,
+  body.nabira-static-chrome .nabira-search-row {
+    position: sticky !important;
+    top: 0 !important;
+    transform: translate3d(0, 0, 0) !important;
+    max-height: none !important;
+    height: auto !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    overflow: visible !important;
+    transition: none !important;
+  }
+  body.nabira-static-chrome {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    touch-action: pan-y !important;
+  }
+  body.nabira-categories-locked {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    touch-action: pan-y !important;
+  }
+  body.nabira-categories-locked #tab-view-categories,
+  body.nabira-categories-locked #tab-view-categories * {
+    touch-action: pan-y !important;
+    overflow: visible !important;
+    contain: none !important;
+  }
+  body.nabira-static-chrome #floating-cart-bar,
+  body.nabira-static-chrome .floating-cart-bar,
+  body.nabira-static-chrome .nabira-bottom-bars-wrap {
+    display: none !important;
+  }
+</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -5265,6 +5302,68 @@
     dockCartAndDeliveryTogether();
   }
   window.addEventListener("load", dockCartAndDeliveryTogether, { once: true });
+})();
+</script>
+<script id="nabira-cat-orders-header-static-v37-js">
+(function () {
+  if (window.__nabiraCatOrdersHeaderStaticV37) return;
+  window.__nabiraCatOrdersHeaderStaticV37 = true;
+
+  function enforceStaticHeaderOnTabs() {
+    var catSec = document.getElementById("tab-view-categories");
+    var ordSec = document.getElementById("tab-view-orders");
+    var shopSec = document.getElementById("tab-view-shop");
+
+    var isVis = function (el) {
+      return Boolean(el && !el.classList.contains("hidden") && el.style.display !== "none");
+    };
+
+    var isCat = isVis(catSec) && !isVis(shopSec);
+    var isOrd = isVis(ordSec) && !isVis(shopSec);
+    var isStaticTab = isCat || isOrd;
+
+    document.body.classList.toggle("nabira-static-chrome", isStaticTab);
+    document.body.classList.toggle("nabira-categories-locked", isCat);
+    document.body.classList.toggle("nabira-orders-active", isOrd);
+    document.body.classList.toggle("nabira-not-shop", isStaticTab);
+
+    if (isStaticTab) {
+      document.body.classList.remove("nabira-dock-hidden", "nabira-scrolled-chrome", "header-collapsed", "compact-header");
+      var hdr = document.querySelector("header");
+      if (hdr) {
+        hdr.classList.remove("collapsed", "compact", "hidden", "nabira-header-hidden");
+        hdr.style.removeProperty("transform");
+        hdr.style.removeProperty("max-height");
+        hdr.style.removeProperty("opacity");
+      }
+    }
+  }
+
+  var prevSwitch = window.switchAppTab;
+  window.switchAppTab = function (tabName) {
+    if (typeof prevSwitch === "function") prevSwitch(tabName);
+    setTimeout(enforceStaticHeaderOnTabs, 0);
+    setTimeout(enforceStaticHeaderOnTabs, 80);
+  };
+
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("nav.smooth-dock .app-nav-btn, [data-tab]") : null;
+    if (!btn) return;
+    setTimeout(enforceStaticHeaderOnTabs, 0);
+    setTimeout(enforceStaticHeaderOnTabs, 80);
+  }, true);
+
+  window.addEventListener("scroll", function () {
+    if (document.body.classList.contains("nabira-static-chrome")) {
+      enforceStaticHeaderOnTabs();
+    }
+  }, { passive: true });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", enforceStaticHeaderOnTabs, { once: true });
+  } else {
+    enforceStaticHeaderOnTabs();
+  }
 })();
 </script>
 </body>
