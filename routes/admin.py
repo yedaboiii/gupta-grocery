@@ -2935,6 +2935,8 @@ def admin_login():
 
     if request.method == "DELETE":
         from flask import jsonify
+        if not session.get("is_admin"):
+            return jsonify({"ok": False, "error": "Admin session required."}), 401
         payload = request.get_json(silent=True) or request.form or {}
         v_name = str(payload.get("vendor_name") or request.args.get("vendor_name") or "").strip()
         if not v_name:
@@ -5913,6 +5915,7 @@ ADMIN_NAVBAR_SNIPPET = """
 
 
 @admin_bp.route("/api/vendor_master", methods=["GET", "POST", "DELETE"])
+@admin_required
 def api_vendor_master():
     import json, sqlite3
     from datetime import datetime
@@ -6009,6 +6012,7 @@ def api_vendor_master():
 
 
 @admin_bp.route("/api/promo_banners", methods=["GET", "POST"])
+@admin_required
 def api_promo_banners():
     import sqlite3
     from flask import request, jsonify
