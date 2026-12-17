@@ -445,6 +445,26 @@
     box-shadow: none !important;
   }
 </style>
+<style id="nabira-saved-addr-accordion-v46">
+  .nabira-saved-addr-header {
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .nabira-saved-addr-chevron {
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+  .nabira-saved-addr-card.is-collapsed .nabira-saved-addr-chevron {
+    transform: rotate(-90deg);
+  }
+  .nabira-saved-addr-card.is-collapsed .nabira-addr-collapsible {
+    display: none !important;
+  }
+</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -4008,6 +4028,96 @@
   } else {
     syncDock("shop");
   }
+})();
+</script>
+<script id="nabira-saved-addr-accordion-v46-js">
+(function () {
+  if (window.__nabiraSavedAddrAccordionV46) return;
+  window.__nabiraSavedAddrAccordionV46 = true;
+
+  function wireSavedAddressesAccordion() {
+    var allNodes = document.querySelectorAll("section, div, aside");
+    var card = null;
+    for (var i = 0; i < allNodes.length; i++) {
+      var el = allNodes[i];
+      var t = (el.innerText || "").toUpperCase();
+      if (t.indexOf("SAVED ADDRESSES") !== -1 && t.indexOf("ACTIVE POS DELIVERY ADDRESS") !== -1 && el.innerText.length < 2600) {
+        if (!card || el.innerText.length < card.innerText.length) {
+          card = el;
+        }
+      }
+    }
+    if (!card) return;
+    card.classList.add("nabira-saved-addr-card");
+    if (!card.dataset.nabiraInitCollapsed) {
+      card.dataset.nabiraInitCollapsed = "1";
+      card.classList.add("is-collapsed");
+    }
+
+    var headingEl = null;
+    var kids = card.querySelectorAll("h1, h2, h3, h4, div, p, span");
+    for (var j = 0; j < kids.length; j++) {
+      var k = kids[j];
+      if (k.children.length <= 2 && /active pos delivery address/i.test(k.textContent || "")) {
+        headingEl = k;
+        break;
+      }
+    }
+
+    if (headingEl && !headingEl.dataset.nabiraToggleBound) {
+      headingEl.dataset.nabiraToggleBound = "1";
+      headingEl.classList.add("nabira-saved-addr-header");
+      var chev = document.createElement("span");
+      chev.className = "nabira-saved-addr-chevron text-xs font-black text-emerald-800";
+      chev.textContent = "▾";
+      headingEl.appendChild(chev);
+
+      headingEl.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        card.classList.toggle("is-collapsed");
+      });
+    }
+
+    // Identify address rows & "+ Add New Address" inside card; keep the first/most recent address visible
+    var rows = [];
+    var actionables = card.querySelectorAll("div, button, a");
+    for (var m = 0; m < actionables.length; m++) {
+      var item = actionables[m];
+      if (item === card || item === headingEl || (headingEl && headingEl.contains(item))) continue;
+      var itemText = (item.textContent || "").trim();
+      if (!itemText) continue;
+      var hasSetOrRemove = /set\s+for\s+delivery|set\s+delivery/i.test(itemText) && /remove/i.test(itemText) && itemText.length < 220;
+      var isAddBtn = /^\+\s*add\s+new\s+address/i.test(itemText) || /add\s+new\s+address/i.test(itemText);
+      if (hasSetOrRemove || isAddBtn) {
+        if (hasSetOrRemove) {
+          var rowBox = item.closest("div.rounded-2xl, div.rounded-xl, li, article") || item;
+          if (rows.indexOf(rowBox) === -1) rows.push(rowBox);
+        } else if (isAddBtn) {
+          item.classList.add("nabira-addr-collapsible");
+        }
+      }
+    }
+
+    for (var r = 0; r < rows.length; r++) {
+      // Index 0 is the most recent / top saved address; keep it visible when collapsed
+      if (r > 0) {
+        rows[r].classList.add("nabira-addr-collapsible");
+      }
+    }
+  }
+
+  function runInit() {
+    wireSavedAddressesAccordion();
+    setTimeout(wireSavedAddressesAccordion, 250);
+    setTimeout(wireSavedAddressesAccordion, 800);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", runInit, { once: true });
+  } else {
+    runInit();
+  }
+  window.addEventListener("load", runInit, { once: true });
 })();
 </script>
 </body>
