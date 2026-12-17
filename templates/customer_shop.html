@@ -646,6 +646,51 @@
     box-shadow: none !important;
   }
 </style>
+<style id="nabira-2s-open-splash-v51">
+  body.nabira-suppress-splash #apk-transition-curtain,
+  body.nabira-no-splash #apk-transition-curtain {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  body.nabira-splash-finished #apk-transition-curtain,
+  body.nabira-splash-finished.nabira-suppress-splash #apk-transition-curtain,
+  body.nabira-splash-finished.nabira-no-splash #apk-transition-curtain {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  #apk-transition-curtain {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    z-index: 99999 !important;
+    background: radial-gradient(circle at 50% 32%, #10B981 0%, #0B6E4F 52%, #064E3B 100%) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: max(44px, env(safe-area-inset-top, 36px)) 24px max(36px, env(safe-area-inset-bottom, 28px)) !important;
+    color: #FFFFFF !important;
+    transition: opacity 0.25s ease, transform 0.25s ease !important;
+  }
+  #apk-transition-curtain.ns51-fade-out {
+    opacity: 0 !important;
+    transform: scale(1.03) !important;
+    pointer-events: none !important;
+  }
+  #apk-transition-curtain .splash-meter-fill {
+    width: 100% !important;
+    animation: ns51MeterFill 2s linear forwards !important;
+  }
+  @keyframes ns51MeterFill {
+    0% { width: 0%; }
+    100% { width: 100%; }
+  }
+</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -4436,6 +4481,31 @@
   } else {
     boot();
   }
+})();
+</script>
+<script id="nabira-2s-open-splash-v51-js">
+(function () {
+  if (window.__nabira2sOpenSplashV51) return;
+  window.__nabira2sOpenSplashV51 = true;
+
+  var curtain = document.getElementById("apk-transition-curtain");
+  if (!curtain) return;
+
+  function finishOpeningSplash() {
+    document.body.classList.add("nabira-splash-finished");
+    curtain.classList.add("ns51-fade-out");
+    setTimeout(function () {
+      curtain.style.setProperty("display", "none", "important");
+      curtain.style.setProperty("pointer-events", "none", "important");
+    }, 220);
+  }
+
+  curtain.style.setProperty("display", "flex", "important");
+  curtain.style.setProperty("opacity", "1", "important");
+  curtain.style.setProperty("visibility", "visible", "important");
+
+  setTimeout(finishOpeningSplash, 2000);
+  setTimeout(finishOpeningSplash, 2350);
 })();
 </script>
 </body>
