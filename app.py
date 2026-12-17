@@ -6,7 +6,10 @@ from routes.customer import customer_bp
 from routes.pos import pos_bp
 
 app = Flask(__name__)
-app.secret_key = (
+app.secret_key = (`napp.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
+app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
+if os.environ.get("RENDER") or os.environ.get("HTTPS") == "1":
+    app.config.setdefault("SESSION_COOKIE_SECURE", True)
     os.environ.get("FLASK_SECRET_KEY")
     or os.environ.get("SECRET_KEY")
     or "swaraj_grocery_secure_admin_secret_key"

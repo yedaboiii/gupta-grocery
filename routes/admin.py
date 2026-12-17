@@ -1,3 +1,4 @@
+import hmac
 from flask import Blueprint, render_template, request, redirect, url_for, flash, Response, send_file, session
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -23,8 +24,8 @@ try:
 except ZoneInfoNotFoundError:
     NAGPUR_IST = timezone(timedelta(hours=5, minutes=30), name="IST")
 
-STORE_COUNTER_CODE = "01"
-ITEM_MASTER_PASSCODE = "swaraj"
+STORE_COUNTER_CODE = "01"`nADMIN_PASSCODE = (os.environ.get("ADMIN_PASSCODE") or "teddewar").strip()
+ITEM_MASTER_PASSCODE = (os.environ.get("ITEM_MASTER_PASSCODE") or "swaraj").strip()
 DB_PATH = "store_pos.db"
 PRODUCT_UPLOAD_DIR = os.path.join("static", "images", "products")
 
@@ -2952,7 +2953,7 @@ def admin_login():
 
     if request.method == "POST":
         passcode = request.form.get("passcode")
-        if passcode == "teddewar":
+        if passcode and ADMIN_PASSCODE and hmac.compare_digest(str(passcode), ADMIN_PASSCODE):
             session["is_admin"] = True
             if _is_safe_next_url(next_url):
                 return redirect(next_url)
