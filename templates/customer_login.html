@@ -204,35 +204,6 @@
       visibility: visible !important;
     }
   </style>
-<style id="nabira-login-opt-v47">
-  body.nabira-suppress-splash #apk-transition-curtain,
-  body.nabira-suppress-splash [id*="splash" i]:not(#order-processing-splash):not(#nabira-acct-modal),
-  body.nabira-suppress-splash .splash-overlay,
-  body.nabira-suppress-splash #preloader {
-    display: none !important;
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-  .nabira-saved-addr-header {
-    cursor: pointer;
-    user-select: none;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .nabira-saved-addr-chevron {
-    transition: transform 0.2s ease;
-    flex-shrink: 0;
-  }
-  .nabira-saved-addr-card.is-collapsed .nabira-saved-addr-chevron {
-    transform: rotate(-90deg);
-  }
-  .nabira-saved-addr-card.is-collapsed .nabira-addr-collapsible {
-    display: none !important;
-  }
-</style>
 </head>
 <body class="mode-auth-only antialiased min-h-dvh flex flex-col justify-between select-none">
   <header class="w-full max-w-md mx-auto px-4 pt-3.5 pb-1 flex items-center justify-between">
@@ -1656,92 +1627,5 @@
     }
   })();
   </script>
-<script id="nabira-login-opt-v47-js">
-(function () {
-  if (window.__nabiraLoginOptV47) return;
-  window.__nabiraLoginOptV47 = true;
-
-  function suppressSplash() {
-    document.body.classList.add("nabira-suppress-splash");
-    var nodes = document.querySelectorAll("#apk-transition-curtain, .splash-overlay, #preloader");
-    for (var i = 0; i < nodes.length; i++) {
-      nodes[i].style.setProperty("display", "none", "important");
-      nodes[i].style.setProperty("pointer-events", "none", "important");
-    }
-  }
-
-  var q = (window.location.search || "") + (window.location.hash || "");
-  if (/google|auth|code=|id_token=|state=|oauth|next=cart/i.test(q)) {
-    suppressSplash();
-  }
-
-  document.addEventListener("click", function (ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest("button, a, [role='button']") : null;
-    if (!btn) return;
-    var info = ((btn.id || "") + " " + (btn.className || "") + " " + (btn.textContent || "")).toLowerCase();
-    if (info.indexOf("google") !== -1) {
-      try { sessionStorage.setItem("nabira_google_auth_active", "1"); } catch (e) {}
-      suppressSplash();
-    }
-  }, true);
-
-  function syncSavedAddrAccordion() {
-    var card = document.getElementById("ns22-addr-manager");
-    if (!card) return;
-    card.classList.add("nabira-saved-addr-card");
-    if (!card.dataset.ns47Init) {
-      card.dataset.ns47Init = "1";
-      card.classList.add("is-collapsed");
-    }
-
-    var banner = document.getElementById("ns22-active-addr-banner");
-    var hdr = banner ? banner.parentElement : null;
-    if (hdr && !hdr.dataset.ns47Bound) {
-      hdr.dataset.ns47Bound = "1";
-      hdr.classList.add("nabira-saved-addr-header");
-      var chev = document.createElement("span");
-      chev.className = "nabira-saved-addr-chevron text-xs font-black text-emerald-800";
-      chev.textContent = "▾";
-      hdr.appendChild(chev);
-      hdr.addEventListener("click", function (e) {
-        e.stopPropagation();
-        card.classList.toggle("is-collapsed");
-      });
-    }
-
-    var listEl = document.getElementById("ns22-addr-list");
-    if (listEl) {
-      var items = listEl.children;
-      for (var i = 0; i < items.length; i++) {
-        items[i].classList.toggle("nabira-addr-collapsible", i > 0);
-      }
-    }
-    var addBtn = document.getElementById("ns22-toggle-add-addr");
-    if (addBtn) addBtn.classList.add("nabira-addr-collapsible");
-  }
-
-  var origMount = window.mountInside22;
-  if (typeof origMount === "function") {
-    window.mountInside22 = function () {
-      origMount.apply(this, arguments);
-      syncSavedAddrAccordion();
-    };
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
-      try {
-        if (sessionStorage.getItem("nabira_google_auth_active") === "1") {
-          suppressSplash();
-          sessionStorage.removeItem("nabira_google_auth_active");
-        }
-      } catch (e) {}
-      syncSavedAddrAccordion();
-    }, { once: true });
-  } else {
-    syncSavedAddrAccordion();
-  }
-})();
-</script>
 </body>
 </html>
