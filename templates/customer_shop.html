@@ -907,6 +907,42 @@
     font-weight: 700 !important;
   }
 </style>
+<style id="nabira-strict-single-active-dock-v44">
+  nav.smooth-dock .app-nav-btn:not(.nabira-active-tab),
+  nav.smooth-dock .app-nav-btn:not(.nabira-active-tab) .nav-icon-wrap,
+  nav.smooth-dock .app-nav-btn:not(.nabira-active-tab) > div:not(.cart-badge):not([id*="badge" i]) {
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  nav.smooth-dock .app-nav-btn:not(.nabira-active-tab) svg {
+    color: #475569 !important;
+    stroke: #475569 !important;
+  }
+  nav.smooth-dock .app-nav-btn:not(.nabira-active-tab) span:not(.cart-badge):not([id*="badge" i]) {
+    color: #475569 !important;
+    font-weight: 500 !important;
+  }
+  nav.smooth-dock .app-nav-btn.nabira-active-tab {
+    background-color: #E6F4EA !important;
+    color: #047857 !important;
+    border-radius: 14px !important;
+  }
+  nav.smooth-dock .app-nav-btn.nabira-active-tab .nav-icon-wrap {
+    background-color: #D1FAE5 !important;
+    color: #047857 !important;
+    border-radius: 12px !important;
+  }
+  nav.smooth-dock .app-nav-btn.nabira-active-tab svg {
+    color: #047857 !important;
+    stroke: #047857 !important;
+  }
+  nav.smooth-dock .app-nav-btn.nabira-active-tab span:not(.cart-badge):not([id*="badge" i]) {
+    color: #047857 !important;
+    font-weight: 700 !important;
+  }
+</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -5475,6 +5511,68 @@
   } else {
     syncThreeDockTabs();
   }
+})();
+</script>
+<script id="nabira-strict-single-active-dock-v44-js">
+(function () {
+  if (window.__nabiraStrictSingleActiveDockV44) return;
+  window.__nabiraStrictSingleActiveDockV44 = true;
+
+  function enforceSingleActiveDockTab(forcedTab) {
+    var tab = forcedTab ? String(forcedTab).toLowerCase() : "";
+    if (!tab) {
+      var isVis = function (id) {
+        var el = document.getElementById(id);
+        return Boolean(el && !el.classList.contains("hidden") && el.style.display !== "none");
+      };
+      var shopVis = isVis("tab-view-shop");
+      if (isVis("tab-view-categories") && !shopVis) tab = "categories";
+      else if (isVis("tab-view-orders") && !shopVis) tab = "orders";
+      else if (isVis("tab-view-account") && !shopVis) tab = "account";
+      else tab = "shop";
+    }
+
+    var btns = document.querySelectorAll("nav.smooth-dock .app-nav-btn");
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      var dt = String(btn.getAttribute("data-tab") || "").toLowerCase();
+      var active = (dt === tab);
+      btn.classList.toggle("nabira-active-tab", active);
+      btn.classList.toggle("active", active);
+
+      var kids = btn.querySelectorAll("div, span");
+      for (var j = 0; j < kids.length; j++) {
+        var k = kids[j];
+        var cls = (k.className || "").toString();
+        if (/badge/i.test(cls) || /badge/i.test(k.id || "")) continue;
+        if (!active) {
+          k.classList.remove("bg-emerald-100", "bg-emerald-50", "bg-green-100", "bg-green-50", "bg-amber-100", "bg-amber-50", "bg-yellow-100", "bg-yellow-50", "bg-teal-100", "bg-teal-50");
+          k.style.removeProperty("background");
+          k.style.removeProperty("background-color");
+        }
+      }
+    }
+  }
+
+  var prevSwitch = window.switchAppTab;
+  window.switchAppTab = function (tabName) {
+    if (typeof prevSwitch === "function") prevSwitch(tabName);
+    enforceSingleActiveDockTab(tabName);
+  };
+
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("nav.smooth-dock .app-nav-btn") : null;
+    if (!btn) return;
+    var dt = String(btn.getAttribute("data-tab") || "").toLowerCase();
+    enforceSingleActiveDockTab(dt || undefined);
+  }, true);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { enforceSingleActiveDockTab(); }, { once: true });
+  } else {
+    enforceSingleActiveDockTab();
+  }
+  window.addEventListener("load", function () { enforceSingleActiveDockTab(); }, { once: true });
 })();
 </script>
 </body>
