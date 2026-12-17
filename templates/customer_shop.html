@@ -786,6 +786,43 @@
     pointer-events: none !important;
   }
 </style>
+<style id="nabira-bottom-bars-smooth-v35">
+  @media (max-width: 767px) {
+    .nabira-bottom-bars-wrap,
+    .nabira-bottom-bars-wrap > *,
+    .nabira-bottom-bars-wrap .nabira-free-delivery-pill,
+    .nabira-bottom-bars-wrap .nabira-cart-pill-fixed,
+    #floating-cart-bar,
+    .floating-cart-bar {
+      transition: none !important;
+      animation: none !important;
+    }
+    .nabira-bottom-bars-wrap {
+      position: fixed !important;
+      left: 10px !important;
+      right: 10px !important;
+      bottom: 78px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+      z-index: 45 !important;
+      transform: translate3d(0, 0, 0) !important;
+      backface-visibility: hidden !important;
+    }
+    .nabira-bottom-bars-wrap .nabira-free-delivery-pill {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      max-width: calc(100% - 132px) !important;
+      transform: none !important;
+    }
+    .nabira-bottom-bars-wrap .nabira-cart-pill-fixed {
+      flex: 0 0 auto !important;
+      white-space: nowrap !important;
+      transform: none !important;
+    }
+  }
+</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -5163,6 +5200,50 @@
   } else {
     applyTabChromeState();
   }
+})();
+</script>
+<script id="nabira-bottom-bars-smooth-v35-js">
+(function () {
+  if (window.__nabiraBottomBarsSmoothV35) return;
+  window.__nabiraBottomBarsSmoothV35 = true;
+
+  var doneOnce = false;
+  function pinBottomBarsOnce() {
+    if (doneOnce) return;
+    var cartEl = document.getElementById("floating-cart-bar") || document.querySelector(".floating-cart-bar");
+    var freeEl = null;
+    var nodes = document.querySelectorAll("div, section, aside, button");
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el || el === cartEl) continue;
+      if (el.closest && el.closest("header, nav.smooth-dock, #product-grid")) continue;
+      var t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.length > 0 && t.length < 95 && /(free\s+delivery\s+unlocked|unlock\s+free\s+delivery|eligible\s+for\s+free)/i.test(t) && el.children.length <= 6) {
+        freeEl = el;
+        break;
+      }
+    }
+    if (freeEl && cartEl) {
+      freeEl.classList.add("nabira-free-delivery-pill");
+      cartEl.classList.add("nabira-cart-pill-fixed");
+      var wrap = document.querySelector(".nabira-bottom-bars-wrap");
+      if (!wrap) {
+        wrap = document.createElement("div");
+        wrap.className = "nabira-bottom-bars-wrap md:hidden";
+        document.body.appendChild(wrap);
+      }
+      if (freeEl.parentElement !== wrap) wrap.appendChild(freeEl);
+      if (cartEl.parentElement !== wrap) wrap.appendChild(cartEl);
+      doneOnce = true;
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", pinBottomBarsOnce, { once: true });
+  } else {
+    pinBottomBarsOnce();
+  }
+  window.addEventListener("load", pinBottomBarsOnce, { once: true });
 })();
 </script>
 </body>
