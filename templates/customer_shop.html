@@ -786,40 +786,61 @@
     pointer-events: none !important;
   }
 </style>
-<style id="nabira-bottom-bars-smooth-v35">
+<style id="nabira-bb-cart-dock-v36">
   @media (max-width: 767px) {
-    .nabira-bottom-bars-wrap,
-    .nabira-bottom-bars-wrap > *,
-    .nabira-bottom-bars-wrap .nabira-free-delivery-pill,
-    .nabira-bottom-bars-wrap .nabira-cart-pill-fixed,
-    #floating-cart-bar,
-    .floating-cart-bar {
-      transition: none !important;
-      animation: none !important;
-    }
     .nabira-bottom-bars-wrap {
       position: fixed !important;
       left: 10px !important;
       right: 10px !important;
-      bottom: 78px !important;
+      bottom: 72px !important;
+      z-index: 45 !important;
       display: flex !important;
       align-items: center !important;
       justify-content: space-between !important;
-      gap: 10px !important;
-      z-index: 45 !important;
+      gap: 8px !important;
+      padding: 6px 8px !important;
+      border-radius: 9999px !important;
+      background: rgba(255, 255, 255, 0.96) !important;
+      border: 1px solid #D1FAE5 !important;
+      box-shadow: 0 8px 22px rgba(6, 78, 59, 0.14) !important;
       transform: translate3d(0, 0, 0) !important;
-      backface-visibility: hidden !important;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease !important;
+      will-change: transform !important;
+    }
+    body.nabira-dock-hidden .nabira-bottom-bars-wrap,
+    body.nabira-scrolled-chrome .nabira-bottom-bars-wrap {
+      transform: translate3d(0, 56px, 0) !important;
+    }
+    body:not(.nabira-shop-active) .nabira-bottom-bars-wrap,
+    body.nabira-not-shop .nabira-bottom-bars-wrap,
+    body.nabira-categories-locked .nabira-bottom-bars-wrap,
+    body.nabira-orders-active .nabira-bottom-bars-wrap {
+      display: none !important;
+    }
+    .nabira-bottom-bars-wrap > * {
+      position: static !important;
+      inset: auto !important;
+      transform: none !important;
+      transition: none !important;
+      animation: none !important;
+      margin: 0 !important;
     }
     .nabira-bottom-bars-wrap .nabira-free-delivery-pill {
       flex: 1 1 auto !important;
       min-width: 0 !important;
-      max-width: calc(100% - 132px) !important;
-      transform: none !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 4px 8px !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
     }
     .nabira-bottom-bars-wrap .nabira-cart-pill-fixed {
       flex: 0 0 auto !important;
       white-space: nowrap !important;
-      transform: none !important;
+      border-radius: 9999px !important;
+      box-shadow: none !important;
     }
   }
 </style>
@@ -5202,14 +5223,14 @@
   }
 })();
 </script>
-<script id="nabira-bottom-bars-smooth-v35-js">
+<script id="nabira-bb-cart-dock-v36-js">
 (function () {
-  if (window.__nabiraBottomBarsSmoothV35) return;
-  window.__nabiraBottomBarsSmoothV35 = true;
+  if (window.__nabiraBbCartDockV36) return;
+  window.__nabiraBbCartDockV36 = true;
 
-  var doneOnce = false;
-  function pinBottomBarsOnce() {
-    if (doneOnce) return;
+  var docked = false;
+  function dockCartAndDeliveryTogether() {
+    if (docked) return;
     var cartEl = document.getElementById("floating-cart-bar") || document.querySelector(".floating-cart-bar");
     var freeEl = null;
     var nodes = document.querySelectorAll("div, section, aside, button");
@@ -5234,16 +5255,16 @@
       }
       if (freeEl.parentElement !== wrap) wrap.appendChild(freeEl);
       if (cartEl.parentElement !== wrap) wrap.appendChild(cartEl);
-      doneOnce = true;
+      docked = true;
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", pinBottomBarsOnce, { once: true });
+    document.addEventListener("DOMContentLoaded", dockCartAndDeliveryTogether, { once: true });
   } else {
-    pinBottomBarsOnce();
+    dockCartAndDeliveryTogether();
   }
-  window.addEventListener("load", pinBottomBarsOnce, { once: true });
+  window.addEventListener("load", dockCartAndDeliveryTogether, { once: true });
 })();
 </script>
 </body>
