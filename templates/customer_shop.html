@@ -823,42 +823,20 @@
     display: none !important;
   }
 </style>
-<style id="nabira-clean-inplace-bars-v39">
-  @media (max-width: 767px) {
-    #floating-cart-bar,
-    .floating-cart-bar {
-      position: fixed !important;
-      right: 12px !important;
-      bottom: 72px !important;
-      z-index: 42 !important;
-      transform: translate3d(0, 0, 0) !important;
-      transition: transform 0.2s ease !important;
-    }
-    .nabira-free-delivery-pill {
-      position: fixed !important;
-      left: 12px !important;
-      right: 112px !important;
-      bottom: 72px !important;
-      z-index: 41 !important;
-      transform: translate3d(0, 0, 0) !important;
-      transition: transform 0.2s ease !important;
-    }
-    body.nabira-dock-hidden #floating-cart-bar,
-    body.nabira-dock-hidden .floating-cart-bar,
-    body.nabira-dock-hidden .nabira-free-delivery-pill,
-    body.nabira-scrolled-chrome #floating-cart-bar,
-    body.nabira-scrolled-chrome .floating-cart-bar,
-    body.nabira-scrolled-chrome .nabira-free-delivery-pill {
-      transform: translate3d(0, 56px, 0) !important;
-    }
-    body:not(.nabira-shop-active) #floating-cart-bar,
-    body:not(.nabira-shop-active) .floating-cart-bar,
-    body:not(.nabira-shop-active) .nabira-free-delivery-pill,
-    body.nabira-not-shop #floating-cart-bar,
-    body.nabira-not-shop .floating-cart-bar,
-    body.nabira-not-shop .nabira-free-delivery-pill {
-      display: none !important;
-    }
+<style id="nabira-remove-floating-bars-v40">
+  #floating-cart-bar,
+  .floating-cart-bar,
+  .nabira-bottom-bars-wrap,
+  .nabira-free-delivery-pill,
+  .nabira-free-delivery-hidden,
+  #free-delivery-banner,
+  #free-delivery-pill,
+  .free-delivery-pill,
+  .free-delivery-bar {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
 </style>
 </head>
@@ -5302,40 +5280,31 @@
   }
 })();
 </script>
-<script id="nabira-clean-inplace-bars-v39-js">
+<script id="nabira-remove-floating-bars-v40-js">
 (function () {
-  if (window.__nabiraCleanInplaceBarsV39) return;
-  window.__nabiraCleanInplaceBarsV39 = true;
+  if (window.__nabiraRemoveFloatingBarsV40) return;
+  window.__nabiraRemoveFloatingBarsV40 = true;
 
-  var oldWrap = document.querySelector(".nabira-bottom-bars-wrap");
-  if (oldWrap) {
-    while (oldWrap.firstChild) {
-      document.body.appendChild(oldWrap.firstChild);
-    }
-    oldWrap.remove();
-  }
+  function removeFloatingBars() {
+    var oldWrap = document.querySelector(".nabira-bottom-bars-wrap");
+    if (oldWrap) oldWrap.remove();
 
-  function tagFreeDeliveryInPlace() {
-    var cartEl = document.getElementById("floating-cart-bar") || document.querySelector(".floating-cart-bar");
     var nodes = document.querySelectorAll("div, section, aside");
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
-      if (!el || el === cartEl) continue;
-      if (el.closest && el.closest("header, nav.smooth-dock, #product-grid, [role='dialog'], .modal, .drawer, .bottom-sheet")) continue;
+      if (!el || (el.closest && el.closest("header, nav.smooth-dock, #product-grid, [role='dialog'], .modal, .drawer, .bottom-sheet"))) continue;
       var t = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (t.length > 0 && t.length < 85 && /(free\s+delivery\s+unlocked|unlock\s+free\s+delivery|eligible\s+for\s+free)/i.test(t) && el.children.length <= 5) {
+      if (t.length > 0 && t.length < 90 && /(free\s+delivery\s+unlocked|unlock\s+free\s+delivery|eligible\s+for\s+free)/i.test(t) && el.children.length <= 6) {
         el.classList.add("nabira-free-delivery-pill");
-        break;
       }
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", tagFreeDeliveryInPlace, { once: true });
+    document.addEventListener("DOMContentLoaded", removeFloatingBars, { once: true });
   } else {
-    tagFreeDeliveryInPlace();
+    removeFloatingBars();
   }
-  window.addEventListener("load", tagFreeDeliveryInPlace, { once: true });
 })();
 </script>
 </body>
