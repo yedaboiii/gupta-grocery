@@ -823,67 +823,41 @@
     display: none !important;
   }
 </style>
-<style id="nabira-second-ss-row-v38">
+<style id="nabira-clean-inplace-bars-v39">
   @media (max-width: 767px) {
-    .nabira-bottom-bars-wrap {
+    #floating-cart-bar,
+    .floating-cart-bar {
       position: fixed !important;
-      left: 10px !important;
-      right: 10px !important;
-      bottom: 70px !important;
-      z-index: 45 !important;
-      display: flex !important;
-      flex-direction: row !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      gap: 8px !important;
-      padding: 0 !important;
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
+      right: 12px !important;
+      bottom: 72px !important;
+      z-index: 42 !important;
       transform: translate3d(0, 0, 0) !important;
       transition: transform 0.2s ease !important;
     }
-    body.nabira-dock-hidden .nabira-bottom-bars-wrap,
-    body.nabira-scrolled-chrome .nabira-bottom-bars-wrap {
+    .nabira-free-delivery-pill {
+      position: fixed !important;
+      left: 12px !important;
+      right: 112px !important;
+      bottom: 72px !important;
+      z-index: 41 !important;
+      transform: translate3d(0, 0, 0) !important;
+      transition: transform 0.2s ease !important;
+    }
+    body.nabira-dock-hidden #floating-cart-bar,
+    body.nabira-dock-hidden .floating-cart-bar,
+    body.nabira-dock-hidden .nabira-free-delivery-pill,
+    body.nabira-scrolled-chrome #floating-cart-bar,
+    body.nabira-scrolled-chrome .floating-cart-bar,
+    body.nabira-scrolled-chrome .nabira-free-delivery-pill {
       transform: translate3d(0, 56px, 0) !important;
     }
-    body:not(.nabira-shop-active) .nabira-bottom-bars-wrap,
-    body.nabira-not-shop .nabira-bottom-bars-wrap,
-    body.nabira-categories-locked .nabira-bottom-bars-wrap,
-    body.nabira-orders-active .nabira-bottom-bars-wrap {
+    body:not(.nabira-shop-active) #floating-cart-bar,
+    body:not(.nabira-shop-active) .floating-cart-bar,
+    body:not(.nabira-shop-active) .nabira-free-delivery-pill,
+    body.nabira-not-shop #floating-cart-bar,
+    body.nabira-not-shop .floating-cart-bar,
+    body.nabira-not-shop .nabira-free-delivery-pill {
       display: none !important;
-    }
-    .nabira-bottom-bars-wrap > * {
-      position: static !important;
-      inset: auto !important;
-      top: auto !important;
-      right: auto !important;
-      bottom: auto !important;
-      left: auto !important;
-      transform: none !important;
-      transition: none !important;
-      animation: none !important;
-      margin: 0 !important;
-    }
-    .nabira-bottom-bars-wrap .nabira-free-delivery-pill {
-      flex: 1 1 auto !important;
-      min-width: 0 !important;
-      max-width: none !important;
-      background: #E6F4EA !important;
-      border: 1px solid #C8E6C9 !important;
-      border-radius: 9999px !important;
-      padding: 8px 12px !important;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1) !important;
-      overflow: hidden !important;
-    }
-    .nabira-bottom-bars-wrap .nabira-cart-pill-fixed {
-      flex: 0 0 auto !important;
-      white-space: nowrap !important;
-      background: #0F4C2A !important;
-      color: #FFFFFF !important;
-      border-radius: 9999px !important;
-      padding: 10px 16px !important;
-      box-shadow: 0 6px 16px rgba(15, 76, 42, 0.22) !important;
     }
   }
 </style>
@@ -5328,48 +5302,40 @@
   }
 })();
 </script>
-<script id="nabira-second-ss-row-v38-js">
+<script id="nabira-clean-inplace-bars-v39-js">
 (function () {
-  if (window.__nabiraSecondSsRowV38) return;
-  window.__nabiraSecondSsRowV38 = true;
+  if (window.__nabiraCleanInplaceBarsV39) return;
+  window.__nabiraCleanInplaceBarsV39 = true;
 
-  var done = false;
-  function placeSideBySide() {
-    if (done) return;
+  var oldWrap = document.querySelector(".nabira-bottom-bars-wrap");
+  if (oldWrap) {
+    while (oldWrap.firstChild) {
+      document.body.appendChild(oldWrap.firstChild);
+    }
+    oldWrap.remove();
+  }
+
+  function tagFreeDeliveryInPlace() {
     var cartEl = document.getElementById("floating-cart-bar") || document.querySelector(".floating-cart-bar");
-    var freeEl = null;
-    var nodes = document.querySelectorAll("div, section, aside, button");
+    var nodes = document.querySelectorAll("div, section, aside");
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       if (!el || el === cartEl) continue;
-      if (el.closest && el.closest("header, nav.smooth-dock, #product-grid")) continue;
+      if (el.closest && el.closest("header, nav.smooth-dock, #product-grid, [role='dialog'], .modal, .drawer, .bottom-sheet")) continue;
       var t = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (t.length > 0 && t.length < 95 && /(free\s+delivery\s+unlocked|unlock\s+free\s+delivery|eligible\s+for\s+free|shop\s+for)/i.test(t) && el.children.length <= 6) {
-        freeEl = el;
+      if (t.length > 0 && t.length < 85 && /(free\s+delivery\s+unlocked|unlock\s+free\s+delivery|eligible\s+for\s+free)/i.test(t) && el.children.length <= 5) {
+        el.classList.add("nabira-free-delivery-pill");
         break;
       }
-    }
-    if (freeEl && cartEl) {
-      freeEl.classList.add("nabira-free-delivery-pill");
-      cartEl.classList.add("nabira-cart-pill-fixed");
-      var wrap = document.querySelector(".nabira-bottom-bars-wrap");
-      if (!wrap) {
-        wrap = document.createElement("div");
-        wrap.className = "nabira-bottom-bars-wrap md:hidden";
-        document.body.appendChild(wrap);
-      }
-      if (freeEl.parentElement !== wrap) wrap.appendChild(freeEl);
-      if (cartEl.parentElement !== wrap) wrap.appendChild(cartEl);
-      done = true;
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", placeSideBySide, { once: true });
+    document.addEventListener("DOMContentLoaded", tagFreeDeliveryInPlace, { once: true });
   } else {
-    placeSideBySide();
+    tagFreeDeliveryInPlace();
   }
-  window.addEventListener("load", placeSideBySide, { once: true });
+  window.addEventListener("load", tagFreeDeliveryInPlace, { once: true });
 })();
 </script>
 </body>
