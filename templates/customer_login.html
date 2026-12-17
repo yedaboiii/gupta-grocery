@@ -285,6 +285,72 @@
     display: none !important;
   }
 </style>
+<style id="nabira-login-bg-motion-v55">
+  .ns55-bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background: linear-gradient(155deg, #ECFDF5 0%, #F8FAFC 48%, #E6F7F1 100%);
+    transition: opacity 0.35s ease;
+  }
+  .ns55-orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(26px);
+    opacity: 0.55;
+    transform: translate3d(0, 0, 0);
+    will-change: transform, opacity;
+  }
+  .ns55-orb-a {
+    width: 280px;
+    height: 280px;
+    top: -70px;
+    left: -65px;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.34) 0%, rgba(16, 185, 129, 0) 72%);
+    animation: ns55DriftA 11s ease-in-out infinite alternate;
+  }
+  .ns55-orb-b {
+    width: 310px;
+    height: 310px;
+    top: 28%;
+    right: -95px;
+    background: radial-gradient(circle, rgba(52, 211, 153, 0.28) 0%, rgba(52, 211, 153, 0) 72%);
+    animation: ns55DriftB 13s ease-in-out infinite alternate;
+  }
+  .ns55-orb-c {
+    width: 340px;
+    height: 340px;
+    bottom: -110px;
+    left: 16%;
+    background: radial-gradient(circle, rgba(11, 110, 79, 0.18) 0%, rgba(11, 110, 79, 0) 75%);
+    animation: ns55DriftC 15s ease-in-out infinite alternate;
+  }
+  @keyframes ns55DriftA {
+    0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.45; }
+    50% { transform: translate3d(38px, 24px, 0) scale(1.12); opacity: 0.68; }
+    100% { transform: translate3d(14px, 46px, 0) scale(0.96); opacity: 0.5; }
+  }
+  @keyframes ns55DriftB {
+    0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.4; }
+    50% { transform: translate3d(-34px, -28px, 0) scale(1.14); opacity: 0.65; }
+    100% { transform: translate3d(-16px, 24px, 0) scale(0.98); opacity: 0.48; }
+  }
+  @keyframes ns55DriftC {
+    0% { transform: translate3d(0px, 0px, 0) scale(1); opacity: 0.35; }
+    50% { transform: translate3d(28px, -36px, 0) scale(1.1); opacity: 0.58; }
+    100% { transform: translate3d(-24px, -14px, 0) scale(1.02); opacity: 0.42; }
+  }
+  body.ns55-paused .ns55-orb {
+    animation-play-state: paused !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ns55-orb {
+      animation: none !important;
+    }
+  }
+</style>
 </head>
 <body class="mode-auth-only antialiased min-h-dvh flex flex-col justify-between select-none">
   <header class="w-full max-w-md mx-auto px-4 pt-3.5 pb-1 flex items-center justify-between">
@@ -1889,6 +1955,38 @@
     hideSpecificAccountHints();
     setTimeout(hideSpecificAccountHints, 120);
   }
+})();
+</script>
+<script id="nabira-login-bg-motion-v55-js">
+(function () {
+  if (window.__nabiraLoginBgMotionV55) return;
+  window.__nabiraLoginBgMotionV55 = true;
+
+  var authSec = document.getElementById("account-auth-view");
+  if (!authSec) return;
+
+  var layer = document.getElementById("ns55-bg-layer");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "ns55-bg-layer";
+    layer.className = "ns55-bg-layer";
+    layer.setAttribute("aria-hidden", "true");
+    layer.innerHTML =
+      '<div class="ns55-orb ns55-orb-a"></div>' +
+      '<div class="ns55-orb ns55-orb-b"></div>' +
+      '<div class="ns55-orb ns55-orb-c"></div>';
+    document.body.insertBefore(layer, document.body.firstChild);
+  }
+
+  function syncBgVisibility() {
+    var isLoginVisible = !authSec.classList.contains("hidden");
+    layer.style.opacity = isLoginVisible ? "1" : "0";
+    document.body.classList.toggle("ns55-paused", document.hidden || !isLoginVisible);
+  }
+
+  document.addEventListener("visibilitychange", syncBgVisibility);
+  setInterval(syncBgVisibility, 400);
+  syncBgVisibility();
 })();
 </script>
 </body>
