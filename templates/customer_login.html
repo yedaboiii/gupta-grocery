@@ -204,9 +204,16 @@
       visibility: visible !important;
     }
   </style>
-<style id="nabira-skip-splash-google-v22-css">body.nabira-no-splash #apk-transition-curtain,body.nabira-no-splash [id*="splash" i]:not(#order-processing-splash):not(#nabira-support-action-box),body.nabira-no-splash [class*="splash-screen" i],body.nabira-no-splash .splash-overlay{display:none !important;opacity:0 !important;visibility:hidden !important;pointer-events:none !important}</style>
-<style id="nabira-no-google-splash-v24">body.nabira-suppress-splash #apk-transition-curtain,body.nabira-suppress-splash [id*="splash" i]:not(#order-processing-splash):not(#nabira-support-action-box),body.nabira-suppress-splash [class*="splash" i]:not([id*="order-processing-splash"] i),body.nabira-suppress-splash .splash-overlay,body.nabira-suppress-splash #preloader{display:none !important;opacity:0 !important;visibility:hidden !important;pointer-events:none !important}</style>
-<style id="nabira-saved-addr-accordion-v46">
+<style id="nabira-login-opt-v47">
+  body.nabira-suppress-splash #apk-transition-curtain,
+  body.nabira-suppress-splash [id*="splash" i]:not(#order-processing-splash):not(#nabira-acct-modal),
+  body.nabira-suppress-splash .splash-overlay,
+  body.nabira-suppress-splash #preloader {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
   .nabira-saved-addr-header {
     cursor: pointer;
     user-select: none;
@@ -1649,236 +1656,91 @@
     }
   })();
   </script>
-<script id="nabira-skip-splash-google-v22">(function(){if(window.__nabiraSkipSplashGoogleV22)return;window.__nabiraSkipSplashGoogleV22=true;function killSplashNow(){document.body.classList.add("nabira-no-splash");["apk-transition-curtain","splash-screen","app-splash","preloader"].forEach(function(id){var el=document.getElementById(id);if(el){el.style.setProperty("display","none","important");el.style.setProperty("opacity","0","important");el.style.setProperty("visibility","hidden","important");el.style.pointerEvents="none"}});document.querySelectorAll("[id*='splash' i],[class*='splash-screen' i],.splash-overlay").forEach(function(el){if(el.id==="order-processing-splash"||el.id==="nabira-support-action-box")return;el.style.setProperty("display","none","important");el.style.setProperty("opacity","0","important");el.style.setProperty("visibility","hidden","important");el.style.pointerEvents="none"})}var q=window.location.search||"";var h=window.location.hash||"";if(/google|auth|code=|id_token=|state=|oauth/i.test(q+h)){killSplashNow();window.addEventListener("DOMContentLoaded",killSplashNow,{once:true});window.addEventListener("load",killSplashNow,{once:true})}document.addEventListener("click",function(ev){var target=ev.target&&ev.target.closest?ev.target.closest("button,a,[role='button']"):null;if(!target)return;var txt=(target.textContent||"").toLowerCase();var id=(target.id||"").toLowerCase();var cls=(target.className||"").toString().toLowerCase();if(txt.indexOf("google")!==-1||id.indexOf("google")!==-1||cls.indexOf("google")!==-1){killSplashNow()}},true);window.addEventListener("pageshow",function(){if(/google|auth|code=|id_token=|state=|oauth/i.test((window.location.search||"")+(window.location.hash||""))){killSplashNow()}})})();</script>
-<script id="nabira-logout-fix-v23">
+<script id="nabira-login-opt-v47-js">
 (function () {
-  if (window.__nabiraLogoutFixV23) return;
-  window.__nabiraLogoutFixV23 = true;
+  if (window.__nabiraLoginOptV47) return;
+  window.__nabiraLoginOptV47 = true;
 
-  function clearCustomerSessionData() {
-    var fixedKeys = [
-      "swaraj_customer_signed_up_v1",
-      "swaraj_customer_verified_phone_v1",
-      "swaraj_customer_verified_email_v1",
-      "swaraj_grocery_profile_v1",
-      "nabira_customer_profile_json",
-      "swaraj_pending_cart_item_v1"
-    ];
-    try {
-      for (var i = 0; i < fixedKeys.length; i++) {
-        localStorage.removeItem(fixedKeys[i]);
-      }
-      var toRemove = [];
-      for (var j = 0; j < localStorage.length; j++) {
-        var k = localStorage.key(j);
-        if (k && (/^(swaraj_customer_|nabira_customer_)/i.test(k))) {
-          toRemove.push(k);
-        }
-      }
-      for (var m = 0; m < toRemove.length; m++) {
-        localStorage.removeItem(toRemove[m]);
-      }
-    } catch (e) {}
-    try { sessionStorage.clear(); } catch (e2) {}
-    window.__sgDetailHistoryPushed = false;
-  }
-
-  function performCustomerLogout(ev) {
-    if (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      if (typeof ev.stopImmediatePropagation === "function") {
-        ev.stopImmediatePropagation();
-      }
-    }
-    clearCustomerSessionData();
-    var targetUrl = "/customer_login?logout=1";
-    try {
-      window.location.assign(targetUrl);
-    } catch (e) {
-      window.location.href = targetUrl;
-    }
-    setTimeout(function () {
-      if (window.location.href.indexOf("logout=1") === -1) {
-        window.location.href = targetUrl;
-      }
-    }, 150);
-  }
-
-  function isLogoutElement(el) {
-    if (!el) return false;
-    var id = (el.id || "").toLowerCase();
-    var act = (el.getAttribute("data-action") || el.getAttribute("onclick") || "").toLowerCase();
-    var txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-    return (
-      id.indexOf("logout") !== -1 ||
-      act.indexOf("logout") !== -1 ||
-      txt === "logout" ||
-      txt === "log out" ||
-      txt === "sign out"
-    );
-  }
-
-  window.customerLogout = performCustomerLogout;
-  window.logoutCustomer = performCustomerLogout;
-
-  document.addEventListener("click", function (ev) {
-    var node = ev.target && ev.target.closest ? ev.target.closest("button,a,[role='button']") : null;
-    if (node && isLogoutElement(node)) {
-      performCustomerLogout(ev);
-    }
-  }, true);
-})();
-</script>
-<script id="nabira-no-google-splash-v24-js">
-(function () {
-  if (window.__nabiraNoGoogleSplashV24) return;
-  window.__nabiraNoGoogleSplashV24 = true;
-
-  function hideAllSplashElements() {
-    try { document.body.classList.add("nabira-suppress-splash"); } catch (e) {}
-    var nodes = document.querySelectorAll("#apk-transition-curtain,[id*='splash' i],[class*='splash-screen' i],[class*='splash-curtain' i],.splash-overlay,#preloader");
+  function suppressSplash() {
+    document.body.classList.add("nabira-suppress-splash");
+    var nodes = document.querySelectorAll("#apk-transition-curtain, .splash-overlay, #preloader");
     for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
-      if (!el || el.id === "order-processing-splash" || el.id === "nabira-support-action-box") continue;
-      el.style.setProperty("display", "none", "important");
-      el.style.setProperty("opacity", "0", "important");
-      el.style.setProperty("visibility", "hidden", "important");
-      el.style.setProperty("pointer-events", "none", "important");
+      nodes[i].style.setProperty("display", "none", "important");
+      nodes[i].style.setProperty("pointer-events", "none", "important");
     }
   }
 
-  var hrefAll = (window.location.search || "") + (window.location.hash || "");
-  if (/google|auth|code=|id_token=|state=|oauth|next=cart/i.test(hrefAll)) {
-    hideAllSplashElements();
+  var q = (window.location.search || "") + (window.location.hash || "");
+  if (/google|auth|code=|id_token=|state=|oauth|next=cart/i.test(q)) {
+    suppressSplash();
   }
-
-  document.addEventListener("pointerdown", function (ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest("button,a,[role='button']") : null;
-    if (!btn) return;
-    var info = ((btn.id || "") + " " + (btn.className || "") + " " + (btn.getAttribute("data-provider") || "") + " " + (btn.textContent || "")).toLowerCase();
-    if (info.indexOf("google") !== -1) {
-      try { sessionStorage.setItem("nabira_google_auth_active", "1"); } catch (e) {}
-      hideAllSplashElements();
-      setTimeout(hideAllSplashElements, 0);
-      setTimeout(hideAllSplashElements, 60);
-    }
-  }, true);
 
   document.addEventListener("click", function (ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest("button,a,[role='button']") : null;
+    var btn = ev.target && ev.target.closest ? ev.target.closest("button, a, [role='button']") : null;
     if (!btn) return;
-    var info = ((btn.id || "") + " " + (btn.className || "") + " " + (btn.getAttribute("data-provider") || "") + " " + (btn.textContent || "")).toLowerCase();
+    var info = ((btn.id || "") + " " + (btn.className || "") + " " + (btn.textContent || "")).toLowerCase();
     if (info.indexOf("google") !== -1) {
       try { sessionStorage.setItem("nabira_google_auth_active", "1"); } catch (e) {}
-      hideAllSplashElements();
+      suppressSplash();
     }
   }, true);
 
-  try {
-    if (sessionStorage.getItem("nabira_google_auth_active") === "1") {
-      hideAllSplashElements();
-      sessionStorage.removeItem("nabira_google_auth_active");
-    }
-  } catch (e2) {}
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
-      if (/google|auth|code=|id_token=|state=|oauth|next=cart/i.test((window.location.search || "") + (window.location.hash || ""))) {
-        hideAllSplashElements();
-      }
-    }, { once: true });
-  }
-})();
-</script>
-<script id="nabira-saved-addr-accordion-v46-js">
-(function () {
-  if (window.__nabiraSavedAddrAccordionV46) return;
-  window.__nabiraSavedAddrAccordionV46 = true;
-
-  function wireSavedAddressesAccordion() {
-    var allNodes = document.querySelectorAll("section, div, aside");
-    var card = null;
-    for (var i = 0; i < allNodes.length; i++) {
-      var el = allNodes[i];
-      var t = (el.innerText || "").toUpperCase();
-      if (t.indexOf("SAVED ADDRESSES") !== -1 && t.indexOf("ACTIVE POS DELIVERY ADDRESS") !== -1 && el.innerText.length < 2600) {
-        if (!card || el.innerText.length < card.innerText.length) {
-          card = el;
-        }
-      }
-    }
+  function syncSavedAddrAccordion() {
+    var card = document.getElementById("ns22-addr-manager");
     if (!card) return;
     card.classList.add("nabira-saved-addr-card");
-    if (!card.dataset.nabiraInitCollapsed) {
-      card.dataset.nabiraInitCollapsed = "1";
+    if (!card.dataset.ns47Init) {
+      card.dataset.ns47Init = "1";
       card.classList.add("is-collapsed");
     }
 
-    var headingEl = null;
-    var kids = card.querySelectorAll("h1, h2, h3, h4, div, p, span");
-    for (var j = 0; j < kids.length; j++) {
-      var k = kids[j];
-      if (k.children.length <= 2 && /active pos delivery address/i.test(k.textContent || "")) {
-        headingEl = k;
-        break;
-      }
-    }
-
-    if (headingEl && !headingEl.dataset.nabiraToggleBound) {
-      headingEl.dataset.nabiraToggleBound = "1";
-      headingEl.classList.add("nabira-saved-addr-header");
+    var banner = document.getElementById("ns22-active-addr-banner");
+    var hdr = banner ? banner.parentElement : null;
+    if (hdr && !hdr.dataset.ns47Bound) {
+      hdr.dataset.ns47Bound = "1";
+      hdr.classList.add("nabira-saved-addr-header");
       var chev = document.createElement("span");
       chev.className = "nabira-saved-addr-chevron text-xs font-black text-emerald-800";
       chev.textContent = "▾";
-      headingEl.appendChild(chev);
-
-      headingEl.addEventListener("click", function (ev) {
-        ev.stopPropagation();
+      hdr.appendChild(chev);
+      hdr.addEventListener("click", function (e) {
+        e.stopPropagation();
         card.classList.toggle("is-collapsed");
       });
     }
 
-    // Identify address rows & "+ Add New Address" inside card; keep the first/most recent address visible
-    var rows = [];
-    var actionables = card.querySelectorAll("div, button, a");
-    for (var m = 0; m < actionables.length; m++) {
-      var item = actionables[m];
-      if (item === card || item === headingEl || (headingEl && headingEl.contains(item))) continue;
-      var itemText = (item.textContent || "").trim();
-      if (!itemText) continue;
-      var hasSetOrRemove = /set\s+for\s+delivery|set\s+delivery/i.test(itemText) && /remove/i.test(itemText) && itemText.length < 220;
-      var isAddBtn = /^\+\s*add\s+new\s+address/i.test(itemText) || /add\s+new\s+address/i.test(itemText);
-      if (hasSetOrRemove || isAddBtn) {
-        if (hasSetOrRemove) {
-          var rowBox = item.closest("div.rounded-2xl, div.rounded-xl, li, article") || item;
-          if (rows.indexOf(rowBox) === -1) rows.push(rowBox);
-        } else if (isAddBtn) {
-          item.classList.add("nabira-addr-collapsible");
-        }
+    var listEl = document.getElementById("ns22-addr-list");
+    if (listEl) {
+      var items = listEl.children;
+      for (var i = 0; i < items.length; i++) {
+        items[i].classList.toggle("nabira-addr-collapsible", i > 0);
       }
     }
-
-    for (var r = 0; r < rows.length; r++) {
-      // Index 0 is the most recent / top saved address; keep it visible when collapsed
-      if (r > 0) {
-        rows[r].classList.add("nabira-addr-collapsible");
-      }
-    }
+    var addBtn = document.getElementById("ns22-toggle-add-addr");
+    if (addBtn) addBtn.classList.add("nabira-addr-collapsible");
   }
 
-  function runInit() {
-    wireSavedAddressesAccordion();
-    setTimeout(wireSavedAddressesAccordion, 250);
-    setTimeout(wireSavedAddressesAccordion, 800);
+  var origMount = window.mountInside22;
+  if (typeof origMount === "function") {
+    window.mountInside22 = function () {
+      origMount.apply(this, arguments);
+      syncSavedAddrAccordion();
+    };
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", runInit, { once: true });
+    document.addEventListener("DOMContentLoaded", function () {
+      try {
+        if (sessionStorage.getItem("nabira_google_auth_active") === "1") {
+          suppressSplash();
+          sessionStorage.removeItem("nabira_google_auth_active");
+        }
+      } catch (e) {}
+      syncSavedAddrAccordion();
+    }, { once: true });
   } else {
-    runInit();
+    syncSavedAddrAccordion();
   }
-  window.addEventListener("load", runInit, { once: true });
 })();
 </script>
 </body>
