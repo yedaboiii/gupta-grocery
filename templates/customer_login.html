@@ -285,75 +285,6 @@
     display: none !important;
   }
 </style>
-<style id="nabira-login-bg-vivid-v56">
-  .ns56-bg-stage {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    overflow: hidden;
-    background: linear-gradient(135deg, #D1FAE5 0%, #ECFDF5 45%, #FEF3C7 100%);
-    animation: ns56BgSweep 9s ease-in-out infinite alternate;
-  }
-  @keyframes ns56BgSweep {
-    0% {
-      background: linear-gradient(135deg, #A7F3D0 0%, #ECFDF5 52%, #D1FAE5 100%);
-    }
-    50% {
-      background: linear-gradient(155deg, #6EE7B7 0%, #F0FDF4 50%, #FDE68A 100%);
-    }
-    100% {
-      background: linear-gradient(125deg, #A7F3D0 0%, #ECFDF5 48%, #BBF7D0 100%);
-    }
-  }
-  .ns56-wave {
-    position: absolute;
-    border-radius: 9999px;
-    opacity: 0.72;
-    transform: translate3d(0, 0, 0);
-    will-change: transform, opacity;
-  }
-  .ns56-wave-1 {
-    width: 340px;
-    height: 340px;
-    top: -80px;
-    left: -70px;
-    background: radial-gradient(circle, rgba(16, 185, 129, 0.52) 0%, rgba(16, 185, 129, 0) 70%);
-    animation: ns56Move1 7.5s ease-in-out infinite alternate;
-  }
-  .ns56-wave-2 {
-    width: 360px;
-    height: 360px;
-    top: 24%;
-    right: -110px;
-    background: radial-gradient(circle, rgba(5, 150, 105, 0.42) 0%, rgba(5, 150, 105, 0) 72%);
-    animation: ns56Move2 8.5s ease-in-out infinite alternate;
-  }
-  .ns56-wave-3 {
-    width: 380px;
-    height: 380px;
-    bottom: -110px;
-    left: 6%;
-    background: radial-gradient(circle, rgba(245, 158, 11, 0.34) 0%, rgba(245, 158, 11, 0) 72%);
-    animation: ns56Move3 9.5s ease-in-out infinite alternate;
-  }
-  @keyframes ns56Move1 {
-    0% { transform: translate3d(0px, 0px, 0) scale(0.95); }
-    100% { transform: translate3d(56px, 44px, 0) scale(1.18); }
-  }
-  @keyframes ns56Move2 {
-    0% { transform: translate3d(0px, 0px, 0) scale(1); }
-    100% { transform: translate3d(-52px, -42px, 0) scale(1.16); }
-  }
-  @keyframes ns56Move3 {
-    0% { transform: translate3d(0px, 0px, 0) scale(0.96); }
-    100% { transform: translate3d(44px, -48px, 0) scale(1.15); }
-  }
-  body.ns56-paused .ns56-bg-stage,
-  body.ns56-paused .ns56-wave {
-    animation-play-state: paused !important;
-  }
-</style>
 </head>
 <body class="mode-auth-only antialiased min-h-dvh flex flex-col justify-between select-none">
   <header class="w-full max-w-md mx-auto px-4 pt-3.5 pb-1 flex items-center justify-between">
@@ -1958,41 +1889,6 @@
     hideSpecificAccountHints();
     setTimeout(hideSpecificAccountHints, 120);
   }
-})();
-</script>
-<script id="nabira-login-bg-vivid-v56-js">
-(function () {
-  if (window.__nabiraLoginBgVividV56) return;
-  window.__nabiraLoginBgVividV56 = true;
-
-  var authSec = document.getElementById("account-auth-view");
-  if (!authSec) return;
-
-  var oldStage = document.getElementById("ns55-bg-layer");
-  if (oldStage) oldStage.remove();
-
-  var stage = document.getElementById("ns56-bg-stage");
-  if (!stage) {
-    stage = document.createElement("div");
-    stage.id = "ns56-bg-stage";
-    stage.className = "ns56-bg-stage";
-    stage.setAttribute("aria-hidden", "true");
-    stage.innerHTML =
-      '<div class="ns56-wave ns56-wave-1"></div>' +
-      '<div class="ns56-wave ns56-wave-2"></div>' +
-      '<div class="ns56-wave ns56-wave-3"></div>';
-    document.body.insertBefore(stage, document.body.firstChild);
-  }
-
-  function syncStage() {
-    var visible = !authSec.classList.contains("hidden");
-    stage.style.opacity = visible ? "1" : "0";
-    document.body.classList.toggle("ns56-paused", document.hidden || !visible);
-  }
-
-  document.addEventListener("visibilitychange", syncStage);
-  setInterval(syncStage, 350);
-  syncStage();
 })();
 </script>
 </body>
