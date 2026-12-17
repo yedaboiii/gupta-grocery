@@ -869,6 +869,44 @@
     font-weight: 700 !important;
   }
 </style>
+<style id="nabira-three-btns-match-account-v43">
+  nav.smooth-dock .app-nav-btn[data-tab="shop"],
+  nav.smooth-dock .app-nav-btn[data-tab="categories"],
+  nav.smooth-dock .app-nav-btn[data-tab="orders"],
+  nav.smooth-dock .app-nav-btn[data-tab="account"] {
+    border-radius: 14px !important;
+    transition: background-color 0.15s ease, color 0.15s ease !important;
+  }
+  nav.smooth-dock .app-nav-btn[data-tab="shop"].nabira-active-tab,
+  nav.smooth-dock .app-nav-btn[data-tab="categories"].nabira-active-tab,
+  nav.smooth-dock .app-nav-btn[data-tab="orders"].nabira-active-tab,
+  nav.smooth-dock .app-nav-btn[data-tab="account"].nabira-active-tab {
+    background-color: #E6F4EA !important;
+    color: #047857 !important;
+  }
+  nav.smooth-dock .app-nav-btn[data-tab="shop"].nabira-active-tab .nav-icon-wrap,
+  nav.smooth-dock .app-nav-btn[data-tab="categories"].nabira-active-tab .nav-icon-wrap,
+  nav.smooth-dock .app-nav-btn[data-tab="orders"].nabira-active-tab .nav-icon-wrap,
+  nav.smooth-dock .app-nav-btn[data-tab="account"].nabira-active-tab .nav-icon-wrap {
+    background-color: #D1FAE5 !important;
+    color: #047857 !important;
+    border-radius: 12px !important;
+  }
+  nav.smooth-dock .app-nav-btn[data-tab="shop"].nabira-active-tab svg,
+  nav.smooth-dock .app-nav-btn[data-tab="categories"].nabira-active-tab svg,
+  nav.smooth-dock .app-nav-btn[data-tab="orders"].nabira-active-tab svg,
+  nav.smooth-dock .app-nav-btn[data-tab="account"].nabira-active-tab svg {
+    color: #047857 !important;
+    stroke: #047857 !important;
+  }
+  nav.smooth-dock .app-nav-btn[data-tab="shop"].nabira-active-tab span,
+  nav.smooth-dock .app-nav-btn[data-tab="categories"].nabira-active-tab span,
+  nav.smooth-dock .app-nav-btn[data-tab="orders"].nabira-active-tab span,
+  nav.smooth-dock .app-nav-btn[data-tab="account"].nabira-active-tab span {
+    color: #047857 !important;
+    font-weight: 700 !important;
+  }
+</style>
 </head>
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
@@ -5388,6 +5426,54 @@
     document.addEventListener("DOMContentLoaded", function () { syncActiveDockButton(); }, { once: true });
   } else {
     syncActiveDockButton();
+  }
+})();
+</script>
+<script id="nabira-three-btns-match-account-v43-js">
+(function () {
+  if (window.__nabiraThreeBtnsMatchAccountV43) return;
+  window.__nabiraThreeBtnsMatchAccountV43 = true;
+
+  function syncThreeDockTabs(forcedTab) {
+    var tab = forcedTab ? String(forcedTab).toLowerCase() : "";
+    if (!tab) {
+      var catSec = document.getElementById("tab-view-categories");
+      var ordSec = document.getElementById("tab-view-orders");
+      var accSec = document.getElementById("tab-view-account");
+      var shopSec = document.getElementById("tab-view-shop");
+      var isVis = function (el) {
+        return Boolean(el && !el.classList.contains("hidden") && el.style.display !== "none");
+      };
+      if (isVis(catSec) && !isVis(shopSec)) tab = "categories";
+      else if (isVis(ordSec) && !isVis(shopSec)) tab = "orders";
+      else if (isVis(accSec) && !isVis(shopSec)) tab = "account";
+      else tab = "shop";
+    }
+
+    var btns = document.querySelectorAll("nav.smooth-dock .app-nav-btn");
+    for (var i = 0; i < btns.length; i++) {
+      var dt = String(btns[i].getAttribute("data-tab") || "").toLowerCase();
+      btns[i].classList.toggle("nabira-active-tab", dt === tab);
+    }
+  }
+
+  var prevSwitch = window.switchAppTab;
+  window.switchAppTab = function (tabName) {
+    if (typeof prevSwitch === "function") prevSwitch(tabName);
+    syncThreeDockTabs(tabName);
+  };
+
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("nav.smooth-dock .app-nav-btn") : null;
+    if (!btn) return;
+    var dt = String(btn.getAttribute("data-tab") || "").toLowerCase();
+    if (dt) syncThreeDockTabs(dt);
+  }, true);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { syncThreeDockTabs(); }, { once: true });
+  } else {
+    syncThreeDockTabs();
   }
 })();
 </script>
