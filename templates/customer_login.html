@@ -1974,18 +1974,6 @@
       });
   }
 
-  window.onNativeSocialAuth = function (provider, payload) {
-    if (String(provider || "").toLowerCase() !== "apple") return;
-    var p = payload || {};
-    var token = p.id_token || p.identityToken || "";
-    if (!token) return;
-    setBusy(true);
-    sendAppleAuth(token, p.email || "", p.name || "")
-      .catch(function (err) {
-        if (typeof window.showAlert === "function") window.showAlert(err.message || "Apple login failed.", "err");
-      })
-      .finally(function () { setBusy(false); });
-  };
 
   appleBtn.addEventListener("click", function (ev) {
     var cbPriv = document.getElementById("cb-privacy");
