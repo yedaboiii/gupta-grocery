@@ -204,6 +204,82 @@
       visibility: visible !important;
     }
   </style>
+<style id="nabira-themed-delete-modal-v52">
+  #ns52-delete-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(6, 78, 59, 0.34);
+    backdrop-filter: blur(6px);
+  }
+  #ns52-delete-backdrop.is-open {
+    display: flex;
+    animation: ns52FadeIn 0.18s ease-out;
+  }
+  @keyframes ns52FadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .ns52-delete-card {
+    width: 100%;
+    max-width: 380px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 26px;
+    padding: 20px;
+    box-shadow: 0 24px 50px -12px rgba(6, 78, 59, 0.32);
+    color: #0F172A;
+    transform: translateY(0) scale(1);
+    animation: ns52PopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes ns52PopIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .ns52-warn-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 16px;
+    background: #FFF1F2;
+    border: 1px solid #FECDD3;
+    color: #BE123C;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ns52-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .ns52-cancel-btn {
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ns52-confirm-btn {
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1px solid #FDA4AF;
+    background: linear-gradient(135deg, #E11D48 0%, #BE123C 100%);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: 0 10px 20px -8px rgba(190, 18, 60, 0.55);
+    cursor: pointer;
+  }
+</style>
 </head>
 <body class="mode-auth-only antialiased min-h-dvh flex flex-col justify-between select-none">
   <header class="w-full max-w-md mx-auto px-4 pt-3.5 pb-1 flex items-center justify-between">
@@ -1627,5 +1703,122 @@
     }
   })();
   </script>
+<script id="nabira-themed-delete-modal-v52-js">
+(function () {
+  if (window.__nabiraThemedDeleteModalV52) return;
+  window.__nabiraThemedDeleteModalV52 = true;
+
+  var SESSION_KEYS = [
+    "swaraj_grocery_profile_v1",
+    "nabira_customer_profile_json",
+    "swaraj_customer_verified_phone_v1",
+    "swaraj_customer_verified_email_v1",
+    "swaraj_customer_signed_up_v1",
+    "nabira_saved_addresses_v1",
+    "nabira_awaiting_step3_profile",
+    "nabira_otp_verified_flag",
+    "swaraj_pending_cart_item_v1"
+  ];
+
+  function ensureDeleteModal() {
+    var existing = document.getElementById("ns52-delete-backdrop");
+    if (existing) return existing;
+
+    var wrap = document.createElement("div");
+    wrap.id = "ns52-delete-backdrop";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-modal", "true");
+    wrap.setAttribute("aria-labelledby", "ns52-delete-title");
+    wrap.innerHTML =
+      '<div class="ns52-delete-card">' +
+        '<div style="display:flex;align-items:flex-start;gap:12px;">' +
+          '<div class="ns52-warn-badge">' +
+            '<svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;">' +
+              '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>' +
+            '</svg>' +
+          '</div>' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#0B6E4F;">Nabira\'s Shree Super Market</div>' +
+            '<h3 id="ns52-delete-title" style="margin:2px 0 0;font-size:16px;font-weight:800;color:#0F172A;">Delete Account Profile?</h3>' +
+          '</div>' +
+        '</div>' +
+        '<p style="margin:12px 0 0;font-size:12px;line-height:1.55;color:#475569;font-weight:600;">' +
+          'This will permanently remove your login profile, saved Katol delivery addresses, and preferences from this app.' +
+        '</p>' +
+        '<div style="margin-top:10px;padding:10px 12px;border-radius:14px;background:#ECFDF5;border:1px solid #A7F3D0;font-size:11px;line-height:1.45;color:#065F46;font-weight:700;">' +
+          'Store GST billing records required under Indian tax law remain safely retained.' +
+        '</div>' +
+        '<div class="ns52-actions">' +
+          '<button type="button" id="ns52-cancel-delete" class="ns52-cancel-btn">Cancel</button>' +
+          '<button type="button" id="ns52-confirm-delete" class="ns52-confirm-btn">Delete Account</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(wrap);
+
+    wrap.addEventListener("click", function (ev) {
+      if (ev.target === wrap) {
+        wrap.classList.remove("is-open");
+      }
+    });
+    document.getElementById("ns52-cancel-delete").addEventListener("click", function () {
+      wrap.classList.remove("is-open");
+    });
+    return wrap;
+  }
+
+  function openThemedDeleteDialog(userInfo) {
+    var modal = ensureDeleteModal();
+    var confirmBtn = document.getElementById("ns52-confirm-delete");
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = "Delete Account";
+
+    confirmBtn.onclick = function () {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "Deleting...";
+      var payload = {
+        phone: (userInfo && userInfo.phone) || "",
+        email: (userInfo && userInfo.email) || ""
+      };
+      fetch("/api/customer_delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      })
+        .catch(function () { return null; })
+        .finally(function () {
+          SESSION_KEYS.forEach(function (k) {
+            try { localStorage.removeItem(k); } catch (e) {}
+          });
+          window.location.href = "/customer_login";
+        });
+    };
+
+    modal.classList.add("is-open");
+  }
+
+  document.addEventListener("click", function (ev) {
+    var delBtn = ev.target && ev.target.closest ? ev.target.closest("#ns22-btn-delete") : null;
+    if (!delBtn) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (typeof ev.stopImmediatePropagation === "function") {
+      ev.stopImmediatePropagation();
+    }
+
+    var phone = "";
+    var email = "";
+    try {
+      phone = (localStorage.getItem("swaraj_customer_verified_phone_v1") || "").trim();
+      email = (localStorage.getItem("swaraj_customer_verified_email_v1") || "").trim();
+      var prof = JSON.parse(localStorage.getItem("swaraj_grocery_profile_v1") || localStorage.getItem("nabira_customer_profile_json") || "{}") || {};
+      if (!phone && prof.phone) phone = String(prof.phone).trim();
+      if (!email && prof.email) email = String(prof.email).trim();
+    } catch (e) {}
+
+    openThemedDeleteDialog({ phone: phone, email: email });
+  }, true);
+})();
+</script>
 </body>
 </html>
