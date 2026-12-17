@@ -24,7 +24,8 @@ try:
 except ZoneInfoNotFoundError:
     NAGPUR_IST = timezone(timedelta(hours=5, minutes=30), name="IST")
 
-STORE_COUNTER_CODE = "01"`nADMIN_PASSCODE = (os.environ.get("ADMIN_PASSCODE") or "teddewar").strip()
+STORE_COUNTER_CODE = "01"
+ADMIN_PASSCODE = (os.environ.get("ADMIN_PASSCODE") or "teddewar").strip()
 ITEM_MASTER_PASSCODE = (os.environ.get("ITEM_MASTER_PASSCODE") or "swaraj").strip()
 DB_PATH = "store_pos.db"
 PRODUCT_UPLOAD_DIR = os.path.join("static", "images", "products")
@@ -1327,7 +1328,8 @@ def _admin_rate_limited(key: str, limit: int, window_sec: int) -> bool:
     return True
   hits.append(now)
   _ADMIN_BUCKETS[key] = hits
-  return False`nadmin_bp = Blueprint("admin", __name__)
+  return False
+admin_bp = Blueprint("admin", __name__)
 
 
 def _wants_json_response():
@@ -2351,7 +2353,7 @@ def api_sync_customer():
             WHERE id = ?
         """, (cid, name, phone, email, area, house_no, locality_town, source, marketing_opt_in, now_str, existing_id))
     else:
-        db_phone = phone if phone else f"EM-{int(hashlib.sha256(email.encode(""utf-8"")).hexdigest()[:8], 16) % 100000000:08d}"
+        db_phone = phone if phone else f"EM-{int(hashlib.sha256(email.encode(\x27utf-8\x27)).hexdigest()[:8], 16) % 100000000:08d}"
         eff_name = name or "APK Customer"
         cid = _generate_credit_id(eff_name, db_phone)
         cursor.execute("""
