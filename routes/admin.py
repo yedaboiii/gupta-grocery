@@ -5594,8 +5594,7 @@ ADMIN_NAVBAR_SNIPPET = """
                     <span>🔔 Orders</span>
                     <span id="order-badge-sub" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold hidden">0</span>
                 </a>
-                <a href="/registered_customers" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">👥 APK Users</a>
-            </div>
+</div>
         </div>
 
         <!-- 2. Catalog -->
@@ -5608,8 +5607,7 @@ ADMIN_NAVBAR_SNIPPET = """
                 <a href="/categories" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">🏷️ Categories</a>
                 <a href="/offers" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">🎁 Offers</a>
                 <a href="/item_master" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">🗂️ Item Master</a>
-                <a href="/product_images" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-pink-600 text-slate-200 hover:text-white transition flex items-center gap-2">🖼️ Online Images</a>
-            </div>
+</div>
         </div>
 
         <!-- 3. Stock & Purchase -->
@@ -5652,18 +5650,22 @@ ADMIN_NAVBAR_SNIPPET = """
             </div>
         </div>
 
-        <!-- 5. Settings -->
-                <div class="relative group">
-            <button type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-700 whitespace-nowrap shrink-0 text-slate-200 hover:text-white text-xs font-extrabold transition flex items-center gap-1.5">
-                📱 Online Store <span class="text-[10px] opacity-70">▾</span>
+        <!-- 5. Online Store -->
+        <div class="admin-cat-wrapper relative inline-block">
+            <button type="button" onclick="toggleAdminCatMenu(event, 'cat-menu-online')"
+                class="admin-nav-tab px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-emerald-300 hover:text-white font-bold transition shadow-sm gap-1.5">
+                📱 Online Store <span class="admin-cat-caret text-[10px]">▾</span>
             </button>
-            <div class="hidden group-hover:flex flex-col gap-1 absolute left-0 top-full pt-1.5 z-50 min-w-[190px]">
-                <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl p-1.5 flex flex-col gap-1 text-xs font-bold">
-<a href="/notifications" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">📣 Push Alerts</a>
-                    <a href="/search-history" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-indigo-600 text-slate-200 hover:text-white transition flex items-center gap-2">🔍 Search History</a>
-                    </div>
+            <div id="cat-menu-online" class="admin-cat-menu hidden bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
+                <a href="/apk-users" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">👥 APK Users</a>
+                <a href="/notifications" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">📣 Push Alerts</a>
+                <a href="/search-history" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-indigo-600 text-slate-200 hover:text-white transition flex items-center gap-2">🔍 Search History</a>
+                <a href="/banners" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">🎨 Banner Editor</a>
+                <a href="/product_images" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">🖼️ Online Images</a>
             </div>
         </div>
+
+        <!-- 6. Settings -->
         <div class="admin-cat-wrapper relative inline-block">
             <button type="button" onclick="toggleAdminCatMenu(event, 'cat-menu-settings')"
                 class="admin-nav-tab px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold transition shadow-sm gap-1.5">
@@ -5756,7 +5758,7 @@ ADMIN_NAVBAR_SNIPPET = """
         const matched = tabs.find(tab => {
             try {
                 const tabPath = new URL(tab.getAttribute('href'), window.location.origin).pathname;
-                if (tabPath === '/purchase' && currentPath === '/purchase_orders') return true;
+                if (tabPath === '/purchase' && currentPath === '/purchase_orders') return true; if (tabPath === '/apk-users' && currentPath === '/registered_customers') return true;
                 return tabPath === currentPath;
             } catch (e) {
                 return false;
