@@ -4652,16 +4652,26 @@
             if (!slotEl) return;
 
             const headingEl = slotEl.querySelector('h1, h2, h3');
-            if (headingEl && b.title) headingEl.textContent = b.title;
+            if (headingEl && b.title) {
+                headingEl.textContent = b.title;
+                headingEl.setAttribute('data-orig-text', b.title);
+            }
 
             const subEl = slotEl.querySelector('p');
-            if (subEl && b.subtitle) subEl.textContent = b.subtitle;
+            if (subEl && b.subtitle) {
+                subEl.textContent = b.subtitle;
+            }
 
             const badgeEl = slotEl.querySelector('span.rounded-full');
-            if (badgeEl && b.badge) badgeEl.textContent = b.badge;
+            if (badgeEl && b.badge) {
+                badgeEl.textContent = b.badge;
+            }
 
-            const ctaEl = slotEl.querySelector('button, a');
-            if (ctaEl && b.cta_text) ctaEl.textContent = b.cta_text;
+            const ctaEl = slotEl.querySelector('button.rounded-xl, button, a.rounded-xl');
+            if (ctaEl && b.cta_text) {
+                ctaEl.textContent = b.cta_text;
+                ctaEl.setAttribute('data-orig-text', b.cta_text);
+            }
 
             if (b.rgb_enabled !== false) {
                 slotEl.classList.add('apk-rgb-banner');
@@ -4694,6 +4704,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', fetchAndApplyBanners);
+    window.addEventListener('load', fetchAndApplyBanners);
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden) fetchAndApplyBanners();
     });
