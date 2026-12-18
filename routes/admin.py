@@ -5607,8 +5607,6 @@ ADMIN_NAVBAR_SNIPPET = """
             <div id="cat-menu-catalog" class="admin-cat-menu hidden bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
                 <a href="/categories" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">🏷️ Categories</a>
                 <a href="/offers" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">🎁 Offers</a>
-                <a href="/notifications" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">📣 Push Alerts</a>
-                <a href="/search-history" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-indigo-600 text-slate-200 hover:text-white transition flex items-center gap-2">🔍 Search History</a>
                 <a href="/item_master" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">🗂️ Item Master</a>
                 <a href="/product_images" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-pink-600 text-slate-200 hover:text-white transition flex items-center gap-2">🖼️ Online Images</a>
             </div>
@@ -5655,6 +5653,20 @@ ADMIN_NAVBAR_SNIPPET = """
         </div>
 
         <!-- 5. Settings -->
+                <div class="relative group">
+            <button type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-700 text-slate-200 hover:text-white text-xs font-extrabold transition flex items-center gap-1.5">
+                📱 Online Store <span class="text-[10px] opacity-70">▾</span>
+            </button>
+            <div class="hidden group-hover:flex flex-col gap-1 absolute left-0 top-full pt-1.5 z-50 min-w-[200px]">
+                <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl p-1.5 flex flex-col gap-1 text-xs font-bold">
+                    <a href="/apk-users" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">👥 APK Users</a>
+                    <a href="/notifications" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">📣 Push Alerts</a>
+                    <a href="/search-history" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-indigo-600 text-slate-200 hover:text-white transition flex items-center gap-2">🔍 Search History</a>
+                    <a href="/banners" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">🎨 Banner Editor</a>
+                    <a href="/product-images" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">🖼 Online Images</a>
+                </div>
+            </div>
+        </div>
         <div class="admin-cat-wrapper relative inline-block">
             <button type="button" onclick="toggleAdminCatMenu(event, 'cat-menu-settings')"
                 class="admin-nav-tab px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold transition shadow-sm gap-1.5">
@@ -6277,3 +6289,31 @@ def api_delete_search_history(row_id):
     deleted = cursor.rowcount
     conn.close()
     return jsonify({"ok": bool(deleted), "deleted": deleted, "id": row_id})
+
+
+@admin_bp.route("/apk-users", methods=["GET"])
+@admin_required
+def admin_apk_users_page():
+    conn = _connect_db(row_factory=True)
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            SELECT
+                id,
+                COALESCE(name, '') AS name,
+                COALESCE(email, '') AS email,
+                COALESCE(phone, '') AS phone,
+                COALESCE(area, '') AS area,
+                COALESCE(locality_town, 'Katol') AS locality_town,
+                COALESCE(source, 'APK / Web') AS source,
+                COALESCE(updated_at, '') AS updated_at
+            FROM customers
+            ORDER BY id DESC
+            LIMIT 300
+        """)
+        users = [dict(r) for r in cursor.fetchall()]
+    except sqlite3.OperationalError:
+        users = []
+    finally:
+        conn.close()
+    return render_template("apk_users.html", users=users, admin_navbar=ADMIN_NAVBAR_SNIPPET)
