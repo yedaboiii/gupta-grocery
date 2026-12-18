@@ -4798,5 +4798,91 @@
   });
 })();
 </script>
+<script id="nabira-offline-store-search">
+(function () {
+  var timer = null;
+  var boxId = 'offline-store-search-results';
+
+  function ensureBox() {
+    var box = document.getElementById(boxId);
+    if (box) return box;
+    var emptyState = document.getElementById('empty-search-state');
+    var anchor = emptyState || document.getElementById('product-grid')?.parentElement;
+    if (!anchor || !anchor.parentElement) return null;
+    box = document.createElement('div');
+    box.id = boxId;
+    box.className = 'hidden mt-4 bg-[#FFFDF9] border border-emerald-200 rounded-3xl p-3.5 sm:p-4 space-y-3';
+    anchor.parentElement.insertBefore(box, anchor.nextSibling);
+    return box;
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function runOfflineSearch(q) {
+    var box = ensureBox();
+    if (!box) return;
+    if (!q || q.length < 2) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+
+    fetch('/api/store_search?q=' + encodeURIComponent(q), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var items = (data && Array.isArray(data.items)) ? data.items : [];
+        if (!items.length) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        var rowsHtml = items.map(function (it) {
+          var price = parseFloat(it.price || 0) || 0;
+          var stock = parseInt(it.stock || 0, 10) || 0;
+          var title = it.name + (it.pack_size ? (' (' + it.pack_size + ')') : '');
+          var stockBadge = stock > 0
+            ? '<span class="text-[10px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">In Stock: ' + stock + '</span>'
+            : '<span class="text-[10px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Offline Store</span>';
+          return (
+            '<div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-white border border-stone-200">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs font-extrabold text-slate-900 truncate">' + esc(title) + '</div>' +
+                '<div class="flex items-center gap-2 mt-0.5">' +
+                  '<span class="text-[10px] font-bold text-slate-500">' + esc(it.category || 'Store Item') + '</span>' +
+                  stockBadge +
+                '</div>' +
+              '</div>' +
+              '<div class="text-right shrink-0 flex items-center gap-2">' +
+                '<span class="text-xs font-black text-teal-900 tabular-nums">₹' + price.toFixed(0) + '</span>' +
+                '<button type="button" onclick="if(window.addToCart) window.addToCart(' +
+                  JSON.stringify(it.id) + ',' + JSON.stringify(title) + ',' + price + ',' + (parseFloat(it.gst || 0) || 0) + ',' + (parseFloat(it.mrp || price) || price) + ',true,' + stock +
+                ')" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 text-white text-[10px] font-black">+ ADD</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        box.innerHTML =
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div class="text-xs font-black text-emerald-950">Available in Our Offline Store (Katol)</div>' +
+            '<span class="text-[10px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">' + items.length + ' found</span>' +
+          '</div>' +
+          '<div class="space-y-2">' + rowsHtml + '</div>';
+        box.classList.remove('hidden');
+      })
+      .catch(function () {});
+  }
+
+  document.addEventListener('input', function (ev) {
+    if (ev.target && ev.target.id === 'search-input') {
+      var q = (ev.target.value || '').trim();
+      clearTimeout(timer);
+      timer = setTimeout(function () { runOfflineSearch(q); }, 250);
+    }
+  });
+})();
+</script>
 </body>
 </html>

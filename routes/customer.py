@@ -2511,3 +2511,28 @@ def inject_customer_footer_everywhere(response):
   except Exception:
     pass
   return response
+
+@customer_bp.route("/api/store_search", methods=["GET"])
+def api_store_search():
+    from flask import request, jsonify
+    q = (request.args.get("q") or "").strip()
+    if len(q) < 2:
+        return jsonify({"ok": True, "items": []})
+    like_q = f"%{q}%"
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            SELECT id, name, category, pack_size, price, mrp, stock, gst, image_url
+            FROM products
+            WHERE name LIKE ? OR category LIKE ? OR COALESCE(pack_size, '') LIKE ?
+            ORDER BY CASE WHEN stock > 0 THEN 0 ELSE 1 END, name ASC
+            LIMIT 30
+        """, (like_q, like_q, like_q))
+        rows = [dict(r) for r in cur.fetchall()]
+    except sqlite3.OperationalError:
+        rows = []
+    finally:
+        conn.close()
+    return jsonify({"ok": True, "items": rows})
