@@ -6100,7 +6100,7 @@ def api_promo_banners():
                     )
                 conn.commit()
 
-        cur.execute("SELECT slot, badge, title, subtitle, cta_text, image_url, COALESCE(grad_start, "#0f766e") AS grad_start, COALESCE(grad_end, "#059669") AS grad_end FROM promo_banners ORDER BY slot ASC")
+        cur.execute("SELECT slot, badge, title, subtitle, cta_text, image_url, COALESCE(grad_start, '#0f766e') AS grad_start, COALESCE(grad_end, '#059669') AS grad_end FROM promo_banners ORDER BY slot ASC")
         banners = [dict(r) for r in cur.fetchall()]
         while len(banners) < 4:
             idx = len(banners) + 1
