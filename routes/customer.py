@@ -2515,10 +2515,32 @@ def inject_customer_footer_everywhere(response):
 
 @customer_bp.route("/api/store_search", methods=["GET"])
 def api_store_search():
-    from flask import request, jsonify
+    from flask import request, jsonify, session
     q = (request.args.get("q") or "").strip()
     if len(q) < 2:
         return jsonify({"ok": True, "items": []})
+
+    cust_email = (
+        request.args.get("email")
+        or request.args.get("customer_email")
+        or session.get("customer_email")
+        or session.get("user_email")
+        or session.get("email")
+        or ""
+    ).strip()
+    cust_name = (
+        request.args.get("customer_name")
+        or session.get("customer_name")
+        or session.get("user_name")
+        or ""
+    ).strip()
+    cust_phone = (
+        request.args.get("phone")
+        or request.args.get("customer_phone")
+        or session.get("customer_phone")
+        or ""
+    ).strip()
+
     like_q = f"%{q}%"
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
@@ -2551,12 +2573,29 @@ def api_store_search():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 query TEXT NOT NULL,
                 result_count INTEGER DEFAULT 0,
+                customer_email TEXT DEFAULT '',
+                customer_name TEXT DEFAULT '',
+                customer_phone TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             )
         """)
+        for col_def in (
+            "ALTER TABLE apk_search_history ADD COLUMN customer_email TEXT DEFAULT ''",
+            "ALTER TABLE apk_search_history ADD COLUMN customer_name TEXT DEFAULT ''",
+            "ALTER TABLE apk_search_history ADD COLUMN customer_phone TEXT DEFAULT ''",
+        ):
+            try:
+                cur.execute(col_def)
+            except sqlite3.OperationalError:
+                pass
+
         cur.execute(
-            "INSERT INTO apk_search_history (query, result_count, created_at) VALUES (?, ?, datetime('now', 'localtime'))",
-            (q, len(rows)),
+            """
+            INSERT INTO apk_search_history
+                (query, result_count, customer_email, customer_name, customer_phone, created_at)
+            VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))
+            """,
+            (q, len(rows), cust_email, cust_name, cust_phone),
         )
         conn.commit()
     except sqlite3.OperationalError:

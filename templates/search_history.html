@@ -5,23 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>APK Search History - Shree Super Mart</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>#nabira-global-bottom-nav, #account-bottom-dock, nav.smooth-dock, footer { display: none !important; }</style>
 </head>
 <body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
     <div class="w-full">
         {{ admin_navbar | safe }}
     </div>
 
-    <div class="w-full bg-white p-6 md:p-7 rounded-2xl shadow-md border border-slate-200 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
+    <div class="w-full bg-white p-6 md:p-7 rounded-2xl shadow-md border border-slate-200 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
             <div>
                 <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">🔍 Online APK Search History</h1>
                 <p class="text-xs text-slate-500 mt-0.5 font-medium">
-                    See what customers are searching in the online store APK so you can stock or promote high-demand items in your offline store.
+                    Track customer searches from the online APK store along with customer name, Gmail, and phone.
                 </p>
             </div>
-            <span class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200">
-                {{ history|length }} recent searches
-            </span>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <span id="search-count-badge" class="text-xs font-extrabold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200">
+                    {{ history|length }} searches
+                </span>
+                <button id="btn-sync-history" type="button" onclick="syncSearchHistory()"
+                        class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-sm cursor-pointer">
+                    🔄 Refresh / Sync
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="relative flex-1 max-w-md">
+                <input id="filter-search-input" type="text" oninput="applyHistoryFilter()"
+                       placeholder="Filter by search word, customer name, Gmail, or phone..."
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600">
+            </div>
+            <div id="sync-status-msg" class="text-xs font-bold text-slate-500"></div>
         </div>
 
         <div class="overflow-x-auto border border-slate-200 rounded-2xl">
@@ -30,21 +46,37 @@
                     <tr>
                         <th class="p-3">#</th>
                         <th class="p-3">Search Query</th>
-                        <th class="p-3">Matches Found</th>
+                        <th class="p-3">Customer / Gmail</th>
+                        <th class="p-3">Matches</th>
                         <th class="p-3">Searched At</th>
+                        <th class="p-3 text-right">Action</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 bg-white">
+                <tbody id="search-history-tbody" class="divide-y divide-slate-200 bg-white">
                     {% for row in history %}
-                    <tr class="hover:bg-slate-50">
+                    <tr id="sh-row-{{ row.id }}" class="hover:bg-slate-50 sh-data-row"
+                        data-search="{{ (row.query ~ ' ' ~ row.customer_name ~ ' ' ~ row.customer_email ~ ' ' ~ row.customer_phone) | lower }}">
                         <td class="p-3 font-mono font-bold text-slate-500">{{ row.id }}</td>
                         <td class="p-3 font-extrabold text-slate-900">{{ row.query }}</td>
+                        <td class="p-3">
+                            <div class="font-extrabold text-slate-900">{{ row.customer_name or 'Guest User' }}</div>
+                            <div class="text-[11px] font-mono text-slate-600">{{ row.customer_email or 'No Gmail recorded' }}</div>
+                            {% if row.customer_phone %}
+                            <div class="text-[10px] font-mono text-slate-400">{{ row.customer_phone }}</div>
+                            {% endif %}
+                        </td>
                         <td class="p-3 font-mono font-bold text-emerald-800">{{ row.result_count }}</td>
                         <td class="p-3 font-mono text-[11px] text-slate-500 whitespace-nowrap">{{ row.created_at }}</td>
+                        <td class="p-3 text-right">
+                            <button type="button" onclick="deleteSearchRow({{ row.id }})"
+                                    class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-extrabold text-[11px] transition cursor-pointer">
+                                🗑 Delete
+                            </button>
+                        </td>
                     </tr>
                     {% else %}
-                    <tr>
-                        <td colspan="4" class="p-6 text-center text-slate-400 font-bold">
+                    <tr id="sh-empty-row">
+                        <td colspan="6" class="p-6 text-center text-slate-400 font-bold">
                             No APK searches recorded yet. Search for an item in the APK search bar first.
                         </td>
                     </tr>
@@ -53,6 +85,92 @@
             </table>
         </div>
     </div>
+
+    <script>
+        function escHtml(v) {
+            return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function applyHistoryFilter() {
+            const q = (document.getElementById('filter-search-input')?.value || '').trim().toLowerCase();
+            const rows = document.querySelectorAll('#search-history-tbody tr.sh-data-row');
+            let visible = 0;
+            rows.forEach(r => {
+                const hay = r.getAttribute('data-search') || '';
+                const show = !q || hay.includes(q);
+                r.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const badge = document.getElementById('search-count-badge');
+            if (badge) badge.textContent = visible + (q ? ' filtered' : ' searches');
+        }
+
+        function renderRows(list) {
+            const tbody = document.getElementById('search-history-tbody');
+            if (!tbody) return;
+            if (!Array.isArray(list) || !list.length) {
+                tbody.innerHTML = '<tr id="sh-empty-row"><td colspan="6" class="p-6 text-center text-slate-400 font-bold">No APK searches recorded yet.</td></tr>';
+                applyHistoryFilter();
+                return;
+            }
+            tbody.innerHTML = list.map(row => {
+                const cname = row.customer_name || 'Guest User';
+                const cemail = row.customer_email || 'No Gmail recorded';
+                const cphone = row.customer_phone || '';
+                const hay = ((row.query || '') + ' ' + cname + ' ' + cemail + ' ' + cphone).toLowerCase();
+                return (
+                    '<tr id="sh-row-' + row.id + '" class="hover:bg-slate-50 sh-data-row" data-search="' + escHtml(hay) + '">' +
+                      '<td class="p-3 font-mono font-bold text-slate-500">' + row.id + '</td>' +
+                      '<td class="p-3 font-extrabold text-slate-900">' + escHtml(row.query) + '</td>' +
+                      '<td class="p-3">' +
+                        '<div class="font-extrabold text-slate-900">' + escHtml(cname) + '</div>' +
+                        '<div class="text-[11px] font-mono text-slate-600">' + escHtml(cemail) + '</div>' +
+                        (cphone ? '<div class="text-[10px] font-mono text-slate-400">' + escHtml(cphone) + '</div>' : '') +
+                      '</td>' +
+                      '<td class="p-3 font-mono font-bold text-emerald-800">' + (row.result_count || 0) + '</td>' +
+                      '<td class="p-3 font-mono text-[11px] text-slate-500 whitespace-nowrap">' + escHtml(row.created_at) + '</td>' +
+                      '<td class="p-3 text-right">' +
+                        '<button type="button" onclick="deleteSearchRow(' + row.id + ')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-extrabold text-[11px] transition cursor-pointer">🗑 Delete</button>' +
+                      '</td>' +
+                    '</tr>'
+                );
+            }).join('');
+            applyHistoryFilter();
+        }
+
+        function syncSearchHistory() {
+            const btn = document.getElementById('btn-sync-history');
+            const msg = document.getElementById('sync-status-msg');
+            if (btn) { btn.disabled = true; btn.textContent = '🔄 Syncing...'; }
+            fetch('/api/search-history?_t=' + Date.now(), { method: 'POST', cache: 'no-store' })
+                .then(r => r.json())
+                .then(data => {
+                    if (btn) { btn.disabled = false; btn.textContent = '🔄 Refresh / Sync'; }
+                    if (data && data.ok) {
+                        renderRows(data.history || []);
+                        if (msg) msg.textContent = 'Synced at ' + new Date().toLocaleTimeString();
+                    }
+                })
+                .catch(() => {
+                    if (btn) { btn.disabled = false; btn.textContent = '🔄 Refresh / Sync'; }
+                    if (msg) msg.textContent = 'Could not sync right now.';
+                });
+        }
+
+        function deleteSearchRow(rowId) {
+            fetch('/api/search-history/delete/' + rowId, { method: 'POST', cache: 'no-store' })
+                .then(r => r.json())
+                .then(res => {
+                    if (res && res.ok) {
+                        const tr = document.getElementById('sh-row-' + rowId);
+                        if (tr) tr.remove();
+                        const remaining = document.querySelectorAll('#search-history-tbody tr.sh-data-row').length;
+                        if (!remaining) renderRows([]);
+                        else applyHistoryFilter();
+                    }
+                })
+                .catch(() => {});
+        }
+    </script>
 </body>
 </html>
-<style>#nabira-global-bottom-nav, #account-bottom-dock, nav.smooth-dock, footer { display: none !important; }</style>

@@ -6175,6 +6175,8 @@ def admin_notifications_page():
     conn.close()
     return render_template("notifications.html", history=history, admin_navbar=ADMIN_NAVBAR_SNIPPET)
 
+
+
 @admin_bp.route("/search-history", methods=["GET"])
 @admin_required
 def admin_search_history_page():
@@ -6185,10 +6187,93 @@ def admin_search_history_page():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             query TEXT NOT NULL,
             result_count INTEGER DEFAULT 0,
+            customer_email TEXT DEFAULT '',
+            customer_name TEXT DEFAULT '',
+            customer_phone TEXT DEFAULT '',
             created_at TEXT NOT NULL
         )
     """)
-    cursor.execute("SELECT id, query, result_count, created_at FROM apk_search_history ORDER BY id DESC LIMIT 100")
+    for col_def in (
+        "ALTER TABLE apk_search_history ADD COLUMN customer_email TEXT DEFAULT ''",
+        "ALTER TABLE apk_search_history ADD COLUMN customer_name TEXT DEFAULT ''",
+        "ALTER TABLE apk_search_history ADD COLUMN customer_phone TEXT DEFAULT ''",
+    ):
+        try:
+            cursor.execute(col_def)
+        except sqlite3.OperationalError:
+            pass
+    conn.commit()
+    cursor.execute("""
+        SELECT
+            id,
+            query,
+            result_count,
+            COALESCE(customer_email, '') AS customer_email,
+            COALESCE(customer_name, '') AS customer_name,
+            COALESCE(customer_phone, '') AS customer_phone,
+            created_at
+        FROM apk_search_history
+        ORDER BY id DESC
+        LIMIT 200
+    """)
     history = [dict(r) for r in cursor.fetchall()]
     conn.close()
     return render_template("search_history.html", history=history, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+
+
+@admin_bp.route("/api/search-history", methods=["GET", "POST"])
+@admin_required
+def api_admin_search_history():
+    from flask import jsonify
+    conn = _connect_db(row_factory=True)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS apk_search_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            query TEXT NOT NULL,
+            result_count INTEGER DEFAULT 0,
+            customer_email TEXT DEFAULT '',
+            customer_name TEXT DEFAULT '',
+            customer_phone TEXT DEFAULT '',
+            created_at TEXT NOT NULL
+        )
+    """)
+    for col_def in (
+        "ALTER TABLE apk_search_history ADD COLUMN customer_email TEXT DEFAULT ''",
+        "ALTER TABLE apk_search_history ADD COLUMN customer_name TEXT DEFAULT ''",
+        "ALTER TABLE apk_search_history ADD COLUMN customer_phone TEXT DEFAULT ''",
+    ):
+        try:
+            cursor.execute(col_def)
+        except sqlite3.OperationalError:
+            pass
+    conn.commit()
+    cursor.execute("""
+        SELECT
+            id,
+            query,
+            result_count,
+            COALESCE(customer_email, '') AS customer_email,
+            COALESCE(customer_name, '') AS customer_name,
+            COALESCE(customer_phone, '') AS customer_phone,
+            created_at
+        FROM apk_search_history
+        ORDER BY id DESC
+        LIMIT 200
+    """)
+    rows = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+    return jsonify({"ok": True, "history": rows})
+
+
+@admin_bp.route("/api/search-history/delete/<int:row_id>", methods=["POST", "DELETE"])
+@admin_required
+def api_delete_search_history(row_id):
+    from flask import jsonify
+    conn = _connect_db()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM apk_search_history WHERE id = ?", (row_id,))
+    conn.commit()
+    deleted = cursor.rowcount
+    conn.close()
+    return jsonify({"ok": bool(deleted), "deleted": deleted, "id": row_id})
