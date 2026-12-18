@@ -2272,7 +2272,7 @@ def inject_customer_footer_everywhere(response):
     req_path = (request.path or "/").lower()
     if req_path == "/" or req_path.startswith("/customer_login"):
       return response
-    if req_path.startswith("/notifications") or req_path.startswith("/banners"): return response
+    if req_path.startswith("/notifications") or req_path.startswith("/search-history") or req_path.startswith("/banners"): return response
     if req_path.startswith("/customer_login"):
       return response
     admin_prefixes = (
