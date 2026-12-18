@@ -2536,4 +2536,20 @@ def api_store_search():
         rows = []
     finally:
         conn.close()
+    try:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS apk_search_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                query TEXT NOT NULL,
+                result_count INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+        """)
+        cur.execute(
+            "INSERT INTO apk_search_history (query, result_count, created_at) VALUES (?, ?, datetime('now', 'localtime'))",
+            (q, len(rows)),
+        )
+        conn.commit()
+    except sqlite3.OperationalError:
+        pass
     return jsonify({"ok": True, "items": rows})

@@ -5608,6 +5608,7 @@ ADMIN_NAVBAR_SNIPPET = """
                 <a href="/categories" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">🏷️ Categories</a>
                 <a href="/offers" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">🎁 Offers</a>
                 <a href="/notifications" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">📣 Push Alerts</a>
+                <a href="/search-history" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-indigo-600 text-slate-200 hover:text-white transition flex items-center gap-2">🔍 Search History</a>
                 <a href="/item_master" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">🗂️ Item Master</a>
                 <a href="/product_images" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-pink-600 text-slate-200 hover:text-white transition flex items-center gap-2">🖼️ Online Images</a>
             </div>
@@ -6173,3 +6174,21 @@ def admin_notifications_page():
     history = [dict(r) for r in cursor.fetchall()]
     conn.close()
     return render_template("notifications.html", history=history, admin_navbar=ADMIN_NAVBAR_SNIPPET)
+
+@admin_bp.route("/search-history", methods=["GET"])
+@admin_required
+def admin_search_history_page():
+    conn = _connect_db(row_factory=True)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS apk_search_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            query TEXT NOT NULL,
+            result_count INTEGER DEFAULT 0,
+            created_at TEXT NOT NULL
+        )
+    """)
+    cursor.execute("SELECT id, query, result_count, created_at FROM apk_search_history ORDER BY id DESC LIMIT 100")
+    history = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+    return render_template("search_history.html", history=history, admin_navbar=ADMIN_NAVBAR_SNIPPET)
