@@ -4803,6 +4803,29 @@
   var timer = null;
   var boxId = 'offline-store-search-results';
 
+  function getSavedCustomer() {
+    var keys = ['nabira_customer', 'swaraj_customer', 'customer_profile', 'logged_in_customer'];
+    for (var i = 0; i < keys.length; i++) {
+      try {
+        var raw = localStorage.getItem(keys[i]);
+        if (!raw) continue;
+        var obj = JSON.parse(raw);
+        if (obj && (obj.email || obj.name || obj.phone)) {
+          return {
+            email: (obj.email || '').trim(),
+            name: (obj.name || '').trim(),
+            phone: (obj.phone || '').trim()
+          };
+        }
+      } catch (e) {}
+    }
+    return {
+      email: (localStorage.getItem('customer_email') || localStorage.getItem('nabira_customer_email') || '').trim(),
+      name: (localStorage.getItem('customer_name') || localStorage.getItem('nabira_customer_name') || '').trim(),
+      phone: (localStorage.getItem('customer_phone') || localStorage.getItem('nabira_customer_phone') || '').trim()
+    };
+  }
+
   function ensureBox() {
     var box = document.getElementById(boxId);
     if (box) return box;
@@ -4822,14 +4845,21 @@
 
   function runOfflineSearch(q) {
     var box = ensureBox();
+    q = (q || '').trim();
     if (!box) return;
-    if (!q || q.length < 2) {
+    if (q.length < 3) {
       box.classList.add('hidden');
       box.innerHTML = '';
       return;
     }
 
-    fetch('/api/store_search?q=' + encodeURIComponent(q), { cache: 'no-store' })
+    var cust = getSavedCustomer();
+    var params = new URLSearchParams({ q: q, _t: String(Date.now()) });
+    if (cust.email) params.set('email', cust.email);
+    if (cust.name) params.set('customer_name', cust.name);
+    if (cust.phone) params.set('phone', cust.phone);
+
+    fetch('/api/store_search?' + params.toString(), { cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         var items = (data && Array.isArray(data.items)) ? data.items : [];
@@ -4875,29 +4905,28 @@
       .catch(function () {});
   }
 
+  function scheduleSearch() {
+    var inp = document.getElementById('search-input');
+    var q = (inp && inp.value ? inp.value : '').trim();
+    clearTimeout(timer);
+    timer = setTimeout(function () { runOfflineSearch(q); }, 800);
+  }
+
   document.addEventListener('input', function (ev) {
     if (ev.target && ev.target.id === 'search-input') {
-      var q = (ev.target.value || '').trim();
-      clearTimeout(timer);
-      timer = setTimeout(function () { runOfflineSearch(q); }, 250);
+      scheduleSearch();
     }
   });
-})();
-</script>
-<script id="nabira-search-hook-v2">
-(function () {
+
   var origSearch = window.searchProducts;
   window.searchProducts = function () {
     if (typeof origSearch === 'function') {
       try { origSearch.apply(this, arguments); } catch (e) {}
     }
-    var inp = document.getElementById('search-input');
-    var q = (inp && inp.value ? inp.value : '').trim();
-    if (q.length >= 2) {
-      fetch('/api/store_search?q=' + encodeURIComponent(q) + '&_t=' + Date.now(), { cache: 'no-store' }).catch(function () {});
-    }
+    scheduleSearch();
   };
 })();
 </script>
+
 </body>
 </html>

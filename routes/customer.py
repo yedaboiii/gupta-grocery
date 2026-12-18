@@ -2591,12 +2591,29 @@ def api_store_search():
 
         cur.execute(
             """
-            INSERT INTO apk_search_history
-                (query, result_count, customer_email, customer_name, customer_phone, created_at)
-            VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))
+            SELECT id FROM apk_search_history
+            WHERE lower(trim(query)) = lower(trim(?))
+              AND COALESCE(customer_email, '') = ?
+              AND datetime(created_at) >= datetime('now', 'localtime', '-10 seconds')
+            ORDER BY id DESC LIMIT 1
             """,
-            (q, len(rows), cust_email, cust_name, cust_phone),
+            (q, cust_email),
         )
+        dup = cur.fetchone()
+        if dup:
+            cur.execute(
+                "UPDATE apk_search_history SET result_count = ?, created_at = datetime('now', 'localtime') WHERE id = ?",
+                (len(rows), dup["id"] if isinstance(dup, sqlite3.Row) else dup[0]),
+            )
+        else:
+            cur.execute(
+                """
+                INSERT INTO apk_search_history
+                    (query, result_count, customer_email, customer_name, customer_phone, created_at)
+                VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))
+                """,
+                (q, len(rows), cust_email, cust_name, cust_phone),
+            )
         conn.commit()
     except sqlite3.OperationalError:
         pass
