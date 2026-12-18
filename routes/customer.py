@@ -1327,7 +1327,7 @@ def customer_shop():
     b_conn = sqlite3.connect(DB_PATH, timeout=30)
     b_conn.row_factory = sqlite3.Row
     b_cur = b_conn.cursor()
-    b_cur.execute("SELECT slot, badge, title, subtitle, cta_text, image_url FROM promo_banners ORDER BY slot ASC")
+    b_cur.execute("SELECT slot, badge, title, subtitle, cta_text, image_url, COALESCE(grad_start, '#0f766e') AS grad_start, COALESCE(grad_end, '#059669') AS grad_end FROM promo_banners ORDER BY slot ASC")
     promo_banners = [dict(r) for r in b_cur.fetchall()]
     b_conn.close()
   except Exception:

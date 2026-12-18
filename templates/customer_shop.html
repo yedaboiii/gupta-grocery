@@ -4751,5 +4751,52 @@
   } catch (e) {}
 })();
 </script>
+<script id="nabira-banner-gradient-sync">
+(function () {
+  function paintBannerGradients(banners) {
+    if (!Array.isArray(banners) || !banners.length) return;
+    var slides = Array.from(document.querySelectorAll('#hero-slider-track > div'));
+    banners.slice(0, 4).forEach(function (b, i) {
+      var slotEl = slides[i];
+      if (!slotEl) return;
+      var gs = (b.grad_start || '').trim();
+      var ge = (b.grad_end || '').trim();
+      if (gs && ge) {
+        slotEl.classList.remove('apk-rgb-banner');
+        slotEl.style.setProperty('background', 'linear-gradient(135deg, ' + gs + ' 0%, ' + ge + ' 100%)', 'important');
+        slotEl.style.setProperty('background-image', 'linear-gradient(135deg, ' + gs + ' 0%, ' + ge + ' 100%)', 'important');
+      }
+    });
+  }
+
+  function runGradientSync() {
+    try {
+      var el = document.getElementById('promo-banners-json');
+      var initial = el ? JSON.parse(el.textContent || '[]') : [];
+      if (Array.isArray(initial) && initial.length) paintBannerGradients(initial);
+    } catch (e) {}
+
+    fetch('/api/promo_banners?_t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && data.ok && Array.isArray(data.banners)) {
+          paintBannerGradients(data.banners);
+        }
+      })
+      .catch(function () {});
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', runGradientSync);
+  } else {
+    runGradientSync();
+  }
+  window.addEventListener('load', runGradientSync);
+  window.addEventListener('pageshow', runGradientSync);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) runGradientSync();
+  });
+})();
+</script>
 </body>
 </html>
