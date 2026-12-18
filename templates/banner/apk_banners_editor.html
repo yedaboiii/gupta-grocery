@@ -252,7 +252,7 @@
                 sec.dataset.prevDisplay = sec.style.display || '';
                 sec.style.display = 'none';
             });
-            fullPage.classList.remove('hidden');
+            activeSlot = 1; fullPage.classList.remove('hidden');
             fullPage.style.display = 'block';
             fetch('/api/promo_banners', { credentials: 'same-origin' })
                 .then(function (r) { return r.ok ? r.json() : null; })

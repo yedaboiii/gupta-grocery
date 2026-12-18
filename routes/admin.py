@@ -6098,6 +6098,7 @@ def api_promo_banners():
 
 
 @admin_bp.route("/banners", methods=["GET"])
+@admin_required
 def admin_banners_page():
     from flask import render_template_string
     return render_template_string("""
@@ -6105,10 +6106,14 @@ def admin_banners_page():
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>APK Banners - Shree Super Mart</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-100 text-slate-900">
+<body class="bg-slate-100 text-slate-900 p-4 md:p-6">
+  <div class="max-w-7xl mx-auto">
+    {{ admin_navbar | safe }}
+  </div>
   {% include 'banner/apk_banners_editor.html' %}
   <script>
     window.addEventListener('DOMContentLoaded', function () {
@@ -6118,7 +6123,7 @@ def admin_banners_page():
   </script>
 </body>
 </html>
-""")
+""", admin_navbar=ADMIN_NAVBAR_SNIPPET)
 
 @admin_bp.route("/api/admin/backup_db")
 @admin_required
