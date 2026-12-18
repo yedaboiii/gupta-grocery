@@ -2523,19 +2523,28 @@ def api_store_search():
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
+    rows = []
     try:
         cur.execute("""
-            SELECT id, name, category, pack_size, price, mrp, stock, gst, image_url
+            SELECT
+                id,
+                COALESCE(barcode, '') AS barcode,
+                name,
+                COALESCE(category, 'Essentials') AS category,
+                price,
+                price AS mrp,
+                stock,
+                COALESCE(gst_rate, 5.0) AS gst,
+                COALESCE(image_url, '') AS image_url
             FROM products
-            WHERE name LIKE ? OR category LIKE ? OR COALESCE(pack_size, '') LIKE ?
+            WHERE name LIKE ? OR category LIKE ? OR COALESCE(barcode, '') LIKE ?
             ORDER BY CASE WHEN stock > 0 THEN 0 ELSE 1 END, name ASC
             LIMIT 30
         """, (like_q, like_q, like_q))
         rows = [dict(r) for r in cur.fetchall()]
     except sqlite3.OperationalError:
         rows = []
-    finally:
-        conn.close()
+
     try:
         cur.execute("""
             CREATE TABLE IF NOT EXISTS apk_search_history (
@@ -2552,4 +2561,7 @@ def api_store_search():
         conn.commit()
     except sqlite3.OperationalError:
         pass
+    finally:
+        conn.close()
+
     return jsonify({"ok": True, "items": rows})
