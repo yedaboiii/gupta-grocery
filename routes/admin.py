@@ -5654,13 +5654,12 @@ ADMIN_NAVBAR_SNIPPET = """
 
         <!-- 5. Settings -->
                 <div class="relative group">
-            <button type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-700 text-slate-200 hover:text-white text-xs font-extrabold transition flex items-center gap-1.5">
+            <button type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-700 whitespace-nowrap shrink-0 text-slate-200 hover:text-white text-xs font-extrabold transition flex items-center gap-1.5">
                 📱 Online Store <span class="text-[10px] opacity-70">▾</span>
             </button>
-            <div class="hidden group-hover:flex flex-col gap-1 absolute left-0 top-full pt-1.5 z-50 min-w-[200px]">
+            <div class="hidden group-hover:flex flex-col gap-1 absolute left-0 top-full pt-1.5 z-50 min-w-[190px]">
                 <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl p-1.5 flex flex-col gap-1 text-xs font-bold">
-                    <a href="/apk-users" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">👥 APK Users</a>
-                    <a href="/notifications" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">📣 Push Alerts</a>
+<a href="/notifications" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">📣 Push Alerts</a>
                     <a href="/search-history" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-indigo-600 text-slate-200 hover:text-white transition flex items-center gap-2">🔍 Search History</a>
                     <a href="/banners" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">🎨 Banner Editor</a>
                     <a href="/product-images" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">🖼 Online Images</a>
