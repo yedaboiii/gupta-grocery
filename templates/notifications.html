@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Push Offer Notifications - Shree Super Mart</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 font-sans p-4 md:p-6 text-slate-900">
+    <div class="w-full">
+        {{ admin_navbar | safe }}
+    </div>
+
+    <div class="w-full bg-white p-6 md:p-7 rounded-2xl shadow-md border border-slate-200 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
+            <div>
+                <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+                    <span>📣</span> Push Offer Notifications (APK Live Alerts)
+                </h1>
+                <p class="text-xs text-slate-500 mt-0.5 font-medium">
+                    Send instant Flipkart / Blinkit-style offer notifications to customers using the Nabira's Shree Super Market APK.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button type="button" onclick="applyPreset('flash')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-extrabold transition">
+                    ⚡ Flash Sale
+                </button>
+                <button type="button" onclick="applyPreset('delivery')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold transition">
+                    🚚 Free Delivery
+                </button>
+                <button type="button" onclick="applyPreset('weekend')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 font-extrabold transition">
+                    🎉 Weekend Saver
+                </button>
+            </div>
+        </div>
+
+        <div id="notif-status-bar" class="hidden px-4 py-3 rounded-2xl text-xs font-extrabold shadow-sm"></div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <!-- Composer Form -->
+            <form id="push-notif-form" class="xl:col-span-7 space-y-4 text-xs bg-slate-50/70 p-5 rounded-2xl border border-slate-200">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="md:col-span-2">
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="inp-notif-title" class="font-extrabold text-slate-800">Notification Title *</label>
+                            <span id="cnt-title" class="text-[10px] font-mono text-slate-500 font-bold">0/50</span>
+                        </div>
+                        <input id="inp-notif-title" type="text" maxlength="50" required
+                               placeholder="e.g. ⚡ Sugar @ ₹42/kg Today Only!"
+                               oninput="syncPreview()"
+                               class="w-full p-3 border border-slate-300 rounded-xl bg-white font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none">
+                    </div>
+
+                    <div>
+                        <label for="inp-notif-tag" class="block font-extrabold text-slate-800 mb-1">Alert Tag</label>
+                        <select id="inp-notif-tag" onchange="syncPreview()"
+                                class="w-full p-3 border border-slate-300 rounded-xl bg-white font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none">
+                            <option value="OFFER">OFFER</option>
+                            <option value="FLASH SALE">FLASH SALE</option>
+                            <option value="DEAL">DEAL</option>
+                            <option value="FREE DELIVERY">FREE DELIVERY</option>
+                            <option value="NEW ARRIVAL">NEW ARRIVAL</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="inp-notif-body" class="font-extrabold text-slate-800">Notification Message *</label>
+                        <span id="cnt-body" class="text-[10px] font-mono text-slate-500 font-bold">0/140</span>
+                    </div>
+                    <textarea id="inp-notif-body" rows="3" maxlength="140" required
+                              placeholder="Order fresh grains, oil & daily groceries from Shree Super Mart Katol. Delivered fast!"
+                              oninput="syncPreview()"
+                              class="w-full p-3 border border-slate-300 rounded-xl bg-white font-semibold text-slate-900 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 outline-none"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+                    <span class="text-[11px] font-bold text-slate-500">
+                        Publishes instantly to <code>/api/notifications/latest</code> for all APK users.
+                    </span>
+                    <button id="btn-send-notif" type="submit"
+                            class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-extrabold text-xs transition shadow-md cursor-pointer flex items-center gap-2">
+                        <span>🚀</span> Push Notification Now
+                    </button>
+                </div>
+            </form>
+
+            <!-- Live Android Phone Notification Preview -->
+            <div class="xl:col-span-5 bg-slate-900 text-white p-5 rounded-2xl shadow-lg border border-slate-800 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div>
+                        <h2 class="text-sm font-black uppercase tracking-wider text-emerald-400">📱 Live Phone Preview</h2>
+                        <p class="text-[11px] text-slate-400 font-medium">Android status shade preview</p>
+                    </div>
+                    <span id="pv-tag" class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">OFFER</span>
+                </div>
+
+                <div class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700 shadow-inner space-y-2">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-4 h-4 rounded-md bg-emerald-600 text-white flex items-center justify-center font-black text-[9px]">N</span>
+                            <span class="text-slate-200 font-bold">Nabira's Shree Super Market</span>
+                            <span>• now</span>
+                        </div>
+                        <span>Katol</span>
+                    </div>
+                    <div id="pv-title" class="text-sm font-extrabold text-white leading-snug">⚡ Sugar @ ₹42/kg Today Only!</div>
+                    <div id="pv-body" class="text-xs text-slate-300 leading-relaxed">Order fresh grains, oil &amp; daily groceries from Shree Super Mart Katol. Delivered fast!</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Table -->
+        <div class="pt-2">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-black text-slate-900 uppercase tracking-wider">Recent Pushed Notifications</h2>
+                <span class="text-[11px] font-bold text-slate-500">{{ history|length }} sent</span>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-900 text-white font-extrabold">
+                        <tr>
+                            <th class="p-3">#</th>
+                            <th class="p-3">Tag</th>
+                            <th class="p-3">Title</th>
+                            <th class="p-3">Message</th>
+                            <th class="p-3">Published At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="notif-history-body" class="divide-y divide-slate-200 bg-white">
+                        {% for n in history %}
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-mono font-bold text-slate-500">{{ n.id }}</td>
+                            <td class="p-3">
+                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px]">{{ n.tag }}</span>
+                            </td>
+                            <td class="p-3 font-extrabold text-slate-900">{{ n.title }}</td>
+                            <td class="p-3 text-slate-600 font-medium">{{ n.body }}</td>
+                            <td class="p-3 font-mono text-[11px] text-slate-500 whitespace-nowrap">{{ n.created_at }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="p-6 text-center text-slate-400 font-bold">No notifications pushed yet. Send your first offer above!</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function syncPreview() {
+            const title = document.getElementById('inp-notif-title')?.value || '';
+            const body = document.getElementById('inp-notif-body')?.value || '';
+            const tag = document.getElementById('inp-notif-tag')?.value || 'OFFER';
+
+            document.getElementById('cnt-title').textContent = title.length + '/50';
+            document.getElementById('cnt-body').textContent = body.length + '/140';
+            document.getElementById('pv-tag').textContent = tag;
+            document.getElementById('pv-title').textContent = title || '⚡ Sugar @ ₹42/kg Today Only!';
+            document.getElementById('pv-body').textContent = body || 'Order fresh grains, oil & daily groceries from Shree Super Mart Katol. Delivered fast!';
+        }
+
+        function applyPreset(kind) {
+            const t = document.getElementById('inp-notif-title');
+            const b = document.getElementById('inp-notif-body');
+            const g = document.getElementById('inp-notif-tag');
+            if (kind === 'flash') {
+                g.value = 'FLASH SALE';
+                t.value = '⚡ 2-Hour Flash Sale on Atta & Oil!';
+                b.value = 'Grab special discounted MRP prices on Aashirvaad Atta & Fortune Oil before stock runs out.';
+            } else if (kind === 'delivery') {
+                g.value = 'FREE DELIVERY';
+                t.value = '🚚 FREE Delivery in Katol Today!';
+                b.value = 'Shop for ₹499 or more on the app and enjoy free doorstep delivery across Katol.';
+            } else if (kind === 'weekend') {
+                g.value = 'OFFER';
+                t.value = '🎉 Weekend Mega Grocery Saver!';
+                b.value = 'Save extra on monthly dal, rice, spices & combo packs at Nabira\'s Shree Super Market.';
+            }
+            syncPreview();
+        }
+
+        function showStatus(msg, ok) {
+            const bar = document.getElementById('notif-status-bar');
+            bar.className = ok
+                ? 'px-4 py-3 rounded-2xl text-xs font-extrabold shadow-sm bg-emerald-600 text-white'
+                : 'px-4 py-3 rounded-2xl text-xs font-extrabold shadow-sm bg-rose-600 text-white';
+            bar.textContent = msg;
+            bar.classList.remove('hidden');
+        }
+
+        document.getElementById('push-notif-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-send-notif');
+            const title = document.getElementById('inp-notif-title').value.trim();
+            const body = document.getElementById('inp-notif-body').value.trim();
+            const tag = document.getElementById('inp-notif-tag').value;
+
+            if (!title || !body) {
+                showStatus('Please enter both Title and Message.', false);
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Pushing...';
+
+            fetch('/api/notifications/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, body, tag })
+            })
+                .then(r => r.json())
+                .then(res => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>🚀</span> Push Notification Now';
+                    if (res && res.ok) {
+                        showStatus('✅ Notification pushed live to all APK users!', true);
+                        setTimeout(() => window.location.reload(), 900);
+                    } else {
+                        showStatus('❌ ' + ((res && res.error) || 'Could not send notification.'), false);
+                    }
+                })
+                .catch(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>🚀</span> Push Notification Now';
+                    showStatus('❌ Network error pushing notification.', false);
+                });
+        });
+
+        document.addEventListener('DOMContentLoaded', syncPreview);
+    </script>
+</body>
+</html>

@@ -5607,6 +5607,7 @@ ADMIN_NAVBAR_SNIPPET = """
             <div id="cat-menu-catalog" class="admin-cat-menu hidden bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1">
                 <a href="/categories" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">🏷️ Categories</a>
                 <a href="/offers" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">🎁 Offers</a>
+                <a href="/notifications" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">📣 Push Alerts</a>
                 <a href="/item_master" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-emerald-600 text-slate-200 hover:text-white transition flex items-center gap-2">🗂️ Item Master</a>
                 <a href="/product_images" class="admin-cat-item px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-pink-600 text-slate-200 hover:text-white transition flex items-center gap-2">🖼️ Online Images</a>
             </div>
@@ -6152,3 +6153,23 @@ def api_admin_backup_db():
         dst.close()
         src.close()
     return send_file(snap_path, as_attachment=True, download_name=f"store_pos_backup_{stamp}.db", mimetype="application/x-sqlite3")
+
+
+@admin_bp.route("/notifications", methods=["GET"])
+@admin_required
+def admin_notifications_page():
+    conn = _connect_db(row_factory=True)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS apk_notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            tag TEXT DEFAULT 'OFFER',
+            created_at TEXT NOT NULL
+        )
+    """)
+    cursor.execute("SELECT id, title, body, tag, created_at FROM apk_notifications ORDER BY id DESC LIMIT 50")
+    history = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+    return render_template("notifications.html", history=history, admin_navbar=ADMIN_NAVBAR_SNIPPET)
