@@ -6167,7 +6167,7 @@ def api_admin_backup_db():
     return send_file(snap_path, as_attachment=True, download_name=f"store_pos_backup_{stamp}.db", mimetype="application/x-sqlite3")
 
 
-@admin_bp.route("/notifications", methods=["GET"])
+@admin_bp.route("/notifications", methods=["GET", "POST"])
 @admin_required
 def admin_notifications_page():
     conn = _connect_db(row_factory=True)
@@ -6181,13 +6181,83 @@ def admin_notifications_page():
             created_at TEXT NOT NULL
         )
     """)
+    if request.method == "POST":
+        title = (request.form.get("title") or request.form.get("notification_title") or "").strip()
+        body = (request.form.get("body") or request.form.get("message") or request.form.get("notification_message") or "").strip()
+        tag = (request.form.get("tag") or request.form.get("alert_tag") or "OFFER").strip() or "OFFER"
+        if not title or not body:
+            flash("❌ Notification title and message are required.")
+        else:
+            now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S IST")
+            cursor.execute(
+                "INSERT INTO apk_notifications (title, body, tag, created_at) VALUES (?, ?, ?, ?)",
+                (title, body, tag, now_str),
+            )
+            conn.commit()
+            flash(f"✅ Pushed '{title}' to APK live alerts!")
+        conn.close()
+        return redirect(url_for("admin.admin_notifications_page"))
+
     cursor.execute("SELECT id, title, body, tag, created_at FROM apk_notifications ORDER BY id DESC LIMIT 50")
     history = [dict(r) for r in cursor.fetchall()]
     conn.close()
     return render_template("notifications.html", history=history, admin_navbar=ADMIN_NAVBAR_SNIPPET)
 
 
+@admin_bp.route("/api/notifications/push", methods=["POST"])
+@admin_required
+def api_push_notification():
+    from flask import jsonify
+    data = request.get_json(silent=True) or request.form or {}
+    title = str(data.get("title") or data.get("notification_title") or "").strip()
+    body = str(data.get("body") or data.get("message") or data.get("notification_message") or "").strip()
+    tag = str(data.get("tag") or data.get("alert_tag") or "OFFER").strip() or "OFFER"
+    if not title or not body:
+        return jsonify({"ok": False, "error": "Title and message are required."}), 400
 
+    now_str = _nagpur_now().strftime("%Y-%m-%d %H:%M:%S IST")
+    conn = _connect_db(row_factory=True)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS apk_notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            tag TEXT DEFAULT 'OFFER',
+            created_at TEXT NOT NULL
+        )
+    """)
+    cursor.execute(
+        "INSERT INTO apk_notifications (title, body, tag, created_at) VALUES (?, ?, ?, ?)",
+        (title, body, tag, now_str),
+    )
+    new_id = cursor.lastrowid
+    conn.commit()
+    cursor.execute("SELECT id, title, body, tag, created_at FROM apk_notifications ORDER BY id DESC LIMIT 50")
+    history = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+    return jsonify({"ok": True, "id": new_id, "notification": history[0], "history": history})
+
+
+@admin_bp.route("/api/notifications/latest", methods=["GET"])
+def api_latest_notification():
+    from flask import jsonify
+    conn = _connect_db(row_factory=True)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS apk_notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            tag TEXT DEFAULT 'OFFER',
+            created_at TEXT NOT NULL
+        )
+    """)
+    cursor.execute("SELECT id, title, body, tag, created_at FROM apk_notifications ORDER BY id DESC LIMIT 1")
+    row = cursor.fetchone()
+    conn.close()
+    latest = dict(row) if row else None
+    return jsonify({"ok": True, "notification": latest, "latest": latest})
 @admin_bp.route("/search-history", methods=["GET"])
 @admin_required
 def admin_search_history_page():

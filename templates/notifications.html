@@ -232,6 +232,38 @@
 
         document.addEventListener('DOMContentLoaded', syncPreview);
     </script>
+<script id="nabira-push-alert-wire">
+(function () {
+  const form = document.querySelector('form[action*="notifications"], form');
+  if (!form || form.dataset.wiredPush) return;
+  form.dataset.wiredPush = '1';
+  form.addEventListener('submit', function (e) {
+    const titleEl = form.querySelector('[name="title"], [name="notification_title"], #notif-title, input[type="text"]');
+    const bodyEl = form.querySelector('[name="body"], [name="message"], [name="notification_message"], #notif-message, textarea');
+    const tagEl = form.querySelector('[name="tag"], [name="alert_tag"], #notif-tag, select');
+    const title = (titleEl && titleEl.value || '').trim();
+    const body = (bodyEl && bodyEl.value || '').trim();
+    const tag = (tagEl && tagEl.value || 'OFFER').trim();
+    if (!title || !body) return;
+    e.preventDefault();
+    fetch('/api/notifications/push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ title: title, body: body, tag: tag })
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.ok) {
+          window.location.reload();
+        } else {
+          form.submit();
+        }
+      })
+      .catch(() => form.submit());
+  });
+})();
+</script>
 </body>
 </html>
 <style>#nabira-global-bottom-nav, #account-bottom-dock, nav.smooth-dock { display: none !important; }</style>
