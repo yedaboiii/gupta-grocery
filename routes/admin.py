@@ -6041,9 +6041,19 @@ def api_promo_banners():
                 title TEXT DEFAULT '',
                 subtitle TEXT DEFAULT '',
                 cta_text TEXT DEFAULT 'Shop Now',
-                image_url TEXT DEFAULT ''
+                image_url TEXT DEFAULT '',
+                grad_start TEXT DEFAULT '#0f766e',
+                grad_end TEXT DEFAULT '#059669'
             )
         """)
+        for col_sql in (
+            "ALTER TABLE promo_banners ADD COLUMN grad_start TEXT DEFAULT '#0f766e'",
+            "ALTER TABLE promo_banners ADD COLUMN grad_end TEXT DEFAULT '#059669'",
+        ):
+            try:
+                cur.execute(col_sql)
+            except sqlite3.OperationalError:
+                pass
         cur.execute("SELECT COUNT(*) FROM promo_banners")
         if (cur.fetchone()[0] or 0) == 0:
             for row in defaults:
@@ -6066,14 +6076,16 @@ def api_promo_banners():
                         continue
                     cur.execute(
                         """
-                        INSERT INTO promo_banners (slot, badge, title, subtitle, cta_text, image_url)
-                        VALUES (?, ?, ?, ?, ?, ?)
+                        INSERT INTO promo_banners (slot, badge, title, subtitle, cta_text, image_url, grad_start, grad_end)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                         ON CONFLICT(slot) DO UPDATE SET
                             badge = excluded.badge,
                             title = excluded.title,
                             subtitle = excluded.subtitle,
                             cta_text = excluded.cta_text,
-                            image_url = excluded.image_url
+                            image_url = excluded.image_url,
+                            grad_start = excluded.grad_start,
+                            grad_end = excluded.grad_end
                         """,
                         (
                             slot_num,
@@ -6082,11 +6094,13 @@ def api_promo_banners():
                             str(b.get("subtitle") or "").strip(),
                             str(b.get("cta_text") or "Shop Now").strip(),
                             str(b.get("image_url") or "").strip(),
+                            str(b.get("grad_start") or "#0f766e").strip(),
+                            str(b.get("grad_end") or "#059669").strip(),
                         ),
                     )
                 conn.commit()
 
-        cur.execute("SELECT slot, badge, title, subtitle, cta_text, image_url FROM promo_banners ORDER BY slot ASC")
+        cur.execute("SELECT slot, badge, title, subtitle, cta_text, image_url, COALESCE(grad_start, "#0f766e") AS grad_start, COALESCE(grad_end, "#059669") AS grad_end FROM promo_banners ORDER BY slot ASC")
         banners = [dict(r) for r in cur.fetchall()]
         while len(banners) < 4:
             idx = len(banners) + 1

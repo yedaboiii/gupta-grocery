@@ -22,10 +22,10 @@
 <script id="apk-banner-editor-script">
 (function () {
     const DEFAULT_4_BANNERS = [
-        { slot: 1, badge: "SUPER SAVER OFFERS", title: "Save more on today's Best Deals.", subtitle: "Special discounted MRP prices & free combo offers", cta_text: "View Latest Deals", image_url: "", rgb_enabled: true },
-        { slot: 2, badge: "FRESH KATOL DELIVERY", title: "Farm-Fresh Grains, Dal & Atta.", subtitle: "Quick doorstep delivery across Katol & Dhantoli", cta_text: "Shop Essentials", image_url: "", rgb_enabled: true },
-        { slot: 3, badge: "DAILY KITCHEN NEEDS", title: "Pure Cooking Oils, Salt & Sugar.", subtitle: "Best everyday rates for your monthly kitchen stock", cta_text: "Explore Offers", image_url: "", rgb_enabled: true },
-        { slot: 4, badge: "SHREE SUPER MART", title: "Value Combos & Saver Packs.", subtitle: "Extra savings on household & grocery combos", cta_text: "Browse Catalog", image_url: "", rgb_enabled: true }
+        { slot: 1, badge: "SUPER SAVER OFFERS", title: "Save more on today's Best Deals.", subtitle: "Special discounted MRP prices & free combo offers", cta_text: "View Latest Deals", image_url: "", rgb_enabled: true, grad_start: '#0f766e', grad_end: '#059669' },
+        { slot: 2, badge: "FRESH KATOL DELIVERY", title: "Farm-Fresh Grains, Dal & Atta.", subtitle: "Quick doorstep delivery across Katol & Dhantoli", cta_text: "Shop Essentials", image_url: "", rgb_enabled: true, grad_start: '#0f766e', grad_end: '#059669' },
+        { slot: 3, badge: "DAILY KITCHEN NEEDS", title: "Pure Cooking Oils, Salt & Sugar.", subtitle: "Best everyday rates for your monthly kitchen stock", cta_text: "Explore Offers", image_url: "", rgb_enabled: true, grad_start: '#0f766e', grad_end: '#059669' },
+        { slot: 4, badge: "SHREE SUPER MART", title: "Value Combos & Saver Packs.", subtitle: "Extra savings on household & grocery combos", cta_text: "Browse Catalog", image_url: "", rgb_enabled: true, grad_start: '#0f766e', grad_end: '#059669' }
     ];
     let bannersState = DEFAULT_4_BANNERS.map(function (b) { return Object.assign({}, b); });
     let activeSlot = 1;
@@ -73,7 +73,9 @@
             title: (titleInp ? titleInp.value : '').trim(),
             subtitle: (subInp ? subInp.value : '').trim(),
             image_url: (imgInp ? imgInp.value : '').trim(),
-            rgb_enabled: rgbChk ? !!rgbChk.checked : true
+            rgb_enabled: rgbChk ? !!rgbChk.checked : true,
+            grad_start: (document.getElementById('bill-bn-grad-start')?.value || '#0f766e'),
+            grad_end: (document.getElementById('bill-bn-grad-end')?.value || '#059669')
         };
 
         const badgeCount = document.getElementById('bn-badge-count');
@@ -107,9 +109,9 @@
 
         if (pCard) {
             if (cur.rgb_enabled !== false) {
-                pCard.classList.add('apk-rgb-banner');
+                pCard.classList.add('apk-rgb-banner'); pCard.style.background = '';
             } else {
-                pCard.classList.remove('apk-rgb-banner');
+                pCard.classList.remove('apk-rgb-banner'); pCard.style.background = 'linear-gradient(135deg, ' + (cur.grad_start || '#0f766e') + ', ' + (cur.grad_end || '#059669') + ')';
             }
         }
 
@@ -139,6 +141,8 @@
         if (subInp) subInp.value = cur.subtitle || '';
         if (imgInp) imgInp.value = cur.image_url || '';
         if (rgbChk) rgbChk.checked = (cur.rgb_enabled !== false);
+        if (document.getElementById('bill-bn-grad-start')) document.getElementById('bill-bn-grad-start').value = cur.grad_start || '#0f766e';
+        if (document.getElementById('bill-bn-grad-end')) document.getElementById('bill-bn-grad-end').value = cur.grad_end || '#059669';
 
         document.querySelectorAll('[data-slot-pill]').forEach(function (btn) {
             const s = Number(btn.getAttribute('data-slot-pill'));
@@ -204,6 +208,10 @@
             '<input id="bill-bn-rgb" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-emerald-700" />' +
             '</label></div>' +
             '</div>' +
+            '<div class="grid grid-cols-2 gap-3 pt-1">' +
+'<div><label class="block text-xs font-extrabold text-slate-800 mb-1">Gradient Start Color</label><input id="bill-bn-grad-start" type="color" value="#0f766e" class="w-full h-10 rounded-xl border border-slate-300 bg-white p-1 cursor-pointer" /></div>' +
+'<div><label class="block text-xs font-extrabold text-slate-800 mb-1">Gradient End Color</label><input id="bill-bn-grad-end" type="color" value="#059669" class="w-full h-10 rounded-xl border border-slate-300 bg-white p-1 cursor-pointer" /></div>' +
+'</div>' +
             '<div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">' +
             '<div class="flex items-center gap-2"><span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span><span id="admin-banners-status" class="text-xs font-extrabold text-emerald-700">Saved / up to date</span></div>' +
             '<button type="button" id="save-admin-banners-btn" class="rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-black px-5 py-3 shadow-xs">Save All 4 Banners</button>' +
@@ -233,7 +241,7 @@
             });
         });
 
-        ['bill-bn-badge', 'bill-bn-cta', 'bill-bn-title', 'bill-bn-sub', 'bill-bn-img', 'bill-bn-rgb'].forEach(function (id) {
+        ['bill-bn-badge', 'bill-bn-cta', 'bill-bn-title', 'bill-bn-sub', 'bill-bn-img', 'bill-bn-rgb', 'bill-bn-grad-start', 'bill-bn-grad-end'].forEach(function (id) {
             const el = document.getElementById(id);
             if (el) {
                 el.addEventListener('input', function () {
