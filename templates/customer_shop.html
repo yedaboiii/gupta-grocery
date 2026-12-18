@@ -4804,26 +4804,39 @@
   var boxId = 'offline-store-search-results';
 
   function getSavedCustomer() {
-    var keys = ['nabira_customer', 'swaraj_customer', 'customer_profile', 'logged_in_customer'];
-    for (var i = 0; i < keys.length; i++) {
-      try {
-        var raw = localStorage.getItem(keys[i]);
-        if (!raw) continue;
-        var obj = JSON.parse(raw);
-        if (obj && (obj.email || obj.name || obj.phone)) {
-          return {
-            email: (obj.email || '').trim(),
-            name: (obj.name || '').trim(),
-            phone: (obj.phone || '').trim()
-          };
-        }
-      } catch (e) {}
+    var out = { email: '', name: '', phone: '' };
+    function absorb(obj) {
+      if (!obj || typeof obj !== 'object') return;
+      var em = (obj.email || obj.gmail || obj.customer_email || obj.user_email || '').toString().trim();
+      var nm = (obj.name || obj.full_name || obj.customer_name || obj.user_name || '').toString().trim();
+      var ph = (obj.phone || obj.mobile || obj.customer_phone || obj.user_phone || '').toString().trim();
+      if (em && em.indexOf('@') > 0 && !out.email) out.email = em;
+      if (nm && !out.name) out.name = nm;
+      if (ph && !out.phone) out.phone = ph;
     }
-    return {
-      email: (localStorage.getItem('customer_email') || localStorage.getItem('nabira_customer_email') || '').trim(),
-      name: (localStorage.getItem('customer_name') || localStorage.getItem('nabira_customer_name') || '').trim(),
-      phone: (localStorage.getItem('customer_phone') || localStorage.getItem('nabira_customer_phone') || '').trim()
-    };
+
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        var raw = localStorage.getItem(k);
+        if (!raw) continue;
+        var trimmed = raw.trim();
+        if (trimmed.startsWith('{')) {
+          try { absorb(JSON.parse(trimmed)); } catch (e) {}
+        } else if (trimmed.indexOf('@') > 0 && (k.toLowerCase().indexOf('mail') >= 0 || k.toLowerCase().indexOf('user') >= 0 || k.toLowerCase().indexOf('cust') >= 0 || k.toLowerCase().indexOf('nabira') >= 0 || k.toLowerCase().indexOf('swaraj') >= 0)) {
+          if (!out.email) out.email = trimmed;
+        } else if (k.toLowerCase().indexOf('name') >= 0 && !out.name) {
+          out.name = trimmed;
+        } else if (k.toLowerCase().indexOf('phone') >= 0 && !out.phone) {
+          out.phone = trimmed;
+        }
+      }
+    } catch (e) {}
+
+    if (!out.name && out.email) {
+      out.name = out.email.split('@')[0];
+    }
+    return out;
   }
 
   function ensureBox() {
