@@ -4884,5 +4884,20 @@
   });
 })();
 </script>
+<script id="nabira-search-hook-v2">
+(function () {
+  var origSearch = window.searchProducts;
+  window.searchProducts = function () {
+    if (typeof origSearch === 'function') {
+      try { origSearch.apply(this, arguments); } catch (e) {}
+    }
+    var inp = document.getElementById('search-input');
+    var q = (inp && inp.value ? inp.value : '').trim();
+    if (q.length >= 2) {
+      fetch('/api/store_search?q=' + encodeURIComponent(q) + '&_t=' + Date.now(), { cache: 'no-store' }).catch(function () {});
+    }
+  };
+})();
+</script>
 </body>
 </html>
