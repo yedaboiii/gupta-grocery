@@ -4529,5 +4529,118 @@
   }
 })();
 </script>
+<script id="nabira-category-filter-fix">
+(function () {
+  window.applyAllFilters = function () {
+    var q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+    var cat = (window.currentCategory || 'All').trim();
+    var catLower = cat.toLowerCase();
+    var cards = document.querySelectorAll('#product-grid .product-card');
+    var visibleCount = 0;
+
+    cards.forEach(function (card) {
+      var cCat = (card.getAttribute('data-category') || '').trim().toLowerCase();
+      var cName = (card.getAttribute('data-name') || '').trim().toLowerCase();
+      var cWish = card.getAttribute('data-wish-key') || '';
+      var isDeal = card.getAttribute('data-best-deal') === '1' || parseFloat(card.getAttribute('data-savings') || '0') > 0;
+
+      var matchCat = true;
+      if (catLower === 'all' || catLower === 'all items' || catLower === 'all groceries') {
+        matchCat = true;
+      } else if (catLower === 'deals' || catLower === 'latest deals') {
+        matchCat = isDeal;
+      } else if (catLower === 'saved' || catLower === 'wishlist') {
+        matchCat = Array.isArray(window.wishlist) && window.wishlist.indexOf(cWish) >= 0;
+      } else {
+        matchCat = (cCat === catLower || cCat.indexOf(catLower) >= 0 || catLower.indexOf(cCat) >= 0);
+      }
+
+      var matchSearch = !q || cName.indexOf(q) >= 0 || cCat.indexOf(q) >= 0;
+      var show = matchCat && matchSearch;
+      card.style.display = show ? '' : 'none';
+      if (show) visibleCount++;
+    });
+
+    var countPill = document.getElementById('live-count-pill');
+    if (countPill) countPill.innerText = visibleCount + (visibleCount === 1 ? ' item' : ' items');
+
+    var emptyEl = document.getElementById('empty-search-state');
+    if (emptyEl) emptyEl.classList.toggle('hidden', visibleCount > 0);
+
+    var filterBar = document.getElementById('active-filter-bar');
+    var filterLbl = document.getElementById('active-filter-label');
+    var isFiltered = (catLower !== 'all' && catLower !== '') || Boolean(q);
+    if (filterBar) filterBar.classList.toggle('hidden', !isFiltered);
+    if (filterLbl) {
+      filterLbl.innerText = q ? ('Filtered: ' + cat + ' • "' + q + '"') : ('Filtered by: ' + cat);
+    }
+
+    var heading = document.getElementById('products-heading');
+    if (heading) {
+      heading.innerText = (catLower === 'all') ? 'Explore Products' : cat;
+    }
+
+    var clearBtn = document.getElementById('clear-search-btn');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+  };
+
+  window.filterCategory = function (catName, btnEl) {
+    window.currentCategory = (catName || 'All').trim();
+    document.querySelectorAll('.cat-btn').forEach(function (b) {
+      var bCat = (b.getAttribute('data-cat') || '').trim().toLowerCase();
+      var active = b === btnEl || bCat === window.currentCategory.toLowerCase();
+      b.classList.toggle('bg-gradient-to-r', active);
+      b.classList.toggle('from-teal-700', active);
+      b.classList.toggle('to-emerald-600', active);
+      b.classList.toggle('text-white', active);
+      b.classList.toggle('border-teal-700', active);
+      b.classList.toggle('bg-white', !active);
+      b.classList.toggle('text-slate-700', !active);
+    });
+    window.applyAllFilters();
+  };
+
+  window.pickCategoryFromGrid = function (catName) {
+    if (typeof window.switchAppTab === 'function') {
+      window.switchAppTab('shop');
+    }
+    window.filterCategory(catName || 'All', null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.searchProducts = function () {
+    window.applyAllFilters();
+  };
+
+  window.clearSearchQuery = function () {
+    var inp = document.getElementById('search-input');
+    if (inp) inp.value = '';
+    window.applyAllFilters();
+  };
+
+  window.resetAllFilters = function () {
+    var inp = document.getElementById('search-input');
+    if (inp) inp.value = '';
+    window.filterCategory('All', null);
+  };
+
+  window.sortProducts = function (mode) {
+    var grid = document.getElementById('product-grid');
+    if (!grid) return;
+    var cards = Array.from(grid.querySelectorAll('.product-card'));
+    cards.sort(function (a, b) {
+      var pa = parseFloat(a.getAttribute('data-price') || '0');
+      var pb = parseFloat(b.getAttribute('data-price') || '0');
+      var sa = parseFloat(a.getAttribute('data-savings') || '0');
+      var sb = parseFloat(b.getAttribute('data-savings') || '0');
+      if (mode === 'price_asc') return pa - pb;
+      if (mode === 'price_desc') return pb - pa;
+      if (mode === 'savings_desc') return sb - sa;
+      return (parseInt(a.getAttribute('data-index') || '0', 10) - parseInt(b.getAttribute('data-index') || '0', 10));
+    });
+    cards.forEach(function (c) { grid.appendChild(c); });
+  };
+})();
+</script>
 </body>
 </html>

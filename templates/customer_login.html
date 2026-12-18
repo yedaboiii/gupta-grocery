@@ -602,13 +602,13 @@
       var sEl = document.getElementById('ns22-account-shell');
       if (sEl) sEl.remove();
       try {
-        [PROFILE_STORAGE_KEY, PROFILE_DATA_KEY, VERIFIED_EMAIL_KEY, VERIFIED_PHONE_KEY, SIGNED_UP_FLAG_KEY, AWAITING_STEP3_KEY, 'nabira_otp_verified_flag'].forEach(function (k) {
+        [PROFILE_STORAGE_KEY, PROFILE_DATA_KEY, VERIFIED_EMAIL_KEY, VERIFIED_PHONE_KEY, SIGNED_UP_FLAG_KEY, AWAITING_STEP3_KEY, 'nabira_otp_verified_flag', 'nabira_saved_addresses_v1', 'swaraj_pending_cart_item_v1', 'nabira_store_terms_accepted_v1'].forEach(function (k) {
           localStorage.removeItem(k);
         });
+        sessionStorage.clear();
         localStorage.setItem(EXPLICIT_LOGOUT_KEY, '1');
       } catch (e) {}
-      setAuthStep('email');
-      renderAccountScreen();
+      window.location.replace('/customer_login?logged_out=1');
     }
 
     function triggerStepAnim(el) {
