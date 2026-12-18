@@ -677,7 +677,7 @@ def api_verify_otp():
   conn.commit()
   conn.close()
 
-  if cust_row and (cust_row["name"] or "").strip() and (cust_row["phone"] or "").strip():
+  if cust_row and (cust_row["name"] or "").strip() and ((cust_row["phone"] or "").strip() or (cust_row["email"] or "").strip()):
     return jsonify({
         "ok": True,
         "exists": True,
@@ -2058,7 +2058,7 @@ def api_auth_google():
   )
   cust_row = cursor.fetchone()
 
-  if cust_row and (cust_row["name"] or "").strip() and len(_clean_phone_10(cust_row["phone"])) == 10:
+  if cust_row and (cust_row["name"] or "").strip() and (len(_clean_phone_10(cust_row["phone"])) == 10 or (cust_row["email"] or "").strip()):
     _upsert_customer_record(
         cursor,
         name=cust_row["name"],
@@ -2129,7 +2129,7 @@ def api_auth_apple():
   )
   cust_row = cursor.fetchone()
 
-  if cust_row and (cust_row["name"] or "").strip() and len(_clean_phone_10(cust_row["phone"])) == 10:
+  if cust_row and (cust_row["name"] or "").strip() and (len(_clean_phone_10(cust_row["phone"])) == 10 or (cust_row["email"] or "").strip()):
     _upsert_customer_record(
         cursor,
         name=cust_row["name"],

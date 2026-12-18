@@ -761,7 +761,7 @@
           if (res.data.exists && res.data.customer) {
             const c = res.data.customer;
             const cleanPhone = String(c.phone || '').replace(/\D+/g, '').slice(-10);
-            if (c.name && cleanPhone.length === 10 && !cleanPhone.startsWith('90') && c.area) {
+            if (c.name && (cleanPhone.length === 10 || (c.email || activeEmail))) {
               const savedObj = {
                 name: c.name,
                 phone: cleanPhone,
