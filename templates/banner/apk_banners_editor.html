@@ -51,7 +51,10 @@
     function getErpPageSections() {
         const fullPage = document.getElementById('admin-banners-fullpage');
         return Array.from(document.body.children).filter(function (child) {
-            return child !== fullPage && child.tagName !== 'SCRIPT' && !child.classList.contains('fixed');
+            if (child === fullPage || child.tagName === 'SCRIPT' || child.classList.contains('fixed')) return false;
+            if (child.id === 'swaraj-admin-navbar' || child.id === 'settings-admin-navbar') return false;
+            if (child.querySelector && (child.querySelector('#swaraj-admin-navbar') || child.querySelector('#settings-admin-navbar'))) return false;
+            return true;
         });
     }
 
