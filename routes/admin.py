@@ -5457,7 +5457,7 @@ def batch_tracker():
 @admin_bp.route("/settings", methods=["GET", "POST"])
 @admin_required
 def store_settings():
-    conn = _connect_db(row_factory=False)
+    conn = _connect_db(row_factory=True)
     cursor = conn.cursor()
     cursor.execute("CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT)")
     if request.method == "POST":
@@ -5483,12 +5483,16 @@ def store_settings():
         conn.commit()
         flash("Bill Header & Footer Settings updated successfully!")
 
-    cursor.execute("SELECT key, value FROM store_settings")
-    settings_dict = dict(cursor.fetchall())
+    settings_dict = {}
+    try:
+        cursor.execute("SELECT key, value FROM store_settings")
+        for r in cursor.fetchall():
+            if r["key"]:
+                settings_dict[r["key"]] = r["value"]
+    except sqlite3.OperationalError:
+        pass
     conn.close()
     return render_template("settings.html", settings=settings_dict, admin_navbar=ADMIN_NAVBAR_SNIPPET)
-
-
 @admin_bp.route("/gstr_export")
 @admin_required
 def gstr_export():
