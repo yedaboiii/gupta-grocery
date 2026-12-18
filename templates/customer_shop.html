@@ -695,6 +695,7 @@
 <body class="font-sans md:pb-16 text-slate-900 select-none overflow-x-hidden">
 <script type="application/json" id="active-offers-json">{{ (active_offers or []) | tojson }}</script>
 <script type="application/json" id="grouped-products-json">{{ (grouped_products or []) | tojson }}</script>
+<script type="application/json" id="promo-banners-json">{{ (promo_banners or []) | tojson }}</script>
 
     <div id="apk-transition-curtain" aria-hidden="true">
         <div class="splash-glow-orb splash-orb-top"></div>
@@ -4709,6 +4710,45 @@
         if (!document.hidden) fetchAndApplyBanners();
     });
     window.addEventListener('pageshow', fetchAndApplyBanners);
+})();
+</script>
+<script id="nabira-ssr-banners-boot">
+(function () {
+  try {
+    var el = document.getElementById('promo-banners-json');
+    var initialBanners = el ? JSON.parse(el.textContent || '[]') : [];
+    if (Array.isArray(initialBanners) && initialBanners.length) {
+      var applyNow = function () {
+        var slides = Array.from(document.querySelectorAll('#hero-slider-track > div'));
+        initialBanners.slice(0, 4).forEach(function (b, i) {
+          var slotEl = slides[i];
+          if (!slotEl) return;
+          var h = slotEl.querySelector('h1, h2, h3');
+          var p = slotEl.querySelector('p');
+          var badge = slotEl.querySelector('span.rounded-full');
+          var cta = slotEl.querySelector('button.rounded-xl, button, a.rounded-xl');
+          if (h && b.title) h.textContent = b.title;
+          if (p && b.subtitle) p.textContent = b.subtitle;
+          if (badge && b.badge) badge.textContent = b.badge;
+          if (cta && b.cta_text) cta.textContent = b.cta_text;
+          if (b.image_url) {
+            var img = slotEl.querySelector('.ns-custom-banner-img');
+            if (!img) {
+              img = document.createElement('img');
+              img.className = 'ns-custom-banner-img w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-2xl object-cover border border-white/30 shrink-0';
+              slotEl.appendChild(img);
+            }
+            img.src = b.image_url;
+          }
+        });
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', applyNow);
+      } else {
+        applyNow();
+      }
+    }
+  } catch (e) {}
 })();
 </script>
 </body>

@@ -175,3 +175,11 @@ self.addEventListener('fetch', function (event) {
     );
   }
 });
+self.addEventListener('fetch', function (event) {
+  const url = new URL(event.request.url);
+  if (url.pathname === '/' || url.pathname.startsWith('/api/promo_banners')) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' }).catch(function () { return caches.match(event.request); })
+    );
+  }
+});

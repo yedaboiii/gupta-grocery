@@ -1322,12 +1322,24 @@ def customer_shop():
             merged_imgs.append(u)
         grouped_map[group_key]["images"] = merged_imgs
 
+  promo_banners = []
+  try:
+    b_conn = sqlite3.connect(DB_PATH, timeout=30)
+    b_conn.row_factory = sqlite3.Row
+    b_cur = b_conn.cursor()
+    b_cur.execute("SELECT slot, badge, title, subtitle, cta_text, image_url FROM promo_banners ORDER BY slot ASC")
+    promo_banners = [dict(r) for r in b_cur.fetchall()]
+    b_conn.close()
+  except Exception:
+    promo_banners = []
+
   return render_template(
       "customer_shop.html",
       products=products,
       grouped_products=grouped_products,
       categories=categories,
       active_offers=active_offers,
+      promo_banners=promo_banners,
   )
 
 
