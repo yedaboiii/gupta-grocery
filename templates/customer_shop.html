@@ -4642,5 +4642,63 @@
   };
 })();
 </script>
+<script id="nabira-live-4banners-sync">
+(function () {
+    function applyLiveBanners(banners) {
+        if (!Array.isArray(banners) || !banners.length) return;
+        const slides = Array.from(document.querySelectorAll('#hero-slider-track > div'));
+        banners.slice(0, 4).forEach(function (b, i) {
+            const slotEl = slides[i];
+            if (!slotEl) return;
+
+            const headingEl = slotEl.querySelector('h1, h2, h3');
+            if (headingEl && b.title) headingEl.textContent = b.title;
+
+            const subEl = slotEl.querySelector('p');
+            if (subEl && b.subtitle) subEl.textContent = b.subtitle;
+
+            const badgeEl = slotEl.querySelector('span.rounded-full');
+            if (badgeEl && b.badge) badgeEl.textContent = b.badge;
+
+            const ctaEl = slotEl.querySelector('button, a');
+            if (ctaEl && b.cta_text) ctaEl.textContent = b.cta_text;
+
+            if (b.rgb_enabled !== false) {
+                slotEl.classList.add('apk-rgb-banner');
+            } else {
+                slotEl.classList.remove('apk-rgb-banner');
+            }
+
+            if (b.image_url) {
+                let imgBox = slotEl.querySelector('.ns-custom-banner-img');
+                if (!imgBox) {
+                    imgBox = document.createElement('img');
+                    imgBox.className = 'ns-custom-banner-img w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-2xl object-cover border border-white/30 shrink-0';
+                    slotEl.appendChild(imgBox);
+                }
+                imgBox.src = b.image_url;
+                imgBox.alt = b.title || ('Banner ' + (i + 1));
+            }
+        });
+    }
+
+    function fetchAndApplyBanners() {
+        fetch('/api/promo_banners?_t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (data && data.ok && Array.isArray(data.banners)) {
+                    applyLiveBanners(data.banners);
+                }
+            })
+            .catch(function () {});
+    }
+
+    document.addEventListener('DOMContentLoaded', fetchAndApplyBanners);
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) fetchAndApplyBanners();
+    });
+    window.addEventListener('pageshow', fetchAndApplyBanners);
+})();
+</script>
 </body>
 </html>

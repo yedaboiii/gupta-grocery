@@ -170,7 +170,7 @@
         fullPage.className = 'hidden min-h-screen w-full bg-[#f4f7fa] px-4 sm:px-8 py-6';
         fullPage.style.display = 'none';
         fullPage.innerHTML =
-            '<div class="max-w-7xl mx-auto space-y-5">' +
+            '<div class="w-full space-y-5">' +
             '<div class="flex flex-wrap items-center justify-between gap-3">' +
             '<div>' +
             '<h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">APK Banner Customization</h1>' +
@@ -252,7 +252,7 @@
                 sec.dataset.prevDisplay = sec.style.display || '';
                 sec.style.display = 'none';
             });
-            activeSlot = 1; fullPage.classList.remove('hidden');
+            activeSlot = 1; activeSlot = 1; fullPage.classList.remove('hidden');
             fullPage.style.display = 'block';
             fetch('/api/promo_banners', { credentials: 'same-origin' })
                 .then(function (r) { return r.ok ? r.json() : null; })

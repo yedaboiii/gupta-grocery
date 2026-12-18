@@ -6110,8 +6110,8 @@ def admin_banners_page():
   <title>APK Banners - Shree Super Mart</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-100 text-slate-900 p-4 md:p-6">
-  <div class="max-w-7xl mx-auto">
+<body class="bg-[#f4f7fa] text-slate-900 min-h-screen w-full m-0 p-3 sm:p-5">
+  <div class="w-full">
     {{ admin_navbar | safe }}
   </div>
   {% include 'banner/apk_banners_editor.html' %}
@@ -6124,7 +6124,6 @@ def admin_banners_page():
 </body>
 </html>
 """, admin_navbar=ADMIN_NAVBAR_SNIPPET)
-
 @admin_bp.route("/api/admin/backup_db")
 @admin_required
 def api_admin_backup_db():
