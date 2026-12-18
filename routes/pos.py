@@ -1291,9 +1291,6 @@ def view_receipt(bill_ref=None):
     else:
       raw_items = []
 
-    cursor.execute("SELECT * FROM store_settings WHERE id = 1")
-    s_row = cursor.fetchone()
-
     settings = {
         "store_name": STORE_BRAND_NAME,
         "store_address": "Main Road, Katol, Nagpur, Maharashtra",
@@ -1302,31 +1299,16 @@ def view_receipt(bill_ref=None):
         "receipt_header": f"Thank you for shopping at {STORE_BRAND_NAME}!",
         "receipt_footer": "Goods once sold will be replaced within 3 days.",
     }
-    if s_row:
-      try:
-        settings["store_name"] = s_row["store_name"] or settings["store_name"]
-      except Exception:
-        pass
-      try:
-        settings["store_address"] = s_row["address"] or settings["store_address"]
-      except Exception:
-        pass
-      try:
-        settings["gstin"] = s_row["gstin"] or settings["gstin"]
-      except Exception:
-        pass
-      try:
-        settings["phone"] = s_row["phone"] or settings["phone"]
-      except Exception:
-        pass
-      try:
-        settings["receipt_header"] = s_row["footer_note"] or settings["receipt_header"]
-      except Exception:
-        pass
-      try:
-        settings["receipt_footer"] = s_row["return_policy"] or settings["receipt_footer"]
-      except Exception:
-        pass
+    try:
+      cursor.execute("SELECT key, value FROM store_settings")
+      kv_rows = cursor.fetchall()
+      for kv in kv_rows:
+        k = (kv["key"] or "").strip()
+        v = kv["value"]
+        if k in settings and v is not None and str(v).strip() != "":
+          settings[k] = str(v)
+    except sqlite3.OperationalError:
+      pass
 
     conn.close()
 
