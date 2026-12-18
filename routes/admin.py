@@ -5661,9 +5661,7 @@ ADMIN_NAVBAR_SNIPPET = """
                 <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl p-1.5 flex flex-col gap-1 text-xs font-bold">
 <a href="/notifications" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-rose-600 text-slate-200 hover:text-white transition flex items-center gap-2">📣 Push Alerts</a>
                     <a href="/search-history" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-indigo-600 text-slate-200 hover:text-white transition flex items-center gap-2">🔍 Search History</a>
-                    <a href="/banners" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-amber-600 text-slate-200 hover:text-white transition flex items-center gap-2">🎨 Banner Editor</a>
-                    <a href="/product-images" class="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-teal-600 text-slate-200 hover:text-white transition flex items-center gap-2">🖼 Online Images</a>
-                </div>
+                    </div>
             </div>
         </div>
         <div class="admin-cat-wrapper relative inline-block">
