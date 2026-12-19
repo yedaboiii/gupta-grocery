@@ -6204,6 +6204,105 @@ def admin_notifications_page():
     return render_template("notifications.html", history=history, admin_navbar=ADMIN_NAVBAR_SNIPPET)
 
 
+
+def _ensure_fcm_app():
+    try:
+        from firebase_admin import credentials, initialize_app
+        import firebase_admin
+        if firebase_admin._apps:
+            return True
+        sa_json = (os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON") or "").strip()
+        sa_path = (
+            os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+            or os.environ.get("FCM_SERVICE_ACCOUNT_JSON")
+            or ""
+        ).strip()
+        if sa_json:
+            initialize_app(credentials.Certificate(json.loads(sa_json)))
+            return True
+        if sa_path and os.path.exists(sa_path):
+            initialize_app(credentials.Certificate(sa_path))
+            return True
+        initialize_app()
+        return True
+    except Exception:
+        return False
+
+
+def _send_fcm_broadcast(cur, title, body, tag="OFFER"):
+    if not _ensure_fcm_app():
+        return {"attempted": 0, "sent": 0, "fcm_ready": False}
+    try:
+        from firebase_admin import messaging
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS apk_device_tokens (
+                token TEXT PRIMARY KEY,
+                platform TEXT DEFAULT 'android',
+                updated_at TEXT NOT NULL
+            )
+        """)
+        tokens = [
+            r[0] for r in cur.execute(
+                "SELECT token FROM apk_device_tokens WHERE TRIM(token) != ''"
+            ).fetchall()
+        ]
+        sent = 0
+        stale = []
+        for tok in tokens:
+            msg = messaging.Message(
+                token=tok,
+                notification=messaging.Notification(title=title, body=body),
+                data={"tag": tag, "route": "/notifications"},
+                android=messaging.AndroidConfig(
+                    priority="high",
+                    notification=messaging.AndroidNotification(
+                        channel_id="shree_offers",
+                        sound="default",
+                    ),
+                ),
+            )
+            try:
+                messaging.send(msg)
+                sent += 1
+            except Exception as exc:
+                err = str(exc)
+                if "Requested entity was not found" in err or "registration-token-not-registered" in err:
+                    stale.append(tok)
+        for tok in stale:
+            cur.execute("DELETE FROM apk_device_tokens WHERE token = ?", (tok,))
+        return {"attempted": len(tokens), "sent": sent, "fcm_ready": True}
+    except Exception:
+        return {"attempted": 0, "sent": 0, "fcm_ready": False}
+
+
+@admin_bp.route("/api/notifications/register_token", methods=["POST"])
+def api_register_notification_token():
+    from flask import jsonify
+    data = request.get_json(silent=True) or request.form or {}
+    token = str(data.get("token") or "").strip()
+    platform = str(data.get("platform") or "android").strip() or "android"
+    if not token:
+        return jsonify({"ok": False, "error": "token is required"}), 400
+    conn = _connect_db()
+    cur = conn.cursor()
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS apk_device_tokens (
+            token TEXT PRIMARY KEY,
+            platform TEXT DEFAULT 'android',
+            updated_at TEXT NOT NULL
+        )
+    """)
+    cur.execute("""
+        INSERT INTO apk_device_tokens (token, platform, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(token) DO UPDATE SET
+            platform = excluded.platform,
+            updated_at = excluded.updated_at
+    """, (token, platform, _nagpur_now().strftime("%Y-%m-%d %H:%M:%S IST")))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
 @admin_bp.route("/api/notifications/push", methods=["POST"])
 @admin_required
 def api_push_notification():

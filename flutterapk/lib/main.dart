@@ -4,6 +4,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:http/http.dart' as http;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -43,9 +46,32 @@ Future<void> enableAndroidCameraFilePicker(WebViewController controller) async {
   });
 }
 
+
+@pragma('vm:entry-point')
+Future<void> _nabiraFirebaseBgHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+}
+
+Future<void> _nabiraRegisterFcmToken(String token) async {
+  if (token.isEmpty) return;
+  try {
+    await http.post(
+      Uri.parse('https://swaraj-grocery.onrender.com/api/notifications/register_token'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'token': token, 'platform': 'android'}),
+    );
+  } catch (_) {}
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  FirebaseMessaging.onBackgroundMessage(_nabiraFirebaseBgHandler);
+  final _fcm = FirebaseMessaging.instance;
+  await _fcm.requestPermission(alert: true, badge: true, sound: true);
   await Permission.locationWhenInUse.request();
+  await _nabiraRegisterFcmToken(await _fcm.getToken() ?? '');
+  _fcm.onTokenRefresh.listen(_nabiraRegisterFcmToken);
   unawaited(NabiraNotificationService.startPolling());
   runApp(const SwarajGroceryApp());
 }
@@ -116,7 +142,28 @@ StreamSubscription<Uri>? _authLinkSub;
   void _initDeepLinkListener() {
     if (_authLinkSub != null) return;
     final appLinks = AppLinks();
+    Future<void> handleAuthUri(Uri? uri) async {
+      if (uri == null || uri.scheme != 'nabiragrocery' || uri.host != 'auth') return;
+      final err = (uri.queryParameters['error'] ?? '').trim();
+      if (err.isNotEmpty) {
+        final safe = jsonEncode(err);
+        await _controller.runJavaScript(
+          "if (typeof window.showAlert === 'function') { window.showAlert(\$safe, 'err'); }",
+        );
+        return;
+      }
+      final idToken = (uri.queryParameters['id_token'] ?? '').trim();
+      if (idToken.isEmpty) return;
+      await _pushSocialAuthToWebView('google', {
+        'id_token': idToken,
+        'email': uri.queryParameters['email'] ?? '',
+        'name': uri.queryParameters['name'] ?? '',
+      });
+    }
+    unawaited(appLinks.getInitialLink().then(handleAuthUri));
     _authLinkSub = appLinks.uriLinkStream.listen((uri) async {
+      await handleAuthUri(uri);
+      return;
       if (uri.scheme != 'nabiragrocery' || uri.host != 'auth') return;
       final err = (uri.queryParameters['error'] ?? '').trim();
       if (err.isNotEmpty) {
