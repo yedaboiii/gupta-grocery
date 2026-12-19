@@ -6327,6 +6327,25 @@ def api_push_notification():
         )
     """)
     cursor.execute(
+        "SELECT id FROM apk_notifications WHERE title = ? AND body = ? AND tag = ? ORDER BY id DESC LIMIT 1",
+        (title, body, tag),
+    )
+    prev_row = cursor.fetchone()
+    # Deduplicate back-to-back identical inserts triggered by dual handlers
+    if prev_row:
+        cursor.execute("SELECT created_at FROM apk_notifications WHERE id = ?", (prev_row[0],))
+        prev_ts_raw = str((cursor.fetchone() or [""])[0] or "").replace(" IST", "").strip()
+        try:
+            prev_dt = datetime.strptime(prev_ts_raw, "%Y-%m-%d %H:%M:%S")
+            now_dt = datetime.strptime(now_str.replace(" IST", "").strip(), "%Y-%m-%d %H:%M:%S")
+            if (now_dt - prev_dt).total_seconds() <= 10:
+                cursor.execute("SELECT id, title, body, tag, created_at FROM apk_notifications ORDER BY id DESC LIMIT 50")
+                history = [dict(r) for r in cursor.fetchall()]
+                conn.close()
+                return jsonify({"ok": True, "id": prev_row[0], "deduplicated": True, "notification": history[0], "history": history})
+        except Exception:
+            pass
+    cursor.execute(
         "INSERT INTO apk_notifications (title, body, tag, created_at) VALUES (?, ?, ?, ?)",
         (title, body, tag, now_str),
     )

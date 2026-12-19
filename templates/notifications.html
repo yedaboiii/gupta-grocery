@@ -237,7 +237,11 @@
   const form = document.querySelector('form[action*="notifications"], form');
   if (!form || form.dataset.wiredPush) return;
   form.dataset.wiredPush = '1';
+  let sending = false;
   form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (sending) return;
     const titleEl = form.querySelector('[name="title"], [name="notification_title"], #notif-title, input[type="text"]');
     const bodyEl = form.querySelector('[name="body"], [name="message"], [name="notification_message"], #notif-message, textarea');
     const tagEl = form.querySelector('[name="tag"], [name="alert_tag"], #notif-tag, select');
@@ -245,7 +249,9 @@
     const body = (bodyEl && bodyEl.value || '').trim();
     const tag = (tagEl && tagEl.value || 'OFFER').trim();
     if (!title || !body) return;
-    e.preventDefault();
+    sending = true;
+    const btn = form.querySelector('button[type="submit"], button');
+    if (btn) btn.disabled = true;
     fetch('/api/notifications/push', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -257,11 +263,15 @@
         if (data && data.ok) {
           window.location.reload();
         } else {
-          form.submit();
+          sending = false;
+          if (btn) btn.disabled = false;
         }
       })
-      .catch(() => form.submit());
-  });
+      .catch(() => {
+        sending = false;
+        if (btn) btn.disabled = false;
+      });
+  }, true);
 })();
 </script>
 </body>
